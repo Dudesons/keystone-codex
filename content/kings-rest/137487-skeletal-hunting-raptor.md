@@ -19,14 +19,6 @@ spells:
     tag: dodge
     prio: 1
     note: "Leaps to a player then cones at 145k a swing. Method reads it as a frontal."
-  - id: 270500
-    name: "Hunting Leap"   # auto
-    # Instant · 300 yd range
-    tag: dodge
-  - id: 270503
-    name: "Hunting Leap"   # auto
-    # Instant
-    tag: dodge
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "It carries Bestial Berserk, the same pack-wide enrage Queen Patlaa casts. Ten forces on a body that buffs everything around it."

@@ -9,7 +9,7 @@ spells:
     note: "Lui et la reine Wasi partagent leur vie. Focaliser l'un est inutile — mais s'inquiéter de répartir les dégâts l'est tout autant."
   - id: 270927
     note: "165k toutes les demi-secondes à quiconque se trouve à proximité, tout en avançant vers un joueur. Fuir est toute la réponse ; rester et échanger n'en est pas une."
-  - id: 1306056
+  - id: 1306049
     note: "175k dans les 8 mètres de l'impact."
 
 trap: "**Tempête de lames** poursuit un joueur au lieu de tourner sur place. Celui qui est visé doit continuer à bouger, et tous les autres doivent lui laisser de la place."

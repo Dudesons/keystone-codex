@@ -19,10 +19,6 @@ spells:
     tag: dodge
     prio: 1
     note: "78k to everyone every 2 sec, growing with time, for up to 30 sec. It stops the moment the entombed player is released. Free them, do not out-heal it."
-  - id: 271562
-    name: "Wail of Mourning"   # auto
-    # Instant
-    tag: dodge
   - id: 1312569
     name: "Embalm"   # auto
     # 1 sec cast · 100 yd range

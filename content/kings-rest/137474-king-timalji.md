@@ -20,19 +20,11 @@ spells:
     tag: dodge
     prio: 1
     note: "165k every half-second to anyone near it, while moving toward a player. Running from it is the whole answer; standing and trading is not."
-  - id: 270928
-    name: "Bladestorm"   # auto
-    # Instant
-    tag: dodge
-  - id: 1306056
-    name: "Erupting Slam"   # auto
-    # Instant · 100 yd range
-    tag: dodge
-    prio: 2
-    note: "175k within 8 yd of the impact."
   - id: 1306049
     name: "Erupting Slam"   # auto
     tag: dodge
+    prio: 2
+    note: "175k within 8 yd of the impact."
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "Bladestorm chases a player rather than spinning in place. Whoever it picked has to keep moving, and everyone else has to give them room."

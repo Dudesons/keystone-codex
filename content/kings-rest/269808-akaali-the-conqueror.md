@@ -15,14 +15,6 @@ spells:
     tag: soak
     prio: 1
     note: "873k split among players within 7 yards, ignoring armour. Alone it kills; shared by five it is 175k each. Stack for it."
-  - id: 267494
-    name: "Barrel Through"   # auto
-    # Instant · 100 yd range
-    tag: soak
-  - id: 1310761
-    name: "Barrel Through"   # auto
-    # Instant · Unlimited range
-    tag: soak
   - id: 266237
     name: "Debilitating Backhand"   # auto
     # 2 sec cast · Unlimited range

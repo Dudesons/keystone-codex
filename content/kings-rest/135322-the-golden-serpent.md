@@ -27,35 +27,18 @@ spells:
     tag: dodge
     prio: 1
     note: "87k within 5 yd plus a 6-second burn, and it leaves a pool of Molten Gold. Where these land decides how bad Lucre's Call is."
-  - id: 1306736
-    name: "Spit Gold"   # auto
-    # Instant · 100 yd range
-    tag: dodge
-  - id: 1312104
-    name: "Spit Gold"   # auto
-    # Instant · 60 yd range
-    tag: dodge
   - id: 265910
     name: "Tail Thrash"   # auto
     # 1.5 sec cast · Unlimited range
     tag: tank
     prio: 1
     note: "630k on the current target. The hardest hit in the fight."
-  - id: 265781
-    name: "Serpentine Gust"   # auto
-    # 4 sec cast · 100 yd range
-    tag: dodge
-    prio: 2
-    note: "145k to everyone."
   - id: 1311987
     name: "Serpentine Gust"   # auto
     # 2 sec cast · 100 yd range
     tag: dodge
-    note: "The other form: 58k a second for 5 sec while pushing everyone back."
-  - id: 1311988
-    name: "Serpentine Gust"   # auto
-    # Instant · 100 yd range
-    tag: dodge
+    prio: 2
+    note: "Two forms, which MDT now lists as one: a 4-second cast for 145k to everyone, and a 2-second one dealing 58k a second for 5 sec while pushing everyone back."
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "Every Spit Gold pool becomes an add on the next Lucre's Call, and every add that reaches her is +25% damage forever. Control where the gold lands."

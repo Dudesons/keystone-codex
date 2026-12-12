@@ -13,10 +13,6 @@ spells:
     tag: dodge
     prio: 1
     note: "394k and a knockback, at a player's location rather than the tank's. Three seconds of cast, and it takes the whole group's attention."
-  - id: 270485
-    name: "Violent Lunge"   # auto
-    # Instant
-    tag: dodge
   - id: 1301851
     name: "Bloodthirsty Axe"   # auto
     # dispel: bleed · 2 sec cast · 60 yd range

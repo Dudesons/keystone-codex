@@ -20,51 +20,19 @@ spells:
     # Instant
     tag: tank
     prio: 1
-    note: "What the empowerment does: his melee swings throw a wave of gold in front of him. The tank is no longer the only one at risk from auto-attacks."
-  - id: 1303374
-    name: "Searing Gold"   # auto
-    # Instant · 25 yd range
-    tag: tank
-    note: "97k to everything in front of him."
+    note: "What the empowerment does: his melee swings throw a wave of gold in front of him, 97k to everyone it hits. The tank is no longer the only one at risk from auto-attacks."
   - id: 268586
     name: "Blade Combo"   # auto
     # 1.5 sec cast
     tag: tank
     prio: 1
     note: "A chain of strikes with increasing damage on the target. It is the ramp that kills tanks, not the opening hit."
-  - id: 268587
-    name: "Blade Combo"   # auto
-    # Instant · Unlimited range
-    tag: tank
-  - id: 268589
-    name: "Blade Combo"   # auto
-    # Instant · Unlimited range
-    tag: tank
-  - id: 268590
-    name: "Blade Combo"   # auto
-    # Instant · Unlimited range
-    tag: tank
-  - id: 268591
-    name: "Blade Combo"   # auto
-    # Instant · Unlimited range
-    tag: tank
-  - id: 269503
-    name: "Blade Combo"   # auto
-    # Instant · Unlimited range
-    tag: tank
   - id: 1303105
     name: "Aerial Smash"   # auto
     # 4 sec cast · 100 yd range
     tag: dodge
     prio: 1
     note: "Leaps at players for 165k within 8 yd of impact."
-  - id: 1303115
-    name: "Aerial Smash"   # auto
-    # Instant · 100 yd range
-    tag: dodge
-  - id: 1303111
-    name: "Aerial Smash"   # auto
-    tag: dodge
   - id: 1302945
     name: "Impaling Spear"   # auto
     # Instant · Unlimited range
@@ -76,10 +44,6 @@ spells:
     # Instant · 100 yd range
     tag: dodge
     note: "Gold dripping from T'zala for 12 sec. The tooltip figure is unscaled and not quoted."
-  - id: 1303399
-    name: "Liquid Gold"   # auto
-    # Instant · 100 yd range
-    tag: dodge
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "Gilded Destruction is not just party damage — it empowers his melee into Searing Gold, a frontal wave on every swing. The fight changes shape after it lands."
