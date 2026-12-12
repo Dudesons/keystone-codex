@@ -6,7 +6,7 @@ import { getSeasonTips, getTipsBySeason } from './tipIndex'
 import { dungeonList } from './data'
 import { getHighlights } from './highlights'
 import { seasonList } from './seasons'
-import { withCurrentArchived } from '../test/seasons'
+import { withSeasonAs } from '../test/seasons'
 
 // The season the written tips live in: today the current one, later an archived one.
 const tipped = seasonList.find((s) => getSeasonTips('en', s).length > 0)!
@@ -51,7 +51,7 @@ describe('getTipsBySeason', () => {
   })
 
   it('keeps the current season even before anyone has written for it', () => {
-    const [current, archived] = getTipsBySeason('en', withCurrentArchived(tipped))
+    const [current, archived] = getTipsBySeason('en', withSeasonAs('archived', tipped))
     expect(current.season.status).toBe('current')
     expect(current.groups).toEqual([])
     expect(archived.groups).toEqual(getSeasonTips('en', tipped))
@@ -59,7 +59,7 @@ describe('getTipsBySeason', () => {
 
   it('leaves out an archived season nobody wrote a tip for', () => {
     const untipped = dungeonList.find((d) => getHighlights(d.slug, 'en').tips.length === 0)!
-    const [next, archived] = withCurrentArchived()
+    const [next, archived] = withSeasonAs('archived')
     const seasons = [next, { ...archived, dungeons: [untipped.slug] }]
     expect(getTipsBySeason('en', seasons).map((s) => s.season.id)).toEqual([next.id])
   })

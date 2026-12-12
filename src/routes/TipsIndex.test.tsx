@@ -9,7 +9,7 @@ import type { ReactNode } from 'react'
 import { renderEn } from '../test/render'
 import { getSeasonTips, getTipsBySeason } from '../lib/tipIndex'
 import { seasonList } from '../lib/seasons'
-import { withCurrentArchived } from '../test/seasons'
+import { withSeasonAs } from '../test/seasons'
 import TipsIndex from './TipsIndex'
 
 afterEach(cleanup)
@@ -57,7 +57,7 @@ describe('TipsIndex across seasons', () => {
   })
 
   it('folds an archived season’s tips away, closed, and says the current season has none yet', () => {
-    const seasons = withCurrentArchived(tipped)
+    const seasons = withSeasonAs('archived', tipped)
     const { container } = renderEn(<TipsIndex seasons={seasons} />, inRouter)
     expect(screen.getByText('No tips have been written for this season yet.')).toBeDefined()
     const fold = container.querySelector(`details[data-season="${seasons[1].id}"]`) as HTMLDetailsElement

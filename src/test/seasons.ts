@@ -1,22 +1,34 @@
-// ABOUTME: A season list with the real current season archived, to test archive behaviour before a real archive exists.
+// ABOUTME: A season list with a real season given another status, to test previews and archives before real ones exist.
 // ABOUTME: Only the season wrapped around the dungeons is built here; dungeons, cards and versions are real.
 
 import { currentSeason } from '../lib/seasons'
-import type { Season } from '../lib/types'
+import type { Season, SeasonStatus } from '../lib/types'
 
 /**
- * A real season, archived behind an empty current season numbered after it. It defaults to the
- * real current season; a test about content that lives in a particular season (the written tips,
- * say) passes that season, so it keeps finding it once another season has become current.
+ * A real season, given `status`, behind an empty current season. It defaults to the real current
+ * season; a test about content that lives in a particular season (the written tips, say) passes
+ * that season, so it keeps finding it once another season has become current.
  *
- * No real archived season exists until Season 3 is extracted. A season is our own format — not
- * an external input like MDT's files or Wowhead's pages, which is what the no-fakes rule guards
- * — so wrapping one around the real dungeons tests the real code on real data. The end-to-end
- * proof on a real archive lands with Season 3 (#64).
+ * The empty current season is numbered where it would really sit: after an archived season,
+ * before a preview. It is the only season list a test builds.
+ *
+ * No real preview or archived season exists until Season 3 is extracted. A season is our own
+ * format — not an external input like MDT's files or Wowhead's pages, which is what the no-fakes
+ * rule guards — so wrapping one around the real dungeons tests the real code on real data. The
+ * end-to-end proofs on a real preview and a real archive land with Season 3 (#64).
  */
-export function withCurrentArchived(archive: Season = currentSeason()): Season[] {
+export function withSeasonAs(
+  status: Exclude<SeasonStatus, 'current'>,
+  season: Season = currentSeason(),
+): Season[] {
   return [
-    { id: 'next', expansion: archive.expansion, number: archive.number + 1, status: 'current', dungeons: [] },
-    { ...archive, status: 'archived' },
+    {
+      id: 'stand-in',
+      expansion: season.expansion,
+      number: status === 'preview' ? season.number - 1 : season.number + 1,
+      status: 'current',
+      dungeons: [],
+    },
+    { ...season, status },
   ]
 }

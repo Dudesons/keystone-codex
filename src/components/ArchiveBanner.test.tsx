@@ -1,5 +1,5 @@
 // ABOUTME: Tests the strip an archived dungeon's pages wear, and that a current dungeon wears none.
-// ABOUTME: Archive cases run on withCurrentArchived(); a dungeon's own MDT version is told apart from the global one.
+// ABOUTME: Archive cases run on withSeasonAs('archived'); a dungeon's own MDT version is told apart from the global one.
 
 // @vitest-environment jsdom
 import { cleanup, screen } from '@testing-library/react'
@@ -9,7 +9,7 @@ import { getDungeon, getLookup, mdtRelease, type DungeonLookup } from '../lib/da
 import { currentSeason, seasonList } from '../lib/seasons'
 import type { Season } from '../lib/types'
 import { renderEn, renderFr } from '../test/render'
-import { withCurrentArchived } from '../test/seasons'
+import { withSeasonAs } from '../test/seasons'
 import ArchiveBanner from './ArchiveBanner'
 import DungeonHeader from './DungeonHeader'
 import { SearchProvider } from './SearchPalette'
@@ -19,7 +19,7 @@ afterEach(cleanup)
 // A dungeon of the current season, which wears no banner.
 const currentSlug = currentSeason().dungeons[0]
 
-// The season the real dungeons live in, archived by withCurrentArchived: today the current
+// The season the real dungeons live in, archived by withSeasonAs: today the current
 // season, later a past one — so the archive tests keep a season that has dungeons.
 const real = seasonList.find((s) => s.dungeons.length > 0)!
 const slug = real.dungeons[0]
@@ -45,7 +45,7 @@ describe('ArchiveBanner', () => {
 
   it('names the season and the MDT release the dungeon froze at, not the installed one', () => {
     expect(frozenVersion).not.toBe(mdtRelease.version)
-    const seasons = withCurrentArchived(real)
+    const seasons = withSeasonAs('archived', real)
     renderEn(<ArchiveBanner slug={slug} version={frozenVersion} seasons={seasons} />)
     const { expansion, number } = seasons[1]
     expect(screen.getByRole('note').textContent).toBe(
@@ -54,7 +54,7 @@ describe('ArchiveBanner', () => {
   })
 
   it('says it in French too', () => {
-    const seasons = withCurrentArchived(real)
+    const seasons = withSeasonAs('archived', real)
     renderFr(<ArchiveBanner slug={slug} version={frozenVersion} seasons={seasons} />)
     expect(screen.getByRole('note').textContent).toContain(`Saison ${seasons[1].number} — archivée`)
   })
@@ -67,7 +67,7 @@ describe('DungeonHeader', () => {
   })
 
   it('wears the banner on every tab of an archived dungeon', () => {
-    header(slug, withCurrentArchived(real))
+    header(slug, withSeasonAs('archived', real))
     expect(screen.getByRole('note')).toBeDefined()
     expect(screen.getByRole('heading', { name: getDungeon(slug)!.englishName })).toBeDefined()
   })
@@ -77,7 +77,7 @@ describe('DungeonHeader', () => {
     // DungeonMap.test.tsx, since no committed dungeon froze at a release other than today's.
     const lookupOf = getLookup(slug)!
     const doctored: DungeonLookup = { ...lookupOf, dungeon: { ...lookupOf.dungeon, mdtVersion: frozenVersion } }
-    header(slug, withCurrentArchived(real), doctored)
+    header(slug, withSeasonAs('archived', real), doctored)
     const note = screen.getByRole('note').textContent
     expect(note).toContain(frozenVersion)
     expect(note).not.toContain(mdtRelease.version)

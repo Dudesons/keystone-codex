@@ -14,7 +14,7 @@ import { SearchProvider } from '../components/SearchPalette'
 import { mdtRelease } from '../lib/data'
 import { archivedSeasons, currentSeason } from '../lib/seasons'
 import type { Season } from '../lib/types'
-import { withCurrentArchived } from '../test/seasons'
+import { withSeasonAs } from '../test/seasons'
 
 afterEach(cleanup)
 
@@ -188,7 +188,7 @@ describe('Archived seasons', () => {
   })
 
   it('folds an archived season away under its name, closed, with a card per dungeon', () => {
-    const seasons = withCurrentArchived()
+    const seasons = withSeasonAs('archived')
     const archived = seasons[1]
     const { container } = mount(seasons)
     const fold = container.querySelector(`details[data-season="${archived.id}"]`) as HTMLDetailsElement
@@ -201,8 +201,8 @@ describe('Archived seasons', () => {
   })
 
   it('heads the page with the current season, not the archived one', () => {
-    const [next] = withCurrentArchived()
-    mount(withCurrentArchived())
+    const [next] = withSeasonAs('archived')
+    mount(withSeasonAs('archived'))
     expect(screen.getByText(`${next.expansion.toUpperCase()} · SEASON ${next.number}`)).toBeDefined()
   })
 })
