@@ -1,9 +1,9 @@
 // ABOUTME: Tests the home page against the real season pool.
-// ABOUTME: Covers the dungeon cards, the codex progress bar and the language switcher.
+// ABOUTME: Covers the dungeon cards, the codex progress bar, the season picker and the language switcher.
 
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, describe, expect, it } from 'vitest'
 import { contentProgress, getDungeonContent } from '../lib/content'
 import { dungeonList, getDungeon } from '../lib/data'
@@ -12,11 +12,16 @@ import { renderEn } from '../test/render'
 import Home from './Home'
 import { SearchProvider } from '../components/SearchPalette'
 import { mdtRelease } from '../lib/data'
-import { archivedSeasons, currentSeason } from '../lib/seasons'
+import { currentSeason } from '../lib/seasons'
 import type { Season } from '../lib/types'
 import { withSeasonAs } from '../test/seasons'
 
 afterEach(cleanup)
+
+/** Shows the current search string, so a pick is observable without a real browser. */
+function Address() {
+  return <span data-testid="address">{useLocation().search}</span>
+}
 
 /**
  * `Home` calls `useSearch`, which throws outside a provider — so every test in this file reads
@@ -24,14 +29,25 @@ afterEach(cleanup)
  * because two wrappers do not fit it; `renderIn` nests a caller's wrapper inside the locale
  * provider, so this is equivalent.
  */
-const mount = (seasons?: Season[]) =>
+const mountAt = (path: string, seasons?: Season[]) =>
   renderEn(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[path]}>
       <SearchProvider>
         <Home seasons={seasons} />
+        <Address />
       </SearchProvider>
     </MemoryRouter>,
   )
+
+const mount = (seasons?: Season[]) => mountAt('/', seasons)
+
+/**
+ * The rows of the season the page shows without a parameter. `dungeons.json` also carries every
+ * other season's dungeons, which the page leaves to the picker.
+ */
+const shown = dungeonList.filter((d) => currentSeason().dungeons.includes(d.slug))
+
+const picker = () => screen.getByRole('combobox', { name: 'Season' }) as HTMLSelectElement
 
 describe('Dungeon list', () => {
   it('shows one card per dungeon of the current season', () => {
@@ -42,21 +58,21 @@ describe('Dungeon list', () => {
 
   it('links to every dungeon page', () => {
     const { container } = mount()
-    for (const d of dungeonList) {
+    for (const d of shown) {
       expect(container.querySelector(`a[href="/d/${d.slug}"]`), d.slug).not.toBeNull()
     }
   })
 
   it('names every dungeon', () => {
     mount()
-    for (const d of dungeonList) {
+    for (const d of shown) {
       expect(screen.getByText(d.englishName)).toBeDefined()
     }
   })
 
   it('summarizes bosses, packs and forces', () => {
     const { container } = mount()
-    const first = dungeonList[0]
+    const first = shown[0]
     const card = container.querySelector(`a[href="/d/${first.slug}"]`) as HTMLElement
     const text = within(card)
     const bosses = getHighlights(first.slug).bosses.length
@@ -73,7 +89,7 @@ describe('Dungeon list', () => {
    */
   it('counts a demoted mob as no boss, on every dungeon in the pool', () => {
     const { container } = mount()
-    for (const d of dungeonList) {
+    for (const d of shown) {
       const card = container.querySelector(`a[href="/d/${d.slug}"]`) as HTMLElement
       const n = getHighlights(d.slug).bosses.length
       expect(within(card).getByText(`${n} ${n === 1 ? 'boss' : 'bosses'}`), d.slug).toBeDefined()
@@ -99,7 +115,7 @@ describe('Dungeon list', () => {
 describe('Codex progress', () => {
   it('counts written entries against the number of distinct mobs', () => {
     const { container } = mount()
-    const first = dungeonList[0]
+    const first = shown[0]
     const dungeon = getDungeon(first.slug)!
     const expected = contentProgress(first.slug, [...new Set(dungeon.enemies.map((e) => e.id))])
     const card = container.querySelector(`a[href="/d/${first.slug}"]`) as HTMLElement
@@ -108,7 +124,7 @@ describe('Codex progress', () => {
 
   it('reflects the progress in the bar width', () => {
     const { container } = mount()
-    const first = dungeonList[0]
+    const first = shown[0]
     const dungeon = getDungeon(first.slug)!
     const { written, total } = contentProgress(
       first.slug,
@@ -123,7 +139,7 @@ describe('Codex progress', () => {
 describe('Dungeon metadata', () => {
   it('shows timer and summary only once they are filled in', () => {
     const { container } = mount()
-    for (const d of dungeonList) {
+    for (const d of shown) {
       const content = getDungeonContent(d.slug)
       const card = container.querySelector(`a[href="/d/${d.slug}"]`) as HTMLElement
       if (!content?.timer) {
@@ -177,32 +193,87 @@ describe('Search', () => {
   it('offers a way in, since a shortcut nobody knows is a feature nobody has', () => {
     mount()
     fireEvent.click(screen.getByRole('button', { name: 'Search' }))
-    expect(screen.getByRole('combobox')).toBeDefined()
+    expect(screen.getByRole('combobox', { name: 'Search mobs and spells' })).toBeDefined()
   })
 })
 
-describe('Archived seasons', () => {
-  it('folds away one section per archived season', () => {
-    const { container } = mount()
-    expect(container.querySelectorAll('details')).toHaveLength(archivedSeasons().length)
+describe('Seasons', () => {
+  it('keeps the eyebrow as text while there is only one season', () => {
+    mount([currentSeason()])
+    expect(screen.queryByRole('combobox', { name: 'Season' })).toBeNull()
+    expect(screen.getByText(`${currentSeason().expansion.toUpperCase()} · SEASON ${currentSeason().number}`)).toBeDefined()
   })
 
-  it('folds an archived season away under its name, closed, with a card per dungeon', () => {
+  it('offers every season in a menu once there is more than one, grouped by expansion', () => {
+    const seasons = withSeasonAs('archived')
+    mount(seasons)
+    const group = picker().querySelector(`optgroup[label="${seasons[0].expansion}"]`)!
+    expect([...group.querySelectorAll('option')].map((o) => o.textContent)).toEqual([
+      `${seasons[0].expansion} · Season ${seasons[0].number}`,
+      `${seasons[1].expansion} · Season ${seasons[1].number} — archived`,
+    ])
+    expect(picker().value).toBe(seasons[0].id)
+  })
+
+  it('names a preview as one, in both languages', () => {
+    const seasons = withSeasonAs('preview')
+    mount(seasons)
+    const { expansion, number } = seasons[1]
+    expect(screen.getByRole('option', { name: `${expansion} · Season ${number} — preview` })).toBeDefined()
+    fireEvent.click(screen.getByRole('button', { name: 'FR' }))
+    expect(screen.getByRole('option', { name: `${expansion} · Saison ${number} — aperçu` })).toBeDefined()
+  })
+
+  it('writes the pick into the address, and clears it for the current season', () => {
+    const seasons = withSeasonAs('archived')
+    mount(seasons)
+    fireEvent.change(picker(), { target: { value: seasons[1].id } })
+    expect(screen.getByTestId('address').textContent).toBe(`?season=${seasons[1].id}`)
+    fireEvent.change(picker(), { target: { value: seasons[0].id } })
+    expect(screen.getByTestId('address').textContent).toBe('')
+  })
+
+  it('shows the picked season alone: its cards, its count, and that it is archived', () => {
     const seasons = withSeasonAs('archived')
     const archived = seasons[1]
-    const { container } = mount(seasons)
-    const fold = container.querySelector(`details[data-season="${archived.id}"]`) as HTMLDetailsElement
-    expect(fold).not.toBeNull()
-    expect(fold.open).toBe(false)
-    expect(within(fold).getByText(`${archived.expansion} · Season ${archived.number} — archived`)).toBeDefined()
-    for (const slug of archived.dungeons) {
-      expect(fold.querySelector(`a[href="/d/${slug}"]`), slug).not.toBeNull()
-    }
+    const { container } = mountAt(`/?season=${archived.id}`, seasons)
+    const grid = container.querySelector(`section[data-season="${archived.id}"]`) as HTMLElement
+    expect(grid.querySelectorAll('a[href^="/d/"]')).toHaveLength(archived.dungeons.length)
+    expect(container.querySelector(`section[data-season="${seasons[0].id}"]`)).toBeNull()
+    expect(container.textContent).toContain(`The ${archived.dungeons.length} dungeons of the pool`)
+    expect(screen.getByRole('note').textContent).toBe(`${archived.expansion} · Season ${archived.number} — archived`)
+    expect(picker().value).toBe(archived.id)
   })
 
-  it('heads the page with the current season, not the archived one', () => {
-    const [next] = withSeasonAs('archived')
+  it('says a picked preview is not live yet', () => {
+    const seasons = withSeasonAs('preview')
+    const { expansion, number } = seasons[1]
+    mountAt(`/?season=${seasons[1].id}`, seasons)
+    expect(screen.getByRole('note').textContent).toBe(
+      `${expansion} · Season ${number} — preview, not live yet · mobs, positions and routes may change before release`,
+    )
+  })
+
+  it('says nothing of the kind about the current season', () => {
     mount(withSeasonAs('archived'))
-    expect(screen.getByText(`${next.expansion.toUpperCase()} · SEASON ${next.number}`)).toBeDefined()
+    expect(screen.queryByRole('note')).toBeNull()
+  })
+
+  it('falls back to the current season on an id that names none', () => {
+    const seasons = withSeasonAs('archived')
+    const { container } = mountAt('/?season=no-such-season', seasons)
+    expect(container.querySelector(`section[data-season="${seasons[0].id}"]`)).not.toBeNull()
+    expect(picker().value).toBe(seasons[0].id)
+  })
+
+  it('keeps the picked season on the way to the tips', () => {
+    const seasons = withSeasonAs('archived')
+    const { container } = mountAt(`/?season=${seasons[1].id}`, seasons)
+    expect(container.querySelector(`a[href="/tips?season=${seasons[1].id}"]`)).not.toBeNull()
+  })
+
+  it('links the tips plainly from the current season', () => {
+    const { container } = mount()
+    expect(container.querySelector('a[href="/tips"]')).not.toBeNull()
   })
 })

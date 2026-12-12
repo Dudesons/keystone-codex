@@ -26,11 +26,6 @@ export function currentSeason(seasons: Season[] = seasonList): Season {
   return current
 }
 
-/** The archived seasons, in the order given — most recent first, from seasons.json. */
-export function archivedSeasons(seasons: Season[] = seasonList): Season[] {
-  return seasons.filter((s) => s.status === 'archived')
-}
-
 /**
  * The season a dungeon belongs to, for its banner and its way back: the current season if it
  * lists the dungeon, otherwise the preview if that lists it, otherwise the most recent archived

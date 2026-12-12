@@ -4,7 +4,6 @@
 import { describe, expect, it } from 'vitest'
 import { dungeonList, getDungeon } from './data'
 import {
-  archivedSeasons,
   currentSeason,
   seasonFromParam,
   seasonList,
@@ -44,13 +43,6 @@ describe('currentSeason', () => {
 
   it('refuses a list with no current season', () => {
     expect(() => currentSeason(withSeasonAs('archived').slice(1))).toThrow(/no current season/)
-  })
-})
-
-describe('archivedSeasons', () => {
-  it('lists the archived seasons in the order given, without the current one', () => {
-    const seasons = withSeasonAs('archived')
-    expect(archivedSeasons(seasons).map((s) => s.id)).toEqual([seasons[1].id])
   })
 })
 

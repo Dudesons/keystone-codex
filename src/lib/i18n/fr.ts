@@ -37,6 +37,11 @@ export const fr: Dictionary = {
   'home.bosses.one': '{n} boss',
   'home.bosses.other': '{n} boss',
   'home.cards': '{written}/{total} fiches',
+  'season.picker': 'Saison',
+  'season.option': '{expansion} · Saison {n}',
+  'season.preview': '{expansion} · Saison {n} — aperçu',
+  'season.previewNote':
+    '{expansion} · Saison {n} — aperçu, pas encore en jeu · mobs, positions et routes peuvent changer d’ici la sortie',
   'season.archived': '{expansion} · Saison {n} — archivée',
   'season.banner': '{expansion} · Saison {n} — archivée · données MDT {version}',
   'season.bannerPreview':

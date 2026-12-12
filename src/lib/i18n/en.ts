@@ -36,6 +36,11 @@ export const en = {
   'home.bosses.one': '{n} boss',
   'home.bosses.other': '{n} bosses',
   'home.cards': '{written}/{total} cards',
+  'season.picker': 'Season',
+  'season.option': '{expansion} · Season {n}',
+  'season.preview': '{expansion} · Season {n} — preview',
+  'season.previewNote':
+    '{expansion} · Season {n} — preview, not live yet · mobs, positions and routes may change before release',
   'season.archived': '{expansion} · Season {n} — archived',
   'season.banner': '{expansion} · Season {n} — archived · MDT data {version}',
   'season.bannerPreview':

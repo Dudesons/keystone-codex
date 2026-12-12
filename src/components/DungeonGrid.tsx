@@ -1,5 +1,5 @@
 // ABOUTME: A grid of dungeon cards — map, counts, timer, summary and codex progress — one per slug given.
-// ABOUTME: The home page draws the current season with it, and each archived season inside its fold.
+// ABOUTME: The home page draws the season it shows with it, one card per dungeon that season lists.
 
 import { Link } from 'react-router-dom'
 import { dungeonList, getDungeon, mapUrl } from '../lib/data'

@@ -26,19 +26,19 @@ describe('Reaching search from the keyboard', () => {
   it('opens on Ctrl+K from the home page', () => {
     mountAt('/')
     press('k', { ctrlKey: true })
-    expect(screen.getByRole('combobox')).toBeDefined()
+    expect(screen.getByRole('combobox', { name: 'Search mobs and spells' })).toBeDefined()
   })
 
   it('opens on Cmd+K, for the same reason', () => {
     mountAt('/')
     press('k', { metaKey: true })
-    expect(screen.getByRole('combobox')).toBeDefined()
+    expect(screen.getByRole('combobox', { name: 'Search mobs and spells' })).toBeDefined()
   })
 
   it('opens on a bare slash', () => {
     mountAt('/')
     press('/')
-    expect(screen.getByRole('combobox')).toBeDefined()
+    expect(screen.getByRole('combobox', { name: 'Search mobs and spells' })).toBeDefined()
   })
 
   it('leaves a slash typed into a text field alone', () => {
@@ -48,7 +48,7 @@ describe('Reaching search from the keyboard', () => {
     const field = document.createElement('input')
     document.body.appendChild(field)
     fireEvent.keyDown(field, { key: '/' })
-    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(screen.queryByRole('combobox', { name: 'Search mobs and spells' })).toBeNull()
     field.remove()
   })
 
@@ -57,19 +57,19 @@ describe('Reaching search from the keyboard', () => {
     const area = document.createElement('textarea')
     document.body.appendChild(area)
     fireEvent.keyDown(area, { key: '/' })
-    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(screen.queryByRole('combobox', { name: 'Search mobs and spells' })).toBeNull()
     area.remove()
   })
 
   it('is reachable from inside a dungeon too', () => {
     mountAt(`/d/${dungeonList[0].slug}`)
     press('k', { ctrlKey: true })
-    expect(screen.getByRole('combobox')).toBeDefined()
+    expect(screen.getByRole('combobox', { name: 'Search mobs and spells' })).toBeDefined()
   })
 
   it('ignores a bare k, which is a letter people type', () => {
     mountAt('/')
     press('k')
-    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(screen.queryByRole('combobox', { name: 'Search mobs and spells' })).toBeNull()
   })
 })
