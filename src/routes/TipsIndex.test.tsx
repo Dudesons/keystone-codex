@@ -7,7 +7,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { renderEn } from '../test/render'
-import { getSeasonTips } from '../lib/tipIndex'
+import { getSeasonTips, getTipsBySeason } from '../lib/tipIndex'
+import { withCurrentArchived } from '../test/seasons'
 import TipsIndex from './TipsIndex'
 
 afterEach(cleanup)
@@ -40,5 +41,23 @@ describe('TipsIndex', () => {
   it('loads no embed before anyone clicks', () => {
     renderEn(<TipsIndex />, inRouter)
     expect(document.querySelectorAll('iframe')).toHaveLength(0)
+  })
+})
+
+describe('TipsIndex across seasons', () => {
+  it('folds away one section per archived season that has tips', () => {
+    const { container } = renderEn(<TipsIndex />, inRouter)
+    expect(container.querySelectorAll('details')).toHaveLength(getTipsBySeason('en').length - 1)
+  })
+
+  it('folds an archived season’s tips away, closed, and says the current season has none yet', () => {
+    const seasons = withCurrentArchived()
+    const { container } = renderEn(<TipsIndex seasons={seasons} />, inRouter)
+    expect(screen.getByText('No tips have been written for this season yet.')).toBeDefined()
+    const fold = container.querySelector(`details[data-season="${seasons[1].id}"]`) as HTMLDetailsElement
+    expect(fold.open).toBe(false)
+    for (const group of getSeasonTips('en')) {
+      expect(fold.querySelector(`a[href="/d/${group.slug}/codex"]`), group.slug).not.toBeNull()
+    }
   })
 })

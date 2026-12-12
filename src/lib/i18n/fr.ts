@@ -46,7 +46,7 @@ export const fr: Dictionary = {
   'tipsIndex.title': 'Astuces',
   'tipsIndex.intro':
     'Tout ce qui a été écrit sur un pull ou sur un mob, donjon par donjon. Suis un donjon vers sa carte, ou une pastille vers le pull qu’elle nomme.',
-  'tipsIndex.empty': 'Aucune astuce n’a encore été écrite.',
+  'tipsIndex.empty': 'Aucune astuce n’a encore été écrite pour cette saison.',
 
   'credits.mdt':
     'Données de mobs, packs, forces et cartes issues de Mythic Dungeon Tools {version}.',

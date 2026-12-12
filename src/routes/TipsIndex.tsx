@@ -1,16 +1,20 @@
-// ABOUTME: The season-wide tips index: every written tip, grouped under the dungeon it belongs to.
+// ABOUTME: The tips index: every written tip, grouped under its dungeon — the current season first, past ones folded.
 // ABOUTME: A dungeon's name opens its map; a tip's chip opens the map on the pull it names.
 
 import { Link } from 'react-router-dom'
-import { getSeasonTips } from '../lib/tipIndex'
+import { getTipsBySeason, type DungeonTips } from '../lib/tipIndex'
+import { seasonList } from '../lib/seasons'
+import type { Season } from '../lib/types'
 import { useI18n } from '../lib/i18n/context'
+import ArchivedSeason from '../components/ArchivedSeason'
 import LocaleSwitcher from '../components/LocaleSwitcher'
 import SiteFooter from '../components/SiteFooter'
 import TipList from '../components/highlights/TipList'
 
-export default function TipsIndex() {
+/** `seasons` is the real list everywhere but in tests, which archive the current season to see the fold. */
+export default function TipsIndex({ seasons = seasonList }: { seasons?: Season[] }) {
   const { t, locale } = useI18n()
-  const groups = getSeasonTips(locale)
+  const [current, ...archived] = getTipsBySeason(locale, seasons)
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-10">
@@ -27,8 +31,23 @@ export default function TipsIndex() {
         </div>
       </header>
 
-      {groups.length === 0 && <p className="text-sm text-ink-400">{t('tipsIndex.empty')}</p>}
+      {current.groups.length === 0 && <p className="text-sm text-ink-400">{t('tipsIndex.empty')}</p>}
+      <TipGroups groups={current.groups} />
 
+      {archived.map(({ season, groups }) => (
+        <ArchivedSeason key={season.id} season={season}>
+          <TipGroups groups={groups} />
+        </ArchivedSeason>
+      ))}
+
+      <SiteFooter />
+    </div>
+  )
+}
+
+function TipGroups({ groups }: { groups: DungeonTips[] }) {
+  return (
+    <>
       {groups.map((group) => (
         <section key={group.slug} className="mb-10">
           <h2 className="mb-3">
@@ -42,8 +61,6 @@ export default function TipsIndex() {
           <TipList slug={group.slug} tips={group.tips} />
         </section>
       ))}
-
-      <SiteFooter />
-    </div>
+    </>
   )
 }

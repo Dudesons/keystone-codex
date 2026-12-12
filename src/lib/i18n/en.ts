@@ -45,7 +45,7 @@ export const en = {
   'tipsIndex.title': 'Tips',
   'tipsIndex.intro':
     'Everything written about a pull or a mob, dungeon by dungeon. Follow a dungeon to its map, or a chip to the pull it names.',
-  'tipsIndex.empty': 'No tips have been written yet.',
+  'tipsIndex.empty': 'No tips have been written for this season yet.',
 
   // Credits. Sentences and link labels are separate keys on purpose: a translator gets whole
   // sentences to work with, and no anchor has to be interpolated into one.
