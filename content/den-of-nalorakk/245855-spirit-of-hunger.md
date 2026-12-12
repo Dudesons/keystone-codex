@@ -19,14 +19,6 @@ spells:
     tag: kick
     prio: 2
     note: "39k Shadow to everyone every second for 5 sec, and it heals itself for half of what it deals. Damage and healing in one cast."
-  - id: 1238725
-    name: "Feast of Misery"   # auto
-    # Instant · 100 yd range
-    tag: kick
-  - id: 1249737
-    name: "Feast of Misery"   # auto
-    # 1.5 sec cast · 100 yd range
-    tag: kick
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "Starvation Effigy takes maximum health, not current health. Healing does not undo it — the totem has to be killed or the debuff dispelled as a curse."

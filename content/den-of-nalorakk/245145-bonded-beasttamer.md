@@ -13,9 +13,6 @@ spells:
     tag: dispel
     prio: 1
     note: "+25% damage for 10 sec, on both the tamer and its pet. An enrage, so it soothes off — and it is worth two mobs' worth of damage."
-  - id: 1246860
-    name: "Bestial Wrath"   # auto
-    tag: dispel
   - id: 1246847
     name: "Shoot"   # auto
     # 2 sec cast · 40 yd range

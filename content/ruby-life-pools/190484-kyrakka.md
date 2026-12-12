@@ -15,42 +15,18 @@ spells:
     tag: dodge
     prio: 1
     note: "Frontal cone, 291k every second for 4 sec. Four seconds of cast to leave the cone — nobody should be caught by this twice."
-  - id: 381526
-    name: "Roaring Firebreath"   # auto
-    # Instant · 100 yd range
-    tag: dodge
-  - id: 1312684
-    name: "Roaring Firebreath"   # auto
-    # Instant · 100 yd range
-    tag: dodge
   - id: 381602
     name: "Inferno Spit"   # auto
     # 2 sec cast · 100 yd range
     tag: dodge
     prio: 1
     note: "44k per second for 6 sec, and when it comes off it explodes for 44k within 8 yd and leaves Flaming Embers. Where it expires is a positional call."
-  - id: 381605
-    name: "Inferno Spit"   # auto
-    # 2 sec cast · 100 yd range
-    tag: dodge
-  - id: 381862
-    name: "Inferno Spit"   # auto
-    # Instant · Unlimited range
-    tag: dodge
-  - id: 381864
-    name: "Inferno Spit"   # auto
-    # Instant · Unlimited range
-    tag: dodge
   - id: 384773
     name: "Flaming Embers"   # auto
     # Instant · Unlimited range
     tag: dodge
     prio: 2
     note: "97k per second on the ground. Erkhart's Winds of Change pushes these around — the safe floor moves during the fight."
-  - id: 1312669
-    name: "Flaming Embers"   # auto
-    # Instant · Unlimited range
-    tag: dodge
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "Inferno Spit leaves embers where it expires, and Erkhart then blows them across the room. Take it to the edge, not to the middle."

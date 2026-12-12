@@ -20,10 +20,6 @@ spells:
     tag: kick
     prio: 1
     note: "58k to everyone every 3 sec while it stands. MDT flags it interruptible — the cover is not free."
-  - id: 1219631
-    name: "Fel-Infused Freight"   # auto
-    # Instant · 100 yd range
-    tag: kick
   - id: 1222598
     name: "Murder in a Row"   # auto
     # Instant · Unlimited range

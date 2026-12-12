@@ -13,10 +13,6 @@ spells:
     tag: dispel
     prio: 1
     note: "43k a second for 20 seconds, and if it expires, Conduct Lightning strikes the victim. Dispelling is not just damage saved — it stops the payload."
-  - id: 1296045
-    name: "Imbued Conduction"   # auto
-    # Instant
-    tag: dispel
   - id: 269116
     name: "Draw Power"   # auto
     # 2 sec cast · 100 yd range

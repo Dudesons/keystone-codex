@@ -12,13 +12,13 @@ spells:
     # 1.5 sec cast · 20 yd range
     tag: kick
     prio: 1
-    note: "39k on one player. Trivial alone — but with fifty-eight of these on the map, the casts never stop."
+    note: "39k on one player. Trivial alone — but with fifty-nine of these on the map, the casts never stop."
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
-trap: "Fifty-eight imps, each casting a 39k bolt. No single one is worth an interrupt, which is exactly why the damage adds up unnoticed."
+trap: "Fifty-nine imps, each casting a 39k bolt. No single one is worth an interrupt, which is exactly why the damage adds up unnoticed."
 ---
 
-Fifty-eight units at 2 forces each — the largest headcount in the pool, and 17% of Murder Row's
+Fifty-nine units at 2 forces each — the largest headcount in the dungeon, and 18% of Murder Row's
 required count.
 
 **Felfire Burst** is 39k on a 1.5-second cast. Individually it is beneath notice; that is the

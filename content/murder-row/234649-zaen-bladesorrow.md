@@ -9,78 +9,36 @@ threat:
 role: melee
 
 spells:
-  - id: 734276
-    name: "Murder in a Row"   # auto
-    # Instant
-    tag: kick
-    prio: 1
-    note: "He shoots every player in his line of sight for 388k plus 873k more. Break line of sight — the freight crates are the cover the fight provides."
   - id: 1218347
     name: "Murder in a Row"   # auto
-    # Channeled (5.5 sec cast)
+    # Channeled (5.5 sec cast) · dispel: bleed
     tag: kick
     prio: 1
-    note: "The aiming window — five and a half seconds to get behind something."
-  - id: 474545
-    name: "Murder in a Row"   # auto
-    # Instant · Unlimited range
-    tag: kick
-  - id: 474740
-    name: "Murder in a Row"   # auto
-    # dispel: bleed · Instant · 100 yd range
-    tag: dispel
-    note: "The bleed left on anyone he hit."
-  - id: 474763
-    name: "Murder in a Row"   # auto
-    tag: kick
-  - id: 1222598
-    name: "Murder in a Row"   # auto
-    # Instant · Unlimited range
-    tag: kick
+    note: "Five and a half seconds to get behind the freight crates, then 388k plus an 873k bleed over 15 sec on every player still in his line of sight. The bleed is dispellable."
   - id: 1222795
     name: "Envenom"   # auto
-    # 3 sec cast · 100 yd range
+    # 3 sec cast · 100 yd range · dispel: poison
     tag: tank
     prio: 1
     note: "436k on the tank and it applies Heartstop Poison."
-  - id: 1223939
-    name: "Envenom"   # auto
-    # dispel: poison · Instant · 100 yd range
-    tag: dispel
   - id: 474515
     name: "Heartstop Poison"   # auto
     # dispel: poison · Instant · 100 yd range
     tag: dispel
     prio: 1
     note: "-30% maximum health and 873k over 15 sec. A poison — this one has to be dispelled, not healed."
-  - id: 1214352
-    name: "Fire Bomb"   # auto
-    # Instant · Unlimited range
-    tag: dodge
-    prio: 1
-    note: "Six seconds, then 175k within 6 yd — and it destroys any Forbidden Freight caught in the blast. The cover is destructible."
-  - id: 1214355
-    name: "Fire Bomb"   # auto
-    # Instant · Unlimited range
-    tag: dodge
   - id: 1214357
     name: "Fire Bomb"   # auto
     # Instant
     tag: dodge
-  - id: 1217123
-    name: "Fire Bomb"   # auto
-    # Instant · Unlimited range
-    tag: dodge
+    prio: 1
+    note: "Six seconds, then 116k within 6 yd — and it destroys any Forbidden Freight caught in the blast. The cover is destructible."
   - id: 474478
     name: "Killing Spree"   # auto
     # Channeled (3 sec cast)
     tag: dodge
     prio: 2
     note: "39k every half-second to everyone for 3 sec, ignoring armour."
-  - id: 474483
-    name: "Killing Spree"   # auto
-    # Instant · 100 yd range
-    tag: dodge
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "Murder in a Row hits everyone he can see. The Forbidden Freight is the cover — and his own Fire Bombs destroy it, so the safe spots shrink as the fight runs."
@@ -93,7 +51,7 @@ casualty.
 line of sight** for 388k plus a further 873k. It is not dodged and it is not healed — the
 group hides behind the [Forbidden Freight](#/d/murder-row/codex/mob/234852) crates.
 
-**Fire Bomb** is what makes that hard. It explodes after six seconds for 175k *and destroys any
+**Fire Bomb** is what makes that hard. It explodes after six seconds for 116k *and destroys any
 Forbidden Freight caught in the blast*, so every bomb the group ignores costs them a piece of
 cover later. And the freight itself explodes when destroyed, for 291k with a knockback.
 

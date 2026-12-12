@@ -29,14 +29,6 @@ spells:
     # 2 sec cast · 60 yd range
     tag: dodge
     note: "58k every 1.5 sec on a player, then 97k when it expires."
-  - id: 385314
-    name: "Lightning Rod"   # auto
-    # Instant · Unlimited range
-    tag: dodge
-  - id: 385316
-    name: "Lightning Rod"   # auto
-    # Instant · Unlimited range
-    tag: dodge
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "Thunderstorm knocks the group back at 100 energy. Standing packed around it is what turns a knockback into a second pull."

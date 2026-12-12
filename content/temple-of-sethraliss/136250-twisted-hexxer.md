@@ -13,19 +13,11 @@ spells:
     tag: kick
     prio: 1
     note: "242k plus 78k a second for 8 sec — around 860k on one player. Four seconds of cast, and the only interruptible thing it does."
-  - id: 1311964
-    name: "Latent Hex"   # auto
-    # Instant · Unlimited range
-    tag: dodge
-    prio: 1
-    note: "31k a second for 4 sec, then 78k to everyone within 10 yards when it comes off. Walk away from the group before it expires."
   - id: 1311980
     name: "Latent Hex"   # auto
     tag: dodge
-  - id: 1311981
-    name: "Latent Hex"   # auto
-    # Instant · Unlimited range
-    tag: dodge
+    prio: 1
+    note: "31k a second for 5 sec, then 78k to everyone within 10 yards when it comes off. Walk away from the group before it expires."
   - id: 1300684
     name: "Hex Muck"   # auto
     # Instant · Unlimited range
@@ -47,7 +39,7 @@ A single unit worth 25 forces, and the mob most able to take players out of a fi
 to attack or cast, while dealing 97k every 2 seconds. There is no dispel listed and no
 interrupt — only not being in it.
 
-**Latent Hex** works on a delay: four or five seconds of ticks on one player, then 78k to
+**Latent Hex** works on a delay: five seconds of ticks on one player, then 78k to
 everyone within 10 yards *on removal*. The carrier chooses whether that lands on the group.
 
 **Flame Shock** is the interruptible cast, and worth about 860k if it runs.

@@ -13,10 +13,6 @@ spells:
     tag: tank
     prio: 1
     note: "533k Physical plus 145k Nature on the current target. Immune to everything but Taunt, so this one is taken, not avoided."
-  - id: 1305213
-    name: "Crushing Smash"   # auto
-    # Instant · Unlimited range
-    tag: tank
   - id: 1305201
     name: "Excavating Blast"   # auto
     # 3.5 sec cast

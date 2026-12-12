@@ -12,9 +12,6 @@ spells:
     # Instant
     tag: ignore
     note: "Breaks open and releases Hatchlings, which then fixate."
-  - id: 1293079
-    name: "Hatch"   # auto
-    tag: ignore
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap:

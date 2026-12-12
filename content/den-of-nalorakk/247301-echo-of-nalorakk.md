@@ -12,20 +12,12 @@ role: add
 rank: miniboss
 
 spells:
-  - id: 1255570
-    name: "Spectral Slash"   # auto
-    # Instant
-    tag: dodge
-    prio: 1
-    note: "Knocks nearby players back and leaves 78k every 2 sec for 12 sec, stacking. Standing next to several Echoes is how the stacks pile up."
   - id: 1255577
     name: "Spectral Slash"   # auto
     # Instant · 300 yd range
     tag: dodge
-  - id: 1262577
-    name: "Spectral Slash"   # auto
-    # Instant · 300 yd range
-    tag: dodge
+    prio: 1
+    note: "Knocks nearby players back and leaves 78k every 2 sec for 12 sec, stacking. Standing next to several Echoes is how the stacks pile up."
   - id: 1242976
     name: "Echoing Maul"   # auto
     tag: dodge

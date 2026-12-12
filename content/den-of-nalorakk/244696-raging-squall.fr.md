@@ -5,7 +5,7 @@ npcId: 244696
 # des jugements, pas de la langue — ils restent dans la fiche de base et se fusionnent ici.
 
 spells:
-  - id: 1235638
+  - id: 1235641
     note: "339k là où il se forme, puis il erre pendant 90 secondes en frappant pour 145k et en projetant les joueurs. C'est du terrain, pas une cible."
 
 trap: "Ils n'expirent pas vite et ne restent pas en place. À la troisième incantation, plusieurs dérivent dans l'arène — les suivre, ou se faire projeter dans le blizzard."

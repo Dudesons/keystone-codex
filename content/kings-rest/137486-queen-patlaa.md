@@ -20,19 +20,12 @@ spells:
     tag: dispel
     prio: 1
     note: "58k plus 53k a second and -50% movement speed for 8 sec. A poison. The slow is the dangerous half."
-  - id: 1306761
-    name: "Serpent Strike"   # auto
-    tag: dispel
-  - id: 270931
-    name: "Shadow Volley"   # auto
-    # Instant · 100 yd range
-    tag: dodge
-    prio: 2
-    note: "Arrow volleys leaving zones that burn 68k a second for 10 sec. Ground damage — but a slowed player cannot leave it."
   - id: 1305982
     name: "Shadow Volley"   # auto
     # Channeled (2 sec cast)
     tag: dodge
+    prio: 2
+    note: "Arrow volleys leaving zones that burn 68k a second for 10 sec. Ground damage — but a slowed player cannot leave it."
   - id: 1294883
     name: "Shoot"   # auto
     # 2.5 sec cast · 60 yd range

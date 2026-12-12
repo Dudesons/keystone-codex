@@ -9,7 +9,7 @@ spells:
     note: "+25 % de vitesse de déplacement, d'attaque et d'incantation pour elle-même et chaque allié, 15 s. Une enrage — l'apaiser."
   - id: 1306763
     note: "58k plus 53k par seconde et -50 % de vitesse de déplacement pendant 8 s. Un poison. Le ralentissement est la moitié dangereuse."
-  - id: 270931
+  - id: 1305982
     note: "Des volées de flèches laissant des zones qui brûlent 68k par seconde pendant 10 s. Des dégâts au sol — mais un joueur ralenti n'en sort pas."
   - id: 1294883
     note: "78k sur un joueur."

@@ -13,16 +13,12 @@ spells:
     tag: dispel
     prio: 1
     note: "+20% melee haste to every ally within 30 yd. The dungeon's shared enrage — eight different mobs cast it, and it stacks up across a pack."
-  - id: 1267754
+  - id: 1267894
     name: "Savage Leap"   # auto
     # Instant · 100 yd range
     tag: dispel
     prio: 2
     note: "78k on the leap plus a 5-second bleed at 39k a second. A bleed, so the magic dispel does not apply."
-  - id: 1267894
-    name: "Savage Leap"   # auto
-    # Instant · 100 yd range
-    tag: dispel
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "Feral Rage buffs the whole pack, not just the caster. In a dungeon where eight mobs cast it, one soothe rarely covers a pull."

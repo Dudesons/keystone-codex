@@ -18,7 +18,7 @@ spells:
     name: "Inferno"   # auto
     # 3 sec cast
     tag: dodge
-    note: "107k to everyone plus 34k per second for 8 sec, and it stacks with itself."
+    note: "87k to everyone plus 29k per second for 8 sec, and it stacks with itself."
   - id: 373087
     name: "Burnout"   # auto
     # 5 sec cast

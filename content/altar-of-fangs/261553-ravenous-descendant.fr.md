@@ -20,12 +20,12 @@ collectivement, c'est lui qui tue les tanks.
 
 Les deux capacités racontent une seule histoire. **Griffes voraces** ajoute 10 % de vitesse
 d'attaque par coup et ne dure que 2 secondes : ça monte tant que le mob est au contact et ça
-retombe dès qu'il ne l'est plus. **Vorace** l'enrage par-dessus. Aucune des deux n'est
-dangereuse seule ; ensemble, sur un pack qui en compte cinq, les dégâts subis par le tank
-grimpent plus vite que le heal ne s'y attend.
+retombe dès qu'il ne l'est plus. **Vorace** est l'enrage que MDT déclare dissipable, et son
+infobulle décrit mot pour mot cette même montée. Un mob seul se gère ; sur un pack qui en compte
+cinq, les dégâts subis par le tank grimpent plus vite que le heal ne s'y attend.
 
-D'où les deux réponses, et elles sont de nature différente : **dissiper** enlève l'enrage,
-**kiter** enlève les stacks. Ne faire que la première laisse un mob qui frappe à plein régime.
+D'où deux réponses aux mêmes stacks : **dissiper** retire l'enrage d'un coup, **kiter** laisse
+les stacks tomber d'eux-mêmes.
 
 L'enrage est déclaré dissipable par MDT, donc le badge `D` s'affiche sans que rien ne soit
 écrit ici — mais un badge n'est pas une priorité. C'est à ça que sert la note.

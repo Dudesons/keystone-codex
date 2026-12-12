@@ -9,24 +9,12 @@ threat:
 role: melee
 
 spells:
-  - id: 1226031
-    name: "Poison Splash"   # auto
-    # dispel: poison · Instant · 100 yd range
-    tag: dispel
-    prio: 1
-    note: "44k a second to everyone around it, and each glob lands for 194k plus a 5-second burn and leaves a pool. A poison — dispels earn their keep here."
   - id: 1226120
     name: "Poison Splash"   # auto
-    # Channeled (3 sec cast) · 100 yd range
+    # dispel: poison · Channeled (3 sec cast) · 100 yd range
     tag: dispel
-  - id: 1247395
-    name: "Poison Splash"   # auto
-    # Instant · 60 yd range
-    tag: dispel
-  - id: 1300351
-    name: "Poison Splash"   # auto
-    # Instant · 100 yd range
-    tag: dispel
+    prio: 1
+    note: "39k a second to everyone around it, and each glob lands for 194k plus a 5-second burn and leaves a pool. A poison — dispels earn their keep here."
   - id: 1222484
     name: "Poison Pool"   # auto
     # Instant · 100 yd range
@@ -45,10 +33,6 @@ spells:
     tag: dodge
     prio: 1
     note: "388k frontal. Four seconds of cast — nobody in front."
-  - id: 1222724
-    name: "Noxious Breath"   # auto
-    # Instant · 60 yd range
-    tag: dodge
   - id: 1222642
     name: "Hulking Claw"   # auto
     # 2 sec cast · 100 yd range
@@ -63,7 +47,7 @@ spells:
     note: "126k to everyone, ignoring armour, and it wakes a Toxic Creeper. Damage and an add from one cast."
   - id: 1222519
     name: "Provoke Creeper"   # auto
-    # Instant · 100 yd range
+    # Instant · Unlimited range
     tag: dodge
     prio: 2
     note: "The other way a Toxic Creeper appears: it agitates a pool."

@@ -27,10 +27,6 @@ spells:
     tag: dispel
     prio: 1
     note: "What happens if the fixate catches you: 194k bleed every second for 3 sec."
-  - id: 1237267
-    name: "Incise"   # auto
-    # dispel: bleed · Instant · 100 yd range
-    tag: dispel
   - id: 1272290
     name: "Crunched"   # auto
     # Instant · 300 yd range
@@ -48,30 +44,18 @@ spells:
     tag: dodge
     prio: 2
     note: "82k to everyone while roots erupt around it every 2 sec for 6 sec."
-  - id: 1236731
-    name: "Thorncaller Roar"   # auto
-    # Instant · 500 yd range
-    tag: dodge
   - id: 1236746
     name: "Verdant Stomp"   # auto
     # 3 sec cast · 150 yd range
     tag: dodge
     prio: 2
     note: "145k and a knockback, then roots at everyone's feet 4 sec later. The knockback decides where those roots land."
-  - id: 1236747
-    name: "Verdant Stomp"   # auto
-    # Instant · 150 yd range
-    tag: dodge
   - id: 1237073
     name: "Lightcrazed Frenzy"   # auto
     # 1 sec cast
     tag: dodge
     prio: 2
     note: "+20% movement speed and a 29k pulse every 2 sec. A faster fixate is a harder fixate."
-  - id: 1263420
-    name: "Lightcrazed Frenzy"   # auto
-    # Instant · 150 yd range
-    tag: dodge
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "Bloodthorn Roots hold until destroyed, and the fixate does not stop for them. A rooted player is a dead player unless someone breaks the roots — or Ikuzz is kited over them."

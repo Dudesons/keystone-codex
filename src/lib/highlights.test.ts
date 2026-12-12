@@ -2,23 +2,27 @@
 // ABOUTME: Landmarks are chosen from what the codex actually contains, not from invented mobs.
 
 import { describe, expect, it } from 'vitest'
-import { getHighlights, orderBosses, type HighlightMob } from './highlights'
+import { chipsOf, getHighlights, orderBosses, type HighlightMob } from './highlights'
 import { getLookup } from './data'
 import { getIndicators } from './indicators'
-import { getMobContent } from './content'
+import { getMobContent, inlineMarkdown } from './content'
+import type { Enemy } from './types'
 
 /**
  * Landmarks, all real:
  *
- * - Twinfang Harrower (Altar of Fangs) carries five spell entries under three names —
+ * - Twinfang Harrower (Altar of Fangs) carries three spell entries —
  *   `Duostrike`, `Paralyzing Shots`, and `Toxic Breath` — of which only `Duostrike` and
  *   `Paralyzing Shots` are `prio: 1`. It is the case that shows a row carrying every one of
  *   the mob's prio-1 spells while the filter drops the rest. It is also `threat: medium` and
  *   `role: miniboss` with a written `trap:`, which is what makes it earn a row and carry its
  *   trap there instead of in the trap list.
- * - Agitated Voidscythe (Voidscar Arena) carries `Rip and Slice` under two ids, 1311778
- *   tagged `tank` and 1233472 tagged `dodge` — the only kind of case where deduplication
- *   changes anything, and it must merge the tags rather than pick one.
+ * - Agitated Voidscythe (Voidscar Arena) carries `Rip and Slice`, whose chip is named in the
+ *   reader's language.
+ * - `content/__fixtures__/888030-folded-spell.md` carries two `prio: 1` ids of one name — the
+ *   only kind of case where deduplication changes anything, and it must merge the tags rather
+ *   than pick one. MDT 6.3.20 folded every such pair on a Season 2 mob into a single id, so no
+ *   card in the pool holds one any more; the fixture is what keeps the rule tested.
  * - Unleashed Imp (Murder Row) is `threat: low`, so it earns no row, yet it carries a written
  *   `trap:` — the case that must still surface in the trap list rather than vanish with it.
  */
@@ -48,10 +52,26 @@ describe('getHighlights mobs', () => {
   })
 
   it('merges the ids that share a name into one chip, keeping both tags', () => {
-    const row = getHighlights(VOIDSCAR).mobs.find((m) => m.npcId === VOIDSCYTHE)!
-    const chip = row.spells.find((s) => s.name === 'Rip and Slice')!
-    expect(chip.ids.sort()).toEqual([1233472, 1311778])
-    expect([...chip.tags].sort()).toEqual(['dodge', 'tank'])
+    // The fixture card tags 1306517 `tank` and 1306657 `dodge`, both `prio: 1`; MDT marks only
+    // the second interruptible here, so the merged chip has to carry that flag too.
+    const folded: Enemy = {
+      mdtIdx: 1,
+      id: 888_030,
+      name: 'Folded Spell Fixture',
+      count: 1,
+      health: 100_000,
+      level: 80,
+      scale: 1,
+      cc: [],
+      spells: [{ id: 1_306_517 }, { id: 1_306_657, interruptible: true }],
+      clones: [],
+    }
+    const chips = chipsOf('__fixtures__', folded, 'en')
+    expect(chips).toHaveLength(1)
+    expect(chips[0].name).toBe('Blood Sacrifice')
+    expect([...chips[0].ids].sort()).toEqual([1_306_517, 1_306_657])
+    expect([...chips[0].tags].sort()).toEqual(['dodge', 'tank'])
+    expect(chips[0].interruptible).toBe(true)
   })
 
   it('leaves the bosses out: they have their own block', () => {
@@ -138,7 +158,9 @@ describe('getHighlights traps', () => {
     expect(traps.length).toBeGreaterThan(0)
     const imp = traps.find((t) => t.npcId === UNLEASHED_IMP)!
     expect(imp.mobName).toBe('Unleashed Imp')
-    expect(imp.html).toContain('Fifty-eight imps')
+    // Derived from the card rather than quoted from it: a pinned sentence breaks on every
+    // rewrite of the trap, and a population count changes with MDT updates.
+    expect(imp.html).toBe(inlineMarkdown(getMobContent(MURDER_ROW, UNLEASHED_IMP, 'en')!.trap))
     // Inline markdown: emphasis becomes a tag, and no <p> wrapper fights the layout.
     expect(imp.html).not.toContain('<p>')
     // Unleashed Imp is `threat: low`, so it never earns a row in the first place.

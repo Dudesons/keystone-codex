@@ -13,13 +13,13 @@ spells:
     # Instant
     tag: ignore
     prio: 1
-    note: "A reawakened lasher gains +30% haste and damage and becomes immune to interrupts and crowd control. There is no answer to it but damage."
+    note: "A reawakened lasher gains +20% haste and damage and becomes immune to interrupts and crowd control. There is no answer to it but damage."
   - id: 1247669
     name: "Lightspore Shot"   # auto
     # 2.5 sec cast · 50 yd range
     tag: kick
     prio: 1
-    note: "58k Holy. Interruptible only while the lasher is on its first life — Vicious Regrowth takes that away."
+    note: "48k Holy. Interruptible only while the lasher is on its first life — Vicious Regrowth takes that away."
   - id: 1246527
     name: "Awaken the Lightbloom"   # auto
     # Instant · Unlimited range
@@ -34,7 +34,7 @@ trap: "Kill them before Ziekket reawakens them. A reawakened lasher cannot be ki
 
 On their first life they are ordinary: **Lightspore Shot** is a modest cast and it can be
 interrupted. **Awaken the Lightbloom** revives the dormant ones with **Vicious Regrowth**, and
-that changes them completely — 30% more haste and damage, and immunity to both interrupts and
+that changes them completely — 20% more haste and damage, and immunity to both interrupts and
 crowd control.
 
 So the window is narrow and one-way. Either they die before the reawakening, or they are

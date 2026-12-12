@@ -6,7 +6,7 @@ npcId: 246367
 
 spells:
   - id: 1240210
-    note: "Le frontal de Ruia, incanté par l'esprit à la place : 165k par vague, qui applique Pulvérisation."
+    note: "Le frontal de Ruia, incanté par l'esprit à la place : 145k par vague, qui applique Pulvérisation."
   - id: 1257094
     note: "+100 % de dégâts subis de Frappes pulvérisantes pendant 6 s — et peu importe quelle source l'a appliqué."
   - id: 1241058

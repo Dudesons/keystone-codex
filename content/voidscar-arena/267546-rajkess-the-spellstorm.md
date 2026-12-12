@@ -32,20 +32,12 @@ spells:
     tag: dodge
     prio: 2
     note: "MDT carries no tooltip text. Method files it as avoidable party damage."
-  - id: 1299273
-    name: "Thundering Storm"   # auto
-    # Instant · 100 yd range
-    tag: dodge
   - id: 1299240
     name: "Raging Typhoon"   # auto
     # 3 sec cast · 100 yd range
     tag: dodge
     prio: 2
     note: "A typhoon at a location that periodically spawns Crashing Waves. The tooltip figures are unscaled and not worth quoting."
-  - id: 1299244
-    name: "Raging Typhoon"   # auto
-    # Instant · 100 yd range
-    tag: dodge
   - id: 1299257
     name: "Crashing Wave"   # auto
     # Instant · 100 yd range
@@ -69,7 +61,7 @@ He is a positional fight almost entirely: **Lightning Strike** at 194k in a smal
 at a person, and it bounces to two more, which argues for spreading.
 
 A caveat worth stating plainly: several of his tooltips carry **unscaled values** — Raging
-Typhoon reads as 10 damage, Crashing Wave as 12 — and two of them (**Thundering Storm**) carry
+Typhoon reads as 10 damage, Crashing Wave as 12 — and one (**Thundering Storm**) carries
 **no text at all**. This card describes what the abilities are for; it does not invent numbers
 for them.
 

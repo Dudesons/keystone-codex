@@ -20,13 +20,6 @@ spells:
     tag: soak
     prio: 1
     note: "During Overwhelming Onslaught she raises a barrier: 80% less damage for anyone standing behind her. Get behind her."
-  - id: 1243856
-    name: "Defensive Stance"   # auto
-    # Channeled
-    tag: soak
-  - id: 1270826
-    name: "Defensive Stance"   # auto
-    tag: soak
   - id: 1243018
     name: "Concussive Shock"   # auto
     # Instant · 100 yd range

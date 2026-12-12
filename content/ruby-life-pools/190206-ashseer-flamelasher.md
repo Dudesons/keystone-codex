@@ -13,28 +13,12 @@ spells:
     tag: tank
     prio: 1
     note: "97k Fire plus 242k Physical every second for 10 sec on its target. MDT declares it uninterruptible, but the mob takes every CC listed — a stun ends the channel."
-  - id: 385567
-    name: "Flaming Barrage"   # auto
-    # Instant · 300 yd range
-    tag: tank
-  - id: 1305865
-    name: "Flaming Barrage"   # auto
-    # Instant · 300 yd range
-    tag: tank
   - id: 373972
     name: "Blaze of Glory"   # auto
     # dispel: magic · Channeled (15 sec cast)
     tag: dispel
     prio: 1
     note: "On death it turns into a whirlwind of flame for 15 sec, throwing embers at 291k every 3 sec. Dispelling it ends that."
-  - id: 373973
-    name: "Blaze of Glory"   # auto
-    # Instant
-    tag: dispel
-  - id: 373977
-    name: "Blaze of Glory"   # auto
-    # Instant · 300 yd range
-    tag: dispel
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "Killing it is not the end of it — Blaze of Glory runs for 15 seconds after death unless someone dispels it."

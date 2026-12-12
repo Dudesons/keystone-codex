@@ -15,32 +15,17 @@ spells:
     prio: 1
     note: "Melee attacks strike twice. This is the tank buster of the pull."
 
-  # Of the five ids MDT lists for Paralyzing Shots, this is the only one carrying a dispel
-  # type. The others are the same ability without one, and are left unannotated.
-  - id: 1294569
+  - id: 1294567
     name: "Paralyzing Shots"   # auto
-    # dispel: magic · Instant · 100 yd range
+    # 3 sec cast · 100 yd range · dispel: magic
     tag: dispel
     prio: 1
-    note: "68k on impact, then 48k every second for 20 sec, and each tick takes another 10% movement speed. Dispellable as magic."
+    note: "68k on impact, then 39k every second for 14 sec, and each tick takes another 10% movement speed. Dispellable as magic."
 
-  # MDT attaches Toxic Breath to the mob under two ids, and either can be the one that fires.
-  # Both carry the note so the frontal is briefed whichever one the group sees.
   - id: 1306668
     name: "Toxic Breath"   # auto
     tag: frontal
     note: "Frontal, 68k Nature every half second to anyone standing in it."
-
-  - id: 1306669
-    name: "Toxic Breath"   # auto
-    # Instant
-    tag: frontal
-    note: "Frontal, 68k Nature every half second to anyone standing in it."
-
-  - id: 1306669
-    name: "Toxic Breath"   # auto
-    # Instant · Unlimited range
-    tag: dodge
 
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
@@ -50,6 +35,6 @@ trap: "Duostrike is a genuine tank buster on a mob that reads as trash. Treat it
 Twenty-five forces per unit for six units — it is priced like a miniboss and it hits like
 one, which is why it is filed as one rather than as trash.
 
-**Paralyzing Shots** runs for twenty seconds and takes 10% movement speed with every tick, so
+**Paralyzing Shots** runs for fourteen seconds and takes 10% movement speed with every tick, so
 it is worth clearing before **Toxic Breath** goes out: a slowed player in a frontal taking 68k
 every half second is how this pull turns bad.

@@ -89,7 +89,7 @@ blocking external healing on the boss.
 | **Serrated Charge** (`1291399`) | Barbed Krolusk, Sand-Sworn Rider, Dutiful Tamer |
 | **Scouring Sand** (`272655`) — frontal + 4s disorient | Sand-Sworn Rider, Krolusk Matriarch |
 | **Lightning Bolt** (`1291262`) | Storm Adept, Imbued Stormcaller |
-| **Accumulate Charge** (`1310739`) — magic dispel | Agitated Nimbus, Imbued Stormcaller |
+| **Accumulate Charge** (`1293464` / `1310739`) — magic dispel | Agitated Nimbus, Imbued Stormcaller |
 | **Loose Sparks** (`267483`) — 291k + 6s stun | Spark Channeler (139110), Loose Spark |
 | **Swarming Krolusks** (`1292990`) | Sand-Sworn Rider, Dutiful Tamer |
 | **Lingering Storm** (`1289589` / `1293133`) | Lightning Serpent, Storm Serpent, Merektha |

@@ -13,10 +13,6 @@ spells:
     tag: dodge
     prio: 1
     note: "A shield on itself that also pulses 24k to the whole party every 2 sec for a full minute. Breaking the absorb is what ends the pulses."
-  - id: 1296519
-    name: "Rumbling Ward"   # auto
-    # Instant · 60 yd range
-    tag: dodge
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "Rumbling Ward runs for a minute unless the shield is broken. Ignoring the elemental to kill something else means paying 24k every two seconds for the privilege."

@@ -11,7 +11,7 @@ spells:
     name: "Laced Edge"   # auto
     # Instant · 60 yd range
     tag: ignore
-    note: "Teleports behind a player and slashes. The tooltip's damage figure is unscaled and not worth quoting."
+    note: "Teleports behind a player and slashes for 58k Nature, then 29k every second for 4 sec."
 
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.

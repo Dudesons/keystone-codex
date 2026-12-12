@@ -13,11 +13,7 @@ spells:
     # 2.5 sec cast
     tag: dodge
     prio: 1
-    note: "Ruia's frontal, cast by the spirit instead: 165k a wave, applying Pulverized."
-  - id: 1240257
-    name: "Pulverizing Strikes"   # auto
-    # 1.9 sec cast · 100 yd range
-    tag: dodge
+    note: "Ruia's frontal, cast by the spirit instead: 145k a wave, applying Pulverized."
   - id: 1257094
     name: "Pulverized"   # auto
     # Instant · Unlimited range

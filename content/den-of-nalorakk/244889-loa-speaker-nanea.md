@@ -8,29 +8,17 @@ role: caster
 rank: miniboss
 
 spells:
-  - id: 1309924
-    name: "Volatile Totem"   # auto
-    # Instant · 100 yd range
-    tag: dodge
-    prio: 1
-    note: "Plants several totems that radiate Volatile Flames. Killing the totems is the job — she keeps making more while they stand."
   - id: 1309925
     name: "Volatile Totem"   # auto
     tag: dodge
+    prio: 1
+    note: "Plants several totems that radiate Volatile Flames. Killing the totems is the job — she keeps making more while they stand."
   - id: 1296722
     name: "Earthquake"   # auto
     # 4 sec cast · 100 yd range
     tag: dodge
     prio: 1
     note: "Breaks the ground under players and keeps ticking there for 30 sec. Four seconds of cast to be somewhere else. Tooltip figures are unscaled."
-  - id: 1247366
-    name: "Earthquake"   # auto
-    # Instant · 100 yd range
-    tag: dodge
-  - id: 1247367
-    name: "Earthquake"   # auto
-    # Instant · 100 yd range
-    tag: dodge
   - id: 1290205
     name: "Lightning Bolt"   # auto
     # 2.5 sec cast · 45 yd range

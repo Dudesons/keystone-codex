@@ -8,7 +8,7 @@ spells:
   - id: 373017
     note: "116k de Feu sur chaque joueur, depuis n'importe où sur la carte. La seule incantation de la rencontre qui doit être interrompue."
   - id: 384823
-    note: "107k à tout le monde plus 34k par seconde pendant 8 s, et ça se cumule avec soi-même."
+    note: "87k à tout le monde plus 29k par seconde pendant 8 s, et ça se cumule avec soi-même."
   - id: 373087
     note: "485k dans les 20 mètres à sa mort, et ça laisse une Terre brûlée derrière. La tuer loin de là où le groupe a besoin de se tenir."
 

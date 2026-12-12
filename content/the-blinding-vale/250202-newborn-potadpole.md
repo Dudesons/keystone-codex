@@ -14,10 +14,6 @@ spells:
     tag: dodge
     prio: 1
     note: "48k and a knockback. The damage is trivial; being thrown somewhere else during a Toxic Spew is not."
-  - id: 1250831
-    name: "Potad-Toss"   # auto
-    # Instant · 40 yd range
-    tag: dodge
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "The knockback is the whole ability. Several of these at once will move the group out of position rather than kill anyone."

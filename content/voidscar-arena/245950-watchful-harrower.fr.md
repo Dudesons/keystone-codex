@@ -5,7 +5,7 @@ npcId: 245950
 # des jugements, pas de la langue — ils restent dans la fiche de base et se fusionnent ici.
 
 spells:
-  - id: 1239855
+  - id: 1239856
     note: "873k répartis entre tous ceux qui sont dans les 10 mètres. Seul, c'est fatal ; divisé par cinq, c'est 175k chacun. Groupez-vous pour celle-là — ne vous dispersez pas."
   - id: 1300116
     note: "388k dans les 10 mètres de l'impact, et celle-là ne se répartit pas. La consigne inverse de Frappe céleste."

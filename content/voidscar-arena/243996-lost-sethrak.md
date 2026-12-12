@@ -13,10 +13,6 @@ spells:
     tag: dodge
     prio: 1
     note: "A pool at the target's feet doing 97k every second for 20 seconds. The pool outlives the mob — where it lands shapes the rest of the pull."
-  - id: 1268707
-    name: "Venomous Spit"   # auto
-    # Instant · 100 yd range
-    tag: dodge
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "Twenty seconds of 97k a second, wherever the target happened to be standing. Fourteen of these mobs means the floor disappears quickly."

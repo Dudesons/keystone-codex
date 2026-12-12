@@ -25,13 +25,13 @@ spells:
     note: "Les Tortilleurs convergent pour reformer le Coil. Rien à quoi réagir — quand ça s'incante, il est trop tard pour réagir."
   - id: 1299130
     note: "387k sur tout ce qui se trouve sur son passage."
-  - id: 1299902
+  - id: 1300044
     note: "Cône frontal, 387k."
   - id: 1299154
     note: "87k à tout le monde, puis 17k par seconde pendant 35 s."
   - id: 1310357
     note: "Annonce trois **Atrophie toxique** à la suite. L'annonce est le seul préavis ; les debuffs eux-mêmes sont instantanés."
-  - id: 1310547
+  - id: 1310974
     note: "-20 % de dégâts infligés et -20 % de vitesse de déplacement sur tout le monde, cumulable, sans incantation à interrompre. C'est la copie des Tortilleurs qui est interruptible."
 
 trap: "**Désentortillement** est l'objectif, pas l'accident — mais la scission dure 20 secondes, puis le Coil se reforme avec ce qu'il reste de vie aux Tortilleurs. La fenêtre se passe sur eux."
@@ -51,7 +51,7 @@ Cliquetis mortel monter sans opposition ; s'écarter y met fin et scinde le boss
 du Coil, et au bout de **20 secondes** ils incantent **Assimilation** : le boss revient avec
 leur vie cumulée. Tout ce que le groupe veut faire, il le fait dans ces vingt secondes — qui
 sont aussi le moment où ses deux réponses existent : MDT marque l'**Atrophie toxique** des
-Tortilleurs comme interruptible et laisse celles du Coil sans marque, et l'infobulle dit
+Tortilleurs comme interruptible et laisse celle du Coil sans marque, et l'infobulle dit
 explicitement que les Tortilleurs sont sensibles au contrôle. Ce point mérite sa propre phrase.
 Chaque mob de ce donjon a une liste `cc` vide, comme dans tous les donjons de Midnight, et sur
 les neuf infobulles de la saison qui parlent de contrôle, huit y accordent l'*immunité*. Celle-ci

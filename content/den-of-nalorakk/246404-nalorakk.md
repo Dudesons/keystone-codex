@@ -15,58 +15,29 @@ spells:
     tag: soak
     prio: 1
     note: "776k within 6 yd of Zul'jarra — and if nobody is hit, she takes it all and screams. This is a soak, not a dodge. The whole fight turns on understanding that."
-  - id: 1243569
-    name: "Overwhelming Onslaught"   # auto
-    # Instant · 100 yd range
-    tag: soak
-    prio: 1
-    note: "315k a second for 3 sec to everyone, ignoring armour, ending in a knockback. Zul'jarra's Defensive Stance cuts it by 80% for anyone standing behind her."
   - id: 1297792
     name: "Overwhelming Onslaught"   # auto
     # 7 sec cast · 100 yd range
     tag: soak
-  - id: 1297793
-    name: "Overwhelming Onslaught"   # auto
-    # Instant · 100 yd range
-    tag: soak
+    prio: 1
+    note: "315k a second for 3 sec to everyone, ignoring armour, ending in a knockback. Zul'jarra's Defensive Stance cuts it by 80% for anyone standing behind her."
   - id: 1242860
     name: "Echoing Maul"   # auto
     # 4 sec cast · 100 yd range
     tag: dodge
     prio: 1
     note: "Marks players, then drops an Echo on each marked spot for 194k within 8 yd. Where you stand when the mark lands is where the Echo stays."
-  - id: 1242869
-    name: "Echoing Maul"   # auto
-    # Instant · 100 yd range
-    tag: dodge
-  - id: 1242887
-    name: "Echoing Maul"   # auto
-    # Instant · 100 yd range
-    tag: dodge
   - id: 1243002
     name: "Fury of the War God"   # auto
-    # Channeled (10 sec cast) · 300 yd range
+    # Channeled (7 days cast) · 300 yd range
     tag: soak
     prio: 1
     note: "Every Echo charges Zul'jarra. Each one blocked by a player costs 68k; each one that reaches her triggers Demoralizing Scream. Bodies in the way, one per Echo."
-  - id: 1243011
-    name: "Fury of the War God"   # auto
-    # Instant · 100 yd range
-    tag: soak
-  - id: 1243273
-    name: "Fury of the War God"   # auto
-    # Channeled (1 sec cast) · 100 yd range
-    tag: soak
   - id: 1243408
     name: "Echoing Fury"   # auto
     # Instant · 100 yd range
     tag: soak
-    note: "68k to the first player in a charging Echo's path — the price of intercepting one."
-  - id: 1261976
-    name: "Echoing Fury"   # auto
-    # Instant · 100 yd range
-    tag: soak
-    note: "39k, and the Echo survives one more Fury of the War God before fading."
+    note: "68k to the first player in a charging Echo's path — the price of intercepting one. The Echo survives one more Fury of the War God before fading."
   - id: 1254622
     name: "Watchful Gaze"   # auto
     # Instant

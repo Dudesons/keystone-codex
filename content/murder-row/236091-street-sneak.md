@@ -7,16 +7,12 @@ threat: medium
 role: patrol
 
 spells:
-  - id: 1216590
+  - id: 1216589
     name: "Heartstop Poison"   # auto
-    # dispel: poison · Instant · 100 yd range
+    # 1.5 sec cast · dispel: poison
     tag: dispel
     prio: 1
     note: "Every strike poisons for 194k over 8 sec and takes 5% of maximum health, stacking. A poison — dispel it before the stacks matter."
-  - id: 1216589
-    name: "Heartstop Poison"   # auto
-    # 1.5 sec cast
-    tag: dispel
   - id: 1216284
     name: "Stealth"   # auto
     # Instant

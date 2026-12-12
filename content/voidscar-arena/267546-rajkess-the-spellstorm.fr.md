@@ -31,8 +31,8 @@ C'est presque entièrement un combat de placement : **Foudre** à 194k dans un p
 visant une personne, et elle rebondit sur deux autres, ce qui plaide pour se disperser.
 
 Une réserve à énoncer clairement : plusieurs de ses infobulles portent des **valeurs non mises à
-l'échelle** — Typhon déchaîné se lit 10 points de dégât, Déferlante 12 — et deux d'entre elles
-(**Tempête tonitruante**) ne portent **aucun texte**. Cette fiche décrit à quoi servent les
+l'échelle** — Typhon déchaîné se lit 10 points de dégât, Déferlante 12 — et l'une d'elles
+(**Tempête tonitruante**) ne porte **aucun texte**. Cette fiche décrit à quoi servent les
 capacités ; elle n'invente pas de chiffres pour elles.
 
 Le vaincre accorde **Preuve de Maîtrise**.

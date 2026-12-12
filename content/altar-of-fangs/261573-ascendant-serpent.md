@@ -14,38 +14,20 @@ spells:
     tag: dodge
     prio: 1
     note: "291k Nature within 6 yards of each impact, and the toxins then rise into Virulent Twisters."
-  - id: 1295073
-    name: "Virulent Whirl"   # auto
-    tag: dodge
-  - id: 1309415
-    name: "Virulent Twister"   # auto
-    tag: dodge
-    note: "34k Nature every 0.3 sec — what Virulent Whirl leaves behind."
   - id: 1309416
     name: "Virulent Twister"   # auto
     tag: dodge
+    note: "34k Nature every 0.3 sec — what Virulent Whirl leaves behind."
   - id: 1294934
     name: "Noxious Spray"   # auto
     # 3 sec cast
     tag: tank
     note: "Frontal on its target: 68k Nature every second for 5 sec."
-  - id: 1294958
-    name: "Noxious Spray"   # auto
-    tag: tank
   - id: 1308864
     name: "Infest"   # auto
     # 2 sec cast
     tag: dodge
     note: "35k every second for 5 sec, and the infestation bursts when it expires."
-  - id: 1308865
-    name: "Infest"   # auto
-    tag: dodge
-  - id: 1309382
-    name: "Infest"   # auto
-    tag: dodge
-  - id: 1309398
-    name: "Infest"   # auto
-    tag: dodge
   - id: 1293420
     name: "Evolution Ritual"   # auto
     tag: ignore

@@ -60,8 +60,9 @@ spells:
     # 3 sec cast
     tag: dodge
     note: "387k to anything in its path."
-  - id: 1299902
+  - id: 1300044
     name: "Venom Jet"   # auto
+    # 4 sec cast · 60 yd range
     tag: dodge
     note: "Frontal cone, 387k."
   - id: 1299154
@@ -77,15 +78,12 @@ spells:
     # Instant
     # No tag, as above: it announces three unavoidable debuffs and asks for nothing.
     note: "Announces three Toxic Atrophies in succession. The announcement is the only warning; the debuffs themselves are instant."
-  - id: 1310547
-    name: "Toxic Atrophy"   # auto
-    # Instant · 500 yd range
-    # No tag: MDT marks the Writhes' copy interruptible and leaves this one unmarked, so on
-    # the Coil there is nothing to kick, dodge or dispel.
-    note: "-20% damage done and -20% movement speed on everyone, stacking, with no cast to interrupt. The Writhes' copy is the interruptible one."
   - id: 1310974
     name: "Toxic Atrophy"   # auto
     # Instant · 100 yd range
+    # No tag: MDT marks the Writhes' copy interruptible and leaves this one unmarked, so on
+    # the Coil there is nothing to kick, dodge or dispel.
+    note: "-20% damage done and -20% movement speed on everyone, stacking, with no cast to interrupt. The Writhes' copy is the interruptible one."
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "Uncoil is the goal, not the accident — but the split runs 20 seconds and then the Coil reforms with whatever health the Writhes have left. Spend the window on them."
@@ -105,7 +103,7 @@ ramp unopposed; running out ends it and splits the boss into
 health, and after **20 seconds** they cast **Assimilation** and it comes back with their
 combined health. Everything the group wants to do, it does inside those twenty seconds — which
 is also when its two answers exist: MDT marks the Writhes' **Toxic Atrophy** interruptible and
-leaves the Coil's own copies unmarked, and the tooltip says outright that the Writhes are
+leaves the Coil's own copy unmarked, and the tooltip says outright that the Writhes are
 susceptible to crowd control. That last is worth its own sentence. Every mob in this dungeon
 has an empty `cc` list, as in every Midnight dungeon, and of the nine tooltips in the season
 that mention crowd control at all, eight grant *immunity* to it. This is the only one that

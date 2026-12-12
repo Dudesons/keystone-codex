@@ -18,7 +18,7 @@ spells:
     # 4 sec cast · 100 yd range
     tag: kick
     prio: 2
-    note: "175k Holy to everyone within 100 yd. The damage cast worth the kick — Light Bolt is not."
+    note: "145k Holy to everyone within 100 yd. The damage cast worth the kick — Light Bolt is not."
   - id: 1238063
     name: "Light Bolt"   # auto
     # 2.5 sec cast · 40 yd range
@@ -32,7 +32,7 @@ spells:
     note: "It runs toward the nearest dormant Lashers so it can channel on them. Cutting it off, or moving it, is as good as an interrupt."
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
-trap: "Frantic Blooming wakes every dormant Lasher nearby. Kick that one before the damage casts — extra bodies cost more than 175k does."
+trap: "Frantic Blooming wakes every dormant Lasher nearby. Kick that one before the damage casts — extra bodies cost more than 145k does."
 ---
 
 Fourteen units at 7 forces each, and the mob whose interrupts need ranking. It has **three
@@ -43,7 +43,7 @@ that wakes every dormant [Lasher](#/d/the-blinding-vale/codex/mob/245410) within
 is full of them — 99 units — so a channel that finishes turns a measured pull into an
 unmeasured one.
 
-**Light Bolt Volley** is 175k to the whole group and comes second. **Light Bolt**, at 116k on
+**Light Bolt Volley** is 145k to the whole group and comes second. **Light Bolt**, at 116k on
 one target, is the one to let through.
 
 **Call The Grove** is worth reading too: it is the mob physically running to reach dormant

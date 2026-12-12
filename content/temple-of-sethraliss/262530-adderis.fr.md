@@ -5,9 +5,9 @@ npcId: 262530
 # des jugements, pas de la langue — ils restent dans la fiche de base et se fusionnent ici.
 
 spells:
-  - id: 1289229
+  - id: 1310311
     note: "Immunité aux dégâts, transférée d'un membre du duo à l'autre au fil des blessures. Les dégâts sur celui qui la porte sont perdus — changez de cible, ne forcez pas au travers."
-  - id: 1288235
+  - id: 1288087
     note: "582k répartis équitablement entre les joueurs dans les 8 mètres — un soak, pas une esquive. Puis un coup de tonnerre suit."
   - id: 1288428
     note: "+100 % de vitesse d'attaque pendant 8 s, avec 25 % de chaque coup en dégâts de Nature supplémentaires. La fenêtre de cooldown du tank."

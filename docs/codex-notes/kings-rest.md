@@ -23,7 +23,7 @@ already shown to be a scale of its own. The `Was` column is that first pass.
 | Spectral Shaman | 28 (5%) | high | `medium` | Healing Tide Totem is instant, so there is no kick — the answer is focusing the totem, and the card leads with that |
 | Half-Finished Mummy | 28 (5%) | high | `medium` | Party-wide disease, but kickable **and** dispellable |
 | Queen Patlaa | 25 (4%) | high | `medium` | Volley zones at 67k/sec, a soothable +25% pack buff, a poison slow |
-| King A'akul | 25 (4%) | high | `medium` | Bleed with -20% healing received; bleed-dispellable, and Blood Drain heals him 0% |
+| King A'akul | 25 (4%) | high | `medium` | Bleed with -20% healing received; bleed-dispellable, and clearing it also starves Blood Drain, which heals him for what it deals |
 | King Rahu'ai | 25 (4%) | high | `medium` | The 30% wall is uninterruptible but magic-dispellable — an answer, just not a kick |
 | King Timalji | 25 (4%) | high | `high` | Bladestorm **walks toward a player** at 164k every half-second |
 | Queen Wasi | 25 (4%) | high | `medium` | Bind Soul charms for 10 sec, but is kickable *and* magic-dispellable, single target |
@@ -95,8 +95,13 @@ Patlaa, Embalming Fluid, Zanazal), **disease** (Half-Finished Mummy), **magic** 
   rune — "Your Core Rune (Void-Touched Orbs)…" — which has nothing to do with this dungeon.
   Listed in the card, explicitly not described.
 - **`Liquid Gold`** (T'zala, King Dazar) is unscaled: reads as 10 Fire.
-- **`Blood Drain`** (King A'akul) says it heals him for **0%** of the damage dealt, which is
-  either a scaling placeholder or a real change. The card does not claim it heals.
+- **`Blood Drain`** (King A'akul) read as healing him for **0%** of the damage dealt until the
+  MDT 6.3.35 re-extraction; the tooltip now says *the same amount*, and the card says it heals.
+- **MDT 6.3.20 folded same-name spells on a mob into one id**, and three notes quote a figure the
+  kept id's tooltip does not carry, taken from the folded id's tooltip: Erupting Slam's 175k
+  (King Timalji — `1306049` has no tooltip text at all), Overload's 102k per beam (King Rahu'ai —
+  `270889` describes the beams and names no damage), and Serpentine Gust's 145k (The Golden
+  Serpent — `1311987` describes only the 58k-a-second gust, so the note gives both forms).
 - **`Reinforced`** (`1309499`, all three of Zanazal's totems) has no tooltip text.
 - Several tooltips still name **Rezan** and **Reban** interchangeably, and Skeletal Hunting
   Raptor's Bestial Berserk names Queen Patlaa. Blizzard's copy, not extraction errors.

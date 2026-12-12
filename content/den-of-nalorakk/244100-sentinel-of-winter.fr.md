@@ -13,8 +13,6 @@ spells:
     note: "39k par seconde à tout le monde et une poussée constante vers l'extérieur — plus 145k par seconde à quiconque se trouve hors de l'œil. Luttez contre la poussée vers l'intérieur ; c'est se faire éjecter qui tue."
   - id: 1235548
     note: "68k toutes les 2 s pendant 16 s."
-  - id: 1235549
-    note: "La moitié dissipable — magie."
   - id: 1236289
     note: "194k à quiconque se tient dans le blizzard autour de l'arène. Le bord de la salle n'est pas un endroit où se faire pousser."
 

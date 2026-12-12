@@ -15,46 +15,24 @@ spells:
     tag: dodge
     prio: 1
     note: "Two icicles splinter for 388k within 4 yd, and each reveals a Fractured Shivercore. Dodging it is only half the job — the adds are the other half."
-  - id: 1235795
-    name: "Shattering Frostspike"   # auto
-    # Instant · 100 yd range
-    tag: dodge
   - id: 1235623
     name: "Raging Squall"   # auto
     # 3 sec cast · 100 yd range
     tag: dodge
     prio: 1
     note: "339k on impact, then the squall wanders the arena for 90 seconds, hitting for 145k and knocking players back. They accumulate."
-  - id: 1235635
-    name: "Raging Squall"   # auto
-    # Instant · 100 yd range
-    tag: dodge
   - id: 1235656
     name: "Frozen Tempest"   # auto
     # 4 sec cast
     tag: soak
     prio: 1
     note: "39k a second to everyone and a constant push outward — and 145k a second extra to anyone outside the eye. Fight the push inward; being blown out is the killer."
-  - id: 1235658
-    name: "Frozen Tempest"   # auto
-    # Instant · 100 yd range
-    tag: soak
-  - id: 1297749
-    name: "Frozen Tempest"   # auto
-    # Instant · 100 yd range
-    tag: soak
   - id: 1235548
     name: "Glacial Torment"   # auto
-    # 1 sec cast · 100 yd range
+    # 1 sec cast · 100 yd range · dispel: magic
     tag: dispel
     prio: 2
     note: "68k every 2 sec for 16 sec."
-  - id: 1235549
-    name: "Glacial Torment"   # auto
-    # dispel: magic · Instant · 100 yd range
-    tag: dispel
-    prio: 2
-    note: "The dispellable half — magic."
   - id: 1236289
     name: "Blizzard's Wrath"   # auto
     # Instant · 100 yd range

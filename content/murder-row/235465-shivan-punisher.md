@@ -25,10 +25,6 @@ spells:
     tag: dodge
     prio: 1
     note: "+20% haste and 29k a second to everyone, for as long as it holds. MDT records no dispel type — this is not a soothe."
-  - id: 1294774
-    name: "Demonic Frenzy"   # auto
-    # Instant · 60 yd range
-    tag: dodge
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "Punishing Might rewards it for missing. A dodge-stacked tank feeds it +30% per miss until a swing finally lands — and that swing is the one that hurts."

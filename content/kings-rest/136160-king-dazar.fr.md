@@ -8,9 +8,7 @@ spells:
   - id: 1303267
     note: "155k à tout le monde plus 24k par seconde pendant 15 s, et ça le renforce ensuite. Six secondes d'incantation — le grand moment du combat."
   - id: 1303372
-    note: "Ce que fait le renforcement : ses coups de mêlée projettent une vague d'or devant lui. Le tank n'est plus le seul en danger face aux attaques automatiques."
-  - id: 1303374
-    note: "97k à tout ce qui se trouve devant lui."
+    note: "Ce que fait le renforcement : ses coups de mêlée projettent une vague d'or devant lui, 97k à tous ceux qu'elle touche. Le tank n'est plus le seul en danger face aux attaques automatiques."
   - id: 268586
     note: "Une chaîne de frappes aux dégâts croissants sur la cible. C'est la montée qui tue les tanks, pas le premier coup."
   - id: 1303105

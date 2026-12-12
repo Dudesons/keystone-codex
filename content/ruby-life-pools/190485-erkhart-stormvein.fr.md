@@ -5,7 +5,7 @@ npcId: 190485
 # des jugements, pas de la langue — ils restent dans la fiche de base et se fusionnent ici.
 
 spells:
-  - id: 381515
+  - id: 381512
     note: "388k Physique et 194k Nature, et ça double les dégâts de Nature subis par la cible pendant 30 s — cumulable. Le dissiper, sinon le Frappement de la tempête suivant tombe sur un tank qui prend le double."
   - id: 381516
     note: "97k à tout le monde et toutes les incantations du groupe interrompues pendant 2 s. Remonter les barres de vie avant que ça se déclenche, pas après."

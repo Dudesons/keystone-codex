@@ -19,8 +19,7 @@ trap:
 ---
 
 A second MDT entry for the Trained Felhunter, worth no forces and recorded with **0 health**,
-carrying one of the two Shadow Bite spells the
-[trash version](#/d/murder-row/codex/mob/235261) has.
+carrying the same Shadow Bite as the [trash version](#/d/murder-row/codex/mob/235261).
 
 The missing health figure suggests a placeholder or a scripted spawn rather than a mob anyone
 fights. It has a card because MDT places it.

@@ -15,10 +15,6 @@ spells:
     tag: soak
     prio: 1
     note: "Standing in the beam hurts — 78k every 2 sec — but it is also what stops the seed growing. This is a soak, not something to dodge."
-  - id: 1235574
-    name: "Lightblossom Beam"   # auto
-    # Instant · 100 yd range
-    tag: soak
   - id: 1235616
     name: "Light Bolt"   # auto
     # 2.5 sec cast · Unlimited range

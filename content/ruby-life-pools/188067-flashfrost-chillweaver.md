@@ -13,15 +13,6 @@ spells:
     tag: kick
     prio: 1
     note: "The kick priority of the dungeon. Up to five applications at 5% of its maximum health each, and everything shielded becomes immune to CC."
-  - id: 384933
-    name: "Ice Shield"   # auto
-    # Channeled · 10 yd range
-    tag: kick
-    prio: 1
-  - id: 372749
-    name: "Ice Shield"   # auto
-    # Instant · Unlimited range
-    tag: kick
   - id: 371984
     name: "Frostbolt"   # auto
     # 2.5 sec cast · Unlimited range

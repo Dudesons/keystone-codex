@@ -5,7 +5,7 @@ npcId: 234799
 # des jugements, pas de la langue — ils restent dans la fiche de base et se fusionnent ici.
 
 spells:
-  - id: 1217881
+  - id: 1293101
     note: "39k d'Ombre en plus sur chaque coup de mêlée. Method lit le Démon abject comme un problème de tank — voilà pourquoi."
 ---
 

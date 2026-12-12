@@ -26,30 +26,18 @@ spells:
     tag: dodge
     prio: 1
     note: "145k every second on the ground it broke. The follow-up that catches people who dodged the first hit and stopped moving."
-  - id: 1299133
-    name: "Ferocious Leap"   # auto
-    # Instant · 100 yd range
-    tag: dispel
-    prio: 2
-    note: "145k plus 58k a second for 4 sec. Method reads the bleed as clearable by Stoneform."
   - id: 1299125
     name: "Ferocious Leap"   # auto
     # 2 sec cast · 100 yd range
     tag: dispel
-  - id: 1298933
-    name: "Savage Smash"   # auto
-    # Instant · 100 yd range
-    tag: dodge
     prio: 2
-    note: "116k within 6 yd, then 29k a second for 6 sec in the same spot."
-  - id: 1298922
-    name: "Savage Smash"   # auto
-    # Instant · 100 yd range
-    tag: dodge
+    note: "145k plus 58k a second for 4 sec. Method reads the bleed as clearable by Stoneform."
   - id: 1298924
     name: "Savage Smash"   # auto
     # 8 sec cast · 100 yd range
     tag: dodge
+    prio: 2
+    note: "116k within 6 yd, then 29k a second for 6 sec in the same spot."
   - id: 1298903
     name: "Proof of Endurance"   # auto
     # Instant · Unlimited range
