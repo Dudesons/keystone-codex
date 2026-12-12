@@ -14,20 +14,12 @@ spells:
     tag: dodge
     prio: 1
     note: "Strikes all players every 0.4 sec for 1.2 sec at 44k a hit. Short, unavoidable, and Method rates it the important one."
-  - id: 1302010
-    name: "Blade Dance"   # auto
-    # Instant · 100 yd range
-    tag: dodge
   - id: 1216954
     name: "Eye Beam"   # auto
     # 2.5 sec cast · Unlimited range
     tag: dodge
     prio: 1
     note: "A frontal at unlimited range. Distance is no protection — the arc is."
-  - id: 1216955
-    name: "Eye Beam"   # auto
-    # Instant
-    tag: dodge
   - id: 1217930
     name: "Imprison"   # auto
     # dispel: magic · 2 sec cast · 20 yd range

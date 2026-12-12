@@ -27,39 +27,18 @@ spells:
     tag: dodge
     prio: 1
     note: "388k and it interrupts everyone within 10 yards of the impact. Being caught by it costs a cast as well as health."
-  - id: 1214637
-    name: "Axe Toss"   # auto
-    # Instant
-    tag: dodge
-    note: "The other form: 175k within 60 yd, and the axe stays on the ground afterwards."
-  - id: 1214647
-    name: "Axe Toss"   # auto
-    # Instant · Unlimited range
-    tag: dodge
-  - id: 1214663
-    name: "Axe Toss"   # auto
-    # Instant · 60 yd range
-    tag: dodge
   - id: 1295453
     name: "Infernal Crush"   # auto
     # 3 sec cast · 100 yd range
     tag: dodge
     prio: 1
     note: "97k under each targeted player plus a burn. Move off the marker."
-  - id: 1295455
-    name: "Infernal Crush"   # auto
-    # Instant · 100 yd range
-    tag: dodge
-  - id: 474231
-    name: "Burning Steps"   # auto
-    # Instant
-    tag: dodge
-    prio: 2
-    note: "107k a second on the ground he walks over. Where he is tanked shapes the rest of the fight."
   - id: 474234
     name: "Burning Steps"   # auto
     # Instant · 100 yd range
     tag: dodge
+    prio: 2
+    note: "107k a second on the ground he walks over. Where he is tanked shapes the rest of the fight."
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "Legion Strike cuts healing by 80% for eight seconds. Anything landing inside that window lands on a tank who cannot be healed — that is the sequence to plan for."
@@ -74,6 +53,7 @@ none of it can be healed through.
 **Demonic Rage** cuts both ways and is worth reading carefully: he gains 75% attack speed, and
 he **takes 30% more damage** while it is up. It is an enrage the group should want.
 
-**Axe Toss** leaves his axe on the ground — tracked separately as
-[Legion Axe](#/d/murder-row/codex/mob/235520) — and its 200-yard variant interrupts everyone near the
-impact. **Burning Steps** means where he is tanked is a running decision.
+**Axe Toss** comes in two forms, which MDT now lists under one id. The 3-second cast interrupts
+everyone near the impact; the other is 175k Chaos within 60 yards and leaves his axe on the
+ground — tracked separately as [Legion Axe](#/d/murder-row/codex/mob/235520). **Burning Steps**
+means where he is tanked is a running decision.

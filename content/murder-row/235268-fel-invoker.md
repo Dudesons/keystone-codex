@@ -13,20 +13,12 @@ spells:
     tag: kick
     prio: 1
     note: "10% of an ally's maximum health every 2 sec for thirty seconds — up to 150% of a health bar. Kick it. Nothing else in the dungeon undoes this much damage."
-  - id: 1309970
-    name: "Health Funnel"   # auto
-    # Instant
-    tag: kick
-  - id: 1297695
-    name: "Felfire Bombardment"   # auto
-    # Instant · 100 yd range
-    tag: dodge
-    prio: 2
-    note: "194k within 5 yd of each impact. Ground damage."
   - id: 1297693
     name: "Felfire Bombardment"   # auto
     # Instant · 60 yd range
     tag: dodge
+    prio: 2
+    note: "194k within 5 yd of each impact. Ground damage."
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "Health Funnel runs thirty seconds and heals 10% every two. Left alone it is worth more than a health bar and a half — this is the interrupt of the dungeon."

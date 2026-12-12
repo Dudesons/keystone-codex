@@ -13,16 +13,12 @@ spells:
     tag: kick
     prio: 1
     note: "-60% damage taken and immunity to crowd control, for a full minute. Kickable *and* an enrage — two chances to stop it, and missing both stalls the pull."
-  - id: 1295426
+  - id: 1295427
     name: "Flay"   # auto
     # Instant · 100 yd range
     tag: dispel
     prio: 2
     note: "Charges a player for 58k plus a 3-second bleed."
-  - id: 1295427
-    name: "Flay"   # auto
-    # Instant · 100 yd range
-    tag: dispel
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "Fel Rage makes it take 60% less damage and immune to CC for a minute. Kick it, or soothe it — a minute is longer than the pull was meant to last."

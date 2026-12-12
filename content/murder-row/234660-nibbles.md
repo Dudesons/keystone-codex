@@ -15,26 +15,18 @@ spells:
     tag: soak
     prio: 1
     note: "Drained of fel, she turns on Kystia — and that is what sets up Chaotic Burst. Getting her here is the objective, not a side effect."
-  - id: 1230289
-    name: "Illicit Infusion"   # auto
-    # Instant · 100 yd range
-    tag: dodge
-    prio: 1
-    note: "Kystia re-infuses her while she is above 20% health. The threshold is the mechanic: push her below it."
   - id: 1217464
     name: "Illicit Infusion"   # auto
     # Channeled · Unlimited range
     tag: dodge
+    prio: 1
+    note: "Kystia re-infuses her while she is above 20% health. The threshold is the mechanic: push her below it."
   - id: 1253811
     name: "Fel Spray"   # auto
     # 3.5 sec cast · 300 yd range
     tag: dodge
     prio: 1
     note: "Frontal cone, 194k a second for 5 sec. Nearly a million to anyone who stands in the whole thing."
-  - id: 1253813
-    name: "Fel Spray"   # auto
-    # Instant · 100 yd range
-    tag: dodge
   - id: 1228198
     name: "Corroding Spittle"   # auto
     # dispel: magic · Instant · 8 yd range

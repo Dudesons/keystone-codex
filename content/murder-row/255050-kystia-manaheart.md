@@ -14,9 +14,6 @@ spells:
     tag: kick
     prio: 1
     note: "10k a second to everyone, channelled for as long as the image stands. Interruptible — and every image is channelling it at once."
-  - id: 1264110
-    name: "Felstorm"   # auto
-    tag: kick
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "Each mirror image channels its own Felstorm, and each channel is interruptible. Spread the kicks across them rather than piling onto one."

@@ -13,10 +13,6 @@ spells:
     tag: kick
     prio: 1
     note: "Five seconds of missiles on one player. Interruptible, and its only real cast. The tooltip carries no damage figure."
-  - id: 1216570
-    name: "Fel Missiles"   # auto
-    # Instant · 100 yd range
-    tag: kick
   - id: 1229433
     name: "Fel Crazed"   # auto
     # dispel: magic · Instant
