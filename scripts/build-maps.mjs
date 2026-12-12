@@ -19,7 +19,7 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import sharp from 'sharp'
-import { GENERATED_DIR, MDT_EXPANSION, MDT_GEOMETRY, MDT_PATH, PUBLIC_DIR } from './config.mjs'
+import { GENERATED_DIR, MDT_FOLDER, MDT_GEOMETRY, MDT_PATH, PUBLIC_DIR } from './config.mjs'
 import { rebuildReason, sourceDigest } from './map-cache.mjs'
 import { tileLayout } from './tile-layout.mjs'
 
@@ -40,7 +40,7 @@ function loadDigests() {
 
 /** What this dungeon's map would be built from, and the digest that identifies it. */
 function mapSource(dungeon) {
-  const tileDir = path.join(MDT_PATH, MDT_EXPANSION, 'Textures', dungeon.textureFolder)
+  const tileDir = path.join(MDT_PATH, MDT_FOLDER, 'Textures', dungeon.textureFolder)
   if (!fs.existsSync(tileDir)) {
     throw new Error(`No tiles found for ${dungeon.englishName}: ${tileDir}`)
   }

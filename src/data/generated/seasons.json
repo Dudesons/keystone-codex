@@ -1,0 +1,18 @@
+[
+  {
+    "id": "midnight-2",
+    "expansion": "Midnight",
+    "number": 2,
+    "current": true,
+    "dungeons": [
+      "altar-of-fangs",
+      "murder-row",
+      "den-of-nalorakk",
+      "the-blinding-vale",
+      "voidscar-arena",
+      "kings-rest",
+      "temple-of-sethraliss",
+      "ruby-life-pools"
+    ]
+  }
+]

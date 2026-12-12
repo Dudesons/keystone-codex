@@ -1,5 +1,5 @@
 // ABOUTME: Extracts MDT's dungeon .lua files into versioned JSON under src/data/generated/.
-// ABOUTME: Reads and writes only; the parsing lives in mdt-dungeon.mjs.
+// ABOUTME: Reads and writes only; the parsing lives in mdt-dungeon.mjs, the indexes in season-index.mjs.
 
 /**
  * Extracts MDT's dungeon data into versioned JSON.
@@ -8,18 +8,24 @@
  * `D:\jeux\...\MythicDungeonTools\Midnight\*.lua` and `src/data/generated/`. Re-run it when
  * MDT is updated (`npm run extract`).
  *
+ * Only the current season is read from MDT. Every other season is archived: its dungeons are
+ * rebuilt into the indexes from their committed `<slug>.json` and never re-extracted — the MDT
+ * that knew them may not know them any more.
+ *
  * Reading and writing live here; the parsing lives in mdt-dungeon.mjs, where it can be tested
  * against a committed fixture without a WoW install.
  */
 
 import fs from 'node:fs'
 import path from 'node:path'
-import { GENERATED_DIR, MDT_EXPANSION, MDT_PATH, SEASON_DUNGEONS } from './config.mjs'
+import { CURRENT_SEASON, GENERATED_DIR, MDT_FOLDER, MDT_PATH, SEASONS } from './config.mjs'
+import { readGeneratedDungeons } from './generated-dungeons.mjs'
 import { parseDungeon, summarise } from './mdt-dungeon.mjs'
 import { parseTocVersion } from './mdt-version.mjs'
+import { buildSeasonIndex, findOrphans, validateSeasons } from './season-index.mjs'
 
 function readDungeonSource(file) {
-  const full = path.join(MDT_PATH, MDT_EXPANSION, `${file}.lua`)
+  const full = path.join(MDT_PATH, MDT_FOLDER, `${file}.lua`)
   if (!fs.existsSync(full)) {
     throw new Error(
       `MDT file not found: ${full}\n` +
@@ -48,11 +54,19 @@ function readAddonVersion() {
 }
 
 function main() {
+  // Before anything is written: a malformed season list must not leave half an extraction.
+  validateSeasons(SEASONS, CURRENT_SEASON)
   fs.mkdirSync(GENERATED_DIR, { recursive: true })
 
-  const index = []
-  for (const file of SEASON_DUNGEONS) {
-    const dungeon = parseDungeon(readDungeonSource(file), file)
+  // Read first, because every dungeon file written below records it.
+  const version = readAddonVersion()
+  const current = SEASONS.find((s) => s.id === CURRENT_SEASON)
+
+  const byFile = new Map()
+  for (const file of current.dungeons) {
+    const { slug, file: name, ...rest } = parseDungeon(readDungeonSource(file), file)
+    // Beside the identity rather than after a thousand lines of enemies, where nobody would look.
+    const dungeon = { slug, file: name, mdtVersion: version, ...rest }
     const stats = summarise(dungeon)
 
     fs.writeFileSync(
@@ -71,29 +85,35 @@ function main() {
         `forces=${stats.forces}/${dungeon.totalCount} (${coverage}%)${flag}`,
     )
 
-    index.push({
-      slug: dungeon.slug,
-      englishName: dungeon.englishName,
-      mdtIndex: dungeon.mdtIndex,
-      mapID: dungeon.mapID,
-      totalCount: dungeon.totalCount,
-      bosses: stats.bosses,
-      mobCount: dungeon.enemies.length,
-      packCount: stats.packs,
-      textureFolder: dungeon.textureFolder,
-    })
+    byFile.set(file, dungeon)
   }
 
-  fs.writeFileSync(path.join(GENERATED_DIR, 'dungeons.json'), JSON.stringify(index, null, 2), 'utf8')
+  // Every other season is archived: rebuilt from what was committed, never from MDT.
+  const generated = readGeneratedDungeons()
+  for (const dungeon of generated) {
+    if (!byFile.has(dungeon.file)) byFile.set(dungeon.file, dungeon)
+  }
+  for (const slug of findOrphans(generated, SEASONS)) {
+    console.warn(`  ! src/data/generated/${slug}.json belongs to no season: left in place, not indexed`)
+  }
 
-  const version = readAddonVersion()
+  const { index, seasons } = buildSeasonIndex(SEASONS, CURRENT_SEASON, byFile)
+  fs.writeFileSync(path.join(GENERATED_DIR, 'dungeons.json'), JSON.stringify(index, null, 2), 'utf8')
   fs.writeFileSync(
-    path.join(GENERATED_DIR, 'mdt.json'),
-    `${JSON.stringify({ version, expansion: MDT_EXPANSION }, null, 2)}\n`,
+    path.join(GENERATED_DIR, 'seasons.json'),
+    `${JSON.stringify(seasons, null, 2)}\n`,
     'utf8',
   )
-  console.log(`\n${index.length} dungeons written to ${path.relative(process.cwd(), GENERATED_DIR)}`)
-  console.log(`MDT ${version ?? 'version unknown'} / ${MDT_EXPANSION}`)
+  fs.writeFileSync(
+    path.join(GENERATED_DIR, 'mdt.json'),
+    `${JSON.stringify({ version, expansion: MDT_FOLDER }, null, 2)}\n`,
+    'utf8',
+  )
+  console.log(
+    `\n${current.dungeons.length} dungeons extracted, ${index.length} indexed, in ` +
+      `${path.relative(process.cwd(), GENERATED_DIR)}`,
+  )
+  console.log(`MDT ${version ?? 'version unknown'} / ${MDT_FOLDER}`)
 }
 
 main()

@@ -1,5 +1,5 @@
 // ABOUTME: The one file to edit when the season, the machine or the spell languages change.
-// ABOUTME: Holds MDT_CANDIDATES, SEASON_DUNGEONS, WOWHEAD_LOCALES and MDT's coordinate geometry.
+// ABOUTME: Holds MDT_CANDIDATES, SEASONS, WOWHEAD_LOCALES and MDT's coordinate geometry.
 
 import fs from 'node:fs'
 import path from 'node:path'
@@ -31,24 +31,47 @@ export const MDT_CANDIDATES = [
 export const MDT_PATH =
   process.env.MDT_PATH || MDT_CANDIDATES.find((p) => fs.existsSync(p)) || MDT_CANDIDATES[1]
 
-/** Folder holding the current expansion's dungeon data, inside MDT. */
-export const MDT_EXPANSION = process.env.MDT_EXPANSION || 'Midnight'
+/**
+ * Every season the codex carries, oldest first: append a new season, never reorder.
+ *
+ * `dungeons` are MDT's .lua file names; everything else — dungeon index, total forces, mapID —
+ * is read from those files. Nothing else is hardcoded here. `expansion` is the expansion's
+ * English name, shown as written, as dungeon names are: it is a game term, and no game term is
+ * typed into the i18n dictionaries. `mdtFolder` is the folder inside MDT holding the files.
+ *
+ * Only the current season is ever read from MDT. Every other season is archived: rebuilt from
+ * its committed src/data/generated/<slug>.json, and never re-extracted.
+ */
+export const SEASONS = [
+  {
+    // Started 2026-08-18.
+    id: 'midnight-2',
+    expansion: 'Midnight',
+    number: 2,
+    mdtFolder: 'Midnight',
+    dungeons: [
+      'AltarOfFangs',
+      'MurderRow',
+      'DenOfNalorakk',
+      'TheBlindingVale',
+      'VoidscarArena',
+      'KingsRest',
+      'TempleOfSethraliss',
+      'RubyLifePools',
+    ],
+  },
+]
+
+/** The season the app leads with, and the only one `npm run data` reads from MDT. */
+export const CURRENT_SEASON = 'midnight-2'
 
 /**
- * Mythic+ pool for Midnight season 2 (started 2026-08-18).
- * The names match MDT's .lua filenames; everything else — dungeon index, total forces,
- * mapID — is read from those files. Nothing else is hardcoded here.
+ * The folder inside MDT the current season is read from. The MDT_EXPANSION environment variable
+ * overrides it, and only it: an archived season is never read from MDT at all. `extract-mdt.mjs`
+ * validates CURRENT_SEASON before using this.
  */
-export const SEASON_DUNGEONS = [
-  'AltarOfFangs',
-  'MurderRow',
-  'DenOfNalorakk',
-  'TheBlindingVale',
-  'VoidscarArena',
-  'KingsRest',
-  'TempleOfSethraliss',
-  'RubyLifePools',
-]
+export const MDT_FOLDER =
+  process.env.MDT_EXPANSION || SEASONS.find((s) => s.id === CURRENT_SEASON)?.mdtFolder
 
 /**
  * Spells that belong to the seasonal affix rather than to any mob.
