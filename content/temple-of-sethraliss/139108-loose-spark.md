@@ -14,10 +14,6 @@ spells:
     tag: dodge
     prio: 1
     note: "291k and a 6-second stun. Worth no forces and carrying the harshest stun in the dungeon."
-  - id: 1225638
-    name: "Loose Sparks"   # auto
-    # Instant · 100 yd range
-    tag: dodge
   - id: 273241
     name: "Wall of Sparks"   # auto
     tag: dodge

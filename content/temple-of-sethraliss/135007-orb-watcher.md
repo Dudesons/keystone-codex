@@ -14,10 +14,6 @@ spells:
     tag: tank
     prio: 1
     note: "582k plus 58k a second for 10 sec on the tank — and Venom Shrapnel rains out from it. It is a tank buster and party damage in one cast."
-  - id: 1308546
-    name: "Venomous Slash"   # auto
-    # Instant · Unlimited range
-    tag: tank
   - id: 1303452
     name: "Venom Shrapnel"   # auto
     # Instant · Unlimited range

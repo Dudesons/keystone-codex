@@ -7,7 +7,7 @@ npcId: 134602
 spells:
   - id: 1308100
     note: "Étourdit un joueur et inflige 97k par seconde pendant 5 s. Nécessite la furtivité pour être lancé — c'est donc l'ouverture. Kickable, et dissipable comme poison."
-  - id: 1295610
+  - id: 1295635
     note: "Se téléporte sur un joueur et frappe pour 68k. Il choisit sa cible lui-même."
 
 trap: "**Coup bas empoisonné** ouvre depuis la furtivité avec un étourdissement. Celui qui le prend est hors du combat pendant cinq secondes au pire moment possible — le début du pull."

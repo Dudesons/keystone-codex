@@ -21,10 +21,6 @@ spells:
     tag: tank
     prio: 1
     note: "533k plus 58k a second for 7 sec on the tank."
-  - id: 1308838
-    name: "Lightning Bite"   # auto
-    # Instant · Unlimited range
-    tag: tank
   - id: 264172
     name: "Burrow"   # auto
     # 3 sec cast · 20 yd range
@@ -49,24 +45,12 @@ spells:
     tag: dodge
     prio: 2
     note: "58k and lightning striking the target's location every second for 4 sec. Keep moving."
-  - id: 1291734
-    name: "Thunder Spit"   # auto
-    # Instant · 100 yd range
-    tag: dodge
-  - id: 1298329
-    name: "Thunder Spit"   # auto
-    # Instant · 100 yd range
-    tag: dodge
   - id: 1289205
     name: "Hatch"   # auto
     # 3 sec cast
     tag: dodge
     prio: 2
     note: "Snakes emerge from the eggs in her chamber."
-  - id: 1296738
-    name: "Hatch"   # auto
-    # Instant · 200 yd range
-    tag: dodge
   - id: 1289589
     name: "Lingering Storm"   # auto
     # Instant · 100 yd range

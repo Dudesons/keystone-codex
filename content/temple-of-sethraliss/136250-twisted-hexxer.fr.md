@@ -7,8 +7,8 @@ npcId: 136250
 spells:
   - id: 268013
     note: "242k plus 78k par seconde pendant 8 s — environ 860k sur un joueur. Quatre secondes d'incantation, et la seule chose interruptible qu'il fait."
-  - id: 1311964
-    note: "31k par seconde pendant 4 s, puis 78k à tout le monde dans les 10 mètres à la fin. S'éloigner du groupe avant l'expiration."
+  - id: 1311980
+    note: "31k par seconde pendant 5 s, puis 78k à tout le monde dans les 10 mètres à la fin. S'éloigner du groupe avant l'expiration."
   - id: 1300684
     note: "Transforme en grenouille les joueurs qui s'y tiennent — plus d'attaque, plus d'incantation — et inflige 97k toutes les 2 s. Un morceau de sol qui retire les joueurs du combat."
   - id: 1300666
@@ -23,7 +23,7 @@ Une unité unique valant 25 forces, et le mob le plus capable de retirer des jou
 incapable d'attaquer ou d'incanter, tout en infligeant 97k toutes les 2 secondes. Aucune
 dissipation n'est listée et aucune interruption — seulement le fait de ne pas être dedans.
 
-**Maléfice latent** fonctionne à retardement : quatre ou cinq secondes de ticks sur un joueur, puis
+**Maléfice latent** fonctionne à retardement : cinq secondes de ticks sur un joueur, puis
 78k à tout le monde dans les 10 mètres *au retrait*. Le porteur choisit si ça tombe sur le groupe.
 
 **Horion de flammes** est l'incantation interruptible, et vaut environ 860k si elle passe.
