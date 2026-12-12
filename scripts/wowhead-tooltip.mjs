@@ -23,19 +23,53 @@ export const stripTags = (html) =>
     .trim()
 
 /**
+ * The tooltip's first table, the header, with the tables nested inside it.
+ *
+ * Counted rather than matched: a spell with a cooldown or a power cost nests a table in the
+ * header, and a lazy match stops at the nested table's end, cutting off whatever follows it.
+ * `null` when there is no table, or when it never closes.
+ */
+function headerTable(html) {
+  const start = html.indexOf('<table')
+  if (start === -1) return null
+  const tags = /<(\/?)table\b[^>]*>/gi
+  tags.lastIndex = start
+  let depth = 0
+  for (let tag; (tag = tags.exec(html)); ) {
+    depth += tag[1] ? -1 : 1
+    if (depth === 0) return { html: html.slice(start, tags.lastIndex), end: tags.lastIndex }
+  }
+  return null
+}
+
+/**
  * The tooltip's header lines, name excluded.
  * Structure: a first table holding `name<br/>[range<br/>]cast time`, then a `<div class="q">`
  * carrying the description. Only the first table is read, so the separate `buff` block some
  * spells carry cannot leak in.
+ *
+ * Not every line ends in a `<br/>`. A spell with a cooldown puts its cast time in a nested
+ * table, `<td>2.5 sec cast</td><th>4 sec cooldown</th>`, straight after the range; a spell
+ * with a power cost nests `<td>100 Energy</td><th>Unlimited range</th>` and writes its cast
+ * time after the table; a class spell follows its cast time with a requirements `<div>`, an
+ * item effect precedes it with an `Item Effect` one. So every block element, opening or
+ * closing, ends a line. Stripped as plain markup, those lines ran into their neighbours —
+ * "60 yd range2.5 sec cast", or a name that took the cast time down with it when it was
+ * dropped. The lines this adds, a cooldown or a cost, match no pattern in `classifyLines`.
  */
 export function tooltipLines(html) {
-  const header = /<table>.*?<td>(.*?)<\/td>/s.exec(html)
+  const header = headerTable(html)
   if (!header) return []
-  return stripTags(header[1]).split('\n').map((l) => l.trim()).filter(Boolean).slice(1)
+  const blocksAsLines = header.html.replace(/<\/?(?:table|tr|td|th|div)\b[^>]*>/gi, '\n')
+  return stripTags(blocksAsLines).split('\n').map((l) => l.trim()).filter(Boolean).slice(1)
 }
 
+/**
+ * The description, searched past the header: an item effect labels itself with a `q0` div
+ * inside the header, which a search from the top would take for the description.
+ */
 export function tooltipDescription(html) {
-  const desc = /<div class="q[0-9]?">(.*?)<\/div>/s.exec(html)
+  const desc = /<div class="q[0-9]?">(.*?)<\/div>/s.exec(html.slice(headerTable(html)?.end ?? 0))
   return desc ? stripTags(desc[1]) : undefined
 }
 

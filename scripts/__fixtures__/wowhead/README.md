@@ -1,8 +1,8 @@
 # Wowhead tooltip fixtures
 
-Sixteen responses captured verbatim from
-`nether.wowhead.com/tooltip/<kind>/<id>?dataEnv=1&locale=<n>` — two spells and six creatures,
-each in two languages.
+Twenty-six responses captured verbatim from
+`nether.wowhead.com/tooltip/<kind>/<id>?dataEnv=1&locale=<n>` — seven spells and six
+creatures, each in two languages.
 
 ## Why they are committed rather than fetched
 
@@ -30,6 +30,22 @@ anyone to replace it with per-language regexes, that test would fail.
 
 Both `fade-out` responses also carry a separate `buff` block. `tooltipLines` reads the first
 table only, so "Invisible." must never appear in a spell's fields — there is a test for that.
+
+## Header lines with no `<br />` between them
+
+Not every header line ends in a `<br />`. Five pairs carry a line Wowhead closes with markup
+instead, which read as plain text runs into its neighbour:
+
+| Fixture | Header | What it shows |
+| --- | --- | --- |
+| `blood-drain.{en,fr}` | `60 yd range` then a nested table `2.5 sec cast` / `4 sec cooldown` | the shape behind "60 yd range2.5 sec cast", filed as a cast time |
+| `wall-of-sparks.{en,fr}` | the same with `Instant` | "100 yd rangeInstant" matched no pattern, so both fields vanished with no warning |
+| `ritual-of-blazebinding.{en,fr}` | a nested table `100 Energy` / `Unlimited range`, then `5 sec cast` after it | the cast time sits *past* the nested table, so the header has to be read to its own end, not to the first `</td>` |
+| `greater-invisibility.{en,fr}` | `Instant` then a `Requires Mage` div | a class requirement opening a div |
+| `felstone.{en,fr}` | an `Item Effect` div, then `2 sec cast` | a div *closing* ends a line too; and that div is a `q0`, which the description pattern accepts, so the description is read past the header |
+
+In each pair the French renders the same lines in the same order — "Énergie : 100",
+"Requiert Mage", "[Item Effect]" — so the positional mapping holds for these shapes as well.
 
 ## The creature fixtures
 
