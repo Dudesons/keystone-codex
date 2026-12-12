@@ -156,7 +156,7 @@ const ALLOWED_ORIGINS = new Set([
 /**
  * How long a room name may be.
  *
- * The app builds `midnight-codex:<slug>:<CODE>` — 42 characters at the season's longest slug, so
+ * The app builds `midnight-codex:<slug>:<CODE>` — a few dozen characters even at the longest dungeon slug, so
  * this is generous rather than tight. It is not access control either: it bounds what an
  * anonymous request can have us hash and hold a name for, and keeps the object namespace from
  * filling with whatever a URL happened to carry. Names are hashed, so nothing longer would be

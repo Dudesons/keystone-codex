@@ -1,14 +1,15 @@
 # Keystone Codex
 
-Codex and interactive map for World of Warcraft Mythic+ dungeons, currently tuned to the
-**Midnight season 2** pool. Every dungeon has three fixed tabs, each its own address:
-**Overview**, the briefing — the mobs worth knowing, the traps, and the bosses in encounter
+Codex and interactive map for World of Warcraft Mythic+ dungeons, led by the current season —
+**Midnight season 2** — with each past season kept below it, frozen and folded away. Every
+dungeon has three fixed tabs, each its own address: **Overview**, the briefing — the mobs worth knowing, the traps, and the bosses in encounter
 order, drawn straight from the codex cards; **Codex**, the real MDT layout with its packs
 clickable and a card per mob; and **Route**, an editor that imports and exports MDT strings —
 with other people if you want.
 
-Nothing in the code is tied to an expansion: changing season only takes editing
-`SEASON_DUNGEONS` in `scripts/config.mjs`, then re-running `npm run data`.
+Nothing in the code is tied to an expansion: changing season only takes appending it to
+`SEASONS` in `scripts/config.mjs`, pointing `CURRENT_SEASON` at it, then re-running
+`npm run data`. The season it replaces stays in the app, archived.
 
 ## Getting started
 
@@ -74,8 +75,10 @@ Chains the four scripts, which read the WoW installation and write versioned fil
 | `npm run scaffold` | creates the missing `.md` cards — **never overwrites an existing file** |
 
 If WoW is installed elsewhere: `MDT_PATH="D:\other\path\MythicDungeonTools" npm run extract`.
-To change the dungeon pool (new season), edit `SEASON_DUNGEONS` in `scripts/config.mjs` —
-everything else (MDT index, force totals, mapID) is read from the game files.
+To change season, append the new season to `SEASONS` in `scripts/config.mjs` and point
+`CURRENT_SEASON` at it — everything else (MDT index, force totals, mapID) is read from the game
+files. Only the current season is read from MDT: an archived season is rebuilt from its committed
+`src/data/generated/<slug>.json`, never re-extracted.
 
 ## Reading the briefing
 
