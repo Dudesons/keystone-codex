@@ -105,19 +105,21 @@ export function summaryRow(dungeon) {
 /**
  * The contents of `dungeons.json` and `seasons.json`.
  *
- * `byFile` maps an MDT file name to its extracted dungeon: fresh from MDT for the current season,
- * read back from `src/data/generated/` for an archived one. A dungeon two seasons share gets one
- * row, written where its first season puts it — the current season comes first, so a returning
- * dungeon sits with the current season and carries its newest data.
+ * `byFile` maps an MDT file name to its extracted dungeon: fresh from MDT for the current season
+ * and for a preview read from its checkout, read back from `src/data/generated/` otherwise. A
+ * dungeon two seasons share gets one row, written where its first season puts it — the current
+ * season comes first, then the preview, so a returning dungeon sits with the current season and
+ * carries its newest data.
  */
-export function buildSeasonIndex(seasons, currentId, byFile) {
-  validateSeasons(seasons, currentId)
+export function buildSeasonIndex(seasons, currentId, previewId, byFile) {
+  validateSeasons(seasons, currentId, previewId)
 
   const index = []
   const indexed = new Set()
   const slugByMdtIndex = new Map()
+  const statusOf = (id) => (id === currentId ? 'current' : id === previewId ? 'preview' : 'archived')
 
-  const seasonRows = orderSeasons(seasons, currentId).map((season) => {
+  const seasonRows = orderSeasons(seasons, currentId, previewId).map((season) => {
     const slugs = season.dungeons.map((file) => {
       const dungeon = byFile.get(file)
       if (!dungeon) {
@@ -147,7 +149,7 @@ export function buildSeasonIndex(seasons, currentId, byFile) {
       id: season.id,
       expansion: season.expansion,
       number: season.number,
-      current: season.id === currentId,
+      status: statusOf(season.id),
       dungeons: slugs,
     }
   })
@@ -168,6 +170,6 @@ export function findOrphans(dungeons, seasons) {
 
 /** The rows of `dungeons.json` that belong to the current season of `seasons.json`, in index order. */
 export function currentRows(index, seasonRows) {
-  const current = new Set(seasonRows.find((s) => s.current).dungeons)
+  const current = new Set(seasonRows.find((s) => s.status === 'current').dungeons)
   return index.filter((row) => current.has(row.slug))
 }

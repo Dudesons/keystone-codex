@@ -6,7 +6,8 @@
  *
  * A dungeon is **archived** when the current season does not list it — so a dungeon that comes
  * back in a later season is current again with nothing else to do. `seasons.json` is written by
- * `scripts/extract-mdt.mjs`: current season first, then the archived ones, most recent first.
+ * `scripts/extract-mdt.mjs`: the current season first, then the preview, then the archived ones,
+ * most recent first.
  *
  * Each function takes the list as a parameter only so that tests can archive the real current
  * season before a real archive exists; the app always passes nothing.
@@ -18,14 +19,14 @@ import type { Season } from './types'
 export const seasonList = seasonData as Season[]
 
 export function currentSeason(seasons: Season[] = seasonList): Season {
-  const current = seasons.find((s) => s.current)
+  const current = seasons.find((s) => s.status === 'current')
   if (!current) throw new Error('The season list has no current season.')
   return current
 }
 
-/** Every season but the current one, in the order given — most recent first, from seasons.json. */
+/** The archived seasons, in the order given — most recent first, from seasons.json. */
 export function archivedSeasons(seasons: Season[] = seasonList): Season[] {
-  return seasons.filter((s) => !s.current)
+  return seasons.filter((s) => s.status === 'archived')
 }
 
 export function isArchived(slug: string, seasons: Season[] = seasonList): boolean {

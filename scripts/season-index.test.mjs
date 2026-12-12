@@ -165,6 +165,7 @@ describe('buildSeasonIndex', () => {
     const { index } = buildSeasonIndex(
       [season('old', 1, [c, ...rest]), season('new', 2, [b, a])],
       'new',
+      null,
       byFile,
     )
     expect(index.map((r) => r.slug).slice(0, 2)).toEqual([slugOf(b), slugOf(a)])
@@ -172,35 +173,57 @@ describe('buildSeasonIndex', () => {
   })
 
   it('writes one row per season, current first, naming dungeons by slug', () => {
-    const { seasons } = buildSeasonIndex([season('old', 1, [c]), season('new', 2, [a, b])], 'new', byFile)
+    const { seasons } = buildSeasonIndex([season('old', 1, [c]), season('new', 2, [a, b])], 'new', null, byFile)
     expect(seasons).toEqual([
-      { id: 'new', expansion: 'Midnight', number: 2, current: true, dungeons: [slugOf(a), slugOf(b)] },
-      { id: 'old', expansion: 'Midnight', number: 1, current: false, dungeons: [slugOf(c)] },
+      { id: 'new', expansion: 'Midnight', number: 2, status: 'current', dungeons: [slugOf(a), slugOf(b)] },
+      { id: 'old', expansion: 'Midnight', number: 1, status: 'archived', dungeons: [slugOf(c)] },
     ])
   })
 
+  it('writes the preview right after the current season, rows and dungeons alike', () => {
+    const { index, seasons } = buildSeasonIndex(
+      [season('old', 1, [c]), season('now', 2, [a]), season('next', 3, [b])],
+      'now',
+      'next',
+      byFile,
+    )
+    expect(seasons.map((s) => [s.id, s.status])).toEqual([
+      ['now', 'current'],
+      ['next', 'preview'],
+      ['old', 'archived'],
+    ])
+    expect(index.map((r) => r.slug)).toEqual([slugOf(a), slugOf(b), slugOf(c)])
+  })
+
+  it('indexes a file the current season and the preview share once, where the current season lists it', () => {
+    const built = buildSeasonIndex([season('now', 2, [a, b]), season('next', 3, [b, c])], 'now', 'next', byFile)
+    expect(built.index.map((r) => r.slug)).toEqual([slugOf(a), slugOf(b), slugOf(c)])
+    expect(built.seasons[1].dungeons).toEqual([slugOf(b), slugOf(c)])
+  })
+
   it('keeps one entry for a dungeon two seasons share, and lists it in both', () => {
-    const built = buildSeasonIndex([season('old', 1, [a, b]), season('new', 2, [b, c])], 'new', byFile)
+    const built = buildSeasonIndex([season('old', 1, [a, b]), season('new', 2, [b, c])], 'new', null, byFile)
     expect(built.index.map((r) => r.slug)).toEqual([slugOf(b), slugOf(c), slugOf(a)])
     expect(built.seasons[1].dungeons).toEqual([slugOf(a), slugOf(b)])
   })
 
   it('refuses an archived season whose dungeon file is gone', () => {
     expect(() =>
-      buildSeasonIndex([season('old', 1, ['NoSuchDungeon']), season('new', 2, [a])], 'new', byFile),
+      buildSeasonIndex([season('old', 1, ['NoSuchDungeon']), season('new', 2, [a])], 'new', null, byFile),
     ).toThrow(/Season "old" lists NoSuchDungeon/)
   })
 
   it('refuses two dungeons that share an MDT index', () => {
     const original = byFile.get(a)
     const withTwin = new Map([...byFile, ['Twin', { ...original, slug: 'twin', file: 'Twin' }]])
-    expect(() => buildSeasonIndex([season('s', 1, [a, 'Twin'])], 's', withTwin)).toThrow(
+    expect(() => buildSeasonIndex([season('s', 1, [a, 'Twin'])], 's', null, withTwin)).toThrow(
       new RegExp(`share MDT index ${original.mdtIndex}`),
     )
   })
 
   it('validates the season list before reading it', () => {
-    expect(() => buildSeasonIndex([season('a', 1, [a])], 'nope', byFile)).toThrow(/CURRENT_SEASON/)
+    expect(() => buildSeasonIndex([season('a', 1, [a])], 'nope', null, byFile)).toThrow(/CURRENT_SEASON/)
+    expect(() => buildSeasonIndex([season('a', 1, [a])], 'a', 'nope', byFile)).toThrow(/PREVIEW_SEASON/)
   })
 })
 
@@ -220,6 +243,7 @@ describe('currentRows', () => {
     const { index, seasons } = buildSeasonIndex(
       [season('old', 1, [files[2]]), season('new', 2, [files[0], files[1]])],
       'new',
+      null,
       byFile,
     )
     expect(currentRows(index, seasons).map((r) => r.slug)).toEqual([slugOf(files[0]), slugOf(files[1])])

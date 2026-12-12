@@ -3,7 +3,7 @@
     "id": "midnight-2",
     "expansion": "Midnight",
     "number": 2,
-    "current": true,
+    "status": "current",
     "dungeons": [
       "altar-of-fangs",
       "murder-row",

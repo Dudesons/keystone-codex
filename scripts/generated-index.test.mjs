@@ -4,7 +4,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { CURRENT_SEASON, GENERATED_DIR, SEASONS } from './config.mjs'
+import { CURRENT_SEASON, GENERATED_DIR, PREVIEW_SEASON, SEASONS } from './config.mjs'
 import { readGeneratedDungeons } from './generated-dungeons.mjs'
 import { buildSeasonIndex, findOrphans } from './season-index.mjs'
 
@@ -13,7 +13,12 @@ const dungeons = readGeneratedDungeons()
 
 describe('The committed indexes', () => {
   it('are what the season list and the dungeon files rebuild', () => {
-    const built = buildSeasonIndex(SEASONS, CURRENT_SEASON, new Map(dungeons.map((d) => [d.file, d])))
+    const built = buildSeasonIndex(
+      SEASONS,
+      CURRENT_SEASON,
+      PREVIEW_SEASON,
+      new Map(dungeons.map((d) => [d.file, d])),
+    )
     expect(built.index).toEqual(readJson('dungeons.json'))
     expect(built.seasons).toEqual(readJson('seasons.json'))
   })

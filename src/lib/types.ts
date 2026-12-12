@@ -98,13 +98,16 @@ export interface DungeonSummary {
   textureFolder: string | null
 }
 
+/** Where a season stands: the one being played, the next one published early, or one that is over. */
+export type SeasonStatus = 'current' | 'preview' | 'archived'
+
 /** One row of seasons.json. `dungeons` are slugs, in the order the season lists them. */
 export interface Season {
   id: string
   /** The expansion's English name, shown as written — like a dungeon's `englishName`. */
   expansion: string
   number: number
-  current: boolean
+  status: SeasonStatus
   dungeons: string[]
 }
 

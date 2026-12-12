@@ -8,8 +8,14 @@ import { withCurrentArchived } from '../test/seasons'
 
 describe('The real season list', () => {
   it('has exactly one current season, and leads with it', () => {
-    expect(seasonList.filter((s) => s.current)).toHaveLength(1)
-    expect(seasonList[0].current).toBe(true)
+    expect(seasonList.filter((s) => s.status === 'current')).toHaveLength(1)
+    expect(seasonList[0].status).toBe('current')
+  })
+
+  it('has at most one preview, right after the current season', () => {
+    expect(seasonList.filter((s) => s.status === 'preview').length).toBeLessThanOrEqual(1)
+    // -1 when there is none, 0 when it sits right after the current season.
+    expect(seasonList.slice(1).findIndex((s) => s.status === 'preview')).toBeLessThanOrEqual(0)
   })
 
   it('lists only dungeons the app carries', () => {
@@ -26,7 +32,7 @@ describe('The real season list', () => {
 
 describe('currentSeason', () => {
   it('is the season marked current', () => {
-    expect(currentSeason().current).toBe(true)
+    expect(currentSeason().status).toBe('current')
   })
 
   it('refuses a list with no current season', () => {

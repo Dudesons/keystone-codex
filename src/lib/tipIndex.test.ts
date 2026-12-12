@@ -46,13 +46,13 @@ describe('getSeasonTips', () => {
 describe('getTipsBySeason', () => {
   it('leads with the current season, holding what getSeasonTips holds', () => {
     const [first] = getTipsBySeason('en')
-    expect(first.season.current).toBe(true)
+    expect(first.season.status).toBe('current')
     expect(first.groups).toEqual(getSeasonTips('en'))
   })
 
   it('keeps the current season even before anyone has written for it', () => {
     const [current, archived] = getTipsBySeason('en', withCurrentArchived(tipped))
-    expect(current.season.current).toBe(true)
+    expect(current.season.status).toBe('current')
     expect(current.groups).toEqual([])
     expect(archived.groups).toEqual(getSeasonTips('en', tipped))
   })

@@ -16,7 +16,7 @@ import type { Season } from '../lib/types'
  */
 export function withCurrentArchived(archive: Season = currentSeason()): Season[] {
   return [
-    { id: 'next', expansion: archive.expansion, number: archive.number + 1, current: true, dungeons: [] },
-    { ...archive, current: false },
+    { id: 'next', expansion: archive.expansion, number: archive.number + 1, status: 'current', dungeons: [] },
+    { ...archive, status: 'archived' },
   ]
 }

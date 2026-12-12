@@ -60,5 +60,5 @@ export function getTipsBySeason(
 ): SeasonTips[] {
   return seasons
     .map((season) => ({ season, groups: getSeasonTips(locale, season) }))
-    .filter(({ season, groups }) => season.current || groups.length > 0)
+    .filter(({ season, groups }) => season.status === 'current' || groups.length > 0)
 }

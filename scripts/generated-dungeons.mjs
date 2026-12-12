@@ -1,5 +1,5 @@
 // ABOUTME: Reads the extracted dungeon files back out of src/data/generated/.
-// ABOUTME: An archived season is rebuilt from these, since it is never re-read from MDT.
+// ABOUTME: An archived season, or a preview with no checkout to read, is rebuilt from these instead of MDT.
 
 import fs from 'node:fs'
 import path from 'node:path'
