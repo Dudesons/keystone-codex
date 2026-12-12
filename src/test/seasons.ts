@@ -5,17 +5,18 @@ import { currentSeason } from '../lib/seasons'
 import type { Season } from '../lib/types'
 
 /**
- * The real current season, archived behind an empty current season numbered after it.
+ * A real season, archived behind an empty current season numbered after it. It defaults to the
+ * real current season; a test about content that lives in a particular season (the written tips,
+ * say) passes that season, so it keeps finding it once another season has become current.
  *
  * No real archived season exists until Season 3 is extracted. A season is our own format — not
  * an external input like MDT's files or Wowhead's pages, which is what the no-fakes rule guards
  * — so wrapping one around the real dungeons tests the real code on real data. The end-to-end
  * proof on a real archive lands with Season 3 (#64).
  */
-export function withCurrentArchived(): Season[] {
-  const real = currentSeason()
+export function withCurrentArchived(archive: Season = currentSeason()): Season[] {
   return [
-    { id: 'next', expansion: real.expansion, number: real.number + 1, current: true, dungeons: [] },
-    { ...real, current: false },
+    { id: 'next', expansion: archive.expansion, number: archive.number + 1, current: true, dungeons: [] },
+    { ...archive, current: false },
   ]
 }
