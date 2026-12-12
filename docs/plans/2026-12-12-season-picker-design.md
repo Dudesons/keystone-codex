@@ -95,8 +95,8 @@ missing tile folder becomes a pure function in `scripts/map-cache.mjs`, beside `
 **Checked against `ptr-12.2` on 2026-12-12.** Our `parseDungeon` reads Thraegar's Stand into an
 empty enemy list, a `totalCount` of 0, a `textureFolder` of `null` and no `mapID`, without a warning.
 Today `build:maps` would fail on it, at `path.join` with `null`, and on The Underrot, Iron Docks and
-The Stonecore, whose tile folders are absent from the branch's `Midnight/Textures/`. The app reads
-neither `mapID` nor `textureFolder`.
+The Stonecore, none of which has tiles in the branch's `Midnight/Textures/` (The Underrot's
+`textureFolder` already reads `null` there). The app reads neither `mapID` nor `textureFolder`.
 
 ## 4. What readers see
 
@@ -202,8 +202,8 @@ real archived season.
 - `.claude/skills/mdt-pipeline/SKILL.md`: the preview source, and the gaps a preview tolerates.
 - `.claude/skills/mdt-update/SKILL.md`: promoting a preview at release.
 - `.claude/skills/testing/SKILL.md`: `withSeasonAs`.
-- The `ABOUTME` lines of the files this changes, `scripts/config.mjs` and
-  `src/components/DungeonGrid.tsx` among them, which mention the folds.
+- The `ABOUTME` lines this makes incomplete or false: `src/components/DungeonGrid.tsx`'s, which
+  mentions the folds, and `scripts/config.mjs`'s, which lists what the file holds.
 
 ## 7. Rollout
 
@@ -234,5 +234,8 @@ real archived season.
   about as much again. #69 tracks loading a dungeon's data on demand.
 - **A preview dungeon's route imports only into MDT's development version**, and may stop
   importing if MDT renumbers the dungeon before release. The banner says so.
+- **A preview that brings back an archived dungeon rewrites its file**, so the archive shows the
+  preview's data too, under the preview's banner. #63 already does the same for a dungeon the
+  current season brings back. Only current data is protected from preview data.
 - **Spell labels stay one snapshot per id**, as in #63: a spell retuned for Season 3 shows its new
   text in Season 2's archive too.
