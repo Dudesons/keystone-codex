@@ -41,7 +41,7 @@ Season 1 is not added. Its data was never extracted here and nobody has written 
 export const SEASONS = [
   {
     id: 'midnight-2',
-    expansion: 'midnight',
+    expansion: 'Midnight',
     number: 2,
     mdtFolder: 'Midnight',
     dungeons: [
@@ -56,7 +56,9 @@ export const CURRENT_SEASON = 'midnight-2'
 
 - `SEASONS` is written oldest first; a new season is appended.
 - `dungeons` holds MDT `.lua` file names, as `SEASON_DUNGEONS` does today.
-- `expansion` is a key, not a label: the label comes from the i18n dictionaries.
+- `expansion` is the expansion's English name, shown as written — as dungeon names are (#61). It
+  is a game term, and the `i18n` skill's rule is that no game term is typed into a dictionary by
+  hand; the dictionaries hold only the template around it (`{expansion} · Season {n}`).
 - The `MDT_EXPANSION` environment variable survives as an override of the **current** season's
   `mdtFolder` only. `MDT_PATH` is unchanged.
 
