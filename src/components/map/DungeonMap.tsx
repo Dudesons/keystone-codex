@@ -8,7 +8,6 @@ import {
   cloneKey,
   getNpcLabel,
   mapUrl,
-  mdtRelease,
   portraitUrl,
   type DungeonLookup,
 } from '../../lib/data'
@@ -517,7 +516,7 @@ export default function DungeonMap({
         }
       />
 
-      {showLegend && <Legend hidden={hiddenPips} onToggle={togglePip} />}
+      {showLegend && <Legend hidden={hiddenPips} onToggle={togglePip} version={lookup.dungeon.mdtVersion} />}
       {hoverClone && !suppressCloneTooltip && (
         <CloneTooltip slug={slug} lookup={lookup} cloneKeyStr={hoverClone} />
       )}
@@ -755,9 +754,11 @@ function MapHud({
 function Legend({
   hidden,
   onToggle,
+  version,
 }: {
   hidden: ReadonlySet<string>
   onToggle: (name: string) => void
+  version: string
 }) {
   const { t } = useI18n()
   // `name` is the pip's own key, the same one the blip tags its `data-badge` with.
@@ -854,7 +855,7 @@ function Legend({
         {t('credits.sources')}
       </div>
       <p className="text-[10px] leading-snug text-ink-500">
-        {t('credits.mdt', { version: mdtRelease.version })} {t('credits.blizzardShort')}
+        {t('credits.mdt', { version })} {t('credits.blizzardShort')}
       </p>
     </div>
   )

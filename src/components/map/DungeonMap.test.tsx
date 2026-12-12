@@ -10,7 +10,6 @@ import {
   getLookup,
   getNpcLabel,
   mapUrl,
-  mdtRelease,
   type DungeonLookup,
 } from '../../lib/data'
 import type { Point } from '../../lib/geometry'
@@ -624,7 +623,7 @@ describe('Heads-up display', () => {
   it('says whose data the map is drawn from, and which release of it', () => {
     const { container } = mount()
     expect(container.textContent).toContain('Mythic Dungeon Tools')
-    expect(container.textContent).toContain(mdtRelease.version)
+    expect(container.textContent).toContain(lookup.dungeon.mdtVersion)
     expect(container.textContent).toContain(en['credits.blizzardShort'])
   })
 

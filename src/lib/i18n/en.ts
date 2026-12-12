@@ -37,6 +37,7 @@ export const en = {
   'home.bosses.other': '{n} bosses',
   'home.cards': '{written}/{total} cards',
   'season.archived': '{expansion} · Season {n} — archived',
+  'season.banner': '{expansion} · Season {n} — archived · MDT data {version}',
 
   // Tips index
   'nav.tips': 'Tips',
@@ -262,7 +263,7 @@ export const en = {
   // in the code and are surfaced as-is: whoever sees one is opening a ticket anyway.
   'mdtError.noValue': 'Invalid MDT preset: no “value” field.',
   'mdtError.notInPool':
-    'This dungeon (MDT index {mdtIndex}) is not in the season 2 pool — the route cannot be imported here.',
+    'This dungeon (MDT index {mdtIndex}) is not one this codex covers — the route cannot be imported here.',
   'mdtError.emptyString': 'Empty string.',
   'mdtError.unknownFormat':
     'Unrecognised format. Paste a string exported by MDT (it starts with “!~MDT2~” or “!”).',
