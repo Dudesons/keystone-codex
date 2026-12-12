@@ -8,6 +8,7 @@ import {
   currentRows,
   findOrphans,
   orderSeasons,
+  seasonSources,
   summaryRow,
   validateSeasons,
 } from './season-index.mjs'
@@ -58,12 +59,84 @@ describe('validateSeasons', () => {
       new RegExp(`lists ${files[0]} twice`),
     )
   })
+
+  it('accepts a list with no preview', () => {
+    expect(() => validateSeasons([season('a', 1, files)], 'a', null)).not.toThrow()
+  })
+
+  it('refuses a preview season that names no season', () => {
+    expect(() => validateSeasons([season('a', 1, files)], 'a', 'b')).toThrow(/PREVIEW_SEASON is "b"/)
+  })
+
+  it('refuses a preview season that is the current one', () => {
+    expect(() => validateSeasons([season('a', 1, files)], 'a', 'a')).toThrow(
+      /PREVIEW_SEASON and CURRENT_SEASON are both "a"/,
+    )
+  })
 })
 
 describe('orderSeasons', () => {
   it('puts the current season first, then the others most recent first', () => {
     const list = [season('s1', 1, []), season('s2', 2, []), season('s3', 3, [])]
     expect(orderSeasons(list, 's2').map((s) => s.id)).toEqual(['s2', 's3', 's1'])
+  })
+
+  it('puts the preview right after the current season, wherever the list declares it', () => {
+    const list = [season('s1', 1, []), season('s2', 2, []), season('s3', 3, [])]
+    expect(orderSeasons(list, 's3', 's1').map((s) => s.id)).toEqual(['s3', 's1', 's2'])
+  })
+})
+
+describe('seasonSources', () => {
+  const [a, b, c] = files
+  const list = [season('old', 1, [c]), season('now', 2, [a]), season('next', 3, [b])]
+  const committedFiles = new Set(files)
+
+  it('reads the current season from MDT_PATH and every other season from its committed files', () => {
+    expect(seasonSources(list, 'now', null, { previewPath: null, committedFiles })).toEqual([
+      { id: 'now', source: 'MDT_PATH', files: [a] },
+      { id: 'next', source: 'committed', files: [] },
+      { id: 'old', source: 'committed', files: [] },
+    ])
+  })
+
+  it('reads the preview from MDT_PREVIEW_PATH when a checkout is given', () => {
+    expect(seasonSources(list, 'now', 'next', { previewPath: '/checkout', committedFiles })).toEqual([
+      { id: 'now', source: 'MDT_PATH', files: [a] },
+      { id: 'next', source: 'MDT_PREVIEW_PATH', files: [b] },
+      { id: 'old', source: 'committed', files: [] },
+    ])
+  })
+
+  it('rebuilds the preview from its committed files when no checkout is given', () => {
+    expect(seasonSources(list, 'now', 'next', { previewPath: null, committedFiles })[1]).toEqual({
+      id: 'next',
+      source: 'committed',
+      files: [],
+    })
+  })
+
+  it('names MDT_PREVIEW_PATH when the preview has neither a checkout nor a committed file', () => {
+    const withNew = [season('now', 2, [a]), season('next', 3, [b, 'NoSuchDungeon'])]
+    expect(() => seasonSources(withNew, 'now', 'next', { previewPath: null, committedFiles })).toThrow(
+      /lists NoSuchDungeon[\s\S]*MDT_PREVIEW_PATH/,
+    )
+  })
+
+  /** Preview data never replaces current data: a file both list is read once, from MDT_PATH. */
+  it('reads a file the current season and the preview share from MDT_PATH only', () => {
+    const sharing = [season('now', 2, [a, b]), season('next', 3, [b, c])]
+    expect(seasonSources(sharing, 'now', 'next', { previewPath: '/checkout', committedFiles })).toEqual([
+      { id: 'now', source: 'MDT_PATH', files: [a, b] },
+      { id: 'next', source: 'MDT_PREVIEW_PATH', files: [c] },
+    ])
+  })
+
+  it('asks no committed file of a dungeon the current season reads anyway', () => {
+    const sharing = [season('now', 2, [a, 'Fresh']), season('next', 3, ['Fresh'])]
+    expect(() =>
+      seasonSources(sharing, 'now', 'next', { previewPath: null, committedFiles }),
+    ).not.toThrow()
   })
 })
 

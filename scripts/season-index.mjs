@@ -1,5 +1,5 @@
 // ABOUTME: Builds dungeons.json and seasons.json from the season list and the extracted dungeons.
-// ABOUTME: Pure: extract-mdt.mjs reads and writes, this decides what the two indexes hold.
+// ABOUTME: Pure: extract-mdt.mjs reads and writes, this decides where each season is read from and what the indexes hold.
 
 import { summarise } from './mdt-dungeon.mjs'
 
@@ -7,9 +7,9 @@ import { summarise } from './mdt-dungeon.mjs'
  * Refuses a season list the rest of the pipeline could only misread.
  *
  * Checked before anything is written, so a typo in `scripts/config.mjs` costs an error message
- * rather than half an extraction.
+ * rather than half an extraction. `previewId` is `PREVIEW_SEASON`, null when there is none.
  */
-export function validateSeasons(seasons, currentId) {
+export function validateSeasons(seasons, currentId, previewId = null) {
   const ids = new Set()
   for (const season of seasons) {
     if (ids.has(season.id)) throw new Error(`Two seasons share the id "${season.id}".`)
@@ -23,13 +23,61 @@ export function validateSeasons(seasons, currentId) {
   if (!ids.has(currentId)) {
     throw new Error(`CURRENT_SEASON is "${currentId}", which names no season in SEASONS.`)
   }
+  if (previewId === null) return
+  if (!ids.has(previewId)) {
+    throw new Error(`PREVIEW_SEASON is "${previewId}", which names no season in SEASONS.`)
+  }
+  if (previewId === currentId) {
+    throw new Error(
+      `PREVIEW_SEASON and CURRENT_SEASON are both "${previewId}": a season is current or a preview, not both.`,
+    )
+  }
 }
 
-/** The current season first, then the others most recent first. `seasons` is written oldest first. */
-export function orderSeasons(seasons, currentId) {
-  const current = seasons.find((s) => s.id === currentId)
-  const others = seasons.filter((s) => s.id !== currentId).reverse()
-  return [current, ...others]
+/**
+ * The current season first, then the preview, then the others most recent first. `seasons` is
+ * written oldest first; the preview is placed by its status, not by where the list declares it.
+ */
+export function orderSeasons(seasons, currentId, previewId = null) {
+  const byId = (id) => seasons.filter((s) => s.id === id)
+  const others = seasons.filter((s) => s.id !== currentId && s.id !== previewId).reverse()
+  return [...byId(currentId), ...byId(previewId), ...others]
+}
+
+/**
+ * Where each season is read from, in index order, and which of its files MDT is read for.
+ *
+ * The current season comes from `MDT_PATH`. The preview comes from `MDT_PREVIEW_PATH` when a
+ * checkout is given, and is otherwise rebuilt from its committed files like an archived season —
+ * which needs a committed dungeon for every file it lists, or the only way to get one is a
+ * checkout, and the error says so. Every other season is rebuilt from its committed files and
+ * never read from MDT.
+ *
+ * **Preview data never replaces current data:** a file the current season also lists is read
+ * once, from `MDT_PATH`, and left out of the preview's `files`.
+ *
+ * Its own function because extract-mdt.mjs runs `main()` on import and cannot be tested.
+ * `committedFiles` holds the MDT file names src/data/generated/ already has a dungeon for.
+ */
+export function seasonSources(seasons, currentId, previewId, { previewPath, committedFiles }) {
+  const currentFiles = new Set(seasons.find((s) => s.id === currentId).dungeons)
+  return orderSeasons(seasons, currentId, previewId).map((season) => {
+    if (season.id === currentId) return { id: season.id, source: 'MDT_PATH', files: season.dungeons }
+    if (season.id !== previewId) return { id: season.id, source: 'committed', files: [] }
+
+    const own = season.dungeons.filter((file) => !currentFiles.has(file))
+    if (previewPath) return { id: season.id, source: 'MDT_PREVIEW_PATH', files: own }
+
+    const missing = own.filter((file) => !committedFiles.has(file))
+    if (missing.length) {
+      throw new Error(
+        `PREVIEW_SEASON "${season.id}" lists ${missing.join(', ')}, but src/data/generated/ holds ` +
+          `no dungeon extracted from ${missing.length === 1 ? 'it' : 'them'}.\n` +
+          `Set MDT_PREVIEW_PATH to a checkout of MDT's development branch to extract the preview.`,
+      )
+    }
+    return { id: season.id, source: 'committed', files: [] }
+  })
 }
 
 /**
