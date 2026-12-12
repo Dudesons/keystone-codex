@@ -65,6 +65,8 @@ export interface Poi {
 export interface Dungeon {
   slug: string
   file: string
+  /** The MDT release this dungeon was extracted from. An archived dungeon keeps the one it froze at. */
+  mdtVersion: string
   mdtIndex: number
   englishName: string
   mapID?: number
@@ -94,6 +96,16 @@ export interface DungeonSummary {
   mobCount: number
   packCount: number
   textureFolder: string | null
+}
+
+/** One row of seasons.json. `dungeons` are slugs, in the order the season lists them. */
+export interface Season {
+  id: string
+  /** The expansion's English name, shown as written — like a dungeon's `englishName`. */
+  expansion: string
+  number: number
+  current: boolean
+  dungeons: string[]
 }
 
 /** The part of a spell that changes with the language, as Wowhead serves it per locale. */
