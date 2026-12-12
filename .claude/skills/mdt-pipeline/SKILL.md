@@ -45,8 +45,10 @@ The **only** file to edit when changing season or machine.
   MDT; the `MDT_EXPANSION` environment variable overrides its folder. Any other season is
   archived: `extract` rebuilds it into `dungeons.json` and `seasons.json` from its committed
   `<slug>.json` (the logic lives in `season-index.mjs`, tested), `build:maps`, `scaffold` and
-  `mdt:report` skip it, and only `fetch:assets` still covers it, because `spells.json` and
-  `npcs.json` are rebuilt whole.
+  `mdt:report` skip it, and only `fetch:assets` still covers it: it reads every dungeon listed
+  in `dungeons.json`, so a `FORCE=1` pass refreshes an archived dungeon's labels, icons and
+  portraits along with the current ones. `mergeLabels` (`label-cache.mjs`) never drops an entry,
+  so an archived dungeon's spells and creatures stay in `spells.json` and `npcs.json`.
 - `MDT_GEOMETRY` — MDT's coordinate space (840×560, from `MainFrame.lua`) and the tile grid.
   If a map renders offset, the cause is here, not in the React component.
 - `WOWHEAD_LOCALES` — the languages spell and creature labels are fetched in. See the `i18n`
