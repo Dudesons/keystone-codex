@@ -13,7 +13,7 @@ spells:
     note: "-5 % de dégâts infligés tant que ça tick. Dissipable."
   - id: 1305393
     note: "À sa mort, il déstabilise le sol et repousse qui se trouve au-dessus."
-  - id: 1300618
+  - id: 1300698
     note: "Les Writhes qui convergent pour reformer L'Ophidien ondulant. Rien à quoi réagir."
 ---
 

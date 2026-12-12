@@ -71,7 +71,7 @@ describe('MobTable', () => {
   it('names the dispel type MDT declares for a dispellable spell', () => {
     const { container } = mount()
     const twinfang = container.querySelector('[data-mob="261554"]')!
-    // Twinfang's Paralyzing Shots (1294569) carries tag: dispel and MDT's own
+    // Twinfang's Paralyzing Shots (1294567) carries tag: dispel and MDT's own
     // dispel: ['magic'] — the DISPEL tag alone would not say which school clears it.
     expect(twinfang.textContent).toContain('magic')
   })

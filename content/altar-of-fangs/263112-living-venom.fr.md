@@ -6,10 +6,10 @@ npcId: 263112
 
 spells:
   - id: 1303366
-    note: "Éclate à sa mort. Le chiffre du tooltip n'est pas mis à l'échelle et ne mérite pas d'être cité."
+    note: "Éclate à sa mort, pour 29k Nature."
 ---
 
-Dix-huit unités à 1 force chacune, et elles arrivent rarement seules : les packs 34, 38 et 39
+Vingt unités à 1 force chacune, et elles arrivent rarement seules : les packs 34, 38 et 39
 les associent à l'[Élu d'Ula'tek](#/d/altar-of-fangs/codex/mob/263109), dont l'Envenimement de masse est la
 raison d'être de ces pulls.
 

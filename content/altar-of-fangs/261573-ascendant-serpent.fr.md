@@ -7,7 +7,7 @@ npcId: 261573
 spells:
   - id: 1295055
     note: "291k Nature dans les 6 mètres de chaque impact, puis les toxines s'élèvent en Virulent Twisters."
-  - id: 1309415
+  - id: 1309416
     note: "34k Nature toutes les 0,3 s — ce que Tourbillon virulent laisse derrière lui."
   - id: 1294934
     note: "Frontal sur sa cible : 68k Nature par seconde pendant 5 s."

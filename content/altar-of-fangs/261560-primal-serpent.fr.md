@@ -6,7 +6,7 @@ npcId: 261560
 
 spells:
   - id: 1294557
-    note: "135k physique, ignore l'armure, et -30 % de hâte pendant 6 s. Le débuff de hâte se cumule — c'est ce qui rend une incantation de 4 secondes digne d'une interruption."
+    note: "102k physique, ignore l'armure, et -30 % de hâte pendant 6 s. Le débuff de hâte se cumule — c'est ce qui rend une incantation de 4 secondes digne d'une interruption."
 
   - id: 1306381
     note: "58k Nature, non interruptible. Du remplissage à côté de Sifflement perçant."

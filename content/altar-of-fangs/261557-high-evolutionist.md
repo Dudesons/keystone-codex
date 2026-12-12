@@ -33,11 +33,6 @@ spells:
     prio: 3
     note: "58k Nature then 24k every second for 8 sec. Dispellable as poison if it lands."
 
-  - id: 1307571
-    name: "Envenom"   # auto
-    # Instant · dispel: poison
-    tag: dispel
-
   - id: 1292904
     name: "Incubate"   # auto
     # Channeled (7 days cast)
