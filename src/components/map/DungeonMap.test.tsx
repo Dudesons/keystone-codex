@@ -72,6 +72,14 @@ describe('Map surface', () => {
     expect(img.getAttribute('height')).toBe('1280')
   })
 
+  it('says the map is coming when the image fails, and still draws every mob', () => {
+    const { container } = mount()
+    fireEvent.error(container.querySelector('[data-map-canvas] > img')!)
+    expect(container.querySelector('[data-map-canvas] > img')).toBeNull()
+    expect(screen.getByText('Map coming')).toBeDefined()
+    expect(blips(container).length).toBe(totalClones)
+  })
+
   it('overlays an SVG in the same coordinate space as the image', () => {
     const { container } = mount()
     expect(container.querySelector('svg')!.getAttribute('viewBox')).toBe('0 0 1920 1280')

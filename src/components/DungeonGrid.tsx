@@ -2,10 +2,11 @@
 // ABOUTME: The home page draws the season it shows with it, one card per dungeon that season lists.
 
 import { Link } from 'react-router-dom'
-import { dungeonList, getDungeon, mapUrl } from '../lib/data'
+import { dungeonList, getDungeon } from '../lib/data'
 import { contentProgress, getDungeonContent } from '../lib/content'
 import { getHighlights } from '../lib/highlights'
 import { useI18n } from '../lib/i18n/context'
+import MapImage from './MapImage'
 
 export default function DungeonGrid({ slugs }: { slugs: string[] }) {
   const { t, plural, locale } = useI18n()
@@ -32,11 +33,11 @@ export default function DungeonGrid({ slugs }: { slugs: string[] }) {
             className="group overflow-hidden rounded-lg border border-ink-700 bg-ink-900 transition hover:border-gold-500"
           >
             <div className="relative h-32 overflow-hidden bg-ink-950">
-              <img
-                src={mapUrl(summary.slug)}
-                alt=""
+              <MapImage
+                slug={summary.slug}
                 loading="lazy"
                 className="h-full w-full object-cover opacity-60 transition group-hover:opacity-80"
+                comingClassName="flex h-full w-full items-center justify-center text-xs font-semibold tracking-[0.2em] text-ink-600"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-ink-900 via-ink-900/40 to-transparent" />
             </div>

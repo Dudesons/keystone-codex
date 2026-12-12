@@ -137,6 +137,7 @@ export const en = {
 
   // Map HUD and legend
   'map.legend': 'Legend',
+  'map.coming': 'Map coming',
   'map.zoomIn': 'Zoom in',
   'map.zoomOut': 'Zoom out',
   'map.fit': 'Fit',

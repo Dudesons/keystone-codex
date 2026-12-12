@@ -139,6 +139,7 @@ export const fr: Dictionary = {
 
   // Map HUD and legend
   'map.legend': 'Légende',
+  'map.coming': 'Carte à venir',
   'map.zoomIn': 'Zoomer',
   'map.zoomOut': 'Dézoomer',
   'map.fit': 'Recadrer',
