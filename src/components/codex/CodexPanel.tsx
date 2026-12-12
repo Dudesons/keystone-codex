@@ -8,6 +8,7 @@ import { getIndicators } from '../../lib/indicators'
 import type { Enemy } from '../../lib/types'
 import { useI18n } from '../../lib/i18n/context'
 import MobCard from './MobCard'
+import NoMobsYet from '../NoMobsYet'
 
 export interface PullRef {
   index: number
@@ -156,6 +157,8 @@ export default function CodexPanel({
         />
       )}
 
+      <NoMobsYet dungeon={lookup.dungeon} />
+
       {bosses.length > 0 && (
         <section>
           <h2 className="mb-2 text-[10px] font-bold tracking-widest text-ink-400">{t('codex.bosses')}</h2>
@@ -175,24 +178,26 @@ export default function CodexPanel({
         </section>
       )}
 
-      <section>
-        <h2 className="mb-2 text-[10px] font-bold tracking-widest text-ink-400">
-          {t('codex.trash', { n: uniqueTrash.length })}
-        </h2>
-        <div className="space-y-2">
-          {uniqueTrash.map((enemy) => (
-            <MobCard
-              key={enemy.id}
-              slug={slug}
-              enemy={enemy}
-              compact
-              onHover={onHoverMob}
-              onSelect={onSelectMob}
-              {...cardProps(enemy.id)}
-            />
-          ))}
-        </div>
-      </section>
+      {lookup.dungeon.enemies.length > 0 && (
+        <section>
+          <h2 className="mb-2 text-[10px] font-bold tracking-widest text-ink-400">
+            {t('codex.trash', { n: uniqueTrash.length })}
+          </h2>
+          <div className="space-y-2">
+            {uniqueTrash.map((enemy) => (
+              <MobCard
+                key={enemy.id}
+                slug={slug}
+                enemy={enemy}
+                compact
+                onHover={onHoverMob}
+                onSelect={onSelectMob}
+                {...cardProps(enemy.id)}
+              />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   )
 }

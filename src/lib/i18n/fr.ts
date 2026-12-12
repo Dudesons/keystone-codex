@@ -37,6 +37,7 @@ export const fr: Dictionary = {
   'home.bosses.one': '{n} boss',
   'home.bosses.other': '{n} boss',
   'home.cards': '{written}/{total} fiches',
+  'home.dataComing': 'Données à venir',
   'season.picker': 'Saison',
   'season.option': '{expansion} · Saison {n}',
   'season.preview': '{expansion} · Saison {n} — aperçu',
@@ -73,6 +74,7 @@ export const fr: Dictionary = {
   // Dungeon page
   'dungeon.unknown': 'Donjon inconnu.',
   'dungeon.backHome': 'Retour à l’accueil',
+  'dungeon.noMobs': 'La version de développement de MDT n’a encore aucun mob pour ce donjon.',
   'dungeon.route': 'route « {name} »',
   'tab.overview': 'Résumé',
   'tab.codex': 'Codex',

@@ -75,6 +75,14 @@ describe('The three blocks', () => {
   })
 })
 
+describe('A dungeon with mobs', () => {
+  // A guard: the empty case is NoMobsYet's own test, since this page reads its lookup itself.
+  it('says nothing about mobs to come', () => {
+    renderEn(at(`/d/${SLUG}`))
+    expect(screen.queryByText('MDT’s development version has no mobs for this dungeon yet.')).toBeNull()
+  })
+})
+
 describe('Tips section', () => {
   // Neither altar-of-fangs nor murder-row, the two dungeons the blocks above exercise, has a
   // written tip — which is exactly why this section shipped without a page-level test to catch

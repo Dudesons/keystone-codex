@@ -36,6 +36,7 @@ export const en = {
   'home.bosses.one': '{n} boss',
   'home.bosses.other': '{n} bosses',
   'home.cards': '{written}/{total} cards',
+  'home.dataComing': 'Data coming',
   'season.picker': 'Season',
   'season.option': '{expansion} · Season {n}',
   'season.preview': '{expansion} · Season {n} — preview',
@@ -71,6 +72,7 @@ export const en = {
   // Dungeon page
   'dungeon.unknown': 'Unknown dungeon.',
   'dungeon.backHome': 'Back to home',
+  'dungeon.noMobs': 'MDT’s development version has no mobs for this dungeon yet.',
   'dungeon.route': 'route “{name}”',
   'tab.overview': 'Overview',
   'tab.codex': 'Codex',
