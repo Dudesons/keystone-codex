@@ -29,13 +29,14 @@ export const en = {
   'locale.fr': 'FR',
 
   // Home
-  'home.eyebrow': 'MIDNIGHT · SEASON 2',
+  'home.eyebrow': '{expansion} · SEASON {n}',
   'home.title': 'Mythic+ Codex',
   'home.intro':
     'The {n} dungeons of the pool, their packs and their traps. Click a dungeon to open its map and its codex, import an MDT route or build one.',
   'home.bosses.one': '{n} boss',
   'home.bosses.other': '{n} bosses',
   'home.cards': '{written}/{total} cards',
+  'season.archived': '{expansion} · Season {n} — archived',
 
   // Tips index
   'nav.tips': 'Tips',

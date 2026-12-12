@@ -12,6 +12,9 @@ import { renderEn } from '../test/render'
 import Home from './Home'
 import { SearchProvider } from '../components/SearchPalette'
 import { mdtRelease } from '../lib/data'
+import { archivedSeasons, currentSeason } from '../lib/seasons'
+import type { Season } from '../lib/types'
+import { withCurrentArchived } from '../test/seasons'
 
 afterEach(cleanup)
 
@@ -21,19 +24,20 @@ afterEach(cleanup)
  * because two wrappers do not fit it; `renderIn` nests a caller's wrapper inside the locale
  * provider, so this is equivalent.
  */
-const mount = () =>
+const mount = (seasons?: Season[]) =>
   renderEn(
     <MemoryRouter>
       <SearchProvider>
-        <Home />
+        <Home seasons={seasons} />
       </SearchProvider>
     </MemoryRouter>,
   )
 
 describe('Dungeon list', () => {
-  it('shows one card per dungeon in the pool', () => {
+  it('shows one card per dungeon of the current season', () => {
     const { container } = mount()
-    expect(container.querySelectorAll('a[href^="/d/"]')).toHaveLength(dungeonList.length)
+    const grid = container.querySelector(`section[data-season="${currentSeason().id}"]`) as HTMLElement
+    expect(grid.querySelectorAll('a[href^="/d/"]')).toHaveLength(currentSeason().dungeons.length)
   })
 
   it('links to every dungeon page', () => {
@@ -174,5 +178,31 @@ describe('Search', () => {
     mount()
     fireEvent.click(screen.getByRole('button', { name: 'Search' }))
     expect(screen.getByRole('combobox')).toBeDefined()
+  })
+})
+
+describe('Archived seasons', () => {
+  it('folds away one section per archived season', () => {
+    const { container } = mount()
+    expect(container.querySelectorAll('details')).toHaveLength(archivedSeasons().length)
+  })
+
+  it('folds an archived season away under its name, closed, with a card per dungeon', () => {
+    const seasons = withCurrentArchived()
+    const archived = seasons[1]
+    const { container } = mount(seasons)
+    const fold = container.querySelector(`details[data-season="${archived.id}"]`) as HTMLDetailsElement
+    expect(fold).not.toBeNull()
+    expect(fold.open).toBe(false)
+    expect(within(fold).getByText(`${archived.expansion} · Season ${archived.number} — archived`)).toBeDefined()
+    for (const slug of archived.dungeons) {
+      expect(fold.querySelector(`a[href="/d/${slug}"]`), slug).not.toBeNull()
+    }
+  })
+
+  it('heads the page with the current season, not the archived one', () => {
+    const [next] = withCurrentArchived()
+    mount(withCurrentArchived())
+    expect(screen.getByText(`${next.expansion.toUpperCase()} · SEASON ${next.number}`)).toBeDefined()
   })
 })

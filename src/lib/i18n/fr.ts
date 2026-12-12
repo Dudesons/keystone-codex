@@ -30,13 +30,14 @@ export const fr: Dictionary = {
   'locale.fr': 'FR',
 
   // Home
-  'home.eyebrow': 'MIDNIGHT · SAISON 2',
+  'home.eyebrow': '{expansion} · SAISON {n}',
   'home.title': 'Codex Mythique+',
   'home.intro':
     'Les {n} donjons du pool, leurs packs et leurs pièges. Clique un donjon pour ouvrir sa carte et son codex, importer une route MDT ou en construire une.',
   'home.bosses.one': '{n} boss',
   'home.bosses.other': '{n} boss',
   'home.cards': '{written}/{total} fiches',
+  'season.archived': '{expansion} · Saison {n} — archivée',
 
   // Tips index
   'nav.tips': 'Astuces',
