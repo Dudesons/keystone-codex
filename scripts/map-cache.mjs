@@ -1,4 +1,4 @@
-// ABOUTME: Decides whether a dungeon's map has to be re-encoded, from a digest of its tiles.
+// ABOUTME: Decides whether a dungeon's map has to be re-encoded, and what missing tiles mean for it.
 // ABOUTME: Its own module because build-maps.mjs runs its job at import and cannot be imported.
 
 import { createHash } from 'node:crypto'
@@ -55,4 +55,17 @@ export function carryDigests(previous, slugs) {
     if (previous[slug]) kept[slug] = previous[slug]
   }
   return kept
+}
+
+/**
+ * What a map whose tiles are missing means for the run, or null when its tile folder is there.
+ *
+ * A preview dungeon is skipped: MDT's development branch lists dungeons before it ships their
+ * art, and the app shows "Map coming" rather than the run failing over it. For any other season
+ * it stops the run: a current dungeon without tiles is an extraction gone wrong, and a map
+ * silently missing from the season players run is worse than a failed build.
+ */
+export function missingTiles({ status, textureFolder, folderExists }) {
+  if (textureFolder && folderExists) return null
+  return status === 'preview' ? 'skip' : 'throw'
 }

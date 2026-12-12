@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { readGeneratedDungeons } from './generated-dungeons.mjs'
 import {
   buildSeasonIndex,
-  currentRows,
+  extractedRows,
   findOrphans,
   orderSeasons,
   seasonSources,
@@ -238,14 +238,24 @@ describe('findOrphans', () => {
   })
 })
 
-describe('currentRows', () => {
-  it('keeps the current season’s rows only, in index order', () => {
+describe('extractedRows', () => {
+  it('keeps the current season’s and the preview’s rows, in index order, and no archived one', () => {
+    const { index, seasons } = buildSeasonIndex(
+      [season('old', 1, [files[2]]), season('now', 2, [files[0]]), season('next', 3, [files[1]])],
+      'now',
+      'next',
+      byFile,
+    )
+    expect(extractedRows(index, seasons).map((r) => r.slug)).toEqual([slugOf(files[0]), slugOf(files[1])])
+  })
+
+  it('keeps the current season’s rows alone when there is no preview', () => {
     const { index, seasons } = buildSeasonIndex(
       [season('old', 1, [files[2]]), season('new', 2, [files[0], files[1]])],
       'new',
       null,
       byFile,
     )
-    expect(currentRows(index, seasons).map((r) => r.slug)).toEqual([slugOf(files[0]), slugOf(files[1])])
+    expect(extractedRows(index, seasons).map((r) => r.slug)).toEqual([slugOf(files[0]), slugOf(files[1])])
   })
 })

@@ -2,7 +2,7 @@
 // ABOUTME: Pure, kept apart from build-maps.mjs, which runs its job at import.
 
 import { describe, expect, it } from 'vitest'
-import { carryDigests, rebuildReason, sourceDigest } from './map-cache.mjs'
+import { carryDigests, missingTiles, rebuildReason, sourceDigest } from './map-cache.mjs'
 
 const tiles = [
   { n: 1, hash: 'aaa' },
@@ -108,5 +108,32 @@ describe('carryDigests', () => {
 
   it('records nothing for a map that never had a digest', () => {
     expect(carryDigests({}, ['a'])).toEqual({})
+  })
+})
+
+describe('missingTiles', () => {
+  it('has nothing to say when the tile folder is there', () => {
+    for (const status of ['current', 'preview']) {
+      expect(missingTiles({ status, textureFolder: 'AltarOfFangs', folderExists: true }), status).toBeNull()
+    }
+  })
+
+  /** MDT's development branch lists a dungeon before it ships its art: Thraegar's Stand on ptr-12.2. */
+  it('skips a preview dungeon MDT names no texture folder for', () => {
+    expect(missingTiles({ status: 'preview', textureFolder: null, folderExists: false })).toBe('skip')
+  })
+
+  it('skips a preview dungeon whose folder the checkout lacks', () => {
+    expect(missingTiles({ status: 'preview', textureFolder: 'AltarOfFangs', folderExists: false })).toBe('skip')
+  })
+
+  /** A map silently missing from the season players run is the failure this guards against. */
+  it('stops the run on a current dungeon without tiles, folder named or not', () => {
+    expect(missingTiles({ status: 'current', textureFolder: null, folderExists: false })).toBe('throw')
+    expect(missingTiles({ status: 'current', textureFolder: 'AltarOfFangs', folderExists: false })).toBe('throw')
+  })
+
+  it('stops the run for an archived dungeon too, which build:maps never asks about', () => {
+    expect(missingTiles({ status: 'archived', textureFolder: null, folderExists: false })).toBe('throw')
   })
 })

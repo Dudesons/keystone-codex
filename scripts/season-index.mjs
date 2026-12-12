@@ -168,8 +168,12 @@ export function findOrphans(dungeons, seasons) {
   return dungeons.filter((d) => !listed.has(d.file)).map((d) => d.slug)
 }
 
-/** The rows of `dungeons.json` that belong to the current season of `seasons.json`, in index order. */
-export function currentRows(index, seasonRows) {
-  const current = new Set(seasonRows.find((s) => s.status === 'current').dungeons)
-  return index.filter((row) => current.has(row.slug))
+/**
+ * The rows of `dungeons.json` that the current season and the preview list, in index order: the
+ * dungeons read from MDT, which build:maps, scaffold and mdt:report work on. An archived season's
+ * are frozen with its data.
+ */
+export function extractedRows(index, seasonRows) {
+  const extracted = new Set(seasonRows.filter((s) => s.status !== 'archived').flatMap((s) => s.dungeons))
+  return index.filter((row) => extracted.has(row.slug))
 }
