@@ -21,10 +21,6 @@ spells:
     tag: tank
     prio: 1
     note: "194k Nature and 485k Physical on the tank, and the impact breaks the ground into Fertile Loam."
-  - id: 1234773
-    name: "Bedrock Slam"   # auto
-    # Instant · 100 yd range
-    tag: tank
   - id: 1234802
     name: "Fertile Loam"   # auto
     # Instant · 100 yd range

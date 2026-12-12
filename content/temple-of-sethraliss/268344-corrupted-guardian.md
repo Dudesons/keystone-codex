@@ -20,20 +20,12 @@ spells:
     tag: tank
     prio: 1
     note: "485k plus 29k a second for 25 sec, stacking. A genuine tank buster on an add."
-  - id: 1303446
-    name: "Tainted Strike"   # auto
-    # Instant · Unlimited range
-    tag: tank
   - id: 1302616
     name: "Vile Charge"   # auto
     # Instant · Unlimited range
     tag: dodge
     prio: 2
     note: "Charges a player for 68k plus 39k a second for 8 sec."
-  - id: 1302618
-    name: "Vile Charge"   # auto
-    # Instant · Unlimited range
-    tag: dodge
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "Unstable Corruption is 485k in twenty yards and it spawns the Lifeforce orbs. Where it goes off decides where the group has to go next."

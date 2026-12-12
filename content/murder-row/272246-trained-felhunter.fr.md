@@ -10,7 +10,7 @@ spells:
 ---
 
 Une deuxième entrée MDT pour le Chasseur corrompu dressé, ne valant aucune force et enregistrée
-avec **0 point de vie**, portant l'un des deux sorts Morsure de l’ombre que possède la
+avec **0 point de vie**, portant la même Morsure de l’ombre que la
 [version trash](#/d/murder-row/codex/mob/235261).
 
 L'absence de chiffre de vie suggère un emplacement réservé ou une apparition scriptée plutôt qu'un

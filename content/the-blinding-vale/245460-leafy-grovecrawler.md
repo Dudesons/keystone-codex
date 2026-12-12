@@ -19,9 +19,6 @@ spells:
     tag: dodge
     prio: 1
     note: "291k to everyone nearby on death, plus Blight Resin on the floor. More than its cast is worth."
-  - id: 1242180
-    name: "Lightwarden's Blight"   # auto
-    tag: dodge
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "Its death explosion hits harder than anything it casts. Kill it away from the group, not on top of it."

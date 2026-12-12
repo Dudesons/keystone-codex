@@ -5,7 +5,7 @@ npcId: 245339
 # des jugements, pas de la langue — ils restent dans la fiche de base et se fusionnent ici.
 
 spells:
-  - id: 1238076
+  - id: 1238066
     note: "58k sur le coup dans le dos puis 39k toutes les 2 s pendant 8 s. Un saignement, pas de la magie — Stoneform et compagnie l'enlèvent, une dissipation de magie non."
 
 trap: "Il apparaît derrière quelqu'un, pas devant le tank. Le saignement tombe sur celui qu'il a choisi, et c'est un saignement — la dissipation habituelle du heal n'y fera rien."

@@ -141,13 +141,13 @@
     "name": "Spark Step",
     "range": "Unlimited range",
     "castTime": "Instant",
-    "description": "The creature zaps to the location of a player, inflicting 77586 Nature damage to players within 5 yards of the chosen player."
+    "description": "The creature zaps to the location of a player, inflicting 58189 Nature damage to players within 5 yards of the chosen player."
    },
    "fr": {
     "name": "Pas étincellant",
     "range": "Portée illimitée",
     "castTime": "Instantanée",
-    "description": "La créature se téléporte en un éclair à l’emplacement d’un personnage-joueur, infligeant 77586 points de dégâts de nature aux personnages-joueurs à moins de 5 m de la cible."
+    "description": "La créature se téléporte en un éclair à l’emplacement d’un personnage-joueur, infligeant 58189 points de dégâts de nature aux personnages-joueurs à moins de 5 m de la cible."
    }
   }
  },
@@ -2270,12 +2270,12 @@
    "en": {
     "name": "Inferno",
     "castTime": "3 sec cast",
-    "description": "The Blazebound Firestorm inflicts 106681 Fire damage to all players and an additional 33944 Fire damage every 1 sec for 8 sec. This effect stacks."
+    "description": "The Blazebound Firestorm inflicts 87284 Fire damage to all players and an additional 29095 Fire damage every 1 sec for 8 sec. This effect stacks."
    },
    "fr": {
     "name": "Inferno",
     "castTime": "3 s d'incantation",
-    "description": "La tempête braseliée inflige 106681 points de dégâts de feu aux personnages-joueurs, puis 33944 points de dégâts de feu supplémentaires toutes les 1 s pendant 8 s. Cet effet est cumulable."
+    "description": "La tempête braseliée inflige 87284 points de dégâts de feu aux personnages-joueurs, puis 29095 points de dégâts de feu supplémentaires toutes les 1 s pendant 8 s. Cet effet est cumulable."
    }
   }
  },
@@ -2551,7 +2551,7 @@
     "name": "Détonation orageuse",
     "range": "100 m de portée",
     "castTime": "Instantanée",
-    "description": "La créature fonce sur un personnage-joueur à moins de 60 m et meurt en provoquant une explosion, infligeant 38793 points de dégâts de nature aux personnages-joueurs à moins de 4 m."
+    "description": "La créature fonce sur un personnage-joueur à moins de 60 m et meurt en provoquant une explosion qui inflige 38793 points de dégâts de nature aux personnages-joueurs à moins de 4 m."
    }
   }
  },
@@ -2562,12 +2562,12 @@
    "en": {
     "name": "Thunderous Stomp",
     "castTime": "Instant",
-    "description": "The caster inflicts 53340 Nature damage to enemies within 60 yards."
+    "description": "The caster inflicts 43642 Nature damage to enemies within 60 yards."
    },
    "fr": {
     "name": "Piétinement vibrant",
     "castTime": "Instantanée",
-    "description": "Le lanceur ou la lanceuse inflige 53340 points de dégâts de nature aux adversaires à moins de 60 m."
+    "description": "Le lanceur ou la lanceuse inflige 43642 points de dégâts de nature aux adversaires à moins de 60 m."
    }
   }
  },
@@ -3144,12 +3144,12 @@
    "en": {
     "name": "Fire Bomb",
     "castTime": "Instant",
-    "description": "Zaen hurls a ticking bomb at a player. After 6 sec the bomb explodes, dealing 174568 Fire damage to players within 6 yards and destroying any Forbidden Freight caught in the blast."
+    "description": "Zaen hurls a ticking bomb at a player. After 6 sec the bomb explodes, dealing 116379 Fire damage to players within 6 yards and destroying any Forbidden Freight caught in the blast."
    },
    "fr": {
     "name": "Bombe incendiaire",
     "castTime": "Instantanée",
-    "description": "Zaen lance une bombe à retardement sur un personnage-joueur. Au bout de 6 s, elle explose, infligeant 174568 points de dégâts de feu aux personnages-joueurs à moins de 6 m et détruisant les cargaisons interdites prises dans l’explosion."
+    "description": "Zaen lance une bombe à retardement sur un personnage-joueur. Au bout de 6 s, elle explose, infligeant 116379 points de dégâts de feu aux personnages-joueurs à moins de 6 m et détruisant les cargaisons interdites prises dans l’explosion."
    }
   }
  },
@@ -3398,12 +3398,12 @@
    "en": {
     "name": "Fel Beam",
     "castTime": "2 sec cast",
-    "description": "Beams of Fel magic inflict 96982 Fire damage every 1 sec to enemies they come into contact with."
+    "description": "Beams of Fel magic inflict 10 Fire damage every 1 sec to enemies they come into contact with."
    },
    "fr": {
     "name": "Gangrerayon",
     "castTime": "2 s d'incantation",
-    "description": "Des rayons de magie gangrenée qui infligent 96982 points de dégâts de feu toutes les 1 s aux adversaires qu’ils touchent."
+    "description": "Des rayons de magie gangrenée qui infligent 10 points de dégâts de feu toutes les 1 s aux adversaires qu’ils touchent."
    }
   }
  },
@@ -4133,13 +4133,13 @@
   "text": {
    "en": {
     "name": "Provoke Creeper",
-    "range": "100 yd range",
+    "range": "Unlimited range",
     "castTime": "Instant",
     "description": "Atroxus agitates the surrounding pools, causing a Toxic Creeper to emerge and attack players."
    },
    "fr": {
     "name": "Provocation de rampant",
-    "range": "100 m de portée",
+    "range": "Portée illimitée",
     "castTime": "Instantanée",
     "description": "Atroxus agite les flaques alentour, d’où un rampant toxique émerge et attaque des personnages-joueurs."
    }
@@ -4189,13 +4189,13 @@
     "name": "Toxic Aura",
     "range": "100 yd range",
     "castTime": "Instant",
-    "description": "The Toxic Creeper radiates a toxic cloud that inflicts 21821 Nature damage every 0.5 sec to players within 100 yards."
+    "description": "The Toxic Creeper radiates a toxic cloud that inflicts 17457 Nature damage every 0.5 sec to players within 100 yards."
    },
    "fr": {
     "name": "Aura toxique",
     "range": "100 m de portée",
     "castTime": "Instantanée",
-    "description": "Le rampant toxique émet un nuage de toxines qui inflige 21821 points de dégâts de nature toutes les 0.5 s à tous les personnages-joueurs à moins de 100 m."
+    "description": "Le rampant toxique émet un nuage de toxines qui inflige 17457 points de dégâts de nature toutes les 0.5 s à tous les personnages-joueurs à moins de 100 m."
    }
   }
  },
@@ -4447,13 +4447,13 @@
     "name": "Poison Splash",
     "range": "100 yd range",
     "castTime": "Channeled (3 sec cast)",
-    "description": "Atroxus splashes poison around itself, inflicting 43642 Nature damage to all enemies every 1 sec. \n\nThe poison glob inflicts 193965 Nature damage and an additional 58189 Nature damage every 1 sec for 5 sec to players struck. Each impact creates a poison pool for 1 min."
+    "description": "Atroxus splashes poison around itself, inflicting 38793 Nature damage to all enemies every 1 sec. \n\nThe poison glob inflicts 193965 Nature damage and an additional 58189 Nature damage every 1 sec for 5 sec to players struck. Each impact creates a poison pool for 1 min."
    },
    "fr": {
     "name": "Éclaboussure de poison",
     "range": "100 m de portée",
     "castTime": "Canalisée (3 s d'incantation)",
-    "description": "Atroxus fait jaillir du poison autour de lui, infligeant 43642 points de dégâts de nature à l’ensemble des adversaires toutes les 1 s.\n\nLes globules de poison infligent 193965 points de dégâts de nature, puis 58189 toutes les 1 s pendant 5 s aux personnages-joueurs touchés. Chaque impact crée une flaque de poison qui dure 1 min."
+    "description": "Atroxus fait jaillir du poison autour de lui, infligeant 38793 points de dégâts de nature à l’ensemble des adversaires toutes les 1 s.\n\nLes globules de poison infligent 193965 points de dégâts de nature, puis 58189 toutes les 1 s pendant 5 s aux personnages-joueurs touchés. Chaque impact crée une flaque de poison qui dure 1 min."
    }
   }
  },
@@ -4741,13 +4741,13 @@
     "name": "Blisterburst",
     "range": "100 yd range",
     "castTime": "Instant",
-    "description": "Charges to the target's location and explodes inflicting 14 Fire damage to enemies within 4 yards."
+    "description": "Charges to the target's location and explodes inflicting 135775 Fire damage to enemies within 4 yards."
    },
    "fr": {
     "name": "Explosion cuisante",
     "range": "100 m de portée",
     "castTime": "Instantanée",
-    "description": "Charge vers l’emplacement de la cible et explose, ce qui inflige 14 points de dégâts de feu aux adversaires à moins de 4 m."
+    "description": "Charge vers l’emplacement de la cible et explose, ce qui inflige 135775 points de dégâts de feu aux adversaires à moins de 4 m."
    }
   }
  },
@@ -5022,14 +5022,14 @@
    "en": {
     "name": "Insidious Aura",
     "range": "60 yd range",
-    "castTime": "Channeled (10 sec cast)",
-    "description": "Inflicts 87284 Nature damage to all enemies within 100 yards of the caster every 2 sec for 10 sec."
+    "castTime": "Channeled (8 sec cast)",
+    "description": "Inflicts 87284 Nature damage to all enemies within 100 yards of the caster every 2 sec for 8 sec."
    },
    "fr": {
     "name": "Aura insidieuse",
     "range": "60 m de portée",
-    "castTime": "Canalisée (10 s d'incantation)",
-    "description": "Inflige 87284 points de dégâts de nature aux adversaires à moins de 100 m du lanceur ou de la lanceuse toutes les 2 s pendant 10 s."
+    "castTime": "Canalisée (8 s d'incantation)",
+    "description": "Inflige 87284 points de dégâts de nature aux adversaires à moins de 100 m du lanceur ou de la lanceuse toutes les 2 s pendant 8 s."
    }
   }
  },
@@ -5869,13 +5869,13 @@
     "name": "Spore Spines",
     "range": "15 yd range",
     "castTime": "Instant",
-    "description": "Pollen from the lasher's melee attacks linger on the target, inflicting 1 Nature damage every 2 sec and slowing them by 2% for 16 sec.\n\nThis effect stacks."
+    "description": "Pollen from the lasher's melee attacks linger on the target, inflicting 9698 Nature damage every 2 sec and slowing them by 2% for 16 sec.\n\nThis effect stacks."
    },
    "fr": {
     "name": "Aiguillons sporiques",
     "range": "15 m de portée",
     "castTime": "Instantanée",
-    "description": "Du pollen provenant des attaques en mêlée du flagellant s’attarde sur la cible, ce qui lui inflige 1 point de dégâts de nature toutes les 2 s et la ralentit de 2 % pendant 16 s.\n\nCet effet est cumulable."
+    "description": "Du pollen provenant des attaques en mêlée du flagellant s’attarde sur la cible, ce qui lui inflige 9698 points de dégâts de nature toutes les 2 s et la ralentit de 2 % pendant 16 s.\n\nCet effet est cumulable."
    }
   }
  },
@@ -6221,13 +6221,13 @@
     "name": "Lightfire",
     "range": "100 yd range",
     "castTime": "2 sec cast",
-    "description": "Ruia shoots a beam of energy at a player, burning them for 53340 Radiant damage every 1 sec for 6 sec.\n\nUpon expiration, Lightfire Beams emerge at the afflicted player's location."
+    "description": "Ruia shoots a beam of energy at a player, burning them for 45339 Radiant damage every 1 sec for 6 sec.\n\nUpon expiration, Lightfire Beams emerge at the afflicted player's location."
    },
    "fr": {
     "name": "Lumignée",
     "range": "100 m de portée",
     "castTime": "2 s d'incantation",
-    "description": "Ruia tire un rayon d’énergie sur un personnage-joueur, ce qui le brûle en lui infligeant 53340 points de dégâts de rayonnement toutes les 1 s pendant 6 s.\n\nÀ la fin de l’effet, des Rayons lumignés émergent à l’emplacement du personnage-joueur affecté."
+    "description": "Ruia tire un rayon d’énergie sur un personnage-joueur, ce qui le brûle en lui infligeant 45339 points de dégâts de rayonnement toutes les 1 s pendant 6 s.\n\nÀ la fin de l’effet, des Rayons lumignés émergent à l’emplacement du personnage-joueur affecté."
    }
   }
  },
@@ -6424,12 +6424,12 @@
    "en": {
     "name": "Pulverizing Strikes",
     "castTime": "2.5 sec cast",
-    "description": "Ruia marks several targets and launches a wave of force toward each of them in a frontal cone every 2 sec for 6 sec. Each impact inflicts 164870 Physical damage to players within the effect and applies Pulverized."
+    "description": "Ruia marks several targets and launches a wave of force toward each of them in a frontal cone every 2 sec for 6 sec. Each impact inflicts 145474 Physical damage to players within the effect and applies Pulverized."
    },
    "fr": {
     "name": "Frappes pulvérisantes",
     "castTime": "2.5 s d'incantation",
-    "description": "Ruia marque plusieurs cibles et projette une vague de force dans un cône devant lui en direction de chacune d’elles toutes les 2 s pendant 6 s. Chaque impact inflige 164870 points de dégâts physiques aux personnages-joueurs dans la zone d’effet et applique Pulvérisation."
+    "description": "Ruia marque plusieurs cibles et projette une vague de force dans un cône devant lui en direction de chacune d’elles toutes les 2 s pendant 6 s. Chaque impact inflige 145474 points de dégâts physiques aux personnages-joueurs dans la zone d’effet et applique Pulvérisation."
    }
   }
  },
@@ -6748,13 +6748,13 @@
    "en": {
     "name": "Fury of the War God",
     "range": "300 yd range",
-    "castTime": "Channeled (10 sec cast)",
+    "castTime": "Channeled (7 days cast)",
     "description": "Nalorakk headbutts Zul'jarra into a Concussive Shock, then commands the Echoes of Nalorakk to charge her position. These collide with the first target encountered casting Echoing Fury.\n\nAny Echo of Nalorakk that reaches Zul'jarra triggers Demoralizing Scream. Each Echo remains for one additional Fury of the War God, then vanishes."
    },
    "fr": {
     "name": "Fureur du dieu de la guerre",
     "range": "300 m de portée",
-    "castTime": "Canalisée (10 s d'incantation)",
+    "castTime": "Canalisée (7 jours d'incantation)",
     "description": "Nalorakk donne un coup de tête à Zul’jarra, lui inflige Horion commotionnant et ordonne à ses échos de foncer sur elle. Chaque écho inflige Fureur des échos au premier personnage adverse percuté.\n\nLes échos de Nalorakk qui atteignent Zul’jarra déclenchent Hurlement décourageant. Chaque écho persiste jusqu’à la prochaine Fureur du dieu de la guerre avant de disparaître."
    }
   }
@@ -7291,13 +7291,13 @@
     "name": "Oozing Xylem",
     "range": "300 yd range",
     "castTime": "Instant",
-    "description": "Ziekket gorges on Light energy, inflicting 58189 Holy damage to all players every 3 sec."
+    "description": "Ziekket gorges on Light energy, inflicting 48491 Holy damage to all players every 3 sec."
    },
    "fr": {
     "name": "Xylem suintant",
     "range": "300 m de portée",
     "castTime": "Instantanée",
-    "description": "Gavé d’énergie lumineuse, Ziekket émet 58189 points de dégâts du sacré sur tous les personnages-joueurs toutes les 3 s."
+    "description": "Gavé d’énergie lumineuse, Ziekket émet 48491 points de dégâts du sacré sur tous les personnages-joueurs toutes les 3 s."
    }
   }
  },
@@ -7345,13 +7345,13 @@
     "name": "Lightspore Shot",
     "range": "50 yd range",
     "castTime": "2.5 sec cast",
-    "description": "The lasher spews at a player, inflicting 58189 Holy damage."
+    "description": "The lasher spews at a player, inflicting 48491 Holy damage."
    },
    "fr": {
     "name": "Tir lumsporeux",
     "range": "50 m de portée",
     "castTime": "2.5 s d'incantation",
-    "description": "Le flagellant crache sur un personnage-joueur, lui infligeant 58189 points de dégâts du sacré."
+    "description": "Le flagellant crache sur un personnage-joueur, lui infligeant 48491 points de dégâts du sacré."
    }
   }
  },
@@ -7858,12 +7858,12 @@
    "en": {
     "name": "Vicious Regrowth",
     "castTime": "Instant",
-    "description": "Lightspawn Lashers reawaken with renewed power, increasing their haste and damage done by 30%. This effect also makes them immune to interrupts and crowd controlling effects."
+    "description": "Lightspawn Lashers reawaken with renewed power, increasing their haste and damage done by 20%. This effect also makes them immune to interrupts and crowd controlling effects."
    },
    "fr": {
     "name": "Rétablissement vicieux",
     "castTime": "Instantanée",
-    "description": "Les flagellants nés de la lumière se réveillent avec un pouvoir accru, augmentant leur Hâte et leurs dégâts de 30 %. Cet effet les rend aussi insensibles aux interruptions et aux effets de contrôle."
+    "description": "Les flagellants nés de la lumière se réveillent avec un pouvoir accru, augmentant leur Hâte et leurs dégâts de 20 %. Cet effet les rend aussi insensibles aux interruptions et aux effets de contrôle."
    }
   }
  },
@@ -8356,12 +8356,12 @@
    "en": {
     "name": "Belch Spores",
     "castTime": "1.5 sec cast",
-    "description": "The caster spews spores every 1.5 sec for 3 sec that inflict 290947 Nature damage to players standing in the impact."
+    "description": "The caster spews spores every 1.5 sec for 3 sec that inflict 247305 Nature damage to players standing in the impact."
    },
    "fr": {
     "name": "Éructation sporulée",
     "castTime": "1.5 s d'incantation",
-    "description": "Le lanceur ou la lanceuse crache des spores toutes les 1.5 s pendant 3 s, ce qui inflige 290947 points de dégâts de nature aux personnages-joueurs dans la zone d’impact."
+    "description": "Le lanceur ou la lanceuse crache des spores toutes les 1.5 s pendant 3 s, ce qui inflige 247305 points de dégâts de nature aux personnages-joueurs dans la zone d’impact."
    }
   }
  },
@@ -8409,13 +8409,13 @@
     "name": "Condensed Mass",
     "range": "Unlimited range",
     "castTime": "Channeled (0 sec cast)",
-    "description": "Gravitic Orbs fixate a player, inflicting 9698 Shadow damage every 1 sec and reducing their movement speed by 2%. This effect stacks."
+    "description": "Gravitic Orbs fixate a player, inflicting 7759 Shadow damage every 1 sec and reducing their movement speed by 2%. This effect stacks."
    },
    "fr": {
     "name": "Masse condensée",
     "range": "Portée illimitée",
     "castTime": "Canalisée (0 s d'incantation)",
-    "description": "Les orbes gravitationnels font une fixation sur un personnage-joueur, lui infligeant 9698 points de dégâts d’ombre toutes les 1 s et réduisant sa vitesse de déplacement de 2 %. Cet effet est cumulable."
+    "description": "Les orbes gravitationnels font une fixation sur un personnage-joueur, lui infligeant 7759 points de dégâts d’ombre toutes les 1 s et réduisant sa vitesse de déplacement de 2 %. Cet effet est cumulable."
    }
   }
  },
@@ -8555,13 +8555,13 @@
     "name": "Flourishing Stride",
     "range": "Unlimited range",
     "castTime": "Instant",
-    "description": "Movement speed increased by 20%.\nHaste increased by 5%."
+    "description": "Movement speed increased by 30%.\nHaste increased by 10%."
    },
    "fr": {
     "name": "Foulée florissante",
     "range": "Portée illimitée",
     "castTime": "Instantanée",
-    "description": "Vitesse de déplacement augmentée de 20 %.\nHâte augmentée de 5 %."
+    "description": "Vitesse de déplacement augmentée de 30 %.\nHâte augmentée de 10 %."
    }
   }
  },
@@ -8710,12 +8710,12 @@
    "en": {
     "name": "Void Tentacles",
     "castTime": "Instant",
-    "description": "Attacks inflict 1 Shadow damage to the enemy."
+    "description": "Attacks inflict 4849 Shadow damage to the enemy."
    },
    "fr": {
     "name": "Tentacules du Vide",
     "castTime": "Instantanée",
-    "description": "Les attaques infligent 1 point de dégâts d’ombre à l’adversaire."
+    "description": "Les attaques infligent 4849 points de dégâts d’ombre à l’adversaire."
    }
   }
  },
@@ -8773,13 +8773,43 @@
     "name": "Spouting Floret",
     "range": "60 yd range",
     "castTime": "2 sec cast",
-    "description": "The caster ejects Light energy from its blossoms, inflicting Holy 87284 damage to players within 60 yards every 2 sec for 6 sec."
+    "description": "The caster ejects Light energy from its blossoms, inflicting Holy 72737 damage to players within 60 yards every 2 sec for 6 sec."
    },
    "fr": {
     "name": "Jaillissement floral",
     "range": "60 m de portée",
     "castTime": "2 s d'incantation",
-    "description": "Les fleurs du lanceur ou de la lanceuse émettent de l’énergie lumineuse qui inflige 87284 points de dégâts du sacré aux personnages-joueurs à moins de 60 m toutes les 2 s pendant 6 s."
+    "description": "Les fleurs du lanceur ou de la lanceuse émettent de l’énergie lumineuse qui inflige 72737 points de dégâts du sacré aux personnages-joueurs à moins de 60 m toutes les 2 s pendant 6 s."
+   }
+  }
+ },
+ "1271545": {
+  "id": 1271545,
+  "icon": "inv_summerfest_firespirit",
+  "text": {
+   "en": {
+    "name": "Warding Incense",
+    "range": "Unlimited range",
+    "castTime": "Instant",
+    "description": "The scent of the incense strengthens your resolve, increasing your versatility by 5% for 10 min."
+   },
+   "fr": {
+    "name": "Encens de protection",
+    "range": "Portée illimitée",
+    "castTime": "Instantanée",
+    "description": "Le parfum de l’encens renforce votre détermination, augmentant votre Polyvalence de 5 % pendant 10 min."
+   }
+  }
+ },
+ "1271737": {
+  "id": 1271737,
+  "icon": "spell_deathknight_pathoffrost",
+  "text": {
+   "en": {
+    "name": "Rune of Anchoring"
+   },
+   "fr": {
+    "name": "Rune d’ancrage"
    }
   }
  },
@@ -8929,7 +8959,7 @@
     "name": "Uncoil",
     "range": "Unlimited range",
     "castTime": "Instant",
-    "description": "The Writhing Coil is ripped apart into its constituent snakes , inflicting 145474 Nature damage to all players."
+    "description": "The Writhing Coil is ripped apart into its constituent snakes, inflicting 145474 Nature damage to all players."
    },
    "fr": {
     "name": "Désentortillement",
@@ -9035,13 +9065,13 @@
     "name": "Tempest Winds",
     "range": "100 yd range",
     "castTime": "3 sec cast",
-    "description": "Aspix targets players with furious winds, inflicting 116379 Nature damage to players within 8 yards of the impacts.\n\nThese winds build over time, coalescing into tempest zones for 1 min that silence and pacify any players who contact them for 4 sec."
+    "description": "Aspix targets players with furious winds, inflicting 116379 Nature damage to players within 8 yards of the impacts.\n\nThese winds build over time, coalescing into tempest zones for 2 min that silence and pacify any players who contact them for 4 sec."
    },
    "fr": {
     "name": "Vents tempétueux",
     "range": "100 m de portée",
     "castTime": "3 s d'incantation",
-    "description": "Aspis projette sur les personnages-joueurs des vents violents, qui infligent 116379 points de dégâts de nature aux personnages-joueurs à moins de 8 m des points d’impact.\n\nCes vents gagnent en puissance au fil du temps et s’amalgament en zones tempétueuses pendant 1 min, réduisant au silence et pacifiant pendant 4 s les personnages-joueurs qui entrent en contact avec elles."
+    "description": "Aspis projette sur les personnages-joueurs des vents violents, qui infligent 116379 points de dégâts de nature aux personnages-joueurs à moins de 8 m des points d’impact.\n\nCes vents gagnent en puissance au fil du temps et s’amalgament en zones tempétueuses pendant 2 min, réduisant au silence et pacifiant pendant 4 s les personnages-joueurs qui entrent en contact avec elles."
    }
   }
  },
@@ -9732,12 +9762,12 @@
    "en": {
     "name": "Piercing Hiss",
     "castTime": "4 sec cast",
-    "description": "Inflicts 135775 Physical damage and reduces haste by 30% for 6 sec. This effect ignores armor."
+    "description": "Inflicts 101832 Physical damage and reduces haste by 30% for 6 sec. This effect ignores armor."
    },
    "fr": {
     "name": "Sifflement perçant",
     "castTime": "4 s d'incantation",
-    "description": "Inflige 135775 points de dégâts physiques et réduit la Hâte de 30 % pendant 6 s. Cet effet ignore l’armure."
+    "description": "Inflige 101832 points de dégâts physiques et réduit la Hâte de 30 % pendant 6 s. Cet effet ignore l’armure."
    }
   }
  },
@@ -9749,13 +9779,13 @@
     "name": "Paralyzing Shots",
     "range": "100 yd range",
     "castTime": "3 sec cast",
-    "description": "The Twinfang spits numbing venom at players, inflicting 67888 Nature damage on impact and an additional 48491 Nature damage every 1 sec for 20 sec.\n\nAffected players become paralyzed over time, reducing their movement speed by 10% with each tick."
+    "description": "The Twinfang spits numbing venom at players, inflicting 67888 Nature damage on impact and an additional 38793 Nature damage every 1 sec for 14 sec.\n\nAffected players become paralyzed over time, reducing their movement speed by 10% with each tick."
    },
    "fr": {
     "name": "Tirs paralysants",
     "range": "100 m de portée",
     "castTime": "3 s d'incantation",
-    "description": "Le croc-double crache un poison ankylosant sur les personnages-joueurs, infligeant 67888 points de dégâts de nature à l’impact et 48491 points de dégâts de nature supplémentaires toutes les 1 s pendant 20 s.\n\nLes personnages-joueurs affectés deviennent paralysés sur la durée, réduisant leur vitesse de déplacement de 10 % à chaque itération."
+    "description": "Le croc-double crache un poison ankylosant sur les personnages-joueurs, infligeant 67888 points de dégâts de nature à l’impact et 38793 points de dégâts de nature supplémentaires toutes les 1 s pendant 14 s.\n\nLes personnages-joueurs affectés deviennent paralysés sur la durée, réduisant leur vitesse de déplacement de 10 % à chaque itération."
    }
   }
  },
@@ -9908,12 +9938,12 @@
    "en": {
     "name": "Defiled Slam",
     "castTime": "2 sec cast",
-    "description": "Slams the ground with Fel energy, inflicting 145474 Fire damage to all enemies and causes Defiled Detonation at nearby locations."
+    "description": "Slams the ground with Fel energy, inflicting 15 Fire damage to all enemies and causes Defiled Detonation at nearby locations."
    },
    "fr": {
     "name": "Heurt souillé",
     "castTime": "2 s d'incantation",
-    "description": "Martèle le sol avec de l’énergie gangrenée, ce qui inflige 145474 points de dégâts de feu à l’ensemble des adversaires et déclenche Détonation souillée aux alentours."
+    "description": "Martèle le sol avec de l’énergie gangrenée, ce qui inflige 15 points de dégâts de feu à l’ensemble des adversaires et déclenche Détonation souillée aux alentours."
    }
   }
  },
@@ -9943,13 +9973,13 @@
     "name": "Defiled Detonation",
     "range": "100 yd range",
     "castTime": "Instant",
-    "description": "Inflicts 193965 Shadow damage to enemies within 5 yards of the impact."
+    "description": "Inflicts 20 Shadow damage to enemies within 5 yards of the impact."
    },
    "fr": {
     "name": "Détonation souillée",
     "range": "100 m de portée",
     "castTime": "Instantanée",
-    "description": "Inflicts 193965 Shadow damage to enemies within 5 yards of the impact."
+    "description": "Inflicts 20 Shadow damage to enemies within 5 yards of the impact."
    }
   }
  },
@@ -9979,13 +10009,13 @@
     "name": "Rattle",
     "range": "50 yd range",
     "castTime": "3 sec cast",
-    "description": "The writhe rattles its tail, inflicting 58189 Physical damage every 1 sec for 5 sec. This effect ignores armor."
+    "description": "The writhe rattles its tail, inflicting 43642 Physical damage every 1 sec for 5 sec. This effect ignores armor."
    },
    "fr": {
     "name": "Cliquetis",
     "range": "50 m de portée",
     "castTime": "3 s d'incantation",
-    "description": "Le tortilleur fait cliqueter sa queue, infligeant 58189 points de dégâts physiques toutes les 1 s pendant 5 s. Cet effet ignore l’armure."
+    "description": "Le tortilleur fait cliqueter sa queue, infligeant 43642 points de dégâts physiques toutes les 1 s pendant 5 s. Cet effet ignore l’armure."
    }
   }
  },
@@ -10015,13 +10045,13 @@
     "name": "Fel-Scarred Earth",
     "range": "100 yd range",
     "castTime": "Instant",
-    "description": "Inflicts 145474 Fire damage to an enemy every 1 sec."
+    "description": "Inflicts 15 Fire damage to an enemy every 1 sec."
    },
    "fr": {
     "name": "Terre marquée par la corruption",
     "range": "100 m de portée",
     "castTime": "Instantanée",
-    "description": "Inflige 145474 points de dégâts de feu à un personnage adverse toutes les 1 s."
+    "description": "Inflige 15 points de dégâts de feu à un personnage adverse toutes les 1 s."
    }
   }
  },
@@ -10726,12 +10756,12 @@
    "en": {
     "name": "Dark Pact",
     "castTime": "1.5 sec cast",
-    "description": "Caster sacrifices 10% of its max health and shields itself for 30% of its max health"
+    "description": "Caster sacrifices 10% of its max health and shields itself for 30% of its max health."
    },
    "fr": {
     "name": "Sombre pacte",
     "castTime": "1.5 s d'incantation",
-    "description": "Le lanceur sacrifie 10 % de son maximum de points de vie et se protège à l’aide d’un bouclier équivalent à 30 % de son maximum de points de vie."
+    "description": "Le lanceur ou la lanceuse sacrifie 10 % de son maximum de points de vie et se protège à l’aide d’un bouclier équivalent à 30 % de son maximum de points de vie."
    }
   }
  },
@@ -11034,12 +11064,12 @@
    "en": {
     "name": "Blood Drain",
     "castTime": "60 yd range2.5 sec cast",
-    "description": "Drains blood from any bleeding enemies, inflicting 164870 Physical damage and healing King A'akul for 0% of that amount."
+    "description": "Drains blood from any bleeding enemies, inflicting 164870 Physical damage and healing King A'akul for the same amount."
    },
    "fr": {
     "name": "Drain de sang",
     "castTime": "60 m de portée2.5 s d'incantation",
-    "description": "Draine le sang des cibles adverses atteintes de saignement, leur infligeant 164870 points de dégâts physiques et soignant le roi A’akul de 0 % de ce montant."
+    "description": "Draine le sang des adversaires victimes de saignement, leur infligeant 164870 points de dégâts physiques et soignant le roi A’akul du même montant."
    }
   }
  },
@@ -11166,12 +11196,12 @@
    "en": {
     "name": "Brutal Slams",
     "castTime": "2 sec cast",
-    "description": "Caster shields himself and begins savagely slamming the ground every 1.5 sec, inflicting 48491 Physical damage to all enemies for 30 sec. Each slam increases the damage by an additional 10%. This effect stacks."
+    "description": "Caster shields himself and begins savagely slamming the ground every 1.5 sec, inflicting 48491 Physical damage to all enemies for 30 sec. Each slam increases the damage by an additional 8%. This effect stacks."
    },
    "fr": {
     "name": "Heurts brutaux",
     "castTime": "2 s d'incantation",
-    "description": "Le lanceur se protège et frappe violemment le sol toutes les 1.5 s, infligeant 48491 points de dégâts physiques à l’ensemble des adversaires pendant 30 s. Chaque coup augmente les dégâts de 10 % supplémentaires. Cet effet est cumulable."
+    "description": "Le lanceur se protège et frappe violemment le sol toutes les 1.5 s, infligeant 48491 points de dégâts physiques à l’ensemble des adversaires pendant 30 s. Chaque coup augmente les dégâts de 8 % supplémentaires. Cet effet est cumulable."
    }
   }
  },
@@ -12203,13 +12233,13 @@
     "name": "Axegrinder",
     "range": "Unlimited range",
     "castTime": "3 sec cast",
-    "description": "Zul'jan unleashes spinning axes that eviscerate players on contact, inflicting up to (121228 * 5) Physical damage. This effect ignores armor.\n\nThe axes ricochet through the arena, inflicting reduced damage as they lose speed."
+    "description": "Zul'jan unleashes spinning axes that eviscerate players on contact, inflicting up to (103044 * 5) Physical damage. This effect ignores armor.\n\nThe axes ricochet through the arena, inflicting reduced damage as they lose speed."
    },
    "fr": {
     "name": "Broyeur d’hache",
     "range": "Portée illimitée",
     "castTime": "3 s d'incantation",
-    "description": "Zul’jan lance des haches tournoyantes qui éviscèrent les personnages-joueurs touchés et leur infligent jusqu’à (121228 * 5) points de dégâts physiques. Cet effet ignore l’armure.\n\nLes haches font des ricochets dans l’arène, infligeant de moins en moins de dégâts à mesure qu’elles perdent en vitesse."
+    "description": "Zul’jan lance des haches tournoyantes qui éviscèrent les personnages-joueurs touchés et leur infligent jusqu’à (103044 * 5) points de dégâts physiques. Cet effet ignore l’armure.\n\nLes haches font des ricochets dans l’arène, infligeant de moins en moins de dégâts à mesure qu’elles perdent en vitesse."
    }
   }
  },
@@ -12347,13 +12377,13 @@
     "name": "Light Bolt Volley",
     "range": "100 yd range",
     "castTime": "4 sec cast",
-    "description": "Inflicts 174568 Holy damage to enemies within 100 yards."
+    "description": "Inflicts 145474 Holy damage to enemies within 100 yards."
    },
    "fr": {
     "name": "Salve de traits de Lumière",
     "range": "100 m de portée",
     "castTime": "4 s d'incantation",
-    "description": "Inflicts 174568 Holy damage to enemies within 100 yards."
+    "description": "Inflicts 145474 Holy damage to enemies within 100 yards."
    }
   }
  },
@@ -12698,12 +12728,12 @@
    "en": {
     "name": "Venom Burst",
     "castTime": "Instant",
-    "description": "Bursts upon death, inflicting 6 Nature damage."
+    "description": "Bursts upon death, inflicting 29095 Nature damage."
    },
    "fr": {
     "name": "Jaillissement de venin",
     "castTime": "Instantanée",
-    "description": "Explose à sa mort, ce qui inflige 6 points de dégâts de nature."
+    "description": "Explose à sa mort, ce qui inflige 29095 points de dégâts de nature."
    }
   }
  },
@@ -13208,10 +13238,14 @@
   "icon": "ability_evoker_dragonrage2",
   "text": {
    "en": {
-    "name": "Ravenous"
+    "name": "Ravenous",
+    "castTime": "Instant",
+    "description": "Melee swings increase attack speed by 10% for 2 sec. This effect stacks."
    },
    "fr": {
-    "name": "Vorace"
+    "name": "Vorace",
+    "castTime": "Instantanée",
+    "description": "Les frappes de mêlée augmentent la vitesse d’attaque de 10 % pendant 2 s. Cet effet est cumulable."
    }
   }
  },
@@ -13344,12 +13378,12 @@
    "en": {
     "name": "Blood Sacrifice",
     "castTime": "3 sec cast",
-    "description": "The Ritual Chieftain invokes spirits of the altar to gut players, inflicting 87284 Physical damage and causing the next 162029 healing to be absorbed."
+    "description": "The Ritual Chieftain invokes spirits of the altar to gut players, inflicting 87284 Physical damage and causing the next 142526 healing to be absorbed."
    },
    "fr": {
     "name": "Sacrifice de sang",
     "castTime": "3 s d'incantation",
-    "description": "Le chef du rituel invoque les esprits du sanctuaire pour éventrer les personnages-joueurs, ce qui leur inflige 87284 points de dégâts physiques et absorbe les 162029 prochains points de vie rendus."
+    "description": "Le chef du rituel invoque les esprits du sanctuaire pour éventrer les personnages-joueurs, ce qui leur inflige 87284 points de dégâts physiques et absorbe les 142526 prochains points de vie rendus."
    }
   }
  },
@@ -13397,13 +13431,13 @@
     "name": "Blood Sacrifice",
     "range": "Unlimited range",
     "castTime": "2 sec cast",
-    "description": "The Ritual Chieftain invokes spirits of the altar to gut players, inflicting 87284 Physical damage and causing the next 162029 healing to be absorbed."
+    "description": "The Ritual Chieftain invokes spirits of the altar to gut players, inflicting 87284 Physical damage and causing the next 142526 healing to be absorbed."
    },
    "fr": {
     "name": "Sacrifice de sang",
     "range": "Portée illimitée",
     "castTime": "2 s d'incantation",
-    "description": "Le chef du rituel invoque les esprits du sanctuaire pour éventrer les personnages-joueurs, ce qui leur inflige 87284 points de dégâts physiques et absorbe les 162029 prochains points de vie rendus."
+    "description": "Le chef du rituel invoque les esprits du sanctuaire pour éventrer les personnages-joueurs, ce qui leur inflige 87284 points de dégâts physiques et absorbe les 142526 prochains points de vie rendus."
    }
   }
  },
@@ -13631,13 +13665,13 @@
     "name": "Earthbound's Imprint",
     "range": "Unlimited range",
     "castTime": "Instant",
-    "description": "The caster inflicts 67888 Nature damage to a player and an additional 36368 Nature damage every 1 sec for 8 sec."
+    "description": "The caster inflicts 53340 Nature damage to a player and an additional 31519 Nature damage every 1 sec for 8 sec."
    },
    "fr": {
     "name": "Empreinte liée à la terre",
     "range": "Portée illimitée",
     "castTime": "Instantanée",
-    "description": "Le lanceur ou la lanceuse inflige 67888 points de dégâts de nature à un personnage-joueur et 36368 points de dégâts de nature supplémentaires toutes les 1 s pendant 8 s."
+    "description": "Le lanceur ou la lanceuse inflige 53340 points de dégâts de nature à un personnage-joueur et 31519 points de dégâts de nature supplémentaires toutes les 1 s pendant 8 s."
    }
   }
  },
@@ -13999,13 +14033,13 @@
     "name": "Laced Edge",
     "range": "60 yd range",
     "castTime": "Instant",
-    "description": "Teleports behind a player and slashes them, inflicting 6 Nature damage and an additional 3 Nature damage every 1 sec for 4 sec."
+    "description": "Teleports behind a player and slashes them, inflicting 58189 Nature damage and an additional 29095 Nature damage every 1 sec for 4 sec."
    },
    "fr": {
     "name": "Tranchant contaminé",
     "range": "60 m de portée",
     "castTime": "Instantanée",
-    "description": "Se téléporte derrière un personnage-joueur et l’entaille, lui infligeant 6 points de dégâts de nature et 3 supplémentaires toutes les 1 s pendant 4 s."
+    "description": "Se téléporte derrière un personnage-joueur et l’entaille, lui infligeant 58189 points de dégâts de nature et 29095 supplémentaires toutes les 1 s pendant 4 s."
    }
   }
  },
@@ -14139,13 +14173,13 @@
   "text": {
    "en": {
     "name": "Pool of Darkness",
-    "range": "100 yd range",
+    "range": "Unlimited range",
     "castTime": "Channeled (4 sec cast)",
     "description": "Standing within a Pool of Darkness inflicts 58189 Shadow damage every 2 sec."
    },
    "fr": {
     "name": "Nappe de ténèbres",
-    "range": "100 m de portée",
+    "range": "Portée illimitée",
     "castTime": "Canalisée (4 s d'incantation)",
     "description": "Ceux qui se tiennent dans une nappe de ténèbres subissent 58189 points de dégâts d’Ombre toutes les 2 s."
    }
@@ -14385,6 +14419,22 @@
    }
   }
  },
+ "1310012": {
+  "id": 1310012,
+  "icon": "trade_brewpoison",
+  "text": {
+   "en": {
+    "name": "Mutating Elixir",
+    "castTime": "Instant",
+    "description": "The elixir rapidly and violently mutates its consumer, increasing their versatility by 3%."
+   },
+   "fr": {
+    "name": "Élixir de mutation",
+    "castTime": "Instantanée",
+    "description": "L’élixir fait muter de façon rapide et violente la personne le consommant, ce qui augmente sa Polyvalence de 3 %."
+   }
+  }
+ },
  "1310025": {
   "id": 1310025,
   "icon": "inv_enchant_voidsphere",
@@ -14508,12 +14558,12 @@
    "en": {
     "name": "Tempest Stormshield",
     "castTime": "Instant",
-    "description": "The caster protects itself with a barrier of storm magic, absorbing 20% of its maximum health. While protected, the caster radiates 29095 Nature damage to all players every 1 sec.\n\nUpon expiration, the barrier detonates, stunning players within 60 yards for 4 sec."
+    "description": "The caster protects itself with a barrier of storm magic, absorbing 15% of its maximum health. While protected, the caster radiates 29095 Nature damage to all players every 1 sec.\n\nUpon expiration, the barrier detonates, stunning players within 60 yards for 4 sec."
    },
    "fr": {
     "name": "Bouclier de tempête",
     "castTime": "Instantanée",
-    "description": "Le lanceur ou la lanceuse se protège avec une barrière de magie des tempêtes qui absorbe 20 % de son maximum de points de vie. Sous sa protection, le lanceur ou la lanceuse inflige 29095 points de dégâts de nature aux personnages-joueurs toutes les 1 s.\n\nÀ la fin de l’effet, la barrière explose, étourdissant les personnages-joueurs à moins de 60 m pendant 4 s."
+    "description": "Le lanceur ou la lanceuse se protège avec une barrière de magie des tempêtes qui absorbe 15 % de son maximum de points de vie. Sous sa protection, le lanceur ou la lanceuse inflige 29095 points de dégâts de nature aux personnages-joueurs toutes les 1 s.\n\nÀ la fin de l’effet, la barrière explose, étourdissant les personnages-joueurs à moins de 60 m pendant 4 s."
    }
   }
  },

@@ -8,9 +8,7 @@ spells:
   - id: 1296671
     note: "-30 % de dégâts subis pour ses alliés. MDT ne la marque pas interruptible, mais elle *est* dissipable comme magie — c'est ça la réponse."
   - id: 270889
-    note: "Des rayons de foudre autour de lui toutes les 0,3 s pendant 4 s. Sortir du cercle et y rester le temps de la durée."
-  - id: 270891
-    note: "102k dans les 10 mètres, par rayon."
+    note: "Des rayons de foudre autour de lui toutes les 0,3 s pendant 4 s, 102k par rayon dans les 10 mètres. Sortir du cercle et y rester le temps de la durée."
   - id: 1296719
     note: "78k sur la cible, rebondissant sur deux autres. S'écarter et les rebonds ont moins d'endroits où tomber."
 

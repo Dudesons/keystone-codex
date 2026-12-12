@@ -34,7 +34,7 @@ const lookup = getLookup(SLUG)!
 const chieftain = lookup.dungeon.enemies.find((e) => e.id === 270_306)!
 const boss = lookup.dungeon.enemies.find((e) => e.isBoss)!
 
-/** Ula'tek's Chosen: two interrupts, a frontal, two dodges, a dispel — pins TAG_ORDER. */
+/** Ula'tek's Chosen: two interrupts, a frontal, a dodge and an ignore — pins TAG_ORDER. */
 const chosen = lookup.dungeon.enemies.find((e) => e.id === 263_109)!
 const withoutCc = lookup.dungeon.enemies.find((e) => e.cc.length === 0)!
 
@@ -307,10 +307,20 @@ describe('Spells', () => {
   it('ranks a frontal below the interrupts and above the rest', () => {
     const ids = renderedIds(chosen)
     const at = (id: number) => ids.indexOf(id)
+    // Read the tags off the card rather than pinning ids: an MDT update that folds or renames
+    // a spell would otherwise break this test without the ordering having changed at all.
+    const notes = getMobContent(SLUG, chosen.id, 'en')!.spells!
+    const tagged = (...tags: string[]) =>
+      notes.filter((s) => s.tag && tags.includes(s.tag)).map((s) => Number(s.id))
+    const [frontal] = tagged('frontal')
+    const kicks = tagged('kick')
+    const rest = tagged('dispel', 'tank', 'dodge', 'soak', 'ignore')
+    expect(kicks.length).toBeGreaterThan(0)
+    expect(rest.length).toBeGreaterThan(0)
+    for (const id of [frontal, ...kicks, ...rest]) expect(at(id)).toBeGreaterThan(-1)
     // A tag absent from TAG_ORDER would indexOf to -1 and sort above everything.
-    expect(at(1_306_852)).toBeGreaterThan(at(1_307_567))
-    expect(at(1_306_852)).toBeGreaterThan(at(1_289_416))
-    expect(at(1_306_852)).toBeLessThan(at(1_307_571))
+    for (const kick of kicks) expect(at(frontal)).toBeGreaterThan(at(kick))
+    for (const id of rest) expect(at(frontal)).toBeLessThan(at(id))
   })
 
   /**

@@ -15,10 +15,6 @@ spells:
     tag: tank
     prio: 1
     note: "Four strikes over 3 sec, each applying Searing Wounds. The wounds are the tank buster, not the strikes."
-  - id: 372859
-    name: "Searing Blows"   # auto
-    # Instant · 300 yd range
-    tag: tank
   - id: 372860
     name: "Searing Wounds"   # auto
     # Instant · 300 yd range
@@ -31,17 +27,6 @@ spells:
     tag: dodge
     prio: 1
     note: "291k and a knockback to anything it touches, then it rolls 40 yd and explodes for 582k within 12 yd, leaving Scorched Earth. Side-step the line, do not outrun it."
-  - id: 372811
-    name: "Molten Boulder"   # auto
-    # Instant · 300 yd range
-    tag: dodge
-  - id: 372819
-    name: "Molten Boulder"   # auto
-    # Instant · 300 yd range
-    tag: dodge
-  - id: 1306272
-    name: "Molten Boulder"   # auto
-    tag: dodge
   - id: 372820
     name: "Scorched Earth"   # auto
     # Instant · Unlimited range
@@ -52,10 +37,6 @@ spells:
     tag: dodge
     prio: 2
     note: "At 100 energy she summons a Blazebound Firestorm and sears everyone within 12 yd for 145k."
-  - id: 1309540
-    name: "Ritual of Blazebinding"   # auto
-    # Instant · Unlimited range
-    tag: dodge
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "Every Molten Boulder leaves Scorched Earth where it stops. Choose where the boulders go early, or the fight runs out of floor."

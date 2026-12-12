@@ -13,7 +13,7 @@ spells:
     # Channeled · Unlimited range
     tag: dodge
     prio: 1
-    note: "10k a second and -2% movement speed per application, stacking, for as long as the orb lives. The slow is what eventually kills — it stops people leaving a singularity."
+    note: "8k a second and -2% movement speed per application, stacking, for as long as the orb lives. The slow is what eventually kills — it stops people leaving a singularity."
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "Every stack takes 2% movement speed. Left long enough, the orb slows its target too much to escape the singularity that would have destroyed it."

@@ -10,12 +10,12 @@ Weights are `count × placements`, i.e. the share of the 686 forces a group need
 
 | Mob | Weight | Threat | Why |
 | --- | --- | --- | --- |
-| Sporeblight Belcher | **250** (36%) | `high` | Unavoidable to route around, 291k spore impacts, 291k on death, ten bodies |
+| Sporeblight Belcher | **250** (36%) | `high` | Unavoidable to route around, 247k spore impacts, 291k on death, ten bodies |
 | Lightgorged Lasher | 203 (30%) | `high` | Pollination buffs the whole pack for a **minute** unless the shield is broken |
 | Overgrown Hydra | 175 (26%) | `medium` | Was `high` on the 339k Bullet Seeds; a frontal you sidestep is a clear answer |
 | Lightfeather Petalwing | 112 (16%) | `medium` | Deals no damage at all — costs a 3-second group disorient |
 | Virid Grovekeeper | 100 (15%) | `high` | 533k tank buster that paves the ground with slowing pools |
-| Lasher | 99 (14%) | `low` | One force each, 1 damage a tick; only the stacking slow is real |
+| Lasher | 99 (14%) | `low` | One force each, and a 2% slow that stacks per swing. Rated when Spore Spines did 1 damage a tick; it now reads 10k every 2 sec, stacking too, and the rating has not been re-reviewed |
 | Radiant Spellsower | 98 (14%) | `medium` | Was `high` for the lasher-waking channel; overruled by RwlRwlRwlRwl — three kickable casts is a choice, not a scramble |
 | Underbrush Stalker | 96 (14%) | `medium` | Bleed on a target of its choosing, not the tank |
 | Luminous Thornmaw | 88 (13%) | `high` | Grievous Gash only ends at **full** health, and stacks |
@@ -52,10 +52,11 @@ the fight for 3 seconds).
 
 ## The dungeon-wide mechanic
 
-**Lightwarden's Blight** (`1242180` / `1242200`) sits on six different mobs: Sporeblight
-Belcher, Lightfeather Petalwing, Luminous Thornmaw, Leafy Grovecrawler, Thorny Saptor and
-Spineshield Beetle. *"Upon death the light-infused creature explodes, inflicting 290947 Holy
-damage to nearby players and creating a pool of Blight Resin."*
+**Lightwarden's Blight** (`1242200`) sits on six different mobs: Sporeblight Belcher,
+Lightfeather Petalwing, Luminous Thornmaw, Leafy Grovecrawler, Thorny Saptor and Spineshield
+Beetle. *"Upon death the light-infused creature explodes, inflicting 290947 Holy damage to
+nearby players and creating a pool of Blight Resin."* Its other id, `1242180`, carries no
+tooltip, and MDT lists it on Lightwarden Ruia alone.
 
 Lightwarden Ruia is its source — his **Blight Propagation** channels it into nearby allies.
 Every affected card says so; it is the single most repeated fact in the dungeon and probably

@@ -20,10 +20,6 @@ spells:
     tag: dodge
     prio: 1
     note: "58k to nearby players every 2 sec, for as long as it stands."
-  - id: 1231353
-    name: "Felfire Core"   # auto
-    # Instant · 100 yd range
-    tag: dodge
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "202 million health — it is not meant to be killed. Stay out of its 15-yard stun and let it burn."

@@ -21,10 +21,6 @@ spells:
     tag: dodge
     prio: 1
     note: "Re-infuses Nibbles with fel and turns her hostile again. The loop the fight runs on."
-  - id: 1217464
-    name: "Illicit Infusion"   # auto
-    # Channeled · Unlimited range
-    tag: dodge
   - id: 1217989
     name: "Felshield"   # auto
     # 3 sec cast
@@ -37,9 +33,6 @@ spells:
     tag: dodge
     prio: 1
     note: "She teleports to a player and blasts for 291k with a knockback. It lands where somebody is standing — nowhere is pre-emptively safe."
-  - id: 474240
-    name: "Fel Nova"   # auto
-    tag: dodge
   - id: 1230298
     name: "Chaos Barrage"   # auto
     # 3 sec cast · 100 yd range

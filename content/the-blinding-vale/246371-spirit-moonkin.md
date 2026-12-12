@@ -13,21 +13,13 @@ spells:
     # 2 sec cast · 100 yd range
     tag: dodge
     prio: 1
-    note: "53k per second for 6 sec, and Lightfire Beams sprout where the target stands when it expires."
-  - id: 1239825
-    name: "Lightfire"   # auto
-    # Instant · 100 yd range
-    tag: dodge
+    note: "45k per second for 6 sec, and Lightfire Beams sprout where the target stands when it expires."
   - id: 1240100
     name: "Lightfall"   # auto
     # 2 sec cast
     tag: dodge
     prio: 1
     note: "291k within 4 yd of each impact. Small radius, so it is watchable."
-  - id: 1240152
-    name: "Lightfall"   # auto
-    # Instant · 100 yd range
-    tag: dodge
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "A second source of Lightfire means a second set of silencing beams on the floor. Take them somewhere the group is not going to need."

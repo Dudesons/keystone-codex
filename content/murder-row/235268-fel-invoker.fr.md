@@ -7,7 +7,7 @@ npcId: 235268
 spells:
   - id: 1214980
     note: "10 % de la vie maximale d'un allié toutes les 2 s pendant trente secondes — jusqu'à 150 % d'une barre de vie. Kickez-la. Rien d'autre dans le donjon ne défait autant de dégâts."
-  - id: 1297695
+  - id: 1297693
     note: "194k dans les 5 mètres autour de chaque impact. Des dégâts au sol."
 
 trap: "**Captation de vie** dure trente secondes et soigne 10 % toutes les deux. Laissée tranquille, elle vaut plus d'une barre de vie et demie — c'est l'interruption du donjon."

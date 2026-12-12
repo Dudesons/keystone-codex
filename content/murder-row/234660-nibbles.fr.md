@@ -7,7 +7,7 @@ npcId: 234660
 spells:
   - id: 1230304
     note: "Vidée de sa gangrène, elle se retourne contre Kystia — et c'est ce qui met en place Explosion chaotique. L'amener là est l'objectif, pas un effet secondaire."
-  - id: 1230289
+  - id: 1217464
     note: "Kystia la ré-imprègne tant qu'elle est au-dessus de 20 % de vie. Le seuil est la mécanique : descendez-la en dessous."
   - id: 1253811
     note: "Cône frontal, 194k par seconde pendant 5 s. Près d'un million pour qui reste dedans du début à la fin."

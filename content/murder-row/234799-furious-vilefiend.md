@@ -8,16 +8,12 @@ threat:
 role: add
 
 spells:
-  - id: 1217881
-    name: "Shadow Bite"   # auto
-    # Instant · 100 yd range
-    tag: tank
-    prio: 1
-    note: "39k extra Shadow on each melee swing. Method reads the Vilefiend as a tank problem — this is why."
   - id: 1293101
     name: "Shadow Bite"   # auto
     # Instant
     tag: tank
+    prio: 1
+    note: "39k extra Shadow on each melee swing. Method reads the Vilefiend as a tank problem — this is why."
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap:

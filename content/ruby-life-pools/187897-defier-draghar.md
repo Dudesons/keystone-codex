@@ -15,14 +15,6 @@ spells:
     tag: tank
     prio: 1
     note: "242k on the tank every half-second for 3 sec, and every strike also sends a nova through the party. Tank damage and party damage from one cast."
-  - id: 372794
-    name: "Steel Barrage"   # auto
-    # Instant · Unlimited range
-    tag: tank
-  - id: 1309705
-    name: "Steel Barrage"   # auto
-    # Instant
-    tag: tank
   - id: 372087
     name: "Blazing Rush"   # auto
     # 4 sec cast · Unlimited range

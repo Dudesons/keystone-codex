@@ -53,9 +53,10 @@ export const SEASON_DUNGEONS = [
 /**
  * Spells that belong to the seasonal affix rather than to any mob.
  *
- * MDT hangs these on whichever mobs it happened to record them on — `1221063` sits on 44 mobs
+ * MDT hangs these on whichever mobs it happened to record them on — `1221063` sat on 44 mobs
  * across three dungeons and on none at all in the other five, which is a record of when each
- * file was captured, not a property of the creatures. Left in, they claim a mob does something
+ * file was captured, not a property of the creatures. MDT 6.3.19 took it off all 44; the entry
+ * stays so that a re-recorded file cannot bring it back. Left in, they claim a mob does something
  * it does not, and they change every week the affix rotates.
  *
  * Dropped at extraction, in `normaliseSpells`, so a re-run cannot reintroduce them.

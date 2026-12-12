@@ -26,10 +26,6 @@ spells:
     tag: dodge
     prio: 2
     note: "Lays eggs that hatch into Newborn Potadpoles. Break the eggs before they hatch and the adds never exist."
-  - id: 1250200
-    name: "Toadspawn"   # auto
-    # Instant · 20 yd range
-    tag: dodge
   - id: 1250813
     name: "Hatch"   # auto
     # Instant · Unlimited range

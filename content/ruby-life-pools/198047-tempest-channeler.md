@@ -18,10 +18,6 @@ spells:
     # Channeled (7 sec cast) · Unlimited range
     tag: dodge
     note: "65k per second for 7 sec on one player. Not interruptible: it is healed through, or the mob is stunned."
-  - id: 1307488
-    name: "Lightning Torrent"   # auto
-    # Instant · Unlimited range
-    tag: dodge
   - id: 1307502
     name: "Summon Primal Thunderclouds"   # auto
     tag: dodge

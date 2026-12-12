@@ -13,7 +13,7 @@ spells:
     note: "-50 % de dégâts subis pendant 10 s, invoqué en même temps que Vague maléfique."
   - id: 474375
     note: "155k de Chaos sur un joueur. Son incantation interruptible principale."
-  - id: 1216945
+  - id: 1287627
     note: "19k par seconde à tout le monde autour d'elle, en continu. MDT l'indique interruptible."
   - id: 474462
     note: "116k dans les 6 mètres autour de chaque joueur, et des Diablotins sauvages jaillissent de chaque point d'impact. Dispersez-vous, sinon les diablotins arrivent en un seul tas."

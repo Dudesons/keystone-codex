@@ -8,17 +8,12 @@ role: melee
 rank: miniboss
 
 spells:
-  - id: 1239855
+  - id: 1239856
     name: "Sky Strike"   # auto
-    # dispel: magic · Instant · 100 yd range
+    # dispel: magic · 5 sec cast · 100 yd range
     tag: soak
     prio: 1
     note: "873k shared among everyone within 10 yards. Alone it is fatal; split five ways it is 175k each. Stack for this one — do not scatter."
-  - id: 1239856
-    name: "Sky Strike"   # auto
-    # 5 sec cast · 100 yd range
-    tag: soak
-    prio: 1
   - id: 1300116
     name: "Whirling Gust"   # auto
     # Instant · 100 yd range
@@ -31,10 +26,6 @@ spells:
     tag: dodge
     prio: 2
     note: "44k every half-second for 4 sec within 8 yd of where it lands. Ground damage — move."
-  - id: 1300156
-    name: "Void Beam"   # auto
-    # Instant · 100 yd range
-    tag: dodge
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "Sky Strike splits 873k among everyone it hits — stack it. Whirling Gust does not split — spread for that one. Getting the two the wrong way round kills someone either way."

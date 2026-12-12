@@ -11,9 +11,9 @@ spells:
     note: "388k dans les 15 mètres. Trois secondes d'incantation et un grand rayon — commencez à bouger tôt."
   - id: 1299210
     note: "145k par seconde sur le sol qu'elle a fendu. La suite qui attrape ceux qui ont esquivé le premier coup et se sont arrêtés."
-  - id: 1299133
+  - id: 1299125
     note: "145k plus 58k par seconde pendant 4 s. Method lit le saignement comme retirable par Stoneform."
-  - id: 1298933
+  - id: 1298924
     note: "116k dans les 6 mètres, puis 29k par seconde pendant 6 s au même endroit."
   - id: 1298903
     note: "+3 % de polyvalence, accordé pour avoir vaincu la championne de l'arène. Une récompense, pas une mécanique."

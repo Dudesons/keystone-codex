@@ -26,11 +26,7 @@ spells:
     # 2.5 sec cast
     tag: dodge
     prio: 1
-    note: "Marks several players and sends a frontal at each every 2 sec for 6 sec, 165k a hit. Each hit applies Pulverized."
-  - id: 1240257
-    name: "Pulverizing Strikes"   # auto
-    # 1.9 sec cast · 100 yd range
-    tag: dodge
+    note: "Marks several players and sends a frontal at each every 2 sec for 6 sec, 145k a hit. Each hit applies Pulverized."
   - id: 1257094
     name: "Pulverized"   # auto
     # Instant · Unlimited range
@@ -42,11 +38,7 @@ spells:
     # 2 sec cast · 100 yd range
     tag: dodge
     prio: 2
-    note: "53k per second for 6 sec, and Lightfire Beams sprout where the target is standing when it expires. Choose that spot."
-  - id: 1239825
-    name: "Lightfire"   # auto
-    # Instant · 100 yd range
-    tag: dodge
+    note: "45k per second for 6 sec, and Lightfire Beams sprout where the target is standing when it expires. Choose that spot."
   - id: 1239919
     name: "Lightfire Beams"   # auto
     # Instant · 300 yd range
@@ -58,10 +50,6 @@ spells:
     # 2 sec cast
     tag: dodge
     note: "291k within 4 yd of each impact. Small radius, so it is a matter of watching the ground."
-  - id: 1240152
-    name: "Lightfall"   # auto
-    # Instant · 100 yd range
-    tag: dodge
   - id: 1272265
     name: "Mangling Claws"   # auto
     # Instant

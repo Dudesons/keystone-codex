@@ -6,12 +6,12 @@ npcId: 234849
 
 spells:
   - id: 1223204
-    note: "39k sur un joueur. Anodin tout seul — mais avec cinquante-huit exemplaires sur la carte, les incantations ne s'arrêtent jamais."
+    note: "39k sur un joueur. Anodin tout seul — mais avec cinquante-neuf exemplaires sur la carte, les incantations ne s'arrêtent jamais."
 
-trap: "Cinquante-huit diablotins, chacun lançant un trait à 39k. Aucun ne vaut une interruption à lui seul, et c'est exactement pour ça que les dégâts s'accumulent sans qu'on le remarque."
+trap: "Cinquante-neuf diablotins, chacun lançant un trait à 39k. Aucun ne vaut une interruption à lui seul, et c'est exactement pour ça que les dégâts s'accumulent sans qu'on le remarque."
 ---
 
-Cinquante-huit unités à 2 forces chacune — le plus gros effectif du lot, et 17 % du total requis
+Cinquante-neuf unités à 2 forces chacune — le plus gros effectif du donjon, et 18 % du total requis
 de Murder Row.
 
 **Explosion de gangrefeu** fait 39k sur une incantation de 1,5 seconde. Individuellement, c'est

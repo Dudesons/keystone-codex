@@ -19,12 +19,7 @@ spells:
     name: "Rattle"   # auto
     # 3 sec cast
     tag: tank
-    note: "58k Physical every second for 5 sec, and it ignores armour — mitigation that relies on armour does nothing here."
-
-  - id: 1294859
-    name: "Rattle"   # auto
-    # Instant
-    tag: tank
+    note: "44k Physical every second for 5 sec, and it ignores armour — mitigation that relies on armour does nothing here."
 
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
@@ -34,7 +29,7 @@ trap: "Corrosive Fangs leaves +20% damage taken for 20 sec, and Rattle ignores a
 Twenty-five forces per unit, and a mob whose two abilities are only dangerous as a pair.
 
 **Corrosive Fangs** is the one that matters, not for its 242k but for the twenty seconds of
-+20% damage taken that follow it. **Rattle** then lands 58k a second through armour, which is
++20% damage taken that follow it. **Rattle** then lands 44k a second through armour, which is
 the part no mitigation cooldown fully answers.
 
 Order matters more than raw numbers here: clear the amplifier, and the rest is ordinary trash

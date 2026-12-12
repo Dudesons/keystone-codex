@@ -13,14 +13,6 @@ spells:
     tag: dodge
     prio: 1
     note: "Leaps to a player then swings cones at 145k each. Method rates it a frontal to stop — and MDT lists Stun and Disorient, so it can be."
-  - id: 270500
-    name: "Hunting Leap"   # auto
-    # Instant · 300 yd range
-    tag: dodge
-  - id: 270503
-    name: "Hunting Leap"   # auto
-    # Instant
-    tag: dodge
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "It lands on a player and then cones from there. Stun it, or the person it chose walks it away from the group."

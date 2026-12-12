@@ -12,7 +12,7 @@ spells:
     # Instant · Unlimited range
     tag: dodge
     prio: 1
-    note: "Zaps to a player's location, hitting everyone within 5 yd for 78k. It teleports — the tank cannot hold it in place."
+    note: "Zaps to a player's location, hitting everyone within 5 yd for 58k. It teleports — the tank cannot hold it in place."
   - id: 1310693
     name: "Static Shocks"   # auto
     # Instant · Unlimited range
@@ -24,7 +24,7 @@ trap: "Spark Step teleports it onto a player. It does not stay tanked — spread
 ---
 
 Six units at 5 forces each. **Spark Step** is the whole card: it teleports to a chosen player
-and hits everything within 5 yards for 78k.
+and hits everything within 5 yards for 58k.
 
 Because it relocates itself, tanking it does not keep it away from the group — spreading does.
 Only **Taunt** applies, so there is no controlling it either.

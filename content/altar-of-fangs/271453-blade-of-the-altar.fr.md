@@ -6,7 +6,7 @@ npcId: 271453
 
 spells:
   - id: 1308518
-    note: "Se téléporte derrière un joueur et taillade. Le chiffre de dégâts du tooltip n'est pas mis à l'échelle et ne mérite pas d'être cité."
+    note: "Se téléporte derrière un joueur et taillade pour 58k Nature, puis 29k par seconde pendant 4 s."
 ---
 
 Vingt et une unités à 5 forces chacune — le plus gros effectif du donjon et la plus petite

@@ -13,10 +13,6 @@ spells:
     tag: dispel
     prio: 1
     note: "242k on impact plus 48k a second for 10 sec, from several fireballs at once. Dispellable as magic — and it is instant, so there is nothing to interrupt."
-  - id: 1249236
-    name: "Fire Spit"   # auto
-    # Instant · 60 yd range
-    tag: dispel
   - id: 1249661
     name: "Feral Rage"   # auto
     # dispel: enrage · 1 sec cast · 30 yd range

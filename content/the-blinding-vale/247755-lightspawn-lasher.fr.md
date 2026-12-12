@@ -6,9 +6,9 @@ npcId: 247755
 
 spells:
   - id: 1253320
-    note: "Un flagellant réveillé gagne +30 % de hâte et de dégâts et devient immunisé aux interruptions et au contrôle. Il n'y a pas d'autre réponse que les dégâts."
+    note: "Un flagellant réveillé gagne +20 % de hâte et de dégâts et devient immunisé aux interruptions et au contrôle. Il n'y a pas d'autre réponse que les dégâts."
   - id: 1247669
-    note: "58k Sacré. Interruptible seulement tant que le flagellant est sur sa première vie — Rétablissement vicieux retire ça."
+    note: "48k Sacré. Interruptible seulement tant que le flagellant est sur sa première vie — Rétablissement vicieux retire ça."
   - id: 1246527
     note: "L'incantation de Ziekket qui les fait pousser et réveille les dormants."
 
@@ -20,7 +20,7 @@ de ses incantations compte.
 
 Sur leur première vie, ils sont ordinaires : **Tir lumsporeux** est une incantation modeste et
 elle s'interrompt. **Éveil du luméclat** réveille les dormants avec **Rétablissement vicieux**, et
-ça les change complètement — 30 % de hâte et de dégâts en plus, et l'immunité aux interruptions
+ça les change complètement — 20 % de hâte et de dégâts en plus, et l'immunité aux interruptions
 comme au contrôle.
 
 La fenêtre est donc étroite et à sens unique. Soit ils meurent avant le réveil, soit on les gère à

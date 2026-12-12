@@ -12,7 +12,7 @@ spells:
     # 4 sec cast
     tag: kick
     prio: 1
-    note: "135k physical, ignores armour, and -30% haste for 6 sec. The haste debuff stacks — that is what makes a 4 second cast worth an interrupt."
+    note: "102k physical, ignores armour, and -30% haste for 6 sec. The haste debuff stacks — that is what makes a 4 second cast worth an interrupt."
 
   - id: 1306381
     name: "Fetid Spit"   # auto

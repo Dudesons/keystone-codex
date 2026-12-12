@@ -6,7 +6,7 @@ npcId: 197982
 
 spells:
   - id: 392406
-    note: "53k Nature à tout le monde dans les 60 mètres. Instantané, il n'y a donc rien à interrompre ni à esquiver."
+    note: "44k Nature à tout le monde dans les 60 mètres. Instantané, il n'y a donc rien à interrompre ni à esquiver."
 ---
 
 Neuf unités à 5 forces chacune et une seule capacité. Il prend toute la liste de contrôles, et

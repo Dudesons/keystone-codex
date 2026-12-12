@@ -18,12 +18,7 @@ spells:
     name: "Overload"   # auto
     tag: dodge
     prio: 1
-    note: "Beams of lightning around it every 0.3 sec for 4 sec. Get out of the circle and stay out for the duration."
-  - id: 270891
-    name: "Overload"   # auto
-    # Instant · Unlimited range
-    tag: dodge
-    note: "102k within 10 yd, per beam."
+    note: "Beams of lightning around it every 0.3 sec for 4 sec, 102k per beam within 10 yd. Get out of the circle and stay out for the duration."
   - id: 1296719
     name: "Forked Lightning"   # auto
     # 2.5 sec cast · 100 yd range

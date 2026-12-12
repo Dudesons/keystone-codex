@@ -14,10 +14,6 @@ spells:
     tag: tank
     prio: 1
     note: "679k every 1.5 sec for 6 sec — around 2.7 million on one target across the cast. Cooldown or die."
-  - id: 1300244
-    name: "Brutalize"   # auto
-    # Instant · 100 yd range
-    tag: tank
   - id: 1310324
     name: "Mending Void"   # auto
     # Channeled (20 sec cast) · 100 yd range
@@ -30,10 +26,6 @@ spells:
     tag: dodge
     prio: 1
     note: "Nine seconds of cast, and it heals itself for half its health. MDT does not flag it interruptible — the answer has to be killing it or the target first."
-  - id: 1300248
-    name: "Devour"   # auto
-    # Instant · 100 yd range
-    tag: dodge
   - id: 1300250
     name: "Devouring Might"   # auto
     # Instant

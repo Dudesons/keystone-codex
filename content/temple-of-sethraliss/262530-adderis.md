@@ -9,40 +9,24 @@ threat:
 role: melee
 
 spells:
-  - id: 1289229
-    name: "Storm Blessed"   # auto
-    # Instant
-    tag: soak
-    prio: 1
-    note: "Immunity to damage, transferred between the pair as they take injury. Damage on the blessed one is wasted — swap targets, do not push through it."
   - id: 1310311
     name: "Storm Blessed"   # auto
     # 2.5 sec cast
     tag: soak
-  - id: 1288235
+    prio: 1
+    note: "Immunity to damage, transferred between the pair as they take injury. Damage on the blessed one is wasted — swap targets, do not push through it."
+  - id: 1288087
     name: "Thunder and Lightning"   # auto
-    # 4 sec cast · 100 yd range
+    # 4.5 sec cast · 100 yd range
     tag: soak
     prio: 1
     note: "582k divided evenly among players within 8 yards — a soak, not a dodge. Then a peal of thunder follows."
-  - id: 1288092
-    name: "Thunder and Lightning"   # auto
-    # Instant
-    tag: soak
   - id: 1288428
     name: "Overload"   # auto
     # 3 sec cast · 100 yd range
     tag: tank
     prio: 1
     note: "+100% attack speed for 8 sec, with 25% of each strike as extra Nature damage. The tank's cooldown window."
-  - id: 1308738
-    name: "Overload"   # auto
-    # Instant
-    tag: tank
-  - id: 1308740
-    name: "Overload"   # auto
-    # Instant · Unlimited range
-    tag: tank
   - id: 263425
     name: "Arc Dash"   # auto
     # Instant · 100 yd range

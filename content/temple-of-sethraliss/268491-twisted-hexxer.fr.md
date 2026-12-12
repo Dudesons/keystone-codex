@@ -9,7 +9,7 @@ spells:
     note: "Transforme en grenouille quiconque se tient dedans — plus d'attaque, plus d'incantation — à 97k toutes les 2 s. Pendant une rencontre qui demande déjà aux joueurs de toucher des orbes."
   - id: 1302158
     note: "242k plus 78k par seconde pendant 8 s. L'incantation interruptible."
-  - id: 1311964
+  - id: 1302153
     note: "4 s de ticks, puis 78k à tout le monde dans les 10 mètres au retrait. Sortir avant la fin."
 
 trap: "**Bourbe de maléfice** pendant le combat de l'Avatar, c'est quelqu'un en grenouille pendant qu'un orbe de Force vitale expire. Les deux mécaniques ne s'attendent pas."

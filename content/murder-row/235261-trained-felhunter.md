@@ -13,15 +13,11 @@ spells:
     tag: dispel
     prio: 1
     note: "MDT's tooltip reads *the caster imprisons the demon* — it is the handler's leash on the felhunter, not an attack on players. Dispellable as magic."
-  - id: 1217881
-    name: "Shadow Bite"   # auto
-    # Instant · 100 yd range
-    tag: tank
-    note: "39k extra Shadow on each melee swing."
   - id: 1293101
     name: "Shadow Bite"   # auto
     # Instant
     tag: tank
+    note: "39k extra Shadow on each melee swing."
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap:

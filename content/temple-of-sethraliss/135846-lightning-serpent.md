@@ -13,10 +13,6 @@ spells:
     tag: tank
     prio: 1
     note: "Extra Nature damage on its swings for 8 sec — and a pool of Lingering Storm forms underneath when it expires. Move it before the timer runs out."
-  - id: 1310402
-    name: "Serpent's Stormcall"   # auto
-    # Instant · Unlimited range
-    tag: tank
   - id: 1293133
     name: "Lingering Storm"   # auto
     # Instant · 100 yd range

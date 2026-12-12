@@ -5,7 +5,7 @@ npcId: 247301
 # des jugements, pas de la langue — ils restent dans la fiche de base et se fusionnent ici.
 
 spells:
-  - id: 1255570
+  - id: 1255577
     note: "Projette les joueurs proches et laisse 78k toutes les 2 s pendant 12 s, cumulable. Se tenir à côté de plusieurs Echos, c'est comme ça que les cumuls montent."
   - id: 1242976
     note: "MDT la répertorie ici sans texte d'infobulle ; la version du boss lui-même inflige 194k dans les 8 mètres."

@@ -5,7 +5,7 @@ npcId: 197698
 # des jugements, pas de la langue — ils restent dans la fiche de base et se fusionnent ici.
 
 spells:
-  - id: 392641
+  - id: 392640
     note: "32k par seconde pendant 45 s, cumulable. Le retirer envoie une Décharge d’électricité dans le groupe, donc la dissipation est une décision, pas un réflexe."
   - id: 1310599
     note: "Ce que Tonnerre grondant paie à son retrait : 78k plus 15k par seconde pendant 10 s à tout le monde dans les 60 mètres, cumulable."

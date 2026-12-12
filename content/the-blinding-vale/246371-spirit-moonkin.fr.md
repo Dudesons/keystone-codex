@@ -6,7 +6,7 @@ npcId: 246371
 
 spells:
   - id: 1239824
-    note: "53k par seconde pendant 6 s, et des Rayons lumignés poussent là où la cible se tient à l'expiration."
+    note: "45k par seconde pendant 6 s, et des Rayons lumignés poussent là où la cible se tient à l'expiration."
   - id: 1240100
     note: "291k dans les 4 mètres de chaque impact. Petit rayon, donc ça se surveille."
 

@@ -29,26 +29,16 @@ spells:
     note: "100k absorb and +10% damage done, stacking. Every missed orb makes the rest of the fight longer and harder."
   - id: 1247685
     name: "Thornspike"   # auto
-    # 3 sec cast · Unlimited range
+    # 3 sec cast · Unlimited range · dispel: bleed
     tag: tank
     prio: 1
-    note: "194k and a knockback, then 58k every second for 10 sec."
-  - id: 1247746
-    name: "Thornspike"   # auto
-    # dispel: bleed · Instant · Unlimited range
-    tag: dispel
-    prio: 1
-    note: "The bleed half — dispellable, but as a bleed rather than magic."
+    note: "194k and a knockback, then 58k every second for 10 sec. The bleed is dispellable, but as a bleed rather than magic."
   - id: 1246607
     name: "Concentrated Lightbeam"   # auto
     # 5 sec cast · 300 yd range
     tag: dodge
     prio: 1
     note: "48k every half-second in the beam. It also liquifies any Dormant Lightspawn Lasher it crosses — the beam is a tool as well as a hazard."
-  - id: 1246751
-    name: "Concentrated Lightbeam"   # auto
-    # Instant · Unlimited range
-    tag: dodge
   - id: 1246753
     name: "Lightsap"   # auto
     # Instant · Unlimited range
@@ -61,19 +51,11 @@ spells:
     tag: dodge
     prio: 2
     note: "Sprouts Lightspawn Lashers and revives dormant ones with Vicious Regrowth, which makes them immune to interrupts and CC."
-  - id: 1246527
-    name: "Awaken the Lightbloom"   # auto
-    # Instant · Unlimited range
-    tag: dodge
   - id: 1247377
     name: "Oozing Xylem"   # auto
     # Instant · 300 yd range
     tag: dodge
-    note: "58k to everyone every 3 sec, for the whole fight. The baseline the healer plans around."
-  - id: 1247644
-    name: "Oozing Xylem"   # auto
-    # Instant · 150 yd range
-    tag: dodge
+    note: "48k to everyone every 3 sec, for the whole fight. The baseline the healer plans around."
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "Every orb that reaches Ziekket gives him a stacking shield and +10% damage. Intercepting them is not optional extra credit — it is the enrage timer."

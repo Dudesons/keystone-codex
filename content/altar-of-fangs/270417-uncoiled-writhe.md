@@ -12,9 +12,6 @@ spells:
     # Instant
     tag: dodge
     note: "On its death it destabilises the ground and knocks back anyone above it."
-  - id: 1300618
-    name: "Assimilation"   # auto
-    tag: ignore
   - id: 1300698
     name: "Assimilation"   # auto
     tag: ignore

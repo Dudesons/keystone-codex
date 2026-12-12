@@ -11,7 +11,7 @@ spells:
     note: "Des singularités qui attirent tout le monde vers l'intérieur à 7k par seconde ; quiconque est traîné jusqu'au centre subit l'effet Atomized. Aussi la seule chose qui tue un Orbe gravitationnel."
   - id: 1311923
     note: "339k à tous ceux qui sont touchés. Method le lit comme un frontal tank buster — cinq secondes d'incantation pour l'orienter ailleurs."
-  - id: 1222755
+  - id: 1227247
     note: "291k et une projection au contact. Dans un combat bâti sur des singularités qui attirent vers l'intérieur, c'est se faire projeter qui est la moitié dangereuse."
   - id: 1227197
     note: "116k dans les 8 mètres, une projection, puis 15k par seconde pendant 20 secondes. La brûlure résiduelle s'accumule d'une incantation à l'autre."

@@ -7,9 +7,9 @@
 
 | Mob | Weight | Proposed | Why |
 | --- | --- | --- | --- |
-| Defiled Golem | **245** (37%) | `high` | A third of the dungeon; slam seeds several 194k detonations |
+| Defiled Golem | **245** (37%) | `high` | A third of the dungeon; slam seeds several detonations at nearby locations |
 | Shivan Punisher | 175 (27%) | `high` | **Punishing Might rewards it for missing** — avoidance makes it stronger |
-| Unleashed Imp | 116 (18%) | `medium` | 58 bodies at 2 forces; unanswerable by interrupts, just kill them |
+| Unleashed Imp | 118 (18%) | `medium` | 59 bodies at 2 forces; unanswerable by interrupts, just kill them |
 | Corrupted Warlock | 100 (15%) | `high` | 582k Curse of Doom; two self-heals, neither interruptible |
 | Fel Invoker | 77 (12%) | `high` | **Health Funnel: 150% of a health bar over 30 sec.** The kick of the dungeon |
 | Trained Felhunter | 75 (11%) | `medium` | Melee only; Imprison is the handler's leash, not a player CC |
@@ -30,7 +30,7 @@
 **Bosses** (Xathuux, Kystia, Nibbles, Zaen, Lithiel) carry no `threat`; all worth 0 forces.
 Note Kystia and Nibbles are one encounter, as are Kystia and her mirror image (`255050`).
 
-Calls worth checking: **Unleashed Imp** at `medium` (58 units — is the volume alone worth
+Calls worth checking: **Unleashed Imp** at `medium` (59 units — is the volume alone worth
 `high`?) and **Keen Taskmaster** / **Massive Felwyrm** at `high` on 14 and 12 forces
 respectively, both judged on effect rather than weight.
 
@@ -72,9 +72,34 @@ Demonic Frenzy, Bribed Captain's Deep Corruption.
 | Felonious Mage | Fel Missiles | no figure at all |
 | Kystia | Felshield | `[abs(20 * 4)]%` — an unresolved formula |
 | Masked Noble, Trained Felhunter (272246) | — | 0 health recorded |
+| Defiled Golem | Fel Beam | 10 Fire every 1 sec |
+| Defiled Golem | Defiled Slam | 15 Fire |
+| Defiled Golem | Defiled Detonation | 20 Shadow (the 5-yard radius still reads true) |
+| Defiled Golem | Fel-Scarred Earth | 15 Fire every 1 sec |
 
-Also: **Felmaster Lucsei's Eye Beam** has two variants reading 38793 and 10857 — the same
-ability at two scales, which is why neither figure is quoted.
+The four Defiled Golem rows read 96982, 145474, 193965 and 145474 until the tooltips were
+re-fetched for patch 12.1.7, alongside MDT 6.3.35, and the card quoted them as 97k, 145k, 194k
+and 145k. English and French now agree on the unscaled values, so the card quotes none. The
+folded sibling ids (Fel Beam `1215872`, `1215985`, `1218187`; Defiled Slam `1294827`) still
+read the old figures in `spells.json`, but they settle nothing: `fetch:assets` only fetches the
+ids the dungeon files list, so those entries were not re-fetched for 12.1.7.
+
+Also: **Felmaster Lucsei's Eye Beam** reads 38793 on the one id MDT has listed since 6.3.20;
+before that MDT also carried a second id reading 10857 — the same ability at two scales, which
+is why the card quotes no figure.
+
+## Figures sourced from a folded id
+
+MDT 6.3.20 folded every set of same-named spells on a mob into one id. Three figures in the cards
+come from the tooltip of an id MDT no longer lists, which `spells.json` still holds — as it read
+at patch 12.1.0, since `fetch:assets` no longer re-fetches an id no dungeon lists:
+
+- **Fel Invoker's Felfire Bombardment** (`1297693`) has no tooltip text; the note's 194k within
+  5 yd is from `1297695`.
+- **Nibbles' Illicit Infusion** (`1217464`) reads only *Kystia infuses Nibbles with fel magic*;
+  the 20% threshold in the note, the trap and the prose is from `1230289`.
+- **Xathuux's Axe Toss** (`1214641`) is the 388k form that interrupts within 10 yards; the second
+  form in the prose — 175k Chaos within 60 yards, the axe left on the ground — is from `1214637`.
 
 ## Open questions
 

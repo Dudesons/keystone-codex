@@ -8,7 +8,7 @@ spells:
   - id: 1297918
     note: "48k par seconde pendant 18 s et -20 % de soins reçus. Un saignement, et c'est aussi ce qui arme Drain de sang."
   - id: 1297970
-    note: "165k à tout ennemi qui saigne. Retirer le saignement et cette incantation n'a plus rien à se mettre sous la dent."
+    note: "165k à tout ennemi qui saigne, et ça le soigne du même montant. Retirer le saignement et cette incantation n'a plus rien à se mettre sous la dent."
 
 trap: "**Drain de sang** ne touche que les joueurs qui saignent. Dissiper **Saignement létal** ne fait pas que retirer des dégâts — ça supprime complètement ce qui suit."
 ---

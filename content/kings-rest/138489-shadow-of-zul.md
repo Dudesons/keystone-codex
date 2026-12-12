@@ -16,7 +16,7 @@ spells:
     note: "473k within 20 yd, five seconds after it lands. The delay is the whole ability — it is time to walk somewhere nobody else is standing."
   - id: 1309385
     name: "Pool of Darkness"   # auto
-    # Channeled (4 sec cast) · 100 yd range
+    # Channeled (4 sec cast) · Unlimited range
     tag: soak
     prio: 2
     note: "58k every 2 sec to anyone standing in it, for as long as it is channelled."

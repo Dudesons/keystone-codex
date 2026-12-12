@@ -13,10 +13,6 @@ spells:
     tag: dispel
     prio: 1
     note: "48k to everyone within 4 yd of the target. Dispellable as magic, or simply spread out — 4 yards is a small circle."
-  - id: 1239871
-    name: "Cryo Surge"   # auto
-    # Instant · 100 yd range
-    tag: dispel
   - id: 1266178
     name: "Snowdrift"   # auto
     # Instant · 100 yd range

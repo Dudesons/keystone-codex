@@ -12,9 +12,7 @@ spells:
   - id: 1247050
     note: "100k d'absorption et +10 % de dégâts infligés, cumulable. Chaque orbe manquée rend le reste du combat plus long et plus dur."
   - id: 1247685
-    note: "194k et une projection, puis 58k par seconde pendant 10 s."
-  - id: 1247746
-    note: "La moitié saignement — dissipable, mais en tant que saignement et non en tant que magie."
+    note: "194k et une projection, puis 58k par seconde pendant 10 s. Le saignement est dissipable, mais en tant que saignement et non en tant que magie."
   - id: 1246607
     note: "48k toutes les demi-secondes dans le rayon. Il liquéfie aussi tout Flagellant né de la lumière dormant qu'il traverse — le rayon est un outil autant qu'un danger."
   - id: 1246753
@@ -22,7 +20,7 @@ spells:
   - id: 1246372
     note: "Fait pousser des Flagellants nés de la lumière et réveille les dormants avec Rétablissement vicieux, qui les rend immunisés aux interruptions et au CC."
   - id: 1247377
-    note: "58k à tout le monde toutes les 3 s, pendant tout le combat. La base sur laquelle le heal s'organise."
+    note: "48k à tout le monde toutes les 3 s, pendant tout le combat. La base sur laquelle le heal s'organise."
 
 trap: "Chaque orbe qui atteint Ziekket lui donne un bouclier cumulable et +10 % de dégâts. Les intercepter n'est pas du bonus — c'est le timer d'enrage."
 ---

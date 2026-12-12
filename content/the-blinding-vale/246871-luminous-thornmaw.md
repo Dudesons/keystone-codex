@@ -26,9 +26,6 @@ spells:
     tag: dodge
     prio: 2
     note: "291k to everyone nearby on death, plus Blight Resin on the floor."
-  - id: 1242180
-    name: "Lightwarden's Blight"   # auto
-    tag: dodge
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "Grievous Gash only ends when its target is at full health. Topping the tank to 95% is not topping them — the bleed keeps running and the next cast stacks on it."

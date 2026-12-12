@@ -13,15 +13,11 @@ spells:
     tag: kick
     prio: 1
     note: "Stuns a player and deals 97k a second for 5 sec. Requires stealth to cast — so it is the opener. Kickable, and dispellable as a poison."
-  - id: 1295610
-    name: "Slither Strike"   # auto
-    # Instant · Unlimited range
-    tag: dodge
-    note: "Teleports to a player and hits for 68k. It picks its own target."
   - id: 1295635
     name: "Slither Strike"   # auto
     # Instant · 30 yd range
     tag: dodge
+    note: "Teleports to a player and hits for 68k. It picks its own target."
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "Poisoned Cheap Shot opens from stealth with a stun. Whoever it lands on is out of the fight for five seconds at the worst possible moment — the start of the pull."

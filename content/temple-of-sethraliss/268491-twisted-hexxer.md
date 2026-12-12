@@ -20,19 +20,11 @@ spells:
     tag: kick
     prio: 1
     note: "242k plus 78k a second for 8 sec. The interruptible cast."
-  - id: 1311964
-    name: "Latent Hex"   # auto
-    # Instant · Unlimited range
-    tag: dodge
-    prio: 1
-    note: "4 sec of ticks, then 78k to everyone within 10 yd on removal. Walk out before it ends."
   - id: 1302153
     name: "Latent Hex"   # auto
     tag: dodge
-  - id: 1311979
-    name: "Latent Hex"   # auto
-    # Instant · Unlimited range
-    tag: dodge
+    prio: 1
+    note: "4 sec of ticks, then 78k to everyone within 10 yd on removal. Walk out before it ends."
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "Hex Muck in the Avatar fight means somebody is a frog while a Lifeforce orb is expiring. The two mechanics do not wait for each other."

@@ -21,20 +21,20 @@ his calibration rule (see `ruby-life-pools.md`).
 | Frigid Mauler | 72 (10%) | `medium` ⇩* | Was `high` on -50% group haste, but it comes from a free 3.5-second kick — the clearest answer in the dungeon |
 | Glacial Revenant | 56 (8%) | `low` ⇩ | Was `medium`; small hit, and a death patch that is arguably useful |
 | Avatar of Determination | 56 (8%) | `high` | Tombs the whole party until broken, and stuns for 4 sec |
-| The Winter Squall | 50 (7%) | `high` | A cloud that blocks targeting both ways. Rests on the mechanic alone — its tooltips are unscaled, so no figure is quotable |
+| The Winter Squall | 50 (7%) | `high` | A cloud that blocks targeting both ways. Rests on the mechanic alone — its tooltip is unscaled, so no figure is quotable |
 | Stormbound Mystic | 35 (5%) | `medium` | Two kickable casts, no other complication |
 | Loa Speaker Nanea | 35 (5%) | `low` ⇩ | Was `high` — Method Tough, 7.8M health, 30-second ground hazards. Two steps down, and the widest gap between the data and the judgement in the season so far |
 | **Ruthless Totemcaller** | 25 (3%) | `high` | **~120k/sec party-wide while its totem stands.** Lowest weight, highest damage |
 | Bonded Beasttamer | 24 (3%) | `medium` | Enrage shared with its pet, one kickable cast |
 | Loyal Saberfang | 20 (3%) | `medium` | 12-second untauntable fixate |
 | Keen-Eyed Striker (245752) | 14 (2%) | `low` | The variant with Greater Invisibility and Scavenge; a nuisance, not a threat |
-| **Curious Yearling** | **0** | `high` | **Worth no forces and casts the Matriarch's full enrage.** Thirty-three on the map |
+| **Curious Yearling** | **0** | `high` | **Worth no forces and casts the Matriarch's full enrage.** Thirty-seven on the map |
 
 Note the two entries where forces and danger disagree completely — **Ruthless Totemcaller**
 (3% of the count, the dungeon's highest sustained damage) and **Curious Yearling** (0% of the
 count, the dungeon's most dangerous buff). Both are `high` on that basis rather than on weight.
 The Yearling now outranks the Matriarch whose enrage it casts, which is deliberate: the
-Matriarch is a body you can kill, the Yearlings are thirty-three you cannot.
+Matriarch is a body you can kill, the Yearlings are thirty-seven you cannot.
 
 ## Two claims MDT does not carry — pending RwlRwlRwlRwl
 
@@ -65,7 +65,11 @@ neighbours. Their cards describe behaviour and durations, and quote no figures:
 | Loa Speaker Nanea | Lightning Bolt, Earthquake | 12 / 16 Nature |
 | Volatile Totem | Volatile Flames | 5 Fire |
 | The Winter Squall | Harsh Winter (`1309947`) | 0 damage, 0-yard radius |
-| The Winter Squall | Harsh Winter (`1309964`) | "38793 yard radius" — the damage value in the radius field |
+
+MDT 6.3.20 folded Harsh Winter's second id, `1309964`, into `1309947`. That tooltip read a
+"38793 yard radius" — the damage value in the radius field — and the card used to quote the
+38793 as 39k Frost every 2 sec. With `1309947` the only id left, and every figure in it 0, the
+card now quotes no damage for Harsh Winter, in line with the verdict above.
 
 ## Open questions
 

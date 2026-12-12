@@ -7,7 +7,7 @@ npcId: 235267
 spells:
   - id: 1214922
     note: "-60 % de dégâts subis et immunité au contrôle, pendant une minute entière. Kickable *et* enrage — deux chances de l'arrêter, et rater les deux enlise le pull."
-  - id: 1295426
+  - id: 1295427
     note: "Charge un joueur pour 58k plus un saignement de 3 secondes."
 
 trap: "**Gangrerage** lui fait subir 60 % de dégâts en moins et le rend immunisé au contrôle pendant une minute. Le kicker, ou l'apaiser — une minute, c'est plus long que ce que le pull était censé durer."

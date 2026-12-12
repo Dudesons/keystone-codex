@@ -27,13 +27,10 @@ spells:
     name: "Undermining"   # auto
     tag: dodge
     note: "On its death it destabilises the ground and knocks back anyone above it."
-  - id: 1300618
-    name: "Assimilation"   # auto
-    tag: ignore
-    note: "The Writhes converging to reform The Writhing Coil. Not something to react to."
   - id: 1300698
     name: "Assimilation"   # auto
     tag: ignore
+    note: "The Writhes converging to reform The Writhing Coil. Not something to react to."
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap:

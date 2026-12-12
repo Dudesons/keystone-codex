@@ -7,7 +7,7 @@ npcId: 235261
 spells:
   - id: 1217930
     note: "L'infobulle de MDT dit *l'incantateur emprisonne le démon* — c'est la laisse du maître sur le chasseur corrompu, pas une attaque contre les joueurs. Dissipable comme magie."
-  - id: 1217881
+  - id: 1293101
     note: "39k d'Ombre en plus sur chaque coup de mêlée."
 ---
 

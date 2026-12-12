@@ -19,7 +19,7 @@ spells:
     # 2.5 sec cast · 60 yd range
     tag: dodge
     prio: 1
-    note: "165k to any bleeding enemy. Clear the bleed and this cast has nothing to feed on."
+    note: "165k to any bleeding enemy, and it heals him for the same amount. Clear the bleed and this cast has nothing to feed on."
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "Blood Drain only hits players who are bleeding. Dispelling Mortal Bleed is not just damage removed — it takes the follow-up away entirely."

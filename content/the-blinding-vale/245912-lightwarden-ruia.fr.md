@@ -10,11 +10,11 @@ spells:
   - id: 1241058
     note: "145k, puis 19k par seconde pendant 40 s ou jusqu'à ce que la cible soit soignée à plein, cumulable. Soigner à 95 % ne l'enlève pas."
   - id: 1240210
-    note: "Marque plusieurs joueurs et envoie un frontal sur chacun toutes les 2 s pendant 6 s, 165k par coup. Chaque coup applique Pulvérisation."
+    note: "Marque plusieurs joueurs et envoie un frontal sur chacun toutes les 2 s pendant 6 s, 145k par coup. Chaque coup applique Pulvérisation."
   - id: 1257094
     note: "+100 % de dégâts subis de Frappes pulvérisantes pendant 6 s. Prendre une vague rend la suivante deux fois plus chère — c'est l'échec cumulatif du combat."
   - id: 1239824
-    note: "53k par seconde pendant 6 s, et des Rayons lumignés poussent là où la cible se tient à l'expiration. Choisissez cet endroit."
+    note: "45k par seconde pendant 6 s, et des Rayons lumignés poussent là où la cible se tient à l'expiration. Choisissez cet endroit."
   - id: 1239919
     note: "58k par seconde et un silence de 6 secondes. C'est le silence qui transforme un mauvais placement en wipe."
   - id: 1240100

@@ -142,7 +142,7 @@ time — and give it a `tag`, a `prio` if it deserves one, and a `note`:
     # 1.5 sec cast
     tag: dodge
     prio: 1
-    note: "291k Nature per impact, one every 1.5 sec for 3 sec. Ground damage — the whole cast is avoidable by moving."
+    note: "247k Nature per impact, one every 1.5 sec for 3 sec. Ground damage — the whole cast is avoidable by moving."
 ```
 
 Replace `tag: todo` rather than adding a second `tag:` line. Do not touch the `# auto` lines

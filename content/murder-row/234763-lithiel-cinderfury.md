@@ -15,23 +15,11 @@ spells:
     tag: dodge
     prio: 1
     note: "+50% Fire damage taken for a minute, stacking — in a fight that is entirely Fire. The Demonic Gateway prevents it; that is what the gateways are for."
-  - id: 1217384
-    name: "Malefic Wave"   # auto
-    # Instant · Unlimited range
-    tag: dodge
   - id: 1214675
     name: "Demonic Gateway"   # auto
     tag: soak
     prio: 1
     note: "Using it prevents the initial damage and the Fire vulnerability from Malefic Wave. Her own ability, and the group's escape from the wave."
-  - id: 1214730
-    name: "Demonic Gateway"   # auto
-    # Instant · Unlimited range
-    tag: soak
-  - id: 1214740
-    name: "Demonic Gateway"   # auto
-    # Instant · Unlimited range
-    tag: soak
   - id: 1217415
     name: "Felshield"   # auto
     # Instant
@@ -44,26 +32,18 @@ spells:
     tag: kick
     prio: 1
     note: "155k Chaos on one player. Her main interruptible cast."
-  - id: 1216945
+  - id: 1287627
     name: "Searing Fel Flame"   # auto
     # Instant
     tag: kick
     prio: 2
     note: "19k a second to everyone around her, continuously. MDT flags it interruptible."
-  - id: 1287627
-    name: "Searing Fel Flame"   # auto
-    # Instant
-    tag: kick
   - id: 474462
     name: "Fingers of Gul'dan"   # auto
     # 5 sec cast · 100 yd range
     tag: dodge
     prio: 1
     note: "116k within 6 yd of each player, and Wild Imps burst from every impact site. Spread, or the imps arrive in one heap."
-  - id: 474457
-    name: "Fingers of Gul'dan"   # auto
-    # Instant · 100 yd range
-    tag: dodge
   - id: 474408
     name: "Summon Vilefiend"   # auto
     # 2 sec cast · 100 yd range

@@ -119,12 +119,16 @@ const rankOf = (threat?: Threat) => (threat ? THREAT_RANK[threat] : 4)
 /**
  * A mob's `prio: 1` spells, one chip per resolved name.
  *
- * Deduplication is a correctness rule, not a volume control: measured over the whole codex it
- * merges 293 rows into 290. It exists so that two ids of one spell on one mob — Rip and Slice
- * on Agitated Voidscythe, tagged `tank` under one id and `dodge` under the other — read as one
- * chip carrying both tags, instead of as two chips contradicting each other.
+ * Deduplication is a correctness rule, not a volume control. It exists so that two ids of one
+ * spell on one mob, tagged `tank` under one id and `dodge` under the other, read as one chip
+ * carrying both tags, instead of as two chips contradicting each other.
+ *
+ * Exported for a direct unit test, the same precedent as `orderBosses` below: MDT 6.3.20 folded
+ * every set of same-named spells on a Season 2 mob into one id, so no card in the pool carries
+ * two `prio: 1` ids of one name any more, and the merge has no path to a test through
+ * `getHighlights` alone. Nothing promises the next season's data arrives folded.
  */
-function chipsOf(slug: string, enemy: Enemy, locale: Locale): HighlightSpell[] {
+export function chipsOf(slug: string, enemy: Enemy, locale: Locale): HighlightSpell[] {
   const content = getMobContent(slug, enemy.id, locale)
   if (!content?.spells) return []
 

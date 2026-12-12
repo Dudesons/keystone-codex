@@ -10,7 +10,7 @@ spells:
 
   - id: 1306308
     name: "Ravenous"   # auto
-    # dispel: enrage
+    # Instant · dispel: enrage
     tag: dispel
     prio: 1
     note: "Dispel the enrage or the tank is at real risk of dying."
@@ -20,11 +20,6 @@ spells:
     # Instant
     tag: tank
     note: "Each melee swing raises its attack speed by 10% for 2 sec, stacking. Kite it and the stacks fall off on their own."
-
-  - id: 1306338
-    name: "Ravenous Claws"   # auto
-    # Instant · Unlimited range
-    tag: tank
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "Dispel the enrage, and kite to drop the Ravenous Claws stacks. Left to melee freely with the enrage up, it kills the tank — a mob worth 5 forces."
@@ -36,11 +31,12 @@ is what kills tanks.
 
 The two abilities tell one story. **Ravenous Claws** adds 10% attack speed per swing and
 lasts only 2 seconds, so it ramps while the mob is in contact and decays the moment it is
-not. **Ravenous** enrages it on top. Neither is dangerous alone; together, on a pack holding
-five of them, the tank's damage taken climbs faster than the healer expects.
+not. **Ravenous** is the enrage MDT declares dispellable, and its tooltip describes that same
+ramp word for word. One mob is manageable; on a pack holding five of them, the tank's damage
+taken climbs faster than the healer expects.
 
-Hence the two answers, and they are different in kind: **dispel** removes the enrage,
-**kiting** removes the stacks. Doing only the first still leaves a mob swinging at full ramp.
+Hence two answers to the same stacks: **dispel** strips the enrage at once, **kiting** lets
+the stacks fall off on their own.
 
 The enrage is declared dispellable by MDT, so the `D` badge shows without anything being
 written here — but a badge is not a priority. That is what the note is for.

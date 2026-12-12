@@ -13,10 +13,8 @@ spells:
     note: "87k dans les 5 mètres plus une brûlure de 6 secondes, et ça laisse une flaque de Molten Gold. L'endroit où elles tombent décide de la gravité d'Appel du lucre."
   - id: 265910
     note: "630k sur la cible actuelle. Le coup le plus dur du combat."
-  - id: 265781
-    note: "145k à tout le monde."
   - id: 1311987
-    note: "L'autre forme : 58k par seconde pendant 5 s en repoussant tout le monde."
+    note: "Deux formes, que MDT liste désormais comme une seule : une incantation de 4 secondes qui inflige 145k à tout le monde, et une de 2 secondes qui inflige 58k par seconde pendant 5 s en repoussant tout le monde."
 
 trap: "Chaque flaque de **Crachat d’or** devient un add à l'**Appel du lucre** suivant, et chaque add qui l'atteint lui donne +25 % de dégâts définitivement. Contrôler où l'or tombe."
 ---

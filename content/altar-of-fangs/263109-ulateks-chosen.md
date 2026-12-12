@@ -27,21 +27,11 @@ spells:
     tag: frontal
     note: "Frontal. Triggers Toxic Beam, which hits anyone caught for 339k Nature."
 
-  - id: 1306853
-    name: "Toxic Surge"   # auto
-    # Instant · Unlimited range
-    tag: dodge
-
   - id: 1306856
     name: "Toxic Beam"   # auto
     # Instant · Unlimited range
     tag: dodge
     note: "The damage Toxic Surge delivers, not a separate cast to watch for."
-
-  - id: 1307571
-    name: "Envenom"   # auto
-    # Instant · 60 yd range · dispel: poison
-    tag: dispel
 
   - id: 1292892
     name: "Control Venom"   # auto

@@ -148,7 +148,7 @@ son temps d'incantation — puis donnez-lui un `tag`, une `prio` s'il la mérite
     # 1.5 sec cast
     tag: dodge
     prio: 1
-    note: "291k Nature par impact, un toutes les 1,5 sec pendant 3 sec. Dégâts au sol — toute l'incantation s'évite en bougeant."
+    note: "247k Nature par impact, un toutes les 1,5 sec pendant 3 sec. Dégâts au sol — toute l'incantation s'évite en bougeant."
 ```
 
 Remplacez `tag: todo` au lieu d'ajouter une deuxième ligne `tag:`. Ne touchez pas aux lignes
