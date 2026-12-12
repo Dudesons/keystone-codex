@@ -41,9 +41,9 @@ The **only** file to edit when changing season or machine.
 - `SEASONS` — every season the codex carries, oldest first: an id, the expansion's English name,
   a number, MDT's folder for it, and its `.lua` file names. **Everything else** — dungeon index,
   total forces, `mapID` — is read from those files; nothing else is hardcoded.
-- `CURRENT_SEASON` — the season the app leads with, and the only one `npm run data` reads from
-  MDT; the `MDT_EXPANSION` environment variable overrides its folder. Any other season is
-  archived: `extract` rebuilds it into `dungeons.json` and `seasons.json` from its committed
+- `CURRENT_SEASON` — the season the app leads with, read from the installed MDT (`MDT_PATH`); the
+  `MDT_EXPANSION` environment variable overrides its folder. A season neither current nor the
+  preview is archived: `extract` rebuilds it into `dungeons.json` and `seasons.json` from its committed
   `<slug>.json` (the logic lives in `season-index.mjs`, tested), `build:maps`, `scaffold` and
   `mdt:report` skip it, and only `fetch:assets` still covers it: it reads every dungeon listed
   in `dungeons.json`, so a `FORCE=1` pass refreshes an archived dungeon's labels, icons and
@@ -53,6 +53,23 @@ The **only** file to edit when changing season or machine.
   never re-extracted. A field the extraction adds later must therefore be optional in the app's
   types (`src/lib/types.ts`): archived files will not have it, and the JSON is cast rather than
   validated, so `npm run typecheck` will not catch the gap.
+- `PREVIEW_SEASON` — the next season, published before it goes live, or `null`. It is read from
+  `MDT_PREVIEW_PATH`, a checkout of MDT's development branch, and never from the installed addon;
+  its own `mdtFolder` applies, never `MDT_EXPANSION`. `seasonSources` (`season-index.mjs`, tested)
+  decides which source each season reads; a file the current season also lists is read once,
+  from `MDT_PATH`. `build:maps`, `scaffold` and `mdt:report` cover the preview along with the
+  current season (`extractedRows`), so cards can be written while it is a preview. A preview
+  tolerates three gaps the current season does not:
+  - **No `MDT_PREVIEW_PATH`:** `extract` rebuilds the preview from its committed `<slug>.json`
+    with a warning, and `build:maps` carries its digests forward. With no committed file either,
+    `extract` stops on an error naming `MDT_PREVIEW_PATH`.
+  - **No mobs:** a dungeon the branch lists before populating it — Thraegar's Stand on
+    `ptr-12.2`, kept as the `ThraegarsStand.lua` fixture — is written with an empty `enemies`,
+    and its `extract` line reads `no mobs yet` instead of a force coverage. The app shows "Data
+    coming" on its card and "no mobs yet" on its overview and in its codex.
+  - **No tiles:** a `textureFolder` of `null`, or a folder the checkout lacks, makes `build:maps`
+    skip the dungeon with a warning (`missingTiles` in `map-cache.mjs`, tested), and the app
+    shows "Map coming". For the current season, missing tiles stay an error.
 - `MDT_GEOMETRY` — MDT's coordinate space (840×560, from `MainFrame.lua`) and the tile grid.
   If a map renders offset, the cause is here, not in the React component.
 - `WOWHEAD_LOCALES` — the languages spell and creature labels are fetched in. See the `i18n`
