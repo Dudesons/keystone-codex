@@ -92,7 +92,8 @@ describe('Tips section', () => {
 
     // Scoped to the tips entry itself: Sporeblight Belcher also earns a row in the mobs table
     // above, whose own link carries the same accessible name, so an unscoped `getByRole` here
-    // would hit strict-mode ambiguity for exactly the reason CLAUDE.md warns Playwright's does.
+    // would hit strict-mode ambiguity for exactly the reason the testing skill
+    // (.claude/skills/testing/SKILL.md) warns Playwright's does.
     const entry = container.querySelector(`[data-tips="${tips[0].npcId}"]`) as HTMLElement
     const link = within(entry).getByRole('link', { name: tips[0].mobName })
     expect(link.getAttribute('href')).toBe(`/d/${VALE}/codex/mob/${tips[0].npcId}`)

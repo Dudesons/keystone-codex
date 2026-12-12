@@ -163,169 +163,15 @@ Before implementing new functionality:
 
 - NO EXCEPTIONS POLICY: Under no circumstances should you mark any test type as "not applicable". Every project, regardless of size or complexity, MUST have unit tests, integration tests, AND end-to-end tests. If you believe a test type doesn't apply, you need the human to say exactly "I AUTHORIZE YOU TO SKIP WRITING TESTS THIS TIME"
 
-### Where the repository actually stands
+### Where the details live
 
-The rule above is closer to today's reality than it was: unit, integration and relay coverage
-existed already, and end-to-end now does too. What exists:
+What each suite covers today, how to test what needs a WoW install or the network, the
+end-to-end suite, and the known non-pristine lines and unexplained failures that are not yours to
+chase all live in [`.claude/skills/testing/SKILL.md`](.claude/skills/testing/SKILL.md). Read it
+before writing, running or debugging a test.
 
-All green, run as two Vitest projects (`npm test` runs both, and its own output is the current
-count — quoted arithmetic here would only go stale): `app`, node and jsdom, and `relay`, in
-workerd via `@cloudflare/vitest-pool-workers` — which needs neither network nor a Cloudflare
-account. No mocks anywhere: the tests read the real generated data, the real `content/*.md`
-through `import.meta.glob`, and real committed artefacts for anything that would otherwise need
-the network or a WoW install.
-
-Separately, `npm run test:e2e` runs the scenarios in the table below in a real Chromium browser
-through Playwright, plus one smoke test that only proves the harness itself loads the build.
-`npm test` deliberately does not run them — a checkout with no browser installed still gets a
-clean, fast `npm test`; `npm run test:e2e` is the separate door for the slower suite that needs
-Chromium. Playwright starts both servers itself: a local `wrangler dev` running the real relay,
-and `vite preview --base=/keystone-codex/` serving the real production build under
-`/keystone-codex/`, the same sub-path the site is deployed at — so the suite needs neither the
-network nor a Cloudflare account, and a share link that dropped that sub-path would fail here
-exactly as it would in production.
-
-| Type | Runner | Actual coverage |
-| --- | --- | --- |
-| Unit | Vitest, `app` project (node) | **All of `src/lib/`** — `mdt/codec`, `mdt/route`, `mdt/useRouteDoc`, `geometry`, `indicators`, `content`, `content.integrity`, `contribution`, `data`, `highlights`, `tips`, `tipIndex`, `collab/presence`, `i18n/detect`, `i18n/format` — plus `map/viewport`, `scripts/tile-layout`, `scripts/lua-table`, `scripts/mdt-dungeon`, `scripts/wowhead-tooltip` and `scripts/content-stub` |
-| Integration | Vitest, `app` project (jsdom) | Every component — the codex chain (`Badges`, `MobCard`, `CodexPanel`, `MobTips`), the highlights chain (`MobTable`, `TrapList`, `BossStrip`, `TipList`, `TipCard`), `RoutePanel`, `DungeonMap`, the home page, `TipsIndex`, which lists the season's tips by dungeon, and `DungeonPage`, which mounts the map and both side panels together — against the real dungeon pool |
-| Relay | Vitest, `relay` project (workerd) | The Cloudflare Worker in `relay/`: room lifecycle and the origin allowlist, run inside the same runtime a deploy actually uses |
-| End-to-end | Playwright, Chromium (`npm run test:e2e`) | Scenarios in a real browser: a real browser socket, carrying a real `Origin`, is accepted by the real relay and presence comes back (the deployed host's entry in `relay/src/index.js`'s `ALLOWED_ORIGINS` cannot be exercised from this local harness, and stays verified by eye); a join link carrying the deployed sub-path into a second browser, whose invitation is asserted **in the viewport** rather than merely visible — only a real browser can tell those apart, and the invitation used to be reachable only by scrolling; two viewports agreeing on where a shared cursor points; a local route set aside on joining and handed back on leaving; an eraser drag that survives the map's own pointer capture and retargeting; a stroke that reaches a second browser while it is still being drawn; a video tip's embed loading only once the reader clicks, with no request to YouTube before that click, and its link out surviving the deployed sub-path; the map marking the pull a scoped tip is about with a `?` on the pack itself — one mark, rather than a badge on each of the eleven clones of the mob the tip happens to be written on; the briefing page's own tip card loading no embed and contacting no YouTube host until its button is clicked, after which the iframe names the right video; a video folded away again dropping its embed and reopening on a third click; the briefing listing the three bosses Den of Nalorakk really has rather than the four MDT flags, with the demoted one marked in place on its own row; a tip's pull chip on the season index jumping the map to the pull it names, asserted by the blip growing well past double its unfocused size and its centre landing inside the map's visible area, since jsdom lays everything out at zero and leaves that arithmetic unobservable there — plus one smoke test that only proves the harness loads the build |
-
-**Not covered directly:** `lib/i18n/context.tsx`, `components/LocaleSwitcher.tsx`, `App.tsx`
-and `main.tsx`. The first two are exercised by every component test through `renderEn` /
-`renderFr`; the last two are wiring. What remains in the scripts after their logic moved out
-is reading and writing — plus `fetchRetry`, `pool` and `downloadTo`, generic plumbing whose
-testing would need a local server for less than it proves.
-
-### Testing what needs a WoW install or the network
-
-**CI runs no extraction script** and has no WoW, so no test may depend on either. When a
-script needs something the runner cannot reach, commit a **real artefact** rather than
-writing a fake, and split the pure logic out of the script so it can be pointed at that
-artefact:
-
-| Fixture | Feeds | Why real |
-| --- | --- | --- |
-| `src/lib/mdt/__fixtures__/real-export.txt` | the MDT string codec | the only proof the game accepts what we produce |
-| `scripts/__fixtures__/AltarOfFangs.lua` | `mdt-dungeon.mjs` | a hand-written sample would only contain the cases we already thought of |
-| `scripts/__fixtures__/wowhead/*.json` | `wowhead-tooltip.mjs` | `classifyLines` rests on Wowhead ordering its lines identically across languages — HTML we wrote would satisfy that claim by construction |
-
-A fake would test our own idea of the input, which is exactly the failure mode the Test
-Quality rules name. Capturing a real response costs the same effort and tests the real thing.
-
-`scripts/extract-mdt.mjs`, `scripts/build-maps.mjs` and `scripts/fetch-assets.mjs` all run
-`main()` at import, so importing one runs the whole job. Pure logic has to move to its own
-module — `mdt-dungeon.mjs`, `tile-layout.mjs` — before it can be tested at all.
-
-`MDT_PATH` resolves from the environment first, then from `MDT_CANDIDATES` in
-`scripts/config.mjs`. Add a candidate rather than editing one: no single machine's layout
-should be the repository's only truth.
-
-`RoutePanel` owns no route state — it calls `actions`. Its tests pass a recorder in place of
-the real actions and assert on the calls. That is not a mock of behaviour under test: the
-actions themselves are covered by `useRouteDoc.test.tsx`, and what these tests pin is that a
-click reaches the document at all.
-
-Component tests carry the `// @vitest-environment jsdom` pragma at the top of the file — the
-default environment stays `node` so the `lib/` suite stays fast. Testing Library runs without
-`globals: true`, so every component file must declare its own `afterEach(cleanup)`; without
-it, renders pile up in the document and `screen` queries start matching several elements.
-
-jsdom implements neither `Element.prototype.scrollIntoView` nor `ResizeObserver`, and the
-codex panel and the map respectively need them. Stub both in the test file that mounts them,
-as `CodexPanel.test.tsx` and `DungeonPage.test.tsx` do. They are environment gaps, not
-behaviour worth simulating: jsdom lays everything out at zero anyway.
-
-Mount components through `src/test/render.tsx` (`renderEn` / `renderFr`) rather than Testing
-Library's bare `render`: components need a `LocaleProvider`, and an explicit locale is what
-makes the assertion readable.
-
-**What this means in practice:** when you touch an uncovered area, you write the missing test
-as part of the task — that is the catch-up mechanism, not an extra. The E2E runner decision has
-since been made — Playwright — and its suite is documented next.
-
-### The end-to-end suite
-
-`e2e/session.spec.ts`, `e2e/drawing.spec.ts`, `e2e/tips.spec.ts` and `e2e/smoke.spec.ts` run
-under Playwright, not Vitest. `e2e/**` is
-excluded from the `app` project in `vite.config.ts` on purpose: Vitest's default `include`
-(`**/*.{test,spec}.?(c|m)[jt]s?(x)`) would otherwise collect the Playwright specs too and try to
-run them under node, where `page`, `browser` and the rest of Playwright's fixtures do not exist
-— the same reason `relay/**` is already excluded there.
-
-Every scenario was watched failing before it was made to pass — the standard a new scenario is
-expected to meet, not a boast. One of this suite's own assumptions was wrong under exactly that
-check: Playwright matches an accessible name as a case-insensitive substring by default, so
-`getByRole('button', { name: 'Route' })` also matched "Open a session with this route" and
-failed strict mode — `exact: true` was needed on that locator.
-
-A second thing needed correcting, but no failing test caught it — it was an assumption, not a
-lesson: `e2e/urls.ts` and `e2e/fixtures.ts` used to claim a hand-made `browser.newContext()`
-inherits nothing from the config's `use` block. It inherits every key the call does not set
-itself, including the runner's own default `locale: 'en-US'` — which is the only reason every
-English locator in this suite ever passed, since the app resolves its interface language from
-`navigator.languages` (`src/lib/i18n/context.tsx`) and French is a supported locale. A hand-made
-context is worth thinking about rather than assuming either way, so `playwright.config.ts` now
-pins `locale: 'en-US'` explicitly instead of leaning on an implicit default nobody had written
-down. `newParticipant()` still sets the base URL and the clipboard permissions itself, which
-stays deliberate: it keeps the helper readable on its own terms rather than requiring the
-config's defaults to be held in mind.
-
-**The suite's own output is not pristine, and that is recorded rather than hidden.** On some
-runs with two or more tests that open a collaboration session, the relay prints a line partway
-through the run — not at shutdown — that reads roughly:
-
-```
-[WebServer] X [ERROR] Uncaught Error: internal error; reference = <id>
-```
-
-It is **absent from most runs** — the full suite ran clean four times in a row — and has not
-been reproduced on demand, so its absence is not a sign the line was fixed or this paragraph
-gone stale. When it does show up, every test around it still passes, and it coincides with a
-browser context closing — a socket closing abruptly, exactly like a real tab being closed. It
-has not been diagnosed: it lives in `relay/src/index.js`, outside the plan that added this
-suite, and is recorded here as an open question, not an explained one. Seeing it (when it
-happens) requires redirecting the run's output to a file (`npm run test:e2e > out.txt`);
-piping it into `grep` or `tail` can lose it.
-
-**Not covered by this suite:** the five-minute idle pause. Browsers throttle a hidden tab's
-timers, which would make that timing unreliable to assert on in a real one; it stays a jsdom
-test with fake timers, in `useRouteDoc.test.tsx`.
-
-### One unexplained failure in `DungeonMap.test.tsx`
-
-`Route overlay > thickens the outline of the hovered pull` failed once inside a full `npm test`
-on 2026-08-18, and has not failed since. It is recorded here for the same reason the relay line
-above is: an intermittent nobody can explain is worth a paragraph, not a silence.
-
-**The test was investigated and found sound.** Its body is synchronous throughout — Testing
-Library's `render` commits inside `act`, so the DOM is settled before either query — and the
-`stroke-width` it compares depends on nothing but `hoveredPull === shape.index`, two literals in
-the test. The `shape` object shared across that `describe` is never mutated: the component only
-reads it, and `roundedPolygonPath` copies. The file does declare its own `afterEach(cleanup)`, and
-the two mounts inside the one test body deliberately coexist without it — harmless, because every
-query is scoped to its own container. A probe repeating those two mounts sixty times in one
-process observed a single outcome and no other: one path per container, `3.5` cold and `6` hot,
-each found path inside the container it was asked of. The suite then ran green twenty times in a
-row; at the one-in-three rate first seen, that is a ~0.03% coincidence.
-
-**So the assertion as written cannot report "not greater than".** A real failure at those lines
-would have to be something else wearing their line numbers — a `TypeError` from a `querySelector`
-that returned `null`, or a harness-level error charged to whichever test was running. The
-five-second default timeout is not a candidate either: the test takes ~74 ms. **If it ever fails
-again, keep the error text.** That, and not the line number, is what would identify it.
-
-The investigation did turn up one real thing, not the cause but worth removing: the Route overlay
-tests used to reach their pull outline as the overlay's first `svg path`, which is only the pull's
-**because they pass `showPackOutlines: false`**. Packs are drawn before pulls, so with them on —
-as route mode has them — that selector reads a pack's outline instead, and a hover assertion
-written on it would pass on the wrong element. Each pull's `<g>` now carries `data-pull`, the same
-kind of landmark as `data-clone` on a blip, and those tests ask for the pull by index. The
-`showPackOutlines: true` case is now covered rather than avoided.
-
-Counting paths, as the Pack outlines tests do, was never affected: they assert a total, not which
-one came first.
+**What this means in practice:** when you touch an uncovered area, you write the missing test as
+part of the task — that is the catch-up mechanism, not an extra.
 
 ## Test-Driven Development
 
@@ -532,16 +378,6 @@ exports Mythic Dungeon Tools (MDT) strings — collaboratively, over Y.js throug
   ([vitest#8297](https://github.com/vitest-dev/vitest/pull/8297)). The two versions move
   together: the pool needs Vitest 4 from 0.13.0 on.
 
-## Commands
-
-| Command | Role |
-| --- | --- |
-| `npm run dev` | Vite dev server (hot reload, including on `content/` markdown) |
-| `npm run typecheck` | `tsc -b` |
-| `npm test` | Vitest — MDT codec against RFC 8949 vectors and a real in-game fixture |
-| `npm run build` | `tsc -b && vite build` → static `dist/` (~6 MB) |
-| `npm run data` | Full chain: `extract` → `build:maps` → `fetch:assets` → `scaffold` |
-
 User-facing detail — entry format, how to read the map, routes, deployment — lives in
 [README.md](README.md). Do not duplicate it here.
 
@@ -571,8 +407,6 @@ can run `npm test` directly.
 
 ## Code Search & Modification
 
-- When searching code, prefer `osgrep` for semantic code search using natural language queries (e.g., "where is authentication implemented", "how do API endpoints work").
-- `osgrep` is available as a plugin and provides file paths with line numbers and code snippets.
 - For code modification and refactoring, use standard editing tools rather than sed/awk.
 
 ## Model Knowledge
@@ -602,6 +436,7 @@ directly** with the Read tool before touching the area they cover:
 | [`i18n`](.claude/skills/i18n/SKILL.md) | adding a UI string, translating a `content/` entry, touching `src/lib/i18n/` or the spell and creature labels, adding a language |
 | [`codex-content`](.claude/skills/codex-content/SKILL.md) | writing or editing a `content/**.md` entry, rating a mob's `threat`, or reconciling MDT against another source. It is a pointer: the rules themselves live in [`docs/writing-cards.md`](docs/writing-cards.md), where a contributor with no agent can read them too, in either language |
 | [`mdt-update`](.claude/skills/mdt-update/SKILL.md) | installing an MDT update, re-running `npm run data`, or backporting what an update changed into the cards |
+| [`testing`](.claude/skills/testing/SKILL.md) | writing, running or debugging a test, adding a test fixture, or touching `e2e/`, `playwright.config.ts` or the test projects in `vite.config.ts` |
 
 Everything else — TDD, plans, code review, brainstorming — comes from plugins; see
 `superpowers:*` and `mattpocock-skills`. Only add a repo skill when an area is both specific
