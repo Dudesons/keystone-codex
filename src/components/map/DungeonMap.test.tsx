@@ -10,6 +10,7 @@ import {
   getLookup,
   getNpcLabel,
   mapUrl,
+  mdtRelease,
   type DungeonLookup,
 } from '../../lib/data'
 import type { Point } from '../../lib/geometry'
@@ -621,9 +622,16 @@ describe('Heads-up display', () => {
    * clickable, and a link in here would be a link nobody can click.
    */
   it('says whose data the map is drawn from, and which release of it', () => {
-    const { container } = mount()
+    // Every committed dungeon carries the release installed today, so the credit is read off a
+    // lookup whose dungeon froze at another: same dungeon, one field overridden (as in the
+    // doctored lookup above). A credit reading the global release would not show it.
+    const frozenVersion = '0.0.1-frozen'
+    expect(frozenVersion).not.toBe(mdtRelease.version)
+    const frozen: DungeonLookup = { ...lookup, dungeon: { ...lookup.dungeon, mdtVersion: frozenVersion } }
+    const { container } = mount({ lookup: frozen })
     expect(container.textContent).toContain('Mythic Dungeon Tools')
-    expect(container.textContent).toContain(lookup.dungeon.mdtVersion)
+    expect(container.textContent).toContain(frozenVersion)
+    expect(container.textContent).not.toContain(mdtRelease.version)
     expect(container.textContent).toContain(en['credits.blizzardShort'])
   })
 

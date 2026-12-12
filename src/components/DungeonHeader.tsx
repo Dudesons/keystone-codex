@@ -49,7 +49,7 @@ export default function DungeonHeader({
 
   return (
     <>
-      <ArchiveBanner slug={slug} seasons={seasons} />
+      <ArchiveBanner slug={slug} version={lookup.dungeon.mdtVersion} seasons={seasons} />
       <header className="flex shrink-0 items-center gap-4 border-b border-ink-800 px-4 py-2.5">
         <Link to="/" className="text-sm text-ink-400 hover:text-gold-400">
           ←
