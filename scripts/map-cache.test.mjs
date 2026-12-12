@@ -2,7 +2,7 @@
 // ABOUTME: Pure, kept apart from build-maps.mjs, which runs its job at import.
 
 import { describe, expect, it } from 'vitest'
-import { rebuildReason, sourceDigest } from './map-cache.mjs'
+import { carryDigests, rebuildReason, sourceDigest } from './map-cache.mjs'
 
 const tiles = [
   { n: 1, hash: 'aaa' },
@@ -98,5 +98,15 @@ describe('rebuildReason', () => {
     expect(rebuildReason({ digest, previous: digest, outputExists: true, force: true })).toBe(
       'forced',
     )
+  })
+})
+
+describe('carryDigests', () => {
+  it('keeps the recorded digest of every map this run leaves alone', () => {
+    expect(carryDigests({ a: 'da', b: 'db', c: 'dc' }, ['a', 'c'])).toEqual({ a: 'da', c: 'dc' })
+  })
+
+  it('records nothing for a map that never had a digest', () => {
+    expect(carryDigests({}, ['a'])).toEqual({})
   })
 })

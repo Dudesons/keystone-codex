@@ -20,7 +20,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import sharp from 'sharp'
 import { GENERATED_DIR, MDT_FOLDER, MDT_GEOMETRY, MDT_PATH, PUBLIC_DIR } from './config.mjs'
-import { rebuildReason, sourceDigest } from './map-cache.mjs'
+import { carryDigests, rebuildReason, sourceDigest } from './map-cache.mjs'
+import { currentRows } from './season-index.mjs'
 import { tileLayout } from './tile-layout.mjs'
 
 const { pixelWidth, pixelHeight } = MDT_GEOMETRY
@@ -92,10 +93,16 @@ async function describeMap(outFile, tiles) {
 
 async function main() {
   const indexFile = path.join(GENERATED_DIR, 'dungeons.json')
-  if (!fs.existsSync(indexFile)) {
-    throw new Error('Run `npm run extract` first: src/data/generated/dungeons.json is missing.')
+  const seasonFile = path.join(GENERATED_DIR, 'seasons.json')
+  if (!fs.existsSync(indexFile) || !fs.existsSync(seasonFile)) {
+    throw new Error(
+      'Run `npm run extract` first: src/data/generated/dungeons.json or seasons.json is missing.',
+    )
   }
-  const dungeons = JSON.parse(fs.readFileSync(indexFile, 'utf8'))
+  const index = JSON.parse(fs.readFileSync(indexFile, 'utf8'))
+  // Only the current season's maps are built: an archived dungeon's tiles may no longer be in MDT.
+  const dungeons = currentRows(index, JSON.parse(fs.readFileSync(seasonFile, 'utf8')))
+  const archived = index.filter((row) => !dungeons.includes(row)).map((row) => row.slug)
 
   const previous = loadDigests()
   const digests = {}
@@ -126,6 +133,9 @@ async function main() {
         `${reason ? `rebuilt: ${reason}` : 'unchanged'}${ok}`,
     )
   }
+
+  // Carried, not measured: an archived map is never rebuilt.
+  Object.assign(digests, carryDigests(previous, archived))
 
   // Written whatever happened, so a run that changed nothing still records the digests it
   // measured — otherwise a first run after this landed would re-encode on every invocation.
