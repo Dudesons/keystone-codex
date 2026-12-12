@@ -39,6 +39,8 @@ export const fr: Dictionary = {
   'home.cards': '{written}/{total} fiches',
   'season.archived': '{expansion} · Saison {n} — archivée',
   'season.banner': '{expansion} · Saison {n} — archivée · données MDT {version}',
+  'season.bannerPreview':
+    '{expansion} · Saison {n} — aperçu, pas encore en jeu · données MDT de développement {version} · les routes visent la version de développement de MDT',
   'season.short': '{expansion} S{n}',
   'season.shortPreview': '{expansion} S{n} · aperçu',
 

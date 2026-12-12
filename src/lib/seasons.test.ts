@@ -4,10 +4,8 @@
 import { describe, expect, it } from 'vitest'
 import { dungeonList, getDungeon } from './data'
 import {
-  archivedSeasonOf,
   archivedSeasons,
   currentSeason,
-  isArchived,
   seasonFromParam,
   seasonList,
   seasonOf,
@@ -49,32 +47,9 @@ describe('currentSeason', () => {
   })
 })
 
-describe('Archived dungeons', () => {
-  const seasons = withSeasonAs('archived')
-  const slug = currentSeason().dungeons[0]
-
-  it('reads no dungeon of the real current season as archived', () => {
-    for (const s of currentSeason().dungeons) expect(isArchived(s), s).toBe(false)
-    expect(archivedSeasonOf(slug)).toBeUndefined()
-  })
-
-  it('reads a dungeon no current season lists as archived, under its season', () => {
-    expect(isArchived(slug, seasons)).toBe(true)
-    expect(archivedSeasonOf(slug, seasons)?.id).toBe(seasons[1].id)
-  })
-
-  it('reads a returning dungeon as current again', () => {
-    const returning = [{ ...seasons[0], dungeons: [slug] }, seasons[1]]
-    expect(isArchived(slug, returning)).toBe(false)
-    expect(archivedSeasonOf(slug, returning)).toBeUndefined()
-  })
-
-  it('names the most recent archived season a dungeon belonged to', () => {
-    const older = { ...seasons[1], id: 'older', number: seasons[1].number - 1 }
-    expect(archivedSeasonOf(slug, [seasons[0], seasons[1], older])?.id).toBe(seasons[1].id)
-  })
-
+describe('archivedSeasons', () => {
   it('lists the archived seasons in the order given, without the current one', () => {
+    const seasons = withSeasonAs('archived')
     expect(archivedSeasons(seasons).map((s) => s.id)).toEqual([seasons[1].id])
   })
 })

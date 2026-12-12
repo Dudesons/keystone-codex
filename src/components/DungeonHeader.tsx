@@ -6,10 +6,11 @@ import { Link } from 'react-router-dom'
 import type { DungeonLookup } from '../lib/data'
 import { getDungeonContent } from '../lib/content'
 import { useI18n } from '../lib/i18n/context'
+import { seasonOf, seasonSearch } from '../lib/seasons'
 import type { Season } from '../lib/types'
-import ArchiveBanner from './ArchiveBanner'
 import LocaleSwitcher from './LocaleSwitcher'
 import { useSearch } from './SearchPalette'
+import SeasonBanner from './SeasonBanner'
 
 /** Which of the three fixed tabs is current. */
 export type DungeonTab = 'overview' | 'codex' | 'route'
@@ -26,13 +27,15 @@ export default function DungeonHeader({
   lookup: DungeonLookup
   view: DungeonTab
   note?: string
-  /** Only tests pass it, to archive the current season; the banner reads the real list otherwise. */
+  /** Only tests pass it, to give the real season another status; the banner and the way back read the real list otherwise. */
   seasons?: Season[]
   children?: ReactNode
 }) {
   const { t, plural, locale } = useI18n()
   const { open: openSearch } = useSearch()
   const content = getDungeonContent(slug, locale)
+  // The way back leads to the dungeon's own season: a bare "/" shows the current one.
+  const season = seasonOf(slug, seasons)
 
   // Reused by every tab: the active one carries the gold treatment, the rest stay dim until
   // hovered. Real links, not buttons — a tab is an address, so it has to be one.
@@ -49,9 +52,9 @@ export default function DungeonHeader({
 
   return (
     <>
-      <ArchiveBanner slug={slug} version={lookup.dungeon.mdtVersion} seasons={seasons} />
+      <SeasonBanner slug={slug} version={lookup.dungeon.mdtVersion} seasons={seasons} />
       <header className="flex shrink-0 items-center gap-4 border-b border-ink-800 px-4 py-2.5">
-        <Link to="/" className="text-sm text-ink-400 hover:text-gold-400">
+        <Link to={`/${season ? seasonSearch(season) : ''}`} className="text-sm text-ink-400 hover:text-gold-400">
           ←
         </Link>
         <div className="min-w-0">

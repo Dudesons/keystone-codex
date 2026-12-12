@@ -31,16 +31,6 @@ export function archivedSeasons(seasons: Season[] = seasonList): Season[] {
   return seasons.filter((s) => s.status === 'archived')
 }
 
-export function isArchived(slug: string, seasons: Season[] = seasonList): boolean {
-  return !currentSeason(seasons).dungeons.includes(slug)
-}
-
-/** The most recent archived season listing this dungeon; nothing when the dungeon is current. */
-export function archivedSeasonOf(slug: string, seasons: Season[] = seasonList): Season | undefined {
-  if (!isArchived(slug, seasons)) return undefined
-  return archivedSeasons(seasons).find((s) => s.dungeons.includes(slug))
-}
-
 /**
  * The season a dungeon belongs to, for its banner and its way back: the current season if it
  * lists the dungeon, otherwise the preview if that lists it, otherwise the most recent archived

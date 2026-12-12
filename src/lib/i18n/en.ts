@@ -38,6 +38,8 @@ export const en = {
   'home.cards': '{written}/{total} cards',
   'season.archived': '{expansion} · Season {n} — archived',
   'season.banner': '{expansion} · Season {n} — archived · MDT data {version}',
+  'season.bannerPreview':
+    '{expansion} · Season {n} — preview, not live yet · MDT dev data {version} · routes target MDT’s development version',
   'season.short': '{expansion} S{n}',
   'season.shortPreview': '{expansion} S{n} · preview',
 
