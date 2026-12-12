@@ -213,7 +213,7 @@ function Palette({ onClose }: { onClose: () => void }) {
   )
 }
 
-/** Where a hit lives: its season when that season is archived, its dungeon, and the spell that matched. */
+/** Where a hit lives: its season when that is not the current one, its dungeon, and the spell that matched. */
 export function HitWhere({ hit }: { hit: SearchHit }) {
   const { t } = useI18n()
 
@@ -221,7 +221,10 @@ export function HitWhere({ hit }: { hit: SearchHit }) {
     <span className="block truncate text-[11px] text-ink-400">
       {hit.season && (
         <span className="mr-1.5 rounded border border-ink-700 px-1 text-[10px] text-ink-500">
-          {t('season.short', { expansion: hit.season.expansion, n: hit.season.number })}
+          {t(hit.season.status === 'preview' ? 'season.shortPreview' : 'season.short', {
+            expansion: hit.season.expansion,
+            n: hit.season.number,
+          })}
         </span>
       )}
       {hit.dungeonName}

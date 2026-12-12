@@ -231,6 +231,13 @@ describe('Where a hit lives', () => {
     expect(screen.getByText(`${seasons[1].expansion} S${seasons[1].number}`)).toBeDefined()
   })
 
+  it('names the season of a hit in a preview dungeon, as a preview', () => {
+    const seasons = withSeasonAs('preview')
+    const hit = search(id, 'en', undefined, seasons).hits[0]
+    renderEn(<HitWhere hit={hit} />)
+    expect(screen.getByText(`${seasons[1].expansion} S${seasons[1].number} · preview`)).toBeDefined()
+  })
+
   it('names only the dungeon of a hit in the current season', () => {
     const hit = search(id, 'en').hits[0]
     const { container } = renderEn(<HitWhere hit={hit} />)

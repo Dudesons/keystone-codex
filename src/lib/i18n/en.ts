@@ -39,6 +39,7 @@ export const en = {
   'season.archived': '{expansion} · Season {n} — archived',
   'season.banner': '{expansion} · Season {n} — archived · MDT data {version}',
   'season.short': '{expansion} S{n}',
+  'season.shortPreview': '{expansion} S{n} · preview',
 
   // Tips index
   'nav.tips': 'Tips',

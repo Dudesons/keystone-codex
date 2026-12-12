@@ -40,6 +40,7 @@ export const fr: Dictionary = {
   'season.archived': '{expansion} · Saison {n} — archivée',
   'season.banner': '{expansion} · Saison {n} — archivée · données MDT {version}',
   'season.short': '{expansion} S{n}',
+  'season.shortPreview': '{expansion} S{n} · aperçu',
 
   // Tips index
   'nav.tips': 'Astuces',
