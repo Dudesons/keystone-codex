@@ -13,10 +13,6 @@ spells:
     # Instant · 100 yd range
     tag: dodge
     note: "The singularity itself, anchored here rather than on the boss: 7k a second and a pull toward the centre."
-  - id: 1264188
-    name: "Unstable Singularity"   # auto
-    # Instant · Unlimited range
-    tag: dodge
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap:

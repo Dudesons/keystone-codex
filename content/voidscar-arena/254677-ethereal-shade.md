@@ -20,14 +20,6 @@ spells:
     tag: dodge
     prio: 1
     note: "Dashes through its target for 116k plus 29k a second for 15 seconds. Method reads it as a frontal — clear the line."
-  - id: 1222103
-    name: "Nether Dash"   # auto
-    # Instant · Unlimited range
-    tag: dodge
-  - id: 1222105
-    name: "Nether Dash"   # auto
-    # Instant · 100 yd range
-    tag: dodge
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "Every Shade left alive is another Umbral Rupture opening at the same time. They are a count, not a distraction."

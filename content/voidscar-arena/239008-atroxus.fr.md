@@ -5,8 +5,8 @@ npcId: 239008
 # des jugements, pas de la langue — ils restent dans la fiche de base et se fusionnent ici.
 
 spells:
-  - id: 1226031
-    note: "44k par seconde à tout ce qui l'entoure, et chaque projection tombe pour 194k plus une brûlure de 5 secondes et laisse une flaque. Un poison — les dissipations gagnent leur place ici."
+  - id: 1226120
+    note: "39k par seconde à tout ce qui l'entoure, et chaque projection tombe pour 194k plus une brûlure de 5 secondes et laisse une flaque. Un poison — les dissipations gagnent leur place ici."
   - id: 1222484
     note: "78k par seconde au sol, et ça applique Poison de distraction mentale. Les flaques sont aussi ce dont sortent les Rampants toxiques."
   - id: 1263971

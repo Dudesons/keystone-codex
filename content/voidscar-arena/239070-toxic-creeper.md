@@ -19,11 +19,7 @@ spells:
     # Instant · 100 yd range
     tag: dodge
     prio: 1
-    note: "22k every half-second to everyone within 100 yards — around 44k a second, room-wide, for as long as it lives."
-  - id: 1222693
-    name: "Toxic Aura"   # auto
-    # Instant
-    tag: dodge
+    note: "17k every half-second to everyone within 100 yards — around 35k a second, room-wide, for as long as it lives."
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "Sickening Bite lasts five minutes and stacks. Two bites and the whole fight hits for double — this add is the reason Atroxus goes wrong, not Atroxus."
@@ -37,7 +33,7 @@ Everything Atroxus does is Nature. A five-minute debuff in a fight that will not
 minutes is a permanent one, so each bite that lands makes the remainder of the fight
 proportionally harder — with no way to undo it.
 
-**Toxic Aura** adds around 44k a second across the entire room while it is alive.
+**Toxic Aura** adds around 35k a second across the entire room while it is alive.
 
 Both facts point the same way: these die first, and ideally they are never allowed to spawn,
 by keeping the pools off the floor.

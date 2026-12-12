@@ -8,7 +8,7 @@ spells:
   - id: 1282892
     note: "+50 % de dégâts de Nature subis pendant cinq minutes, cumulable — dans un combat où tout est de Nature. Cinq minutes, c'est tout le reste de la rencontre."
   - id: 1222692
-    note: "22k toutes les demi-secondes à tout le monde dans les 100 mètres — environ 44k par seconde, sur toute la salle, tant qu'il vit."
+    note: "17k toutes les demi-secondes à tout le monde dans les 100 mètres — environ 35k par seconde, sur toute la salle, tant qu'il vit."
 
 trap: "**Morsure répugnante** dure cinq minutes et se cumule. Deux morsures et tout le combat frappe deux fois plus fort — c'est cet add qui fait rater Atroxus, pas Atroxus."
 ---
@@ -21,7 +21,7 @@ elle se cumule. Tout ce que fait Atroxus est de Nature. Un debuff de cinq minute
 qui ne durera pas cinq minutes est un debuff permanent : chaque morsure qui passe rend donc le
 reste du combat proportionnellement plus dur — sans aucun moyen de revenir en arrière.
 
-**Aura toxique** ajoute environ 44k par seconde sur toute la salle tant qu'il est vivant.
+**Aura toxique** ajoute environ 35k par seconde sur toute la salle tant qu'il est vivant.
 
 Les deux faits pointent dans la même direction : ceux-là meurent en premier, et idéalement on ne
 les laisse jamais apparaître, en gardant les flaques hors du sol.

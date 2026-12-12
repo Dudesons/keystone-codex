@@ -7,7 +7,7 @@ npcId: 243988
 spells:
   - id: 1249661
     note: "+20 % de hâte de mêlée à chaque allié dans les 30 mètres. L'enrage partagé du donjon — huit mobs différents le lancent, et ça s'empile sur tout un pack."
-  - id: 1267754
+  - id: 1267894
     note: "78k au bond plus un saignement de 5 secondes à 39k par seconde. Un saignement : la dissipation de magie ne s'applique donc pas."
 
 trap: "**Rage farouche** buffe tout le pack, pas seulement l'incantateur. Dans un donjon où huit mobs le lancent, un seul apaisement couvre rarement un pull."

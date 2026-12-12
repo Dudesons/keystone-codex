@@ -6,7 +6,7 @@ npcId: 255001
 
 spells:
   - id: 1263983
-    note: "10k par seconde et -2 % de vitesse de déplacement par application, cumulable, tant que l'orbe vit. C'est le ralentissement qui finit par tuer — il empêche de sortir d'une singularité."
+    note: "8k par seconde et -2 % de vitesse de déplacement par application, cumulable, tant que l'orbe vit. C'est le ralentissement qui finit par tuer — il empêche de sortir d'une singularité."
 
 trap: "Chaque stack retire 2 % de vitesse de déplacement. Laissé assez longtemps, l'orbe ralentit trop sa cible pour qu'elle échappe à la singularité qui l'aurait détruit."
 ---

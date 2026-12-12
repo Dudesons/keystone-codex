@@ -21,36 +21,24 @@ spells:
     tag: dodge
     prio: 1
     note: "Singularities pulling everyone inward at 7k a second; anyone dragged to the centre is Atomized. Also the only thing that kills a Gravitic Orb."
-  - id: 1248121
-    name: "Unstable Singularity"   # auto
-    # Instant · 100 yd range
-    tag: dodge
   - id: 1311923
     name: "Dark Waves"   # auto
     # 5 sec cast · 100 yd range
     tag: tank
     prio: 1
     note: "339k to everyone hit. Method reads it as a frontal tank buster — five seconds of cast to face it away."
-  - id: 1222755
-    name: "Void Cascade"   # auto
-    # Instant · 100 yd range
-    tag: dodge
-    prio: 1
-    note: "291k and a knockback on contact. In a fight built on singularities pulling inward, being thrown is the dangerous half."
   - id: 1227247
     name: "Void Cascade"   # auto
     # 6 sec cast · 100 yd range
     tag: dodge
+    prio: 1
+    note: "291k and a knockback on contact. In a fight built on singularities pulling inward, being thrown is the dangerous half."
   - id: 1227197
     name: "Cosmic Crash"   # auto
     # 4.8 sec cast · 100 yd range
     tag: dodge
     prio: 2
     note: "116k within 8 yd, a knockback, and 15k a second for 20 seconds afterwards. The lingering burn stacks up across casts."
-  - id: 1300372
-    name: "Cosmic Crash"   # auto
-    # Instant · 100 yd range
-    tag: dodge
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "The singularities are not only a hazard — they are the only way to destroy a Gravitic Orb. Take the orb to the thing that is trying to kill you."
