@@ -8,16 +8,12 @@ threat:
 role: add
 
 spells:
-  - id: 1235638
+  - id: 1235641
     name: "Raging Squall"   # auto
     # Instant · 100 yd range
     tag: dodge
     prio: 1
     note: "339k where it forms, then it wanders for 90 seconds, hitting for 145k and knocking players back. It is terrain, not a target."
-  - id: 1235641
-    name: "Raging Squall"   # auto
-    # Instant · 100 yd range
-    tag: dodge
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "They do not expire quickly and they do not stay still. By the third cast the arena has several drifting through it — track them, or get knocked into the blizzard."

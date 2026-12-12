@@ -11,7 +11,7 @@ spells:
 trap: "Zéro force, et il buffe tout le pack pendant une minute. Le contourner ne le rend pas inoffensif — il faut l'apaiser ou le tuer de toute façon."
 ---
 
-Trente-trois sur la carte, chacun ne valant **rien**, chacun portant le buff le plus
+Trente-sept sur la carte, chacun ne valant **rien**, chacun portant le buff le plus
 dangereux du donjon.
 
 **Courroux de la mère** est exactement la capacité qu'incante la

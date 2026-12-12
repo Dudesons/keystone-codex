@@ -7,16 +7,14 @@ npcId: 246404
 spells:
   - id: 1297797
     note: "776k dans les 6 mètres autour de Zul'jarra — et si personne n'est touché, elle prend tout et hurle. C'est un soak, pas une esquive. Tout le combat tient sur cette compréhension."
-  - id: 1243569
+  - id: 1297792
     note: "315k par seconde pendant 3 s à tout le monde, en ignorant l'armure, et ça finit par une projection. La Posture défensive de Zul'jarra en retire 80 % pour qui se tient derrière elle."
   - id: 1242860
     note: "Marque des joueurs, puis dépose un Echo sur chaque emplacement marqué pour 194k dans les 8 mètres. Là où vous vous tenez quand la marque tombe est là où l'Echo reste."
   - id: 1243002
     note: "Chaque Echo charge Zul'jarra. Chacun bloqué par un joueur coûte 68k ; chacun qui l'atteint déclenche Hurlement décourageant. Des corps en travers, un par Echo."
   - id: 1243408
-    note: "68k au premier joueur sur la trajectoire d'un Echo qui charge — le prix d'une interception."
-  - id: 1261976
-    note: "39k, et l'Echo survit à une Fureur du dieu de la guerre de plus avant de s'effacer."
+    note: "68k au premier joueur sur la trajectoire d'un Echo qui charge — le prix d'une interception. L'Echo survit à une Fureur du dieu de la guerre de plus avant de s'effacer."
   - id: 1254622
     note: "Il attend l'épreuve finale. Du script, pas une mécanique."
   - id: 1297796

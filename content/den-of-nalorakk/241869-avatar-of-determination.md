@@ -13,10 +13,6 @@ spells:
     tag: dodge
     prio: 1
     note: "Encases every player in ice, ticking 39k every 2 sec until destroyed. Nobody is acting until the tombs are broken — the group has to break itself out."
-  - id: 1241464
-    name: "Glacial Tomb"   # auto
-    # Instant · 100 yd range
-    tag: dodge
   - id: 1240280
     name: "Pulverize"   # auto
     tag: dodge

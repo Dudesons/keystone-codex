@@ -5,7 +5,7 @@ npcId: 244889
 # des jugements, pas de la langue — ils restent dans la fiche de base et se fusionnent ici.
 
 spells:
-  - id: 1309924
+  - id: 1309925
     note: "Plante plusieurs totems qui irradient des Flammes instables. Tuer les totems est le travail — elle en refait tant qu'ils sont debout."
   - id: 1296722
     note: "Brise le sol sous les joueurs et continue d'y tiquer pendant 30 s. Quatre secondes d'incantation pour être ailleurs. Les chiffres de l'infobulle ne sont pas mis à l'échelle."

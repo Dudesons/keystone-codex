@@ -22,10 +22,6 @@ spells:
     # dispel: bleed · Instant · 50 yd range
     tag: dispel
     note: "34k a second for 10 sec, stacking. A bleed."
-  - id: 1238440
-    name: "Razor Dive"   # auto
-    # Instant · 50 yd range
-    tag: dispel
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap:

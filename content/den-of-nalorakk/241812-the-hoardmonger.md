@@ -15,14 +15,6 @@ spells:
     tag: dodge
     prio: 1
     note: "He walks to a pile and swaps one of his abilities for another — he can only hold one at a time. Which pile he reaches decides the next phase, so watch where he goes."
-  - id: 1235075
-    name: "Resourceful Measures"   # auto
-    # 1 sec cast
-    tag: dodge
-  - id: 1235076
-    name: "Resourceful Measures"   # auto
-    # 1 sec cast
-    tag: dodge
   - id: 1234021
     name: "Earthshatter Slam"   # auto
     # 4 sec cast · 50 yd range
@@ -68,10 +60,6 @@ spells:
     tag: dodge
     prio: 2
     note: "Seven seconds of rotten food: 97k on the players it hits, or Rotten Mushrooms scattered around the arena."
-  - id: 1234734
-    name: "Spoiled Supplies"   # auto
-    # Instant · 100 yd range
-    tag: dodge
   - id: 1235105
     name: "Overflowing Supplies"   # auto
     # Instant

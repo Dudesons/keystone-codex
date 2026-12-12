@@ -18,10 +18,6 @@ spells:
     # Instant · Melee Range
     tag: tank
     note: "68k on the current target. Small on its own; it is the attack speed that multiplies it."
-  - id: 1265402
-    name: "Frostbite"   # auto
-    # Instant
-    tag: tank
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "Bloodrush is a 60% attack speed buff that MDT does not list as an enrage — do not count on soothing it away."
