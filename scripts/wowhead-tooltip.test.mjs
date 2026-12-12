@@ -31,6 +31,16 @@ const dismemberEn = parseTooltip(fixture('dismember.en'))
 const dismemberFr = parseTooltip(fixture('dismember.fr'))
 const fadeOutEn = parseTooltip(fixture('fade-out.en'))
 const fadeOutFr = parseTooltip(fixture('fade-out.fr'))
+const bloodDrainEn = parseTooltip(fixture('blood-drain.en'))
+const bloodDrainFr = parseTooltip(fixture('blood-drain.fr'))
+const wallOfSparksEn = parseTooltip(fixture('wall-of-sparks.en'))
+const wallOfSparksFr = parseTooltip(fixture('wall-of-sparks.fr'))
+const invisibilityEn = parseTooltip(fixture('greater-invisibility.en'))
+const invisibilityFr = parseTooltip(fixture('greater-invisibility.fr'))
+const blazebindingEn = parseTooltip(fixture('ritual-of-blazebinding.en'))
+const blazebindingFr = parseTooltip(fixture('ritual-of-blazebinding.fr'))
+const felstoneEn = parseTooltip(fixture('felstone.en'))
+const felstoneFr = parseTooltip(fixture('felstone.fr'))
 
 const chieftainEn = parseNpcTooltip(fixture('npc-ritual-chieftain.en'))
 const chieftainFr = parseNpcTooltip(fixture('npc-ritual-chieftain.fr'))
@@ -53,6 +63,37 @@ describe('parseTooltip', () => {
   it('reads the header lines, name excluded', () => {
     expect(dismemberEn.lines).toEqual(['Unlimited range', '3 sec cast'])
     expect(fadeOutEn.lines).toEqual(['Instant'])
+  })
+
+  it('starts a line where a spell with a cooldown nests its cast time in a table', () => {
+    // Wowhead writes no <br /> between the range and that table. Read as plain text, the two
+    // ran into one line, "60 yd range2.5 sec cast", which classifyLines filed as a cast time.
+    // The cooldown beside the cast time becomes a line of its own, one nothing classifies.
+    expect(bloodDrainEn.lines).toEqual(['60 yd range', '2.5 sec cast', '4 sec cooldown'])
+    expect(wallOfSparksEn.lines).toEqual(['100 yd range', 'Instant', '3 sec cooldown'])
+  })
+
+  it('reads on past a nested table to the cast time written after it', () => {
+    // A power cost nests the range beside it and leaves the cast time outside the table. A
+    // match that stopped at the first </td> kept "100 Energy" and lost both fields.
+    expect(blazebindingEn.lines).toEqual(['100 Energy', 'Unlimited range', '5 sec cast'])
+  })
+
+  it('starts a line at a class requirement', () => {
+    // "Requires Mage" sits in a div right after the cast time, again with no <br />.
+    expect(invisibilityEn.lines).toEqual(['Instant', 'Requires Mage'])
+  })
+
+  it('ends a line where a div closes', () => {
+    // An item effect's label closes its div and the cast time follows as bare text.
+    expect(felstoneEn.lines).toEqual(['Item Effect', '2 sec cast'])
+  })
+
+  it('takes the description from past the header, not the item-effect label inside it', () => {
+    // The label is a `q0` div, which the description pattern accepts as a quality suffix.
+    expect(felstoneEn.description).toBe(
+      'Use: Summons party members within 100 yards to your location and grants them 50% movement speed for 15 sec.',
+    )
   })
 
   it('reads the description out of the `q` block', () => {
@@ -151,6 +192,43 @@ describe('buildSpellText', () => {
     expect(text.en.castTime).toBe('Instant')
     expect(text.fr.castTime).toBe('Instantanée')
     expect(text.fr.range).toBeUndefined()
+  })
+
+  it('places range and cast time when the cast time sits in a nested table', () => {
+    const { text, warnings } = buildSpellText(1297970, entries(bloodDrainEn, bloodDrainFr))
+    expect(text.en).toMatchObject({ range: '60 yd range', castTime: '2.5 sec cast' })
+    expect(text.fr).toMatchObject({ range: '60 m de portée', castTime: "2.5 s d'incantation" })
+    expect(warnings).toEqual([])
+  })
+
+  it('keeps an instant cast that a range and a cooldown surround', () => {
+    // Run together, "100 yd rangeInstant" matched no pattern at all, so both fields vanished
+    // without a warning — a quieter loss than the glued cast time.
+    const { text } = buildSpellText(273241, entries(wallOfSparksEn, wallOfSparksFr))
+    expect(text.en).toMatchObject({ range: '100 yd range', castTime: 'Instant' })
+    expect(text.fr).toMatchObject({ range: '100 m de portée', castTime: 'Instantanée' })
+  })
+
+  it('keeps the cast time of a spell that names a class requirement', () => {
+    const { text } = buildSpellText(110960, entries(invisibilityEn, invisibilityFr))
+    expect(text.en.castTime).toBe('Instant')
+    expect(text.fr.castTime).toBe('Instantanée')
+    expect(text.en.range).toBeUndefined()
+  })
+
+  it('places range and cast time around a power cost', () => {
+    const { text, warnings } = buildSpellText(372863, entries(blazebindingEn, blazebindingFr))
+    expect(text.en).toMatchObject({ range: 'Unlimited range', castTime: '5 sec cast' })
+    expect(text.fr).toMatchObject({ range: 'Portée illimitée', castTime: "5 s d'incantation" })
+    expect(warnings).toEqual([])
+  })
+
+  it('places the cast time of an item effect, in both languages', () => {
+    const { text } = buildSpellText(1223537, entries(felstoneEn, felstoneFr))
+    expect(text.en.castTime).toBe('2 sec cast')
+    expect(text.fr.castTime).toBe("2 s d'incantation")
+    expect(text.fr.description).not.toBe('[Item Effect]')
+    expect(text.fr.description).toContain('invoque les membres du groupe')
   })
 
   it('translates the description too, not just the name', () => {
