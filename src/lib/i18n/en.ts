@@ -38,6 +38,7 @@ export const en = {
   'home.cards': '{written}/{total} cards',
   'season.archived': '{expansion} · Season {n} — archived',
   'season.banner': '{expansion} · Season {n} — archived · MDT data {version}',
+  'season.short': '{expansion} S{n}',
 
   // Tips index
   'nav.tips': 'Tips',
