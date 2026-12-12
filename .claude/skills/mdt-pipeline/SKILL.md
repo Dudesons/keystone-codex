@@ -66,7 +66,8 @@ The **only** file to edit when changing season or machine.
   - **No mobs:** a dungeon the branch lists before populating it — Thraegar's Stand on
     `ptr-12.2`, kept as the `ThraegarsStand.lua` fixture — is written with an empty `enemies`,
     and its `extract` line reads `no mobs yet` instead of a force coverage. The app shows "Data
-    coming" on its card and "no mobs yet" on its overview and in its codex.
+    coming" on its card and, on its overview and in its codex, the sentence of `dungeon.noMobs`
+    ("MDT’s development version has no mobs for this dungeon yet.").
   - **No tiles:** a `textureFolder` of `null`, or a folder the checkout lacks, makes `build:maps`
     skip the dungeon with a warning (`missingTiles` in `map-cache.mjs`, tested), and the app
     shows "Map coming". For the current season, missing tiles stay an error.
