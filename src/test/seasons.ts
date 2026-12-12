@@ -10,7 +10,7 @@ import type { Season, SeasonStatus } from '../lib/types'
  * that season, so it keeps finding it once another season has become current.
  *
  * The empty current season is numbered where it would really sit: after an archived season,
- * before a preview. It is the only season list a test builds.
+ * before a preview. Every season list a test uses starts from it or from the real seasons.
  *
  * No real preview or archived season exists until Season 3 is extracted. A season is our own
  * format — not an external input like MDT's files or Wowhead's pages, which is what the no-fakes
