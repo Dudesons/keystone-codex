@@ -62,18 +62,14 @@ function main() {
   const version = readAddonVersion()
   const current = SEASONS.find((s) => s.id === CURRENT_SEASON)
 
+  // Everything is parsed and indexed in memory first: the index throws on a missing archived
+  // file or a colliding `mdtIndex`, and nothing may have been written by then.
   const byFile = new Map()
   for (const file of current.dungeons) {
     const { slug, file: name, ...rest } = parseDungeon(readDungeonSource(file), file)
     // Beside the identity rather than after a thousand lines of enemies, where nobody would look.
     const dungeon = { slug, file: name, mdtVersion: version, ...rest }
     const stats = summarise(dungeon)
-
-    fs.writeFileSync(
-      path.join(GENERATED_DIR, `${dungeon.slug}.json`),
-      JSON.stringify(dungeon, null, 1),
-      'utf8',
-    )
 
     // The reachable force total must cover the required total, otherwise extraction missed something.
     const coverage = dungeon.totalCount ? Math.round((stats.forces / dungeon.totalCount) * 100) : 0
@@ -90,6 +86,7 @@ function main() {
 
   // Every other season is archived: rebuilt from what was committed, never from MDT.
   const generated = readGeneratedDungeons()
+  const extracted = new Map(byFile)
   for (const dungeon of generated) {
     if (!byFile.has(dungeon.file)) byFile.set(dungeon.file, dungeon)
   }
@@ -98,6 +95,14 @@ function main() {
   }
 
   const { index, seasons } = buildSeasonIndex(SEASONS, CURRENT_SEASON, byFile)
+
+  for (const dungeon of extracted.values()) {
+    fs.writeFileSync(
+      path.join(GENERATED_DIR, `${dungeon.slug}.json`),
+      JSON.stringify(dungeon, null, 1),
+      'utf8',
+    )
+  }
   fs.writeFileSync(path.join(GENERATED_DIR, 'dungeons.json'), JSON.stringify(index, null, 2), 'utf8')
   fs.writeFileSync(
     path.join(GENERATED_DIR, 'seasons.json'),
