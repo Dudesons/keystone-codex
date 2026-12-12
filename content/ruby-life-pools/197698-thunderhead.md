@@ -9,15 +9,12 @@ role: melee
 rank: miniboss
 
 spells:
-  - id: 392641
+  - id: 392640
     name: "Rolling Thunder"   # auto
-    # dispel: magic · Instant · 300 yd range
+    # dispel: magic
     tag: dispel
     prio: 1
     note: "32k per second for 45 sec, stacking. Removing it fires Electrical Discharge into the party, so the dispel is a decision, not a reflex."
-  - id: 392640
-    name: "Rolling Thunder"   # auto
-    tag: dispel
   - id: 1310599
     name: "Electrical Discharge"   # auto
     # Instant · Unlimited range
@@ -29,20 +26,12 @@ spells:
     tag: tank
     prio: 1
     note: "582k Physical plus 145k Nature and a knockback. The knockback is the dangerous half — it puts the tank out of range."
-  - id: 395303
-    name: "Thunder Jaw"   # auto
-    # Instant · 100 yd range
-    tag: tank
   - id: 391726
     name: "Storm Breath"   # auto
     # 4 sec cast · 45 yd range
     tag: dodge
     prio: 2
     note: "Frontal cone at 97k every half-second for 3 sec. Four seconds of cast to step out of it."
-  - id: 391727
-    name: "Storm Breath"   # auto
-    # Instant
-    tag: dodge
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "Dispelling Rolling Thunder is not free — it detonates into the party. Clear the stacks when the group is topped, not when someone is already low."

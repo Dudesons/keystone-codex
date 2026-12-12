@@ -21,10 +21,6 @@ spells:
     tag: dodge
     prio: 1
     note: "While the Ice Bulwark holds she pulses 46k every 1.5 sec on everyone and raises damage taken from it by 5% each time, stacking. Break the shield to end it."
-  - id: 373688
-    name: "Frost Overload"   # auto
-    # Instant · Unlimited range
-    tag: dodge
   - id: 372988
     name: "Ice Bulwark"   # auto
     # Instant
@@ -47,14 +43,6 @@ spells:
     tag: dodge
     prio: 2
     note: "A storm that pulls players toward its eye, 41k every 1.5 sec, then 68k and a knock-back after 7 sec. Fight the pull outward, do not walk into it."
-  - id: 383925
-    name: "Chillstorm"   # auto
-    # Instant · Unlimited range
-    tag: dodge
-  - id: 397077
-    name: "Chillstorm"   # auto
-    # Instant · Unlimited range
-    tag: dodge
   - id: 396044
     name: "Hailburst"   # auto
     # 3 sec cast · Unlimited range

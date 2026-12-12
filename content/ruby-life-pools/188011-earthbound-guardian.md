@@ -17,7 +17,7 @@ spells:
     name: "Earthbound's Imprint"   # auto
     # Instant · Unlimited range
     tag: dodge
-    note: "68k on a player then 36k per second for 8 sec. Steady healer damage, nothing to react to."
+    note: "53k on a player then 32k per second for 8 sec. Steady healer damage, nothing to react to."
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "Ice Shield is not a healing cast to shrug off — it also makes its target immune to crowd control, which is what breaks the pull."

@@ -9,25 +9,12 @@ threat:
 role: melee
 
 spells:
-  - id: 381515
-    name: "Stormslam"   # auto
-    # dispel: magic · Instant · 100 yd range
-    tag: dispel
-    prio: 1
-    note: "388k Physical and 194k Nature, and it doubles the target's Nature damage taken for 30 sec — stacking. Dispel it, or the next Stormslam lands on a tank taking double."
   - id: 381512
     name: "Stormslam"   # auto
-    # 2.5 sec cast · 100 yd range
+    # 2.5 sec cast · 100 yd range · dispel: magic
     tag: tank
     prio: 1
-  - id: 381513
-    name: "Stormslam"   # auto
-    # Instant · 100 yd range
-    tag: tank
-  - id: 381514
-    name: "Stormslam"   # auto
-    # Instant · 100 yd range
-    tag: tank
+    note: "388k Physical and 194k Nature, and it doubles the target's Nature damage taken for 30 sec — stacking. Dispel it, or the next Stormslam lands on a tank taking double."
   - id: 381516
     name: "Interrupting Cloudburst"   # auto
     # 5 sec cast
@@ -40,10 +27,6 @@ spells:
     tag: dodge
     prio: 2
     note: "10k per second for 8 sec, and it pushes players — and Kyrakka's Flaming Embers — across the room."
-  - id: 381518
-    name: "Winds of Change"   # auto
-    # Instant · 100 yd range
-    tag: dodge
   - id: 181089
     name: "Encounter Event"   # auto
     # Instant
