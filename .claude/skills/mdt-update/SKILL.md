@@ -38,7 +38,7 @@ before you compare, and never conclude a dungeon changed from its size alone.
    → verify: empty. Anything listed is exactly the state the one-way door warns about; commit
    it before continuing.
 3. `npm run data`
-   → verify: every one of the eight dungeons logs 100% force coverage, and the run prints no
+   → verify: every dungeon of the current season logs 100% force coverage, and the run prints no
    `unknown characteristics, add them to CC_ORDER: …` warning. If it does, add the named value
    to `CC_ORDER` in `scripts/mdt-dungeon.mjs` before continuing.
 

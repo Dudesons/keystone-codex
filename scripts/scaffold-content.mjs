@@ -20,6 +20,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { CONTENT_DIR, GENERATED_DIR } from './config.mjs'
 import { scaffoldPlan } from './content-stub.mjs'
+import { currentRows } from './season-index.mjs'
 
 function loadSpells() {
   const file = path.join(GENERATED_DIR, 'spells.json')
@@ -28,10 +29,15 @@ function loadSpells() {
 
 function main() {
   const indexFile = path.join(GENERATED_DIR, 'dungeons.json')
-  if (!fs.existsSync(indexFile)) throw new Error('Run `npm run extract` first.')
+  const seasonFile = path.join(GENERATED_DIR, 'seasons.json')
+  if (!fs.existsSync(indexFile) || !fs.existsSync(seasonFile)) throw new Error('Run `npm run extract` first.')
 
   const spells = loadSpells()
-  const dungeons = JSON.parse(fs.readFileSync(indexFile, 'utf8'))
+  // Only the current season gets new stubs: an archived season's cards are frozen with its data.
+  const dungeons = currentRows(
+    JSON.parse(fs.readFileSync(indexFile, 'utf8')),
+    JSON.parse(fs.readFileSync(seasonFile, 'utf8')),
+  )
 
   let created = 0
   let kept = 0

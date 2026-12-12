@@ -5,10 +5,13 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
-import { SearchProvider, useSearch } from './SearchPalette'
+import { HitWhere, SearchProvider, useSearch } from './SearchPalette'
 import DungeonHeader from './DungeonHeader'
 import { dungeonList, getLookup, getNpcLabel } from '../lib/data'
+import { search } from '../lib/search'
+import { currentSeason } from '../lib/seasons'
 import { renderEn } from '../test/render'
+import { withCurrentArchived } from '../test/seasons'
 
 afterEach(cleanup)
 
@@ -214,5 +217,23 @@ describe('The trigger button', () => {
     )
     fireEvent.click(screen.getByRole('button', { name: 'Search' }))
     expect(screen.getByRole('combobox')).toBeDefined()
+  })
+})
+
+describe('Where a hit lives', () => {
+  const slug = currentSeason().dungeons[0]
+  const id = String([...getLookup(slug)!.enemyById.values()][0].id)
+
+  it('names the season of a hit in an archived dungeon', () => {
+    const seasons = withCurrentArchived()
+    const hit = search(id, 'en', undefined, seasons).hits[0]
+    renderEn(<HitWhere hit={hit} />)
+    expect(screen.getByText(`${seasons[1].expansion} S${seasons[1].number}`)).toBeDefined()
+  })
+
+  it('names only the dungeon of a hit in the current season', () => {
+    const hit = search(id, 'en').hits[0]
+    const { container } = renderEn(<HitWhere hit={hit} />)
+    expect(container.textContent).toBe(hit.dungeonName)
   })
 })

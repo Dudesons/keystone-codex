@@ -41,3 +41,18 @@ export function rebuildReason({ digest, previous, outputExists, force }) {
   if (previous !== digest) return 'source changed'
   return null
 }
+
+/**
+ * The recorded digests of maps this run does not rebuild.
+ *
+ * `build:maps` rewrites `source-digests.json` whole. An archived dungeon's map is never rebuilt —
+ * its tiles may no longer be in MDT at all — so its digest is carried over rather than dropped:
+ * dropped, the map would rebuild for nothing the day its dungeon came back into a pool.
+ */
+export function carryDigests(previous, slugs) {
+  const kept = {}
+  for (const slug of slugs) {
+    if (previous[slug]) kept[slug] = previous[slug]
+  }
+  return kept
+}

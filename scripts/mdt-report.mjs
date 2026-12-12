@@ -22,6 +22,7 @@ import { diffDungeon, diffSpells, labelTableFindings } from './mdt-diff.mjs'
 import { annotatedSpellIds, auditDungeon, readCardFacts } from './card-audit.mjs'
 import { autoFieldFindings, refreshAutoFields } from './card-auto-fields.mjs'
 import { renderReport, reportFileName, summariseFindings } from './mdt-report-md.mjs'
+import { currentRows } from './season-index.mjs'
 
 const RELEASES_URL = 'https://github.com/Nnoggie/MythicDungeonTools/releases'
 const REPORT_DIR = path.join(ROOT, 'docs', 'mdt-updates')
@@ -90,7 +91,12 @@ function main() {
   const args = parseArgs(process.argv.slice(2))
   requireRev(args.base)
 
-  const index = readJson(path.join(GENERATED_DIR, 'dungeons.json'))
+  // An archived season is never re-extracted, so an MDT update cannot have changed it, and its
+  // cards are frozen with it: the report covers the current season only.
+  const current = currentRows(
+    readJson(path.join(GENERATED_DIR, 'dungeons.json')),
+    readJson(path.join(GENERATED_DIR, 'seasons.json')),
+  )
   const currentMeta = fs.existsSync(path.join(GENERATED_DIR, 'mdt.json'))
     ? readJson(path.join(GENERATED_DIR, 'mdt.json'))
     : { version: null }
@@ -132,7 +138,7 @@ function main() {
     }
   }
 
-  for (const summary of index) {
+  for (const summary of current) {
     const slug = summary.slug
     const after = readJson(path.join(GENERATED_DIR, `${slug}.json`))
     const before = readJsonAtRev(args.base, `src/data/generated/${slug}.json`)

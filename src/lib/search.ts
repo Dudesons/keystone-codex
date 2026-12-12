@@ -17,7 +17,8 @@ import { dungeonList, getLookup, getNpcLabel, getSpell } from './data'
 import { getIndicators } from './indicators'
 import { DEFAULT_LOCALE, type Locale } from './i18n/locales'
 import type { Rank, Threat } from './content'
-import type { Enemy } from './types'
+import { archivedSeasonOf, currentSeason, seasonList } from './seasons'
+import type { Enemy, Season } from './types'
 
 /** Rows shown at once. The total is reported alongside, so a cap never reads as "that is all". */
 export const SEARCH_LIMIT = 20
@@ -32,6 +33,8 @@ export interface SearchHit {
   rank?: Rank
   /** The spell that matched, set only when the mob's own name did not. */
   viaSpell?: string
+  /** Set only for a dungeon of an archived season, so a global list can say a hit is from the past. */
+  season?: { expansion: string; number: number }
 }
 
 export interface SearchResults {
@@ -181,21 +184,32 @@ function scoreById(entries: Entry[], id: number): Scored[] {
   return scored
 }
 
-const toHit = ({ entry, viaSpell }: Scored): SearchHit => ({
-  slug: entry.slug,
-  dungeonName: entry.dungeonName,
-  npcId: entry.enemy.id,
-  name: entry.label,
-  displayId: entry.enemy.displayId,
-  threat: entry.threat,
-  rank: entry.rank,
-  viaSpell,
-})
+const toHit =
+  (seasons: Season[]) =>
+  ({ entry, viaSpell }: Scored): SearchHit => {
+    const archived = archivedSeasonOf(entry.slug, seasons)
+    return {
+      slug: entry.slug,
+      dungeonName: entry.dungeonName,
+      npcId: entry.enemy.id,
+      name: entry.label,
+      displayId: entry.enemy.displayId,
+      threat: entry.threat,
+      rank: entry.rank,
+      viaSpell,
+      ...(archived && { season: { expansion: archived.expansion, number: archived.number } }),
+    }
+  }
 
+/**
+ * `seasons` is the real list everywhere but in tests, which archive the current season to see how
+ * an archived hit ranks and reads.
+ */
 export function search(
   query: string,
   locale: Locale = DEFAULT_LOCALE,
   currentSlug?: string,
+  seasons: Season[] = seasonList,
 ): SearchResults {
   const trimmed = query.trim()
   if (!trimmed) return { hits: [], total: 0 }
@@ -213,13 +227,17 @@ export function search(
     scored = scoreByName(entries, folded)
   }
 
+  // After the open page's own dungeon, so a reader inside an archived dungeon still meets its mobs
+  // first; before the name, so the season players are running outranks the alphabet.
+  const current = new Set(currentSeason(seasons).dungeons)
   scored.sort(
     (a, b) =>
       a.tier - b.tier ||
       Number(b.entry.slug === currentSlug) - Number(a.entry.slug === currentSlug) ||
+      Number(current.has(b.entry.slug)) - Number(current.has(a.entry.slug)) ||
       a.entry.label.localeCompare(b.entry.label) ||
       a.entry.enemy.id - b.entry.enemy.id,
   )
 
-  return { hits: scored.slice(0, SEARCH_LIMIT).map(toHit), total: scored.length }
+  return { hits: scored.slice(0, SEARCH_LIMIT).map(toHit(seasons)), total: scored.length }
 }

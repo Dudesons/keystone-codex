@@ -30,20 +30,23 @@ export const fr: Dictionary = {
   'locale.fr': 'FR',
 
   // Home
-  'home.eyebrow': 'MIDNIGHT · SAISON 2',
+  'home.eyebrow': '{expansion} · SAISON {n}',
   'home.title': 'Codex Mythique+',
   'home.intro':
     'Les {n} donjons du pool, leurs packs et leurs pièges. Clique un donjon pour ouvrir sa carte et son codex, importer une route MDT ou en construire une.',
   'home.bosses.one': '{n} boss',
   'home.bosses.other': '{n} boss',
   'home.cards': '{written}/{total} fiches',
+  'season.archived': '{expansion} · Saison {n} — archivée',
+  'season.banner': '{expansion} · Saison {n} — archivée · données MDT {version}',
+  'season.short': '{expansion} S{n}',
 
   // Tips index
   'nav.tips': 'Astuces',
   'tipsIndex.title': 'Astuces',
   'tipsIndex.intro':
     'Tout ce qui a été écrit sur un pull ou sur un mob, donjon par donjon. Suis un donjon vers sa carte, ou une pastille vers le pull qu’elle nomme.',
-  'tipsIndex.empty': 'Aucune astuce n’a encore été écrite.',
+  'tipsIndex.empty': 'Aucune astuce n’a encore été écrite pour cette saison.',
 
   'credits.mdt':
     'Données de mobs, packs, forces et cartes issues de Mythic Dungeon Tools {version}.',
@@ -262,7 +265,7 @@ export const fr: Dictionary = {
   // MDT import errors addressed to the user
   'mdtError.noValue': 'Preset MDT invalide : champ « value » absent.',
   'mdtError.notInPool':
-    'Ce donjon (index MDT {mdtIndex}) n’est pas dans le pool de la saison 2 — route non importable ici.',
+    'Ce donjon (index MDT {mdtIndex}) n’est pas couvert par ce codex — route non importable ici.',
   'mdtError.emptyString': 'String vide.',
   'mdtError.unknownFormat':
     'Format non reconnu. Colle une string exportée par MDT (elle commence par « !~MDT2~ » ou « ! »).',

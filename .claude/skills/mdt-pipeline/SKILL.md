@@ -38,9 +38,21 @@ The **only** file to edit when changing season or machine.
 
 - `MDT_PATH` — the addon root, overridable by environment variable. Defaults to
   `D:\jeux\World of Warcraft\_retail_\Interface\AddOns\MythicDungeonTools`.
-- `MDT_EXPANSION` — the expansion subfolder. Defaults to `Midnight`.
-- `SEASON_DUNGEONS` — the `.lua` filenames of the current pool. **Everything else** — dungeon
-  index, total forces, `mapID` — is read from those files; nothing else is hardcoded.
+- `SEASONS` — every season the codex carries, oldest first: an id, the expansion's English name,
+  a number, MDT's folder for it, and its `.lua` file names. **Everything else** — dungeon index,
+  total forces, `mapID` — is read from those files; nothing else is hardcoded.
+- `CURRENT_SEASON` — the season the app leads with, and the only one `npm run data` reads from
+  MDT; the `MDT_EXPANSION` environment variable overrides its folder. Any other season is
+  archived: `extract` rebuilds it into `dungeons.json` and `seasons.json` from its committed
+  `<slug>.json` (the logic lives in `season-index.mjs`, tested), `build:maps`, `scaffold` and
+  `mdt:report` skip it, and only `fetch:assets` still covers it: it reads every dungeon listed
+  in `dungeons.json`, so a `FORCE=1` pass refreshes an archived dungeon's labels, icons and
+  portraits along with the current ones. `mergeLabels` (`label-cache.mjs`) never drops an entry,
+  so an archived dungeon's spells and creatures stay in `spells.json` and `npcs.json`.
+  An archived dungeon's `<slug>.json` keeps the shape the parser wrote at the time, since it is
+  never re-extracted. A field the extraction adds later must therefore be optional in the app's
+  types (`src/lib/types.ts`): archived files will not have it, and the JSON is cast rather than
+  validated, so `npm run typecheck` will not catch the gap.
 - `MDT_GEOMETRY` — MDT's coordinate space (840×560, from `MainFrame.lua`) and the tile grid.
   If a map renders offset, the cause is here, not in the React component.
 - `WOWHEAD_LOCALES` — the languages spell and creature labels are fetched in. See the `i18n`

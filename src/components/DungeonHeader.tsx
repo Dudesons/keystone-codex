@@ -6,6 +6,8 @@ import { Link } from 'react-router-dom'
 import type { DungeonLookup } from '../lib/data'
 import { getDungeonContent } from '../lib/content'
 import { useI18n } from '../lib/i18n/context'
+import type { Season } from '../lib/types'
+import ArchiveBanner from './ArchiveBanner'
 import LocaleSwitcher from './LocaleSwitcher'
 import { useSearch } from './SearchPalette'
 
@@ -17,12 +19,15 @@ export default function DungeonHeader({
   lookup,
   view,
   note,
+  seasons,
   children,
 }: {
   slug: string
   lookup: DungeonLookup
   view: DungeonTab
   note?: string
+  /** Only tests pass it, to archive the current season; the banner reads the real list otherwise. */
+  seasons?: Season[]
   children?: ReactNode
 }) {
   const { t, plural, locale } = useI18n()
@@ -43,34 +48,37 @@ export default function DungeonHeader({
   )
 
   return (
-    <header className="flex shrink-0 items-center gap-4 border-b border-ink-800 px-4 py-2.5">
-      <Link to="/" className="text-sm text-ink-400 hover:text-gold-400">
-        ←
-      </Link>
-      <div className="min-w-0">
-        <h1 className="truncate font-semibold text-ink-100">{lookup.dungeon.englishName}</h1>
-        <p className="text-[11px] text-ink-400">
-          {plural('common.forces', lookup.dungeon.totalCount)} ·{' '}
-          {plural('common.packs', lookup.packs.size)}
-          {content?.timer ? ` · ${t('common.minutes', { n: content.timer })}` : ''}
-          {note ? ` · ${note}` : ''}
-        </p>
-      </div>
-      <div className="ml-auto flex items-center gap-2">
-        {children}
-        <button
-          onClick={openSearch}
-          className="rounded border border-ink-800 px-2 py-1 text-xs text-ink-400 transition hover:border-gold-500 hover:text-gold-400"
-        >
-          {t('search.open')}
-        </button>
-        <div className="flex items-center gap-1 rounded-lg border border-ink-800 bg-ink-900 p-0.5">
-          {tab('overview', `/d/${slug}`, t('tab.overview'))}
-          {tab('codex', `/d/${slug}/codex`, t('tab.codex'))}
-          {tab('route', `/d/${slug}/route`, t('tab.route'))}
+    <>
+      <ArchiveBanner slug={slug} version={lookup.dungeon.mdtVersion} seasons={seasons} />
+      <header className="flex shrink-0 items-center gap-4 border-b border-ink-800 px-4 py-2.5">
+        <Link to="/" className="text-sm text-ink-400 hover:text-gold-400">
+          ←
+        </Link>
+        <div className="min-w-0">
+          <h1 className="truncate font-semibold text-ink-100">{lookup.dungeon.englishName}</h1>
+          <p className="text-[11px] text-ink-400">
+            {plural('common.forces', lookup.dungeon.totalCount)} ·{' '}
+            {plural('common.packs', lookup.packs.size)}
+            {content?.timer ? ` · ${t('common.minutes', { n: content.timer })}` : ''}
+            {note ? ` · ${note}` : ''}
+          </p>
         </div>
-        <LocaleSwitcher />
-      </div>
-    </header>
+        <div className="ml-auto flex items-center gap-2">
+          {children}
+          <button
+            onClick={openSearch}
+            className="rounded border border-ink-800 px-2 py-1 text-xs text-ink-400 transition hover:border-gold-500 hover:text-gold-400"
+          >
+            {t('search.open')}
+          </button>
+          <div className="flex items-center gap-1 rounded-lg border border-ink-800 bg-ink-900 p-0.5">
+            {tab('overview', `/d/${slug}`, t('tab.overview'))}
+            {tab('codex', `/d/${slug}/codex`, t('tab.codex'))}
+            {tab('route', `/d/${slug}/route`, t('tab.route'))}
+          </div>
+          <LocaleSwitcher />
+        </div>
+      </header>
+    </>
   )
 }

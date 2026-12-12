@@ -194,10 +194,7 @@ function Palette({ onClose }: { onClose: () => void }) {
                       <span className="truncate text-sm font-semibold text-ink-100">{hit.name}</span>
                       <ThreatBadge threat={hit.threat} />
                     </span>
-                    <span className="block truncate text-[11px] text-ink-400">
-                      {hit.dungeonName}
-                      {hit.viaSpell ? ` · ${t('search.viaSpell', { spell: hit.viaSpell })}` : ''}
-                    </span>
+                    <HitWhere hit={hit} />
                   </span>
                 </button>
               </li>
@@ -213,5 +210,22 @@ function Palette({ onClose }: { onClose: () => void }) {
         </div>
       </div>
     </div>
+  )
+}
+
+/** Where a hit lives: its season when that season is archived, its dungeon, and the spell that matched. */
+export function HitWhere({ hit }: { hit: SearchHit }) {
+  const { t } = useI18n()
+
+  return (
+    <span className="block truncate text-[11px] text-ink-400">
+      {hit.season && (
+        <span className="mr-1.5 rounded border border-ink-700 px-1 text-[10px] text-ink-500">
+          {t('season.short', { expansion: hit.season.expansion, n: hit.season.number })}
+        </span>
+      )}
+      {hit.dungeonName}
+      {hit.viaSpell ? ` · ${t('search.viaSpell', { spell: hit.viaSpell })}` : ''}
+    </span>
   )
 }

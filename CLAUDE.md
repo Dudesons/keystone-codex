@@ -220,8 +220,11 @@ exports Mythic Dungeon Tools (MDT) strings — collaboratively, over Y.js throug
   the app only ever reads versioned files. That is what makes it shareable and deployable.
 - **A card's `rank` outranks MDT's `isBoss`, and is derived once.** `getIndicators` is the only
   place that resolution happens; nothing else may read `enemy.isBoss` to decide how a mob is shown.
-- **Nothing is hardcoded for one expansion.** Changing season means editing `SEASON_DUNGEONS`
-  in `scripts/config.mjs`, then running `npm run data`.
+- **Nothing is hardcoded for one expansion.** Changing season means appending it to `SEASONS`
+  in `scripts/config.mjs`, pointing `CURRENT_SEASON` at it, then running `npm run data`.
+- **An archived season is never re-extracted.** Only the current season is read from MDT; any
+  other is rebuilt from its committed `src/data/generated/<slug>.json`, whose `mdtVersion` names
+  the release it froze at. A file an archived season lists going missing is an error, not a gap.
 - **A mob with no `.md` entry still renders**, with its MDT data alone. The codex fills in
   gradually and must never break the app over missing content.
 - **`npm run scaffold` never overwrites an existing file.**
