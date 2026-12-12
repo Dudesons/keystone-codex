@@ -6,9 +6,9 @@ npcId: 254850
 
 spells:
   - id: 1263636
-    note: "291k Nature par impact, un toutes les 1,5 s pendant 3 s. Des dégâts au sol — toute l'incantation s'évite en bougeant."
-  - id: 1263628
-    note: "87k à tout le monde dans les 60 mètres toutes les 2 s pendant 6 s. La distance n'est pas une échappatoire — celle-là se soigne, elle ne s'esquive pas."
+    note: "247k Nature par impact, un toutes les 1,5 s pendant 3 s. Des dégâts au sol — toute l'incantation s'évite en bougeant."
+  - id: 1271385
+    note: "73k à tout le monde dans les 60 mètres toutes les 2 s pendant 6 s. La distance n'est pas une échappatoire — celle-là se soigne, elle ne s'esquive pas."
   - id: 1242200
     note: "291k à tous les proches à sa mort, et ça laisse du Blight Resin au sol. Dix corps comme celui-là, c'est dix explosions."
 

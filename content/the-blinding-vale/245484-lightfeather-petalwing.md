@@ -19,9 +19,6 @@ spells:
     tag: dodge
     prio: 2
     note: "291k to everyone nearby on death, plus Blight Resin on the floor."
-  - id: 1242180
-    name: "Lightwarden's Blight"   # auto
-    tag: dodge
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "Disorienting Screech deals no damage, which is exactly why it gets ignored — and a disoriented group is a group not dodging anything else."
