@@ -56,7 +56,8 @@ The **only** file to edit when changing season or machine.
 - `PREVIEW_SEASON` — the next season, published before it goes live, or `null`. It is read from
   `MDT_PREVIEW_PATH`, a checkout of MDT's development branch, and never from the installed addon;
   its own `mdtFolder` applies, never `MDT_EXPANSION`. `seasonSources` (`season-index.mjs`, tested)
-  decides which source each season reads; a file the current season also lists is read once,
+  decides which source each season's data is read from, and `seasonTileRoots` (`map-cache.mjs`,
+  tested) where its tiles are; a file the current season also lists is read once,
   from `MDT_PATH`. `build:maps`, `scaffold` and `mdt:report` cover the preview along with the
   current season (`extractedRows`), so cards can be written while it is a preview. A preview
   tolerates three gaps the current season does not:

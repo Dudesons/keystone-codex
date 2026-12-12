@@ -33,7 +33,13 @@ import {
   PUBLIC_DIR,
   SEASONS,
 } from './config.mjs'
-import { carryDigests, missingTiles, rebuildReason, sourceDigest } from './map-cache.mjs'
+import {
+  carryDigests,
+  missingTiles,
+  rebuildReason,
+  seasonTileRoots,
+  sourceDigest,
+} from './map-cache.mjs'
 import { extractedRows } from './season-index.mjs'
 import { tileLayout } from './tile-layout.mjs'
 
@@ -110,17 +116,16 @@ async function main() {
   const index = JSON.parse(fs.readFileSync(indexFile, 'utf8'))
   const seasonRows = JSON.parse(fs.readFileSync(seasonFile, 'utf8'))
   const current = new Set(seasonRows.find((s) => s.status === 'current').dungeons)
-  const preview = seasonRows.find((s) => s.status === 'preview')
 
   // Where each extracted season's tiles are. A preview with no checkout on this machine has
   // none, and an archived dungeon's may no longer be in MDT: both are carried, never rebuilt.
-  const tileRoots = {
-    current: path.join(MDT_PATH, MDT_FOLDER, 'Textures'),
-    preview:
-      preview && MDT_PREVIEW_PATH
-        ? path.join(MDT_PREVIEW_PATH, SEASONS.find((s) => s.id === preview.id).mdtFolder, 'Textures')
-        : null,
-  }
+  const tileRoots = seasonTileRoots({
+    seasonRows,
+    seasons: SEASONS,
+    mdtPath: MDT_PATH,
+    mdtFolder: MDT_FOLDER,
+    previewPath: MDT_PREVIEW_PATH,
+  })
   const statusOf = (slug) => (current.has(slug) ? 'current' : 'preview')
   const dungeons = extractedRows(index, seasonRows).filter((row) => tileRoots[statusOf(row.slug)])
   const carried = index.filter((row) => !dungeons.includes(row)).map((row) => row.slug)

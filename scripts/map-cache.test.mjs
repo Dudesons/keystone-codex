@@ -2,7 +2,14 @@
 // ABOUTME: Pure, kept apart from build-maps.mjs, which runs its job at import.
 
 import { describe, expect, it } from 'vitest'
-import { carryDigests, missingTiles, rebuildReason, sourceDigest } from './map-cache.mjs'
+import path from 'node:path'
+import {
+  carryDigests,
+  missingTiles,
+  rebuildReason,
+  seasonTileRoots,
+  sourceDigest,
+} from './map-cache.mjs'
 
 const tiles = [
   { n: 1, hash: 'aaa' },
@@ -135,5 +142,44 @@ describe('missingTiles', () => {
 
   it('stops the run for an archived dungeon too, which build:maps never asks about', () => {
     expect(missingTiles({ status: 'archived', textureFolder: null, folderExists: false })).toBe('throw')
+  })
+})
+
+describe('seasonTileRoots', () => {
+  const mdtPath = path.join('mdt', 'install')
+  const previewPath = path.join('mdt', 'dev')
+  const seasonRows = [
+    { id: 'season-2', status: 'current', dungeons: ['a'] },
+    { id: 'season-3', status: 'preview', dungeons: ['b'] },
+  ]
+  const seasons = [
+    { id: 'season-2', mdtFolder: 'MidnightFolder' },
+    { id: 'season-3', mdtFolder: 'NextFolder' },
+  ]
+  const args = { seasonRows, seasons, mdtPath, mdtFolder: 'MidnightFolder', previewPath }
+
+  it('reads the current season from the installed MDT', () => {
+    expect(seasonTileRoots(args).current).toBe(path.join(mdtPath, 'MidnightFolder', 'Textures'))
+  })
+
+  it('reads the preview from its checkout, under the preview’s own folder', () => {
+    expect(seasonTileRoots(args).preview).toBe(path.join(previewPath, 'NextFolder', 'Textures'))
+  })
+
+  it('has no preview root when no season is a preview', () => {
+    const rows = seasonRows.filter((row) => row.status !== 'preview')
+    expect(seasonTileRoots({ ...args, seasonRows: rows }).preview).toBeNull()
+  })
+
+  /** The config is not consulted: a machine without the checkout must not care what it declares. */
+  it('has no preview root without a checkout, even when the config no longer declares the preview', () => {
+    const roots = seasonTileRoots({ ...args, seasons: [], previewPath: null })
+    expect(roots).toEqual({ current: path.join(mdtPath, 'MidnightFolder', 'Textures'), preview: null })
+  })
+
+  it('stops with a message that says what to do when the config no longer declares the preview', () => {
+    expect(() => seasonTileRoots({ ...args, seasons: [seasons[0]] })).toThrow(
+      /season-3.*scripts\/config\.mjs no longer declares.*npm run extract/s,
+    )
   })
 })
