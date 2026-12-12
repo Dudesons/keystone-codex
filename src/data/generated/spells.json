@@ -37,10 +37,12 @@
   "text": {
    "en": {
     "name": "Greater Invisibility",
+    "castTime": "Instant",
     "description": "Makes you invisible and untargetable for 20 sec, removing all threat. Any action taken cancels this effect."
    },
    "fr": {
     "name": "Invisibilité supérieure",
+    "castTime": "Instantanée",
     "description": "Vous rend invisible et impossible à cibler pendant 20 s, et annule toute menace. L’effet est annulé si vous effectuez une action."
    }
   }
@@ -575,12 +577,14 @@
   "text": {
    "en": {
     "name": "Flame Shock",
-    "castTime": "60 yd range4 sec cast",
+    "range": "60 yd range",
+    "castTime": "4 sec cast",
     "description": "The creature sears a player with fire, inflicting 242456 Fire damage and an additional 77586 Fire damage every 1 sec for 8 sec."
    },
    "fr": {
     "name": "Horion de flammes",
-    "castTime": "60 m de portée4 s d'incantation",
+    "range": "60 m de portée",
+    "castTime": "4 s d'incantation",
     "description": "La créature brûle un personnage-joueur, lui infligeant 242456 $|point:points; de dégâts de feu et 77586 $|supplémentaire:supplémentaires; toutes les 1 s pendant 8 s."
    }
   }
@@ -933,12 +937,14 @@
   "text": {
    "en": {
     "name": "Violent Lunge",
-    "castTime": "45 yd range3 sec cast",
+    "range": "45 yd range",
+    "castTime": "3 sec cast",
     "description": "Jumps to a player's location and slashes players, inflicting 394238 Physical damage and knocking them back."
    },
    "fr": {
     "name": "Charge violente",
-    "castTime": "45 m de portée3 s d'incantation",
+    "range": "45 m de portée",
+    "castTime": "3 s d'incantation",
     "description": "Bondit jusqu’à l’emplacement d’un personnage-joueur et le taillade, ce qui lui inflige 394238 points de dégâts physiques et le repousse."
    }
   }
@@ -1085,10 +1091,12 @@
   "text": {
    "en": {
     "name": "Overload",
+    "castTime": "3 sec cast",
     "description": "Channels beams of lightning around the caster every 0.3 sec. for 4 sec."
    },
    "fr": {
     "name": "Surcharge",
+    "castTime": "3 s d'incantation",
     "description": "Canalise des rayons de foudre autour du lanceur de sorts toutes les 0.3 s pendant 4 s."
    }
   }
@@ -1307,12 +1315,14 @@
   "text": {
    "en": {
     "name": "Head Butt",
-    "castTime": "Unlimited range3 sec cast",
+    "range": "Unlimited range",
+    "castTime": "3 sec cast",
     "description": "The creature inflicts 727368 Physical damage to their current target."
    },
    "fr": {
     "name": "Coup de tête",
-    "castTime": "Portée illimitée3 s d'incantation",
+    "range": "Portée illimitée",
+    "castTime": "3 s d'incantation",
     "description": "La créature inflige 727368 points de dégâts physiques à sa cible actuelle."
    }
   }
@@ -1359,10 +1369,14 @@
   "text": {
    "en": {
     "name": "Wall of Sparks",
+    "range": "100 yd range",
+    "castTime": "Instant",
     "description": "The caster summons forth a Wall of Sparks that move across the battlefield. Any players caught in their path suffer Nature damage."
    },
    "fr": {
     "name": "Mur d’étincelles",
+    "range": "100 m de portée",
+    "castTime": "Instantanée",
     "description": "Le lanceur de sorts fait apparaître un Mur d’étincelles qui se déplace sur le champ de bataille. Les personnages-joueurs sur son chemin subissent des dégâts de Nature."
    }
   }
@@ -1715,10 +1729,14 @@
   "text": {
    "en": {
     "name": "Ritual of Blazebinding",
+    "range": "Unlimited range",
+    "castTime": "5 sec cast",
     "description": "Upon reaching 100 energy, Kokia summons a Blazebound Firestorm at a player's location, searing players within 12 yards for 145474 Fire damage."
    },
    "fr": {
     "name": "Rituel de lien de feu",
+    "range": "Portée illimitée",
+    "castTime": "5 s d'incantation",
     "description": "À 100 points d’énergie, Kokia invoque une tempête braseliée près de l’emplacement d’un personnage-joueur, ce qui brûle les personnages-joueurs à moins de 12 m et leur inflige 145474 points de dégâts de feu."
    }
   }
@@ -2477,12 +2495,14 @@
   "text": {
    "en": {
     "name": "Storm Breath",
-    "castTime": "45 yd range4 sec cast",
+    "range": "45 yd range",
+    "castTime": "4 sec cast",
     "description": "Thunderhead breathes lightning towards a player, inflicting 96982 Nature damage to players in a frontal cone every 0.5 sec for 3 sec."
    },
    "fr": {
     "name": "Souffle de l’orage",
-    "castTime": "45 m de portée4 s d'incantation",
+    "range": "45 m de portée",
+    "castTime": "4 s d'incantation",
     "description": "Tête-tonnerre crache de la foudre vers un personnage-joueur, infligeant 96982 points de dégâts de nature aux personnages-joueurs dans un cône devant lui toutes les 0.5 s pendant 3 s."
    }
   }
@@ -2527,12 +2547,14 @@
   "text": {
    "en": {
     "name": "Thunder Jaw",
-    "castTime": "20 yd range2.5 sec cast",
+    "range": "20 yd range",
+    "castTime": "2.5 sec cast",
     "description": "Thunderhead tears into the target with thundering fangs, inflicting 581895 Physical damage, plus 145474 Nature damage and knocking them back."
    },
    "fr": {
     "name": "Gueule électrique",
-    "castTime": "20 m de portée2.5 s d'incantation",
+    "range": "20 m de portée",
+    "castTime": "2.5 s d'incantation",
     "description": "Tête-tonnerre déchire la cible avec des crocs de foudre, ce qui lui inflige 581895 points de dégâts physiques, puis 145474 points de dégâts de nature et la repousse."
    }
   }
@@ -2609,12 +2631,14 @@
   "text": {
    "en": {
     "name": "Thunder Blast",
-    "castTime": "30 yd range4 sec cast",
+    "range": "30 yd range",
+    "castTime": "4 sec cast",
     "description": "The Tempest Channeler calls thunder down upon their target, inflicting 387930 Nature damage."
    },
    "fr": {
     "name": "Explosion de tonnerre",
-    "castTime": "30 m de portée4 s d'incantation",
+    "range": "30 m de portée",
+    "castTime": "4 s d'incantation",
     "description": "L’invocatrice de tempêtes appelle la foudre sur sa cible et lui inflige 387930 points de dégâts de nature."
    }
   }
@@ -2625,10 +2649,12 @@
   "text": {
    "en": {
     "name": "Rolling Thunder",
+    "castTime": "1.5 sec cast",
     "description": "Thunderhead electrocutes players, inflicting 31519 Nature damage every 1 sec for 45 sec. This effect stacks.\n\nUpon removal of this affliction, Electrical Discharge surges into players."
    },
    "fr": {
     "name": "Tonnerre grondant",
+    "castTime": "1.5 s d'incantation",
     "description": "Tête-tonnerre électrocute les personnages-joueurs, infligeant 31519 points de dégâts de nature toutes les 1 s pendant 45 s. Cet effet est cumulable.\n\nLorsque l’effet prend fin, Décharge d’électricité déferle sur les personnages-joueurs."
    }
   }
@@ -3263,10 +3289,12 @@
   "text": {
    "en": {
     "name": "Demonic Gateway",
+    "castTime": "2 sec cast",
     "description": "Lithiel Cinderfury creates a demonic gateway between two locations. Activating the gateway transports the user to the other gateway and prevents initial damage and Fire vulnerability from Malefic Wave."
    },
    "fr": {
     "name": "Porte des démons",
+    "castTime": "2 s d'incantation",
     "description": "Lithiel Fureur-de-Cendre crée une porte des démons entre deux emplacements. Son activation transporte le personnage-joueur vers l’autre emplacement et absorbe les dégâts initiaux ainsi que la vulnérabilité au feu de Vague maléfique."
    }
   }
@@ -3481,10 +3509,14 @@
   "text": {
    "en": {
     "name": "Cutpurse",
+    "range": "100 yd range",
+    "castTime": "Instant",
     "description": "The caster leaps to a nearby enemy to pickpocket them, inflicting 38793 Physical damage and an additional 155172 Bleed damage over 8 sec."
    },
    "fr": {
     "name": "Vide-gousset",
+    "range": "100 m de portée",
+    "castTime": "Instantanée",
     "description": "Le lanceur ou la lanceuse saute vers un personnage adverse proche pour lui faire les poches, infligeant 38793 points de dégâts physiques, puis 155172 points de dégâts de saignement supplémentaires pendant 8 s."
    }
   }
@@ -3617,12 +3649,14 @@
   "text": {
    "en": {
     "name": "Eye Beam",
-    "castTime": "Unlimited range2.5 sec cast",
+    "range": "Unlimited range",
+    "castTime": "2.5 sec cast",
     "description": "Inflicts 38793 Chaos damage to enemies in front of the caster."
    },
    "fr": {
     "name": "Rayon accablant",
-    "castTime": "Portée illimitée2.5 s d'incantation",
+    "range": "Portée illimitée",
+    "castTime": "2.5 s d'incantation",
     "description": "Inflige 38793 points de dégâts du chaos aux adversaires devant le lanceur ou la lanceuse."
    }
   }
@@ -3835,13 +3869,15 @@
   "text": {
    "en": {
     "name": "Loaded Pistol",
+    "range": "40 yd range",
     "castTime": "2 sec cast",
-    "description": "Item Effect"
+    "description": "Use: Fires a quick shot at the target, inflicting 2 Physical damage to all enemies it passes through and additional Bleed damage every 2 sec for 16 sec.\n\nWhile bleeding, enemies take 20% increased damage."
    },
    "fr": {
     "name": "Pistolet chargé",
+    "range": "40 m de portée",
     "castTime": "2 s d'incantation",
-    "description": "[Item Effect]"
+    "description": "Utilisation : effectue un tir rapide sur une cible, infligeant 2 points de dégâts physiques aux adversaires sur la trajectoire, puis des dégâts de saignement supplémentaires toutes les 2 s pendant 16 s.\n\nPendant le saignement, les adversaires subissent 20 % de dégâts supplémentaires."
    }
   }
  },
@@ -4329,11 +4365,13 @@
   "text": {
    "en": {
     "name": "Felstone",
-    "description": "Item Effect"
+    "castTime": "2 sec cast",
+    "description": "Use: Summons party members within 100 yards to your location and grants them 50% movement speed for 15 sec."
    },
    "fr": {
     "name": "Gangrepierre",
-    "description": "[Item Effect]"
+    "castTime": "2 s d'incantation",
+    "description": "Utilisation : invoque les membres du groupe à moins de 100 m à votre emplacement et augmente leur vitesse de déplacement de 50 % pendant 15 s."
    }
   }
  },
@@ -4361,11 +4399,15 @@
   "text": {
    "en": {
     "name": "Heartstop Poison",
-    "description": "Item Effect"
+    "range": "Melee Range",
+    "castTime": "Instant",
+    "description": "Use: Strike with a poisoned blade, \nreducing the victim's maximum health by 30% and stunning them for 6 sec. 3 charges.\n\nIneffective on creatures that are a higher level than you."
    },
    "fr": {
     "name": "Poison arrête-cœur",
-    "description": "[Item Effect]"
+    "range": "Allonge",
+    "castTime": "Instantanée",
+    "description": "Utilisation : frappe avec une lame empoisonnée,\nréduisant le maximum de points de vie de la victime de 30 % et l’étourdissant pendant 6 s. 3 charges.\n\nAucun effet sur les créatures d’un niveau supérieur au vôtre."
    }
   }
  },
@@ -6115,12 +6157,14 @@
   "text": {
    "en": {
     "name": "Feast of Misery",
-    "castTime": "100 yd range1.5 sec cast",
+    "range": "100 yd range",
+    "castTime": "1.5 sec cast",
     "description": "The caster siphons the essence of all players to satiate its hunger, inflicting 38793 Shadow damage and healing itself for 50% of that amount every 1 sec for 5 sec."
    },
    "fr": {
     "name": "Festin de détresse",
-    "castTime": "100 m de portée1.5 s d'incantation",
+    "range": "100 m de portée",
+    "castTime": "1.5 s d'incantation",
     "description": "Le lanceur ou la lanceuse siphonne l’essence de l’ensemble des personnages-joueurs pour assouvir sa faim, ce qui inflige 38793 points de dégâts d’ombre à ses cibles et lui rend 50 % de ce montant en points de vie toutes les 1 s pendant 5 s."
    }
   }
@@ -6291,10 +6335,14 @@
   "text": {
    "en": {
     "name": "Cryo Surge",
+    "range": "50 yd range",
+    "castTime": "Instant",
     "description": "The revenant sends a chilling surge through a player, inflicting 48491 damage to players within 4 yards."
    },
    "fr": {
     "name": "Cryo-afflux",
+    "range": "50 m de portée",
+    "castTime": "Instantanée",
     "description": "Le revenant projette un afflux glacial sur un personnage-joueur, ce qui inflige 48491 points de dégâts aux personnages-joueurs à moins de 4 m."
    }
   }
@@ -6457,10 +6505,12 @@
   "text": {
    "en": {
     "name": "Pulverize",
+    "castTime": "4 sec cast",
     "description": "Stuns all enemies within 12 yards, rendering them unable to move or attack for 4 sec.\nInflicts 387930 Physical damage to enemies within 12 yards."
    },
    "fr": {
     "name": "Pulvérisation",
+    "castTime": "4 s d'incantation",
     "description": "Stuns all enemies within 12 yards, rendering them unable to move or attack for 4 s.\nInflicts 387930 Physical damage to enemies within 12 yards."
    }
   }
@@ -6567,10 +6617,12 @@
   "text": {
    "en": {
     "name": "Glacial Tomb",
+    "castTime": "2 sec cast",
     "description": "The avatar encases all players in a frozen tomb, inflicting 38793 Frost damage every 2 sec until it's destroyed."
    },
    "fr": {
     "name": "Tombe glaciale",
+    "castTime": "2 s d'incantation",
     "description": "L’avatar piège tous les personnages-joueurs dans une tombe glaciale, ce qui leur inflige 38793 points de dégâts de givre toutes les 2 s jusqu’à sa destruction."
    }
   }
@@ -7173,10 +7225,12 @@
   "text": {
    "en": {
     "name": "Primal Echo",
+    "castTime": "3 sec cast",
     "description": "The caster inflicts 10 Physical damage to players within 60 yards and an additional 3 Physical damage every 1 sec for 3 sec. This effect stacks and ignores armor."
    },
    "fr": {
     "name": "Écho primordial",
+    "castTime": "3 s d'incantation",
     "description": "Le lanceur ou la lanceuse inflige 10 points de dégâts physiques aux personnages-joueurs à moins de 60 m, puis 3 toutes les 1 s pendant 3 s. Cet effet est cumulable et ignore l’armure."
    }
   }
@@ -7187,10 +7241,12 @@
   "text": {
    "en": {
     "name": "Poison Spear Volley",
+    "castTime": "2 sec cast",
     "description": "A volley of poison-tipped spears rains down, inflicting 35 Nature damage to players standing 4 yards of each impact area."
    },
    "fr": {
     "name": "Salve de lances de poison",
+    "castTime": "2 s d'incantation",
     "description": "Une salve de lances empoisonnées s’abat et inflige 35 points de dégâts de nature aux personnages-joueurs à moins de 4 m de chaque zone d’impact."
    }
   }
@@ -7813,12 +7869,14 @@
   "text": {
    "en": {
     "name": "Dreadbellow",
-    "castTime": "50 yd range4.5 sec cast",
+    "range": "50 yd range",
+    "castTime": "4.5 sec cast",
     "description": "The sentinel unleashes a dark roar, knocking back all players and inflicting 29095 Shadow damage to them every 1 sec for 12 sec."
    },
    "fr": {
     "name": "Beuglement d’effroi",
-    "castTime": "50 m de portée4.5 s d'incantation",
+    "range": "50 m de portée",
+    "castTime": "4.5 s d'incantation",
     "description": "La sentinelle libère un sombre rugissement, ce qui repousse tous les personnages-joueurs et leur inflige 29095 points de dégâts d’ombre toutes les 1 s pendant 12 s."
    }
   }
@@ -9533,10 +9591,12 @@
   "text": {
    "en": {
     "name": "Swarming Krolusks",
+    "castTime": "2.5 sec cast",
     "description": "The caster summons Krolusk kin to aid them in battle."
    },
    "fr": {
     "name": "Déferlement de krolusks",
+    "castTime": "2.5 s d'incantation",
     "description": "Le lanceur ou la lanceuse invoque des krolusks pour l’aider au combat."
    }
   }
@@ -9685,10 +9745,12 @@
   "text": {
    "en": {
     "name": "Accumulate Charge",
+    "castTime": "1.5 sec cast",
     "description": "The caster gathers energy, increasing their damage done by 8%.\n\nThis effect stacks. Maximum of 3 applications."
    },
    "fr": {
     "name": "Accumulation de charge",
+    "castTime": "1.5 s d'incantation",
     "description": "Le lanceur ou la lanceuse rassemble de l’énergie, ce qui augmente les dégâts infligés de 8 %.\n\nCet effet est cumulable. 3 applications au maximum."
    }
   }
@@ -9699,10 +9761,12 @@
   "text": {
    "en": {
     "name": "Release Charge",
+    "castTime": "3 sec cast",
     "description": "Releases all pent up energy built from Accumulate Charge, inflicting 145474 Nature damage to all players."
    },
    "fr": {
     "name": "Libération de charge",
+    "castTime": "3 s d'incantation",
     "description": "Libère l’énergie accumulée grâce à Accumulation de charge, ce qui inflige 145474 points de dégâts de nature à tous les personnages-joueurs."
    }
   }
@@ -9713,10 +9777,12 @@
   "text": {
    "en": {
     "name": "Call Lightning",
+    "castTime": "1.5 sec cast",
     "description": "The caster calls down lightning, inflicting 290947 Nature damage to all enemies within 6 yards of the impact."
    },
    "fr": {
     "name": "Appel d’éclair",
+    "castTime": "1.5 s d'incantation",
     "description": "Le lanceur ou la lanceuse fait s’abattre la foudre, ce qui inflige 290947 points de dégâts de nature aux adversaires à moins de 6 m du point d’impact."
    }
   }
@@ -11047,12 +11113,14 @@
   "text": {
    "en": {
     "name": "Mortal Bleed",
-    "castTime": "100 yd range2.5 sec cast",
+    "range": "100 yd range",
+    "castTime": "2.5 sec cast",
     "description": "Bleeds the enemy for 48491 Physical damage every 1 sec for 18 sec.\n\nReduces the healing received of an enemy by 20% for 18 sec."
    },
    "fr": {
     "name": "Saignement létal",
-    "castTime": "100 m de portée2.5 s d'incantation",
+    "range": "100 m de portée",
+    "castTime": "2.5 s d'incantation",
     "description": "Provoque un saignement et inflige 48491 points de dégâts physiques à la cible toutes les 1 s pendant 18 s.\n\nRéduit les points de vie reçus par l’adversaire de 20 % pendant 18 s."
    }
   }
@@ -11063,12 +11131,14 @@
   "text": {
    "en": {
     "name": "Blood Drain",
-    "castTime": "60 yd range2.5 sec cast",
+    "range": "60 yd range",
+    "castTime": "2.5 sec cast",
     "description": "Drains blood from any bleeding enemies, inflicting 164870 Physical damage and healing King A'akul for the same amount."
    },
    "fr": {
     "name": "Drain de sang",
-    "castTime": "60 m de portée2.5 s d'incantation",
+    "range": "60 m de portée",
+    "castTime": "2.5 s d'incantation",
     "description": "Draine le sang des adversaires victimes de saignement, leur infligeant 164870 points de dégâts physiques et soignant le roi A’akul du même montant."
    }
   }
@@ -11527,12 +11597,14 @@
   "text": {
    "en": {
     "name": "Raging Typhoon",
-    "castTime": "100 yd range3 sec cast",
+    "range": "100 yd range",
+    "castTime": "3 sec cast",
     "description": "Caster creates a swirling typhoon at target location, inflicting 10 Nature damage every 1 sec to enemies within and periodically creates Crashing Wave."
    },
    "fr": {
     "name": "Typhon déchaîné",
-    "castTime": "100 m de portée3 s d'incantation",
+    "range": "100 m de portée",
+    "castTime": "3 s d'incantation",
     "description": "La lanceuse crée un typhon tourbillonnant à l’emplacement ciblé, infligeant 10 points de dégâts de nature toutes les 1 s aux adversaires à l’intérieur et déclenchant périodiquement Déferlante."
    }
   }
@@ -12393,12 +12465,14 @@
   "text": {
    "en": {
     "name": "Bloodthirsty Axe",
-    "castTime": "60 yd range2 sec cast",
+    "range": "60 yd range",
+    "castTime": "2 sec cast",
     "description": "Throws a serrated axe that seeks up to two targets, bleeding for 29095 Physical damage every 1 sec. for 12 sec."
    },
    "fr": {
     "name": "Hache assoiffée de sang",
-    "castTime": "60 m de portée2 s d'incantation",
+    "range": "60 m de portée",
+    "castTime": "2 s d'incantation",
     "description": "Lance une hache dentelée qui vise jusqu’à deux cibles, leur appliquant un saignement qui inflige 29095 points de dégâts physiques toutes les 1 s pendant 12 s."
    }
   }
@@ -12461,10 +12535,12 @@
   "text": {
    "en": {
     "name": "Latent Hex",
+    "castTime": "2 sec cast",
     "description": "The creature afflicts a player for 4 sec, inflicting 31519 Shadow damage every 1 sec.\n\nUpon removal, shadowy energy inflicts 77586 Shadow damage to players within 10 yards of the victim and releases Hex Muck."
    },
    "fr": {
     "name": "Maléfice latent",
+    "castTime": "2 s d'incantation",
     "description": "La créature afflige un personnage-joueur pendant 4 s et lui inflige 31519 points de dégâts d’ombre toutes les 1 s.\n\nLorsque l’effet prend fin, l’énergie d’ombre inflige 77586 points de dégâts d’ombre aux personnages-joueurs à moins de 10 m de la victime et projette une Bourbe de maléfice."
    }
   }
@@ -12475,12 +12551,14 @@
   "text": {
    "en": {
     "name": "Flame Shock",
-    "castTime": "60 yd range4 sec cast",
+    "range": "60 yd range",
+    "castTime": "4 sec cast",
     "description": "The creature sears a player with fire, inflicting 242456 Fire damage and an additional 77586 Fire damage every 1 sec for 8 sec."
    },
    "fr": {
     "name": "Horion de flamme",
-    "castTime": "60 m de portée4 s d'incantation",
+    "range": "60 m de portée",
+    "castTime": "4 s d'incantation",
     "description": "La créature brûle un personnage-joueur, lui infligeant 242456 $|point:points; de dégâts de feu et 77586 $|supplémentaire:supplémentaires; toutes les 1 s pendant 8 s."
    }
   }
@@ -12813,12 +12891,14 @@
   "text": {
    "en": {
     "name": "Venomous Slash",
-    "castTime": "Unlimited range2.5 sec cast",
+    "range": "Unlimited range",
+    "castTime": "2.5 sec cast",
     "description": "The creature strikes its current target, inflicting 581895 Physical damage and an additional 58189 Nature damage every 1 sec for 10 sec.\n\nVenom Shrapnel rains outward from the strike."
    },
    "fr": {
     "name": "Entaille venimeuse",
-    "castTime": "Portée illimitée2.5 s d'incantation",
+    "range": "Portée illimitée",
+    "castTime": "2.5 s d'incantation",
     "description": "La créature frappe sa cible actuelle, lui infligeant 581895 points de dégâts physiques et 58189 points de dégâts de nature supplémentaires toutes les 1 s pendant 10 s.\n\nDu Shrapnel venimeux jaillit à partir de l’impact."
    }
   }
@@ -12865,10 +12945,12 @@
   "text": {
    "en": {
     "name": "Caustic Stomp",
+    "castTime": "3.5 sec cast",
     "description": "The creature stomps to eject a venomous nova, inflicting 116379 Nature damage to players within 60 yards and an additional 33459 Nature damage every 1 sec for 10 sec."
    },
    "fr": {
     "name": "Piétinement caustique",
+    "castTime": "3.5 s d'incantation",
     "description": "La créature frappe du pied pour projeter une nova venimeuse, infligeant 116379 points de dégâts de nature aux personnages-joueurs à moins de 60 m et 33459 supplémentaires toutes les 1 s pendant 10 s s."
    }
   }
@@ -13447,10 +13529,12 @@
   "text": {
    "en": {
     "name": "Toxic Breath",
+    "castTime": "3 sec cast",
     "description": "The Twinfang unleashes noxious gas from its jaws, inflicting 67888 Nature damage every 0.5 sec to players caught within its breath."
    },
    "fr": {
     "name": "Souffle toxique",
+    "castTime": "3 s d'incantation",
     "description": "La mâchoire du croc-double libère un gaz toxique, infligeant 67888 points de dégâts de nature toutes les 0.5 s aux personnages-joueurs pris dans le souffle."
    }
   }
@@ -13735,10 +13819,12 @@
   "text": {
    "en": {
     "name": "Summon Primal Thunderclouds",
+    "castTime": "2 sec cast",
     "description": "Summons Primal Thunderclouds to aid the caster in combat."
    },
    "fr": {
     "name": "Invocation de nuages d’orage primordiaux",
+    "castTime": "2 s d'incantation",
     "description": "Invoque des nuages d’orage primordiaux qui assistent le lanceur ou la lanceuse au combat."
    }
   }
@@ -13749,10 +13835,12 @@
   "text": {
    "en": {
     "name": "Summon Primal Thunderclouds",
+    "castTime": "2 sec cast",
     "description": "Summons Primal Thunderclouds to aid the caster in combat."
    },
    "fr": {
     "name": "Invocation de nuages d’orage primordiaux",
+    "castTime": "2 s d'incantation",
     "description": "Invoque des nuages d’orage primordiaux qui assistent le lanceur ou la lanceuse au combat."
    }
   }
@@ -13979,12 +14067,14 @@
   "text": {
    "en": {
     "name": "Arrow Barrage",
-    "castTime": "60 yd rangeChanneled (9 sec cast)",
+    "range": "60 yd range",
+    "castTime": "Channeled (9 sec cast)",
     "description": "The caster fires a barrage of arrows at a player for 9 sec, inflicting 43642 Physical damage every 0.8 sec."
    },
    "fr": {
     "name": "Barrage de flèches",
-    "castTime": "60 m de portéeCanalisée (9 s d'incantation)",
+    "range": "60 m de portée",
+    "castTime": "Canalisée (9 s d'incantation)",
     "description": "Le lanceur ou la lanceuse tire un barrage de flèches sur un personnage-joueur pendant 9 s, lui infligeant 43642 points de dégâts physiques toutes les 0.8 s."
    }
   }
@@ -14343,10 +14433,12 @@
   "text": {
    "en": {
     "name": "Volatile Totem",
+    "castTime": "3 sec cast",
     "description": "Nanea creates multiple totems to assist her in combat that release Volatile Flames."
    },
    "fr": {
     "name": "Totem instable",
+    "castTime": "3 s d'incantation",
     "description": "Nanéa crée plusieurs totems qui l’aident au combat et libèrent des Flammes instables."
    }
   }
@@ -15099,10 +15191,12 @@
   "text": {
    "en": {
     "name": "Latent Hex",
+    "castTime": "2 sec cast",
     "description": "The creature afflicts a player for 5 sec, inflicting 31519 Shadow damage every 1 sec.\n\nUpon removal, shadowy energy inflicts 77586 Shadow damage to players within 10 yards of the victim and releases Hex Muck."
    },
    "fr": {
     "name": "Maléfice latent",
+    "castTime": "2 s d'incantation",
     "description": "La créature afflige un personnage-joueur pendant 5 s et lui inflige 31519 points de dégâts d’ombre toutes les 1 s.\n\nLorsque l’effet prend fin, l’énergie d’ombre inflige 77586 points de dégâts d’ombre aux personnages-joueurs à moins de 10 m de la victime et projette une Bourbe de maléfice."
    }
   }
