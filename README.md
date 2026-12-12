@@ -2,10 +2,10 @@
 
 Codex and interactive map for World of Warcraft Mythic+ dungeons, led by the current season —
 **Midnight season 2** — with each past season kept below it, frozen and folded away. Every
-dungeon has three fixed tabs, each its own address: **Overview**, the briefing — the mobs worth knowing, the traps, and the bosses in encounter
-order, drawn straight from the codex cards; **Codex**, the real MDT layout with its packs
-clickable and a card per mob; and **Route**, an editor that imports and exports MDT strings —
-with other people if you want.
+dungeon has three fixed tabs, each its own address: **Overview**, the briefing — the mobs worth
+knowing, the traps, and the bosses in encounter order, drawn straight from the codex cards;
+**Codex**, the real MDT layout with its packs clickable and a card per mob; and **Route**, an
+editor that imports and exports MDT strings — with other people if you want.
 
 Nothing in the code is tied to an expansion: changing season only takes appending it to
 `SEASONS` in `scripts/config.mjs`, pointing `CURRENT_SEASON` at it, then re-running
