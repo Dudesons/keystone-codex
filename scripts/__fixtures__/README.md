@@ -72,3 +72,20 @@ version (which `diffDungeon` must stay blind to, same as every other pair here) 
 `diffDungeon` turned up a third change nobody had gone looking for: six bosses' `count` (their
 force contribution) dropped from 30 to 0. That is the fixture earning its keep — a hand-built
 scenario tests only the case someone already thought of; a real pair can surface one nobody did.
+
+## ThraegarsStand.lua
+
+Thraegar's Stand as MDT's `ptr-12.2` branch carries it, committed **verbatim** — GPL-2.0 like
+`AltarOfFangs.lua` above. It is the state MDT's development branch ships a dungeon in before
+populating it: an index and a name, no map, no forces, an empty enemy list. A preview season
+carries dungeons in exactly that state, and the extraction has to write them rather than stop on
+them. A hand-written empty file would be our guess at that shape.
+
+It was fetched with:
+
+```
+gh api "repos/Nnoggie/MythicDungeonTools/contents/Midnight/ThraegarsStand.lua?ref=ptr-12.2" -H "Accept: application/vnd.github.raw"
+```
+
+Do not refresh it when the branch fills the dungeon in: its whole value is being empty. The
+populated file belongs to Season 3's own data, not here.
