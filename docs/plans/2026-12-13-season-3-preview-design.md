@@ -70,8 +70,9 @@ already says to read.
 ## 2. The parser — `scripts/mdt-dungeon.mjs`
 
 - **`CC_ORDER`** gains `Control Undead`, after `Shackle Undead`, and `Scare Beast`, after
-  `Hibernate`. An unknown characteristic is dropped at extraction, with only a warning, so without
-  them The Underrot's and Uldaman's mobs would silently lose that crowd control.
+  `Hibernate`. An unknown characteristic is kept, but listed after every known one, `Taunt`
+  included, and every extraction warns about it. Without them The Underrot's and Uldaman's mobs
+  would show that crowd control out of the codex's order.
 - **`POI_TYPES`** gains `graveyard`, `tuSkip`, `ironDocksIronStar` and `mapLink`. Its comment says
   it lists the types the map knows how to draw, which `mapLink` will not be. The comment becomes
   the list of types the codex knows; the app decides which it draws. Every POI stays in the data as
@@ -97,6 +98,9 @@ already says to read.
     versions too.
   - A base with no preview reads its preview version as `none`.
 - The naming and the warning are decided in `mdt-report-md.mjs`, which is pure and already tested.
+- The version is the only name a refresh has. If MDT's development branch moves without changing
+  its `## Version:`, the report cannot tell that refresh from no update: it warns, and is named
+  after the release's versions. The `mdt-update` skill says so, and points at the data's diff.
 
 ## 4. The extraction log
 
@@ -146,10 +150,11 @@ posts use, like every dungeon name; #64's step 2 checks the release's names.
 Every new behaviour gets a test watched failing first.
 
 - **The parser's additions** are tested through the committed generated data, the production path:
-  a mob of The Underrot keeps `Control Undead`, one of Uldaman keeps `Scare Beast`, and Iron Docks'
-  three stars carry spell 167299. Each is watched failing after a real extraction with the old
-  parser, then passing after the change and a second extraction. No new `.lua` fixture is
-  committed.
+  every mob's crowd control is one `CC_ORDER` knows, in its order (The Underrot's `Control Undead`
+  and Uldaman's `Scare Beast` break it today); every POI type is one `POI_TYPES` knows,
+  `genericAssignablePOI` (#55) aside; and Iron Docks' three stars carry spell 167299. Each is
+  watched failing after a real extraction with the old parser, then passing after the change and
+  a second extraction. No new `.lua` fixture is committed.
 - **Pure functions:** the extraction log's choice for an empty dungeon, per status; and the report's
   name and warning when only the preview moved, when both moved and when neither did.
 - **Components** (jsdom, on the real dungeons):
@@ -186,8 +191,9 @@ Every new behaviour gets a test watched failing first.
 - One branch, `season-3-preview`, executed task by task with subagent-driven development, then
   checked in the browser in English and French.
 - The commits come in this order:
-  1. the parser, report and log changes, test first;
-  2. the extraction, with the report;
+  1. the report, log and `mdt.json` changes, test first;
+  2. the parser and the extraction, with the report: the parser's tests read the extracted data,
+     so it lands with it;
   3. the scaffolded files;
   4. the app;
   5. the documentation.
