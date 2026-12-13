@@ -1390,3 +1390,73 @@ describe('A window that changes width', () => {
     expect(container.querySelector('aside')!.hidden).toBe(true)
   })
 })
+
+/** A button that navigates without remounting the page, the way a pasted link changes only the hash. */
+function FollowLink({ to }: { to: string }) {
+  const navigate = useNavigate()
+  return <button onClick={() => navigate(to)}>follow link</button>
+}
+
+/** The page at `start`, beside a button that follows `to`. */
+const withLink = (start: string, to: string) => (
+  <MemoryRouter initialEntries={[start]}>
+    <SearchProvider>
+      <Routes>
+        <Route path="/d/:slug/codex" element={<><FollowLink to={to} />{page('codex')}</>} />
+        <Route path="/d/:slug/codex/mob/:npcId" element={<><FollowLink to={to} />{page('codex')}</>} />
+        <Route path="/d/:slug/route" element={<><FollowLink to={to} />{page('route')}</>} />
+      </Routes>
+    </SearchProvider>
+  </MemoryRouter>
+)
+
+describe('On a phone, what comes to the front on its own', () => {
+  beforeEach(() => layOutAt(375))
+
+  // The same pull of the same dungeon `Focusing the map from the URL` uses.
+  const FOCUS_AT = '/d/the-blinding-vale/codex/mob/254850'
+
+  it('opens on the map when the address asks for a place on it', async () => {
+    await openEn(at(`${FOCUS_AT}?focus=44`))
+    expect(pressed(await viewSwitch(), 'Map')).toBe('true')
+  })
+
+  it('brings the map to the front when a link asks for a place on it', async () => {
+    await openEn(withLink(FOCUS_AT, `${FOCUS_AT}?focus=44`))
+    const group = await viewSwitch()
+    expect(pressed(group, 'Codex')).toBe('true')
+
+    fireEvent.click(screen.getByRole('button', { name: 'follow link' }))
+    expect(pressed(group, 'Map')).toBe('true')
+  })
+
+  it('opens the route panel for an invitation, even with a place asked of the map', async () => {
+    await openEn(at(`/d/${SLUG}/route?room=ABC123&focus=1`))
+    expect(await screen.findByRole('dialog')).toBeDefined()
+    expect(pressed(await viewSwitch(), 'Route')).toBe('true')
+  })
+
+  it('brings the route panel back for an invitation followed while the map is in front', async () => {
+    await openEn(withLink(`/d/${SLUG}/route`, `/d/${SLUG}/route?room=PASTED`))
+    const group = await viewSwitch()
+    fireEvent.click(within(group).getByRole('button', { name: 'Map' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'follow link' }))
+    expect(await screen.findByRole('dialog')).toBeDefined()
+    expect(pressed(group, 'Route')).toBe('true')
+  })
+
+  it('lets the reader go to the map once in the session a link opened', async () => {
+    const { container } = await openEn(at(`/d/${SLUG}/route?room=ABC123`))
+    fireEvent.change(within(await screen.findByRole('dialog')).getByLabelText(/your name/i), {
+      target: { value: 'Rwl' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /join room abc123/i }))
+
+    // `?room=` stays in the address for the whole session; only a new value may pull the panel forward.
+    const group = await viewSwitch()
+    fireEvent.click(within(group).getByRole('button', { name: 'Map' }))
+    expect(pressed(group, 'Map')).toBe('true')
+    expect(container.querySelectorAll('aside')[1].hidden).toBe(true)
+  })
+})

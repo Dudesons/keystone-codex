@@ -2,7 +2,7 @@
 // ABOUTME: keeps its room, nothing wider than the screen, the map's width, and the view switch.
 
 import { test, expect, type Page } from '@playwright/test'
-import { firstDungeonSlug } from './fixtures'
+import { firstDungeonSlug, roomCode } from './fixtures'
 
 /** A phone, touch and all: a phone browser zooms out to show content wider than its screen. */
 const PHONE = { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true }
@@ -80,5 +80,22 @@ test.describe('reading on a phone', () => {
     await page.locator(`[data-clone="${nearestToCentre}"]`).tap()
     await expect(show.getByRole('button', { name: 'Codex' })).toHaveAttribute('aria-pressed', 'true')
     await expect(page.locator('aside article[data-npc]').first()).toBeInViewport()
+  })
+})
+
+test.describe('following a join link on a phone', () => {
+  test.use(PHONE)
+
+  test('a link followed while the map is in front shows the invitation, ready to type in', async ({ page }) => {
+    const slug = await firstDungeonSlug(page)
+    await page.goto(`./#/d/${slug}/route`)
+    await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'Map' }).tap()
+
+    // Only the hash changes, as when a link is pasted into a tab already on this dungeon.
+    await page.evaluate((hash) => {
+      location.hash = hash
+    }, `#/d/${slug}/route?room=${roomCode()}`)
+
+    await expect(page.getByRole('dialog').getByLabel('Your name')).toBeFocused()
   })
 })

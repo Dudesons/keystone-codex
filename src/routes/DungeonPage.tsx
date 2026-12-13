@@ -378,6 +378,28 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
   const [chosen, setChosen] = useState<View>('panel')
   const front = inFront(chosen, mode, docked)
 
+  // A new place asked of the map brings the map to the front: a pull chip in a card jumps it, and
+  // on a phone the jump would otherwise happen behind the codex. Compared with the last token seen
+  // rather than run in an effect, so arriving with `?focus=` counts as a change too.
+  const [focusSeen, setFocusSeen] = useState<string | undefined>(undefined)
+  if (focus?.token !== focusSeen) {
+    setFocusSeen(focus?.token)
+    if (focus) setChosen('map')
+  }
+
+  // A new invitation or shared route brings the route panel to the front, since the dialog that
+  // offers it lives inside that panel. Adjusted while rendering, not in an effect: `ArrivalDialog`
+  // places focus once, when its offer appears, and an effect would let it appear first inside a
+  // hidden panel, where `focus()` lands nowhere. On a change of value only: a room stays in the
+  // address for the whole session, and must not pin the panel in front. Checked after the focus,
+  // so an address carrying both opens on the invitation.
+  const offer = pendingRoom ?? pendingRoute
+  const [offerSeen, setOfferSeen] = useState<string | null>(null)
+  if (offer !== offerSeen) {
+    setOfferSeen(offer)
+    if (offer) setChosen('panel')
+  }
+
   const pullMarks = useMemo(() => {
     const map = new Map<string, PullMark>()
     if (mode !== 'route') return map
