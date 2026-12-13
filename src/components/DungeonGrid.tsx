@@ -2,7 +2,7 @@
 // ABOUTME: The home page draws the season it shows with it, one card per dungeon that season lists.
 
 import { Link } from 'react-router-dom'
-import { getHomeCard } from '../lib/codex'
+import { getHomeCard, loadDungeon } from '../lib/codex'
 import { dungeonList } from '../lib/data'
 import type { HomeCard } from '../lib/homeCards'
 import { useI18n } from '../lib/i18n/context'
@@ -28,11 +28,19 @@ export default function DungeonGrid({ slugs }: { slugs: string[] }) {
  * it a dungeon MDT has not populated yet.
  */
 export function DungeonCard({ summary, card }: { summary: DungeonSummary; card: HomeCard }) {
-  const { t, plural } = useI18n()
+  const { t, plural, locale } = useI18n()
+
+  // Starts the dungeon on the way as soon as the reader points at it. A failure is not reported
+  // here: the load keeps it, and the page the click leads to shows it with its reload button.
+  const prefetch = () => {
+    loadDungeon(summary.slug, locale).catch(() => {})
+  }
 
   return (
     <Link
       to={`/d/${summary.slug}`}
+      onPointerEnter={prefetch}
+      onFocus={prefetch}
       className="group overflow-hidden rounded-lg border border-ink-700 bg-ink-900 transition hover:border-gold-500"
     >
       <div className="relative h-32 overflow-hidden bg-ink-950">

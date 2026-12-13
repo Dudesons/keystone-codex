@@ -9,7 +9,7 @@
  * by locale.
  */
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { PluralKey, TranslationKey } from './en'
 import { en } from './en'
@@ -58,7 +58,9 @@ export function LocaleProvider({
   }, [locale])
 
   const setLocale = useCallback((next: Locale) => {
-    setLocaleState(next)
+    // A transition, so a page that must first load its dungeon in the new language keeps showing
+    // the old one until it can, rather than falling back to a loading line.
+    startTransition(() => setLocaleState(next))
     try {
       localStorage.setItem(STORAGE_KEY, next)
     } catch {

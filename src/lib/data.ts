@@ -40,6 +40,9 @@ export const mdtRelease = mdtMeta as { version: string; expansion: string; previ
 
 export const dungeonList = dungeonIndex as DungeonSummary[]
 
+/** Whether a slug names a dungeon of the index — a page's test before it loads anything. */
+export const isDungeon = (slug: string): boolean => dungeonList.some((d) => d.slug === slug)
+
 const dungeons = new Map<string, Dungeon>()
 const spells = new Map<string, SpellEntry>()
 const npcs = new Map<string, NpcEntry>()

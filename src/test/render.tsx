@@ -10,7 +10,7 @@
  */
 
 import type { ReactElement, ReactNode } from 'react'
-import { render, type RenderOptions } from '@testing-library/react'
+import { act, render, type RenderOptions } from '@testing-library/react'
 import { LocaleProvider } from '../lib/i18n/context'
 import type { Locale } from '../lib/i18n/locales'
 
@@ -34,3 +34,27 @@ export function renderIn(locale: Locale, ui: ReactElement, options?: RenderOptio
 export const renderEn = (ui: ReactElement, options?: RenderOptions) => renderIn('en', ui, options)
 
 export const renderFr = (ui: ReactElement, options?: RenderOptions) => renderIn('fr', ui, options)
+
+/**
+ * Renders a page that suspends while its dungeon loads. It can resolve before the page is on
+ * screen: follow it with a `findBy` query for the first thing the page shows.
+ *
+ * `render` alone runs in a synchronous `act`, and a component that suspends there leaves its retry
+ * queued in an `act` scope that has already closed: React never takes it up, and the page never
+ * appears. Awaiting the `act` lets React empty that queue, so the retry goes to its own scheduler
+ * and runs once the load settles.
+ */
+export const openIn = (locale: Locale, ui: ReactElement, options?: RenderOptions) =>
+  act(async () => renderIn(locale, ui, options))
+
+export const openEn = (ui: ReactElement, options?: RenderOptions) => openIn('en', ui, options)
+
+export const openFr = (ui: ReactElement, options?: RenderOptions) => openIn('fr', ui, options)
+
+/**
+ * How long a `findBy` waits for a chunk a test loads for the first time on purpose, to see what
+ * shows while it loads. The default second suffices for a file run alone, but not reliably while
+ * the whole suite runs at once. Kept below a test's own five seconds, so a load that never comes
+ * fails on the query rather than on the clock.
+ */
+export const FIRST_LOAD = { timeout: 4000 }

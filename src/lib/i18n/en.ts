@@ -25,6 +25,8 @@ export const en = {
 
   // Loading
   'load.loading': 'Loading…',
+  'load.failed': 'The codex could not load this page. A new version may have been published, or the connection dropped.',
+  'load.reload': 'Reload',
 
   // Language switcher
   'locale.label': 'Language',

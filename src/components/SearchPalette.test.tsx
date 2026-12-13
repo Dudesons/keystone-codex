@@ -11,7 +11,7 @@ import { dungeonList, getLookup, getNpcLabel } from '../lib/data'
 import { search } from '../lib/search'
 import { currentSeason } from '../lib/seasons'
 import { loadSearchIndex } from '../lib/codex'
-import { renderEn, renderFr } from '../test/render'
+import { FIRST_LOAD, renderEn, renderFr } from '../test/render'
 import { withSeasonAs } from '../test/seasons'
 
 afterEach(cleanup)
@@ -67,7 +67,7 @@ describe('Loading the index', () => {
     openPalette()
     type(name)
     expect(screen.getByRole('status').textContent).toBe('Loading…')
-    expect(await screen.findByTestId(`hit-${npcId}`)).toBeDefined()
+    expect(await screen.findByTestId(`hit-${npcId}`, undefined, FIRST_LOAD)).toBeDefined()
     expect(screen.queryByRole('status')).toBeNull()
   })
 
@@ -86,7 +86,7 @@ describe('Loading the index', () => {
     const box = type(String(npcId))
     expect(screen.getByRole('status')).toBeDefined()
     fireEvent.keyDown(box, { key: 'ArrowDown' })
-    await screen.findByTestId(`hit-${npcId}`)
+    await screen.findByTestId(`hit-${npcId}`, undefined, FIRST_LOAD)
     fireEvent.keyDown(box, { key: 'Enter' })
     expect(screen.getByTestId('address').textContent).toBe(`/d/${slug}/codex/mob/${npcId}`)
   })

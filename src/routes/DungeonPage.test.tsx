@@ -3,16 +3,18 @@
 
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, renderHook, screen, waitFor, within } from '@testing-library/react'
+import { Suspense } from 'react'
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Awareness } from 'y-protocols/awareness'
+import { loadDungeon } from '../lib/codex'
 import { getLookup } from '../lib/data'
 import { MAP_SCALE } from '../lib/geometry'
 import { useRouteDoc } from '../lib/mdt/useRouteDoc'
 import { emptyRoute, nextColor, routeToLua } from '../lib/mdt/route'
 import { encodeMdtString } from '../lib/mdt/string'
 import { SearchProvider } from '../components/SearchPalette'
-import { renderEn, renderFr } from '../test/render'
+import { openEn, openFr } from '../test/render'
 import DungeonPage from './DungeonPage'
 
 afterEach(cleanup)
@@ -72,6 +74,19 @@ beforeEach(() => {
 const SLUG = 'altar-of-fangs'
 const lookup = getLookup(SLUG)!
 
+// The dungeons these tests open, loaded once up front: a first load can outlast a `findBy`'s one
+// second while the whole suite runs at once. The page still waits for each through its own `use()`.
+beforeAll(() =>
+  Promise.all([SLUG, 'murder-row', 'the-blinding-vale', 'kings-rest'].map((slug) => loadDungeon(slug, 'en'))),
+)
+
+/** The page in one of its two modes, waiting for its dungeon as it waits behind `App`'s loading line. */
+const page = (mode: 'codex' | 'route') => (
+  <Suspense fallback={null}>
+    <DungeonPage mode={mode} />
+  </Suspense>
+)
+
 /**
  * DungeonPage reads its slug from the URL, so it has to be mounted behind a real router.
  * Mounting it also mounts the map and whichever side panel the tab selects — this is the
@@ -84,87 +99,100 @@ const at = (path: string) => (
         in the running app. */}
     <SearchProvider>
       <Routes>
-        <Route path="/d/:slug/codex" element={<DungeonPage mode="codex" />} />
-        <Route path="/d/:slug/codex/mob/:npcId" element={<DungeonPage mode="codex" />} />
-        <Route path="/d/:slug/route" element={<DungeonPage mode="route" />} />
+        <Route path="/d/:slug/codex" element={page('codex')} />
+        <Route path="/d/:slug/codex/mob/:npcId" element={page('codex')} />
+        <Route path="/d/:slug/route" element={page('route')} />
         <Route path="/" element={<p>home</p>} />
       </Routes>
     </SearchProvider>
   </MemoryRouter>
 )
 
+/**
+ * The page shows nothing until its dungeon has loaded, then all of itself at once. Its title, the
+ * dungeon's name in the page's one `h1`, is what a test waits for before it reads the container or
+ * asserts that something is absent.
+ */
+const loaded = () => screen.findByRole('heading', { level: 1 })
+
 describe('Unknown dungeon', () => {
-  it('says so instead of crashing, and offers a way home', () => {
-    renderEn(at('/d/no-such-dungeon/codex'))
-    expect(screen.getByText('Unknown dungeon.')).toBeDefined()
+  it('says so instead of crashing, and offers a way home', async () => {
+    await openEn(at('/d/no-such-dungeon/codex'))
+    expect(await screen.findByText('Unknown dungeon.')).toBeDefined()
     expect(screen.getByText('Back to home')).toBeDefined()
   })
 
-  it('mounts neither map nor panel', () => {
-    const { container } = renderEn(at('/d/no-such-dungeon/codex'))
+  it('mounts neither map nor panel', async () => {
+    const { container } = await openEn(at('/d/no-such-dungeon/codex'))
+    expect(await screen.findByText('Unknown dungeon.')).toBeDefined()
     expect(container.querySelector('svg')).toBeNull()
     expect(container.querySelector('article')).toBeNull()
   })
 })
 
 describe('Header', () => {
-  it('names the dungeon and sums up its forces and packs', () => {
-    const { container } = renderEn(at(`/d/${SLUG}/codex`))
+  it('names the dungeon and sums up its forces and packs', async () => {
+    const { container } = await openEn(at(`/d/${SLUG}/codex`))
+    await loaded()
     const header = container.querySelector('header')!
     expect(within(header).getByText(lookup.dungeon.englishName)).toBeDefined()
     expect(header.textContent).toContain(`${lookup.dungeon.totalCount} forces`)
     expect(header.textContent).toContain(`${lookup.packs.size} packs`)
   })
 
-  it('shows no timer while `_dungeon.md` leaves it empty', () => {
-    const { container } = renderEn(at(`/d/${SLUG}/codex`))
+  it('shows no timer while `_dungeon.md` leaves it empty', async () => {
+    const { container } = await openEn(at(`/d/${SLUG}/codex`))
+    await loaded()
     expect(container.querySelector('header')!.textContent).not.toMatch(/\d+ min/)
   })
 
-  it('mentions no route until one holds clones', () => {
-    const { container } = renderEn(at(`/d/${SLUG}/codex`))
+  it('mentions no route until one holds clones', async () => {
+    const { container } = await openEn(at(`/d/${SLUG}/codex`))
+    await loaded()
     expect(container.querySelector('header')!.textContent).not.toContain('route')
   })
 
-  it('shows no collaboration badge while the session is off', () => {
-    const { container } = renderEn(at(`/d/${SLUG}/codex`))
+  it('shows no collaboration badge while the session is off', async () => {
+    const { container } = await openEn(at(`/d/${SLUG}/codex`))
+    await loaded()
     // The badge renders the room code next to the peer count.
     expect(container.querySelector('header')!.textContent).not.toMatch(/·\s*\d+$/)
   })
 
-  it('carries the language switcher', () => {
-    renderEn(at(`/d/${SLUG}/codex`))
-    expect(screen.getByRole('button', { name: 'EN' })).toBeDefined()
+  it('carries the language switcher', async () => {
+    await openEn(at(`/d/${SLUG}/codex`))
+    expect(await screen.findByRole('button', { name: 'EN' })).toBeDefined()
     expect(screen.getByRole('button', { name: 'FR' })).toBeDefined()
   })
 
-  it('translates the chrome without touching the dungeon name', () => {
-    renderFr(at(`/d/${SLUG}/codex`))
+  it('translates the chrome without touching the dungeon name', async () => {
+    await openFr(at(`/d/${SLUG}/codex`))
     // englishName comes from MDT, not from the dictionary: it stays as extracted.
-    expect(screen.getByText(lookup.dungeon.englishName)).toBeDefined()
+    expect(await screen.findByText(lookup.dungeon.englishName)).toBeDefined()
     expect(screen.getByRole('link', { name: 'Codex' })).toBeDefined()
   })
 })
 
 describe('Codex and Route tabs', () => {
-  it('opens on the codex', () => {
-    const { container } = renderEn(at(`/d/${SLUG}/codex`))
-    expect(screen.getByRole('heading', { name: 'BOSSES' })).toBeDefined()
+  it('opens on the codex', async () => {
+    const { container } = await openEn(at(`/d/${SLUG}/codex`))
+    expect(await screen.findByRole('heading', { name: 'BOSSES' })).toBeDefined()
     expect(container.querySelectorAll('article').length).toBeGreaterThan(0)
   })
 
-  it('switches to the route panel and back', () => {
-    renderEn(at(`/d/${SLUG}/codex`))
+  it('switches to the route panel and back', async () => {
+    await openEn(at(`/d/${SLUG}/codex`))
 
-    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
     expect(screen.queryByRole('heading', { name: 'BOSSES' })).toBeNull()
 
     fireEvent.click(screen.getByRole('link', { name: 'Codex' }))
     expect(screen.getByRole('heading', { name: 'BOSSES' })).toBeDefined()
   })
 
-  it('keeps the map mounted across both tabs', () => {
-    const { container } = renderEn(at(`/d/${SLUG}/codex`))
+  it('keeps the map mounted across both tabs', async () => {
+    const { container } = await openEn(at(`/d/${SLUG}/codex`))
+    await loaded()
     expect(container.querySelector('svg')).not.toBeNull()
 
     fireEvent.click(screen.getByRole('link', { name: 'Route' }))
@@ -173,15 +201,18 @@ describe('Codex and Route tabs', () => {
 })
 
 describe('Arriving with an invitation link', () => {
-  it('redirects the codex address to the route one, keeping the room, and shows the invitation', () => {
-    const { container } = renderEn(at(`/d/${SLUG}/codex?room=ABC123`))
+  it('redirects the codex address to the route one, keeping the room, and shows the invitation', async () => {
+    const { container } = await openEn(at(`/d/${SLUG}/codex?room=ABC123`))
+    // The invitation first: it is where the redirect ends, once the page has loaded.
+    expect(await screen.findByRole('dialog')).toBeDefined()
     expect(screen.queryByRole('heading', { name: 'BOSSES' })).toBeNull()
     expect(container.textContent).toContain('ABC123')
     expect(container.textContent).toMatch(/set aside/i)
   })
 
-  it('shows the invitation straight away when the link already points at the route address', () => {
-    const { container } = renderEn(at(`/d/${SLUG}/route?room=ABC123`))
+  it('shows the invitation straight away when the link already points at the route address', async () => {
+    const { container } = await openEn(at(`/d/${SLUG}/route?room=ABC123`))
+    expect(await screen.findByRole('dialog')).toBeDefined()
     expect(container.textContent).toContain('ABC123')
     expect(container.textContent).toMatch(/set aside/i)
   })
@@ -203,19 +234,19 @@ describe('A link pasted after arrival', () => {
             element={
               <>
                 <PasteLink />
-                <DungeonPage mode="codex" />
+                {page('codex')}
               </>
             }
           />
-          <Route path="/d/:slug/route" element={<DungeonPage mode="route" />} />
+          <Route path="/d/:slug/route" element={page('route')} />
         </Routes>
       </SearchProvider>
     </MemoryRouter>
   )
 
-  it('switches into route mode once the URL carries a room, with no reload', () => {
-    renderEn(withPasteLink(`/d/${SLUG}/codex`))
-    expect(screen.getByRole('heading', { name: 'BOSSES' })).toBeDefined()
+  it('switches into route mode once the URL carries a room, with no reload', async () => {
+    await openEn(withPasteLink(`/d/${SLUG}/codex`))
+    expect(await screen.findByRole('heading', { name: 'BOSSES' })).toBeDefined()
 
     fireEvent.click(screen.getByRole('button', { name: 'paste link' }))
 
@@ -223,8 +254,11 @@ describe('A link pasted after arrival', () => {
     expect(screen.getByRole('button', { name: /join room testx/i })).toBeDefined()
   })
 
-  it('does not force route mode back on someone who has since chosen Codex', () => {
-    renderEn(withPasteLink(`/d/${SLUG}/codex`))
+  it('does not force route mode back on someone who has since chosen Codex', async () => {
+    await openEn(withPasteLink(`/d/${SLUG}/codex`))
+    // The page first: the button sits beside it and shows at once, but a link pasted before
+    // arrival is not the case under test.
+    await loaded()
     fireEvent.click(screen.getByRole('button', { name: 'paste link' }))
     expect(screen.queryByRole('heading', { name: 'BOSSES' })).toBeNull()
 
@@ -238,8 +272,9 @@ describe('A link pasted after arrival', () => {
 describe('Pack outlines', () => {
   const outlines = (container: HTMLElement) => container.querySelectorAll('svg path').length
 
-  it('are drawn in route mode too, where the panel asks you to click a pack', () => {
-    const { container } = renderEn(at(`/d/${SLUG}/codex`))
+  it('are drawn in route mode too, where the panel asks you to click a pack', async () => {
+    const { container } = await openEn(at(`/d/${SLUG}/codex`))
+    await loaded()
     const inCodex = outlines(container)
     expect(inCodex).toBeGreaterThanOrEqual(lookup.packs.size)
 
@@ -251,9 +286,9 @@ describe('Pack outlines', () => {
 })
 
 describe('Leaving a room offered by a link', () => {
-  it('does not re-offer the room it just escaped, though a reload still would', () => {
-    renderEn(at(`/d/${SLUG}/route?room=ABC123`))
-    expect(screen.getByRole('button', { name: /join room abc123/i })).toBeDefined()
+  it('does not re-offer the room it just escaped, though a reload still would', async () => {
+    await openEn(at(`/d/${SLUG}/route?room=ABC123`))
+    expect(await screen.findByRole('button', { name: /join room abc123/i })).toBeDefined()
 
     // A name is required before Join enables.
     fireEvent.change(within(screen.getByRole('dialog')).getByLabelText(/your name/i), { target: { value: 'Rwl' } })
@@ -270,7 +305,7 @@ describe('Leaving a room offered by a link', () => {
     expect(screen.getByRole('button', { name: /open a session/i })).toBeDefined()
   })
 
-  it('still offers a different room pasted after leaving the first one', () => {
+  it('still offers a different room pasted after leaving the first one', async () => {
     // What is declined is the room just left, not "any invitation for the rest of this mount":
     // a flag would keep suppressing every other room a later link might carry, which is the
     // same bug fix 4 removed, resurrected by fix 5.
@@ -287,7 +322,7 @@ describe('Leaving a room offered by a link', () => {
               element={
                 <>
                   <GoToDifferentRoom />
-                  <DungeonPage mode="route" />
+                  {page('route')}
                 </>
               }
             />
@@ -296,13 +331,16 @@ describe('Leaving a room offered by a link', () => {
       </MemoryRouter>
     )
 
-    renderEn(withNavigation)
-    fireEvent.change(within(screen.getByRole('dialog')).getByLabelText(/your name/i), { target: { value: 'Rwl' } })
+    await openEn(withNavigation)
+    fireEvent.change(within(await screen.findByRole('dialog')).getByLabelText(/your name/i), { target: { value: 'Rwl' } })
     fireEvent.click(screen.getByRole('button', { name: /join room abc123/i }))
     fireEvent.click(screen.getByText('Leave'))
     expect(screen.queryByRole('button', { name: /join room abc123/i })).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: 'paste another link' }))
+    // Awaited, unlike the clicks above: once a session has run, this navigation's render leaves
+    // React more work behind, and `act` stops at that work once the render has called `use()`.
+    // A synchronous `act` would drop it, and React says so.
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'paste another link' })))
     expect(screen.getByRole('button', { name: /join room differ/i })).toBeDefined()
   })
 })
@@ -310,9 +348,9 @@ describe('Leaving a room offered by a link', () => {
 describe('Turning down a room offered by a link', () => {
   // New with the dialog: the panel card it replaced could only be accepted or ignored, so
   // somebody who wanted to look at the dungeon first had nothing to click.
-  it('drops the invitation without joining', () => {
-    renderEn(at(`/d/${SLUG}/route?room=NOPE01`))
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Not now' }))
+  it('drops the invitation without joining', async () => {
+    await openEn(at(`/d/${SLUG}/route?room=NOPE01`))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Not now' }))
 
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.queryByRole('button', { name: /join room nope01/i })).toBeNull()
@@ -320,9 +358,9 @@ describe('Turning down a room offered by a link', () => {
     expect(screen.queryByText('Leave')).toBeNull()
   })
 
-  it('drops it on Escape too, which the map’s own Escape handler must not swallow', () => {
-    renderEn(at(`/d/${SLUG}/route?room=NOPE02`))
-    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+  it('drops it on Escape too, which the map’s own Escape handler must not swallow', async () => {
+    await openEn(at(`/d/${SLUG}/route?room=NOPE02`))
+    fireEvent.keyDown(await screen.findByRole('dialog'), { key: 'Escape' })
 
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.queryByText('Leave')).toBeNull()
@@ -330,19 +368,20 @@ describe('Turning down a room offered by a link', () => {
 })
 
 describe('A session that pauses itself', () => {
-  it('does not cry outage when the session paused itself', () => {
-    // Fake timers from the start: RelayNotice's own grace period runs on the same clock as
-    // the pause threshold below, and a real setTimeout scheduled before switching clocks
-    // would never fire within this test. The intermediate assertion just below depends on
-    // it — if this call moves past that point, the grace timer arms on the real clock,
-    // never fires, and that assertion fails immediately instead of passing for the wrong
-    // reason.
+  it('does not cry outage when the session paused itself', async () => {
+    await openEn(at(`/d/${SLUG}/route?room=AWAY01`))
+    const dialog = await screen.findByRole('dialog')
+
+    // Fake timers once the page is up, since waiting for it runs on the real clock, and before
+    // the session opens: RelayNotice's own grace period runs on the same clock as the pause
+    // threshold below, and a real setTimeout scheduled before switching clocks would never fire
+    // within this test. The intermediate assertion just below depends on it — if this call
+    // moves past the Join click, the grace timer arms on the real clock, never fires, and that
+    // assertion fails immediately instead of passing for the wrong reason.
     vi.useFakeTimers()
     try {
-      renderEn(at(`/d/${SLUG}/route?room=AWAY01`))
-
       // A name is required before Join enables.
-      fireEvent.change(within(screen.getByRole('dialog')).getByLabelText(/your name/i), { target: { value: 'Rwl' } })
+      fireEvent.change(within(dialog).getByLabelText(/your name/i), { target: { value: 'Rwl' } })
       fireEvent.click(screen.getByRole('button', { name: /join room away01/i }))
       expect(screen.getByText('Leave')).toBeDefined()
 
@@ -373,21 +412,22 @@ describe('A session that pauses itself', () => {
 describe('Deep link to a mob', () => {
   const enemy = lookup.dungeon.enemies.find((e) => !e.isBoss)!
 
-  it('opens straight on that entry, alone', () => {
-    const { container } = renderEn(at(`/d/${SLUG}/codex/mob/${enemy.id}`))
+  it('opens straight on that entry, alone', async () => {
+    const { container } = await openEn(at(`/d/${SLUG}/codex/mob/${enemy.id}`))
+    await loaded()
     const aside = container.querySelector('aside')!
     expect(aside.querySelectorAll('article')).toHaveLength(1)
     expect(aside.textContent).toContain(enemy.name)
   })
 
-  it('offers a way back to the full list', () => {
-    renderEn(at(`/d/${SLUG}/codex/mob/${enemy.id}`))
-    expect(screen.getByText('← Back')).toBeDefined()
+  it('offers a way back to the full list', async () => {
+    await openEn(at(`/d/${SLUG}/codex/mob/${enemy.id}`))
+    expect(await screen.findByText('← Back')).toBeDefined()
   })
 
-  it('falls back to the list for a mob the dungeon does not have', () => {
-    renderEn(at(`/d/${SLUG}/codex/mob/999999`))
-    expect(screen.getByRole('heading', { name: 'BOSSES' })).toBeDefined()
+  it('falls back to the list for a mob the dungeon does not have', async () => {
+    await openEn(at(`/d/${SLUG}/codex/mob/999999`))
+    expect(await screen.findByRole('heading', { name: 'BOSSES' })).toBeDefined()
   })
 })
 
@@ -400,36 +440,41 @@ describe('Focusing the map from the URL', () => {
   const FOCUS_SLUG = 'the-blinding-vale'
   const FOCUS_NPC = 254850 // Sporeblight Belcher, a member of pack 44 in this dungeon.
 
-  it('moves the map when the URL names a pull', () => {
-    const { container } = renderEn(at(`/d/${FOCUS_SLUG}/codex/mob/${FOCUS_NPC}?focus=44`))
+  it('moves the map when the URL names a pull', async () => {
+    const { container } = await openEn(at(`/d/${FOCUS_SLUG}/codex/mob/${FOCUS_NPC}?focus=44`))
+    await loaded()
     const canvas = container.querySelector('[data-map-canvas]') as HTMLElement
     expect(canvas.style.transform).not.toContain('scale(0)')
   })
 
-  it('moves the map when the URL names the mob', () => {
-    const { container } = renderEn(at(`/d/${FOCUS_SLUG}/codex/mob/${FOCUS_NPC}?focus=mob`))
+  it('moves the map when the URL names the mob', async () => {
+    const { container } = await openEn(at(`/d/${FOCUS_SLUG}/codex/mob/${FOCUS_NPC}?focus=mob`))
+    await loaded()
     const canvas = container.querySelector('[data-map-canvas]') as HTMLElement
     expect(canvas.style.transform).not.toContain('scale(0)')
   })
 
-  it('leaves the map alone for a value it cannot read', () => {
-    const { container } = renderEn(at(`/d/${FOCUS_SLUG}/codex/mob/${FOCUS_NPC}?focus=pack-44`))
+  it('leaves the map alone for a value it cannot read', async () => {
+    const { container } = await openEn(at(`/d/${FOCUS_SLUG}/codex/mob/${FOCUS_NPC}?focus=pack-44`))
+    await loaded()
     const canvas = container.querySelector('[data-map-canvas]') as HTMLElement
     expect(canvas.style.transform).toContain('scale(0)')
   })
 
-  it('leaves the map alone for a pull the dungeon does not have', () => {
-    const { container } = renderEn(at(`/d/${FOCUS_SLUG}/codex/mob/${FOCUS_NPC}?focus=99999`))
+  it('leaves the map alone for a pull the dungeon does not have', async () => {
+    const { container } = await openEn(at(`/d/${FOCUS_SLUG}/codex/mob/${FOCUS_NPC}?focus=99999`))
+    await loaded()
     const canvas = container.querySelector('[data-map-canvas]') as HTMLElement
     expect(canvas.style.transform).toContain('scale(0)')
   })
 
-  it('does not refit the whole map when a click drops the focus', () => {
+  it('does not refit the whole map when a click drops the focus', async () => {
     // Reproduces the regression: clicking a blip navigates from `?focus=44` to the bare codex
     // address (`handleCloneClick` in DungeonPage.tsx), and losing `?focus=` must not be read as
     // a reason to refit — the reader just asked to look at something, and a snap back to the
     // whole-dungeon fit would undo that in the same gesture that requested it.
-    const { container } = renderEn(at(`/d/${FOCUS_SLUG}/codex/mob/${FOCUS_NPC}?focus=44`))
+    const { container } = await openEn(at(`/d/${FOCUS_SLUG}/codex/mob/${FOCUS_NPC}?focus=44`))
+    await loaded()
     const canvas = container.querySelector('[data-map-canvas]') as HTMLElement
     expect(canvas.style.transform).not.toContain('scale(0)')
 
@@ -441,9 +486,9 @@ describe('Focusing the map from the URL', () => {
 
 describe('Points of interest', () => {
   /** Murder Row, not the SLUG the rest of the file uses: Altar of Fangs declares no POI. */
-  it('shows the dungeon items in both tabs', () => {
-    renderEn(at('/d/murder-row/codex'))
-    expect(screen.getAllByTestId(/^poi-/).length).toBeGreaterThan(0)
+  it('shows the dungeon items in both tabs', async () => {
+    await openEn(at('/d/murder-row/codex'))
+    expect((await screen.findAllByTestId(/^poi-/)).length).toBeGreaterThan(0)
 
     fireEvent.click(screen.getByRole('link', { name: 'Route' }))
     expect(screen.getAllByTestId(/^poi-/).length).toBeGreaterThan(0)
@@ -477,20 +522,21 @@ describe('The mob panel', () => {
   const firstEnemyName = getLookup('murder-row')!.dungeon.enemies[0].name
   const otherEnemyName = getLookup('murder-row')!.dungeon.enemies[1].name
 
-  it('is absent from the codex tab, where the right-hand panel already shows entries', () => {
-    const { container } = renderEn(at('/d/murder-row/codex'))
+  it('is absent from the codex tab, where the right-hand panel already shows entries', async () => {
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    await loaded()
     expect(container.querySelector('[data-testid="mob-panel"]')).toBeNull()
   })
 
-  it('appears in the route tab, asking to be given a mob', () => {
-    renderEn(at('/d/murder-row/codex'))
-    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+  it('appears in the route tab, asking to be given a mob', async () => {
+    await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
     expect(screen.getByText(/Hover a mob on the map/)).toBeDefined()
   })
 
-  it('fills with the hovered mob, and keeps it once the cursor leaves', () => {
-    const { container } = renderEn(at('/d/murder-row/codex'))
-    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+  it('fills with the hovered mob, and keeps it once the cursor leaves', async () => {
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
     const blip = hoverFirstBlip(container)
     const panel = screen.getByTestId('mob-panel')
     // Positive proof the hover actually reached the panel, not merely that its text is stable
@@ -502,9 +548,9 @@ describe('The mob panel', () => {
     expect(screen.getByTestId('mob-panel').textContent).toBe(named)
   })
 
-  it('holds a right-clicked mob while another is hovered, and shows the other in the tooltip', () => {
-    const { container } = renderEn(at('/d/murder-row/codex'))
-    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+  it('holds a right-clicked mob while another is hovered, and shows the other in the tooltip', async () => {
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
     const blips = container.querySelectorAll('[data-clone]')
     fireEvent.contextMenu(blips[0])
     const held = screen.getByTestId('mob-panel').textContent
@@ -513,28 +559,28 @@ describe('The mob panel', () => {
     expect(screen.getByTestId('clone-tooltip')).toBeDefined()
   })
 
-  it('hides the tooltip on the very mob a right-click just froze, so it is not shown twice', () => {
+  it('hides the tooltip on the very mob a right-click just froze, so it is not shown twice', async () => {
     // The natural gesture: hover a blip, then right-click that same blip without moving the
     // cursor. The map's own hover state stays pointed at it across the click, so the tooltip
     // would otherwise repeat the mob the column just pinned.
-    const { container } = renderEn(at('/d/murder-row/codex'))
-    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
     const blip = container.querySelectorAll('[data-clone]')[0]
     fireEvent.mouseEnter(blip)
     fireEvent.contextMenu(blip)
     expect(screen.queryByTestId('clone-tooltip')).toBeNull()
   })
 
-  it('shows no tooltip while nothing is held, since the panel already speaks', () => {
-    const { container } = renderEn(at('/d/murder-row/codex'))
-    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+  it('shows no tooltip while nothing is held, since the panel already speaks', async () => {
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
     hoverFirstBlip(container)
     expect(screen.queryByTestId('clone-tooltip')).toBeNull()
   })
 
-  it('goes back to following the hover once the pin is clicked', () => {
-    const { container } = renderEn(at('/d/murder-row/codex'))
-    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+  it('goes back to following the hover once the pin is clicked', async () => {
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
     const blips = container.querySelectorAll('[data-clone]')
     fireEvent.contextMenu(blips[0])
     fireEvent.click(screen.getByRole('button', { name: 'Stop holding this mob' }))
@@ -545,9 +591,9 @@ describe('The mob panel', () => {
     expect(screen.getByTestId('mob-panel').textContent).toContain(otherEnemyName)
   })
 
-  it('does not add the right-clicked mob to the current pull', () => {
-    const { container } = renderEn(at('/d/murder-row/codex'))
-    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+  it('does not add the right-clicked mob to the current pull', async () => {
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
     const before = forcesRow(container).textContent
     fireEvent.contextMenu(container.querySelectorAll('[data-clone]')[0])
     expect(forcesRow(container).textContent).toBe(before)
@@ -562,8 +608,8 @@ describe('The pull briefing and the mob panel', () => {
    * blip adds its whole pack to the current pull, which is what makes the "▸ Briefing" toggle
    * appear at all.
    */
-  const openBriefing = (container: HTMLElement) => {
-    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+  const openBriefing = async (container: HTMLElement) => {
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
     fireEvent.click(container.querySelectorAll('[data-clone]')[0])
     fireEvent.click(screen.getByText('▸ Briefing'))
     return [...container.querySelectorAll('[data-mob]')]
@@ -579,17 +625,17 @@ describe('The pull briefing and the mob panel', () => {
       enemies.slice(0, enemies.indexOf(enemy)).reduce((n, e) => n + e.clones.length, 0)
     ]
 
-  it('shows a briefing line’s mob in the left column on hover', () => {
-    const { container } = renderEn(at('/d/murder-row/codex'))
-    const line = openBriefing(container)[0]
+  it('shows a briefing line’s mob in the left column on hover', async () => {
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    const line = (await openBriefing(container))[0]
     expect(screen.getByTestId('mob-panel').textContent).not.toContain(nameOf(line))
     fireEvent.mouseEnter(line)
     expect(screen.getByTestId('mob-panel').textContent).toContain(nameOf(line))
   })
 
-  it('leaves a right-clicked mob in place while a briefing line is hovered', () => {
-    const { container } = renderEn(at('/d/murder-row/codex'))
-    const lines = openBriefing(container)
+  it('leaves a right-clicked mob in place while a briefing line is hovered', async () => {
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    const lines = await openBriefing(container)
     // A mob the briefing does not list, so "unchanged" cannot be satisfied by accident.
     const pinned = enemies.find((e) => !lines.some((l) => l.getAttribute('data-mob') === String(e.id)))!
     fireEvent.contextMenu(firstBlipOf(container, pinned))
@@ -601,14 +647,15 @@ describe('The pull briefing and the mob panel', () => {
 })
 
 describe('The drawing tools', () => {
-  it('are absent from the codex tab', () => {
-    renderEn(at('/d/murder-row/codex'))
+  it('are absent from the codex tab', async () => {
+    await openEn(at('/d/murder-row/codex'))
+    await loaded()
     expect(screen.queryByRole('button', { name: 'Draw' })).toBeNull()
   })
 
-  it('keeps the mob panel through a tool change, and hands the column to a placed object', () => {
-    renderEn(at('/d/murder-row/codex'))
-    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+  it('keeps the mob panel through a tool change, and hands the column to a placed object', async () => {
+    await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
     // The mob panel's empty state is what the column shows with nothing selected.
     expect(screen.getByText(/Hover a mob on the map/)).toBeDefined()
 
@@ -628,9 +675,9 @@ describe('The drawing tools', () => {
     expect(screen.getByText(/Hover a mob on the map/)).toBeDefined()
   })
 
-  it('drops the active tool on Escape', () => {
-    renderEn(at('/d/murder-row/codex'))
-    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+  it('drops the active tool on Escape', async () => {
+    await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
     fireEvent.click(screen.getByRole('button', { name: 'Note' }))
     expect(screen.getByRole('button', { name: 'Note' }).dataset.active).toBe('true')
 
@@ -639,9 +686,9 @@ describe('The drawing tools', () => {
     expect(screen.getByRole('button', { name: 'Note' }).dataset.active).toBeUndefined()
   })
 
-  it('places a note where the map was clicked, and opens it for writing', () => {
-    const { container } = renderEn(at('/d/murder-row/codex'))
-    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+  it('places a note where the map was clicked, and opens it for writing', async () => {
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
     fireEvent.click(screen.getByRole('button', { name: 'Note' }))
 
     const surface = container.querySelector('[data-testid="draw-surface"]')!
@@ -654,9 +701,9 @@ describe('The drawing tools', () => {
     expect(screen.getByLabelText('Note text')).toBeDefined()
   })
 
-  it('writes what is typed into the placed note', () => {
-    const { container } = renderEn(at('/d/murder-row/codex'))
-    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+  it('writes what is typed into the placed note', async () => {
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
     fireEvent.click(screen.getByRole('button', { name: 'Note' }))
     const surface = container.querySelector('[data-testid="draw-surface"]')!
     fireEvent.pointerDown(surface, { clientX: 40, clientY: 60 })
@@ -673,9 +720,9 @@ describe('The drawing tools', () => {
     expect(within(pin).getByText('lust here')).toBeDefined()
   })
 
-  it('draws an arrow across the map on a drag', () => {
-    const { container } = renderEn(at('/d/murder-row/codex'))
-    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+  it('draws an arrow across the map on a drag', async () => {
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
     fireEvent.click(screen.getByRole('button', { name: 'Arrow' }))
 
     const surface = container.querySelector('[data-testid="draw-surface"]')!
@@ -691,9 +738,9 @@ describe('The drawing tools', () => {
     expect(stroke!.querySelector('polygon')).toBeTruthy()
   })
 
-  it('draws no arrow when the tool is pressed and released without moving', () => {
-    const { container } = renderEn(at('/d/murder-row/codex'))
-    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+  it('draws no arrow when the tool is pressed and released without moving', async () => {
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
     fireEvent.click(screen.getByRole('button', { name: 'Arrow' }))
 
     const surface = container.querySelector('[data-testid="draw-surface"]')!
@@ -704,9 +751,9 @@ describe('The drawing tools', () => {
     expect(container.querySelector('[data-testid="stroke-0"]')).toBeNull()
   })
 
-  it('draws a freehand stroke from a dragged gesture', () => {
-    const { container } = renderEn(at('/d/murder-row/codex'))
-    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+  it('draws a freehand stroke from a dragged gesture', async () => {
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
     fireEvent.click(screen.getByRole('button', { name: 'Draw' }))
 
     const surface = container.querySelector('[data-testid="draw-surface"]')!
@@ -725,9 +772,9 @@ describe('The drawing tools', () => {
     expect(strokes[0].querySelector('polygon')).toBeNull()
   })
 
-  it('leaves no hit target over the codex map after picking a tool and switching tabs', () => {
-    const { container } = renderEn(at('/d/murder-row/codex'))
-    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+  it('leaves no hit target over the codex map after picking a tool and switching tabs', async () => {
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
     fireEvent.click(screen.getByRole('button', { name: 'Note' }))
 
     fireEvent.click(screen.getByRole('link', { name: 'Codex' }))
@@ -738,9 +785,9 @@ describe('The drawing tools', () => {
     expect(container.querySelector('[data-testid="draw-surface"]')).toBeNull()
   })
 
-  it('deletes the selected object with the Delete key', () => {
-    const { container } = renderEn(at('/d/murder-row/codex'))
-    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+  it('deletes the selected object with the Delete key', async () => {
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
     fireEvent.click(screen.getByRole('button', { name: 'Draw' }))
     const surface = container.querySelector('[data-testid="draw-surface"]')!
     fireEvent.pointerDown(surface, { clientX: 0, clientY: 0, pointerId: 1 })
@@ -755,9 +802,9 @@ describe('The drawing tools', () => {
     expect(container.querySelectorAll('[data-testid^="stroke-"]')).toHaveLength(0)
   })
 
-  it('draws in the colour and the width the brush is set to', () => {
-    const { container } = renderEn(at('/d/murder-row/codex'))
-    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+  it('draws in the colour and the width the brush is set to', async () => {
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
     fireEvent.click(screen.getByRole('button', { name: 'Draw' }))
     fireEvent.click(screen.getByTestId('colour-4ade80'))
     fireEvent.click(screen.getByTestId('size-12'))
@@ -773,9 +820,9 @@ describe('The drawing tools', () => {
     expect(polyline.getAttribute('stroke-width')).toBe(String(12 * 0.3 * MAP_SCALE))
   })
 
-  it('recolours a stroke already drawn, without redrawing it', () => {
-    const { container } = renderEn(at('/d/murder-row/codex'))
-    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+  it('recolours a stroke already drawn, without redrawing it', async () => {
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
     fireEvent.click(screen.getByRole('button', { name: 'Draw' }))
     const surface = container.querySelector('[data-testid="draw-surface"]')!
     fireEvent.pointerDown(surface, { clientX: 0, clientY: 0, pointerId: 1 })
@@ -799,9 +846,9 @@ describe('The drawing tools', () => {
     expect(polyline.getAttribute('points')).toBe(before)
   })
 
-  it('erases the drawing that is clicked, and leaves the others alone', () => {
-    const { container } = renderEn(at('/d/murder-row/codex'))
-    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+  it('erases the drawing that is clicked, and leaves the others alone', async () => {
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
     fireEvent.click(screen.getByRole('button', { name: 'Draw' }))
     const surface = container.querySelector('[data-testid="draw-surface"]')!
     for (const y of [0, 60]) {
@@ -817,9 +864,9 @@ describe('The drawing tools', () => {
     expect(container.querySelectorAll('[data-testid^="stroke-"]')).toHaveLength(1)
   })
 
-  it('erases a note as readily as a drawing', () => {
-    const { container } = renderEn(at('/d/murder-row/codex'))
-    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+  it('erases a note as readily as a drawing', async () => {
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
     fireEvent.click(screen.getByRole('button', { name: 'Note' }))
     const surface = container.querySelector('[data-testid="draw-surface"]')!
     fireEvent.pointerDown(surface, { clientX: 30, clientY: 30, pointerId: 1 })
@@ -832,30 +879,30 @@ describe('The drawing tools', () => {
     expect(container.querySelectorAll('[data-testid^=\"note-pin-\"]')).toHaveLength(0)
   })
 
-  it('draws nothing while the eraser is the active tool', () => {
+  it('draws nothing while the eraser is the active tool', async () => {
     // Erase reuses the objects' own hit targets, so it must not also mount the full-map surface
     // that a drawing tool needs — that surface would sit over every one of them.
-    const { container } = renderEn(at('/d/murder-row/codex'))
-    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
     fireEvent.click(screen.getByRole('button', { name: 'Erase' }))
 
     expect(container.querySelector('[data-testid="draw-surface"]')).toBeNull()
   })
 
-  it('keeps the mob card up while a tool is active but nothing is selected', () => {
+  it('keeps the mob card up while a tool is active but nothing is selected', async () => {
     // The column swaps to the object editor only when there is an object to edit. A tool being
     // up is not that: with nothing selected the editor has only a one-line hint to show, and
     // trading a whole mob card for a sentence is what made drawing feel like it broke the codex.
-    renderEn(at('/d/murder-row/codex'))
-    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+    await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
     fireEvent.click(screen.getByRole('button', { name: 'Draw' }))
 
     expect(screen.getByTestId('mob-panel').textContent).toContain('Hover a mob on the map')
   })
 
-  it('swaps to the editor as soon as an object is selected, and back when it is dropped', () => {
-    const { container } = renderEn(at('/d/murder-row/codex'))
-    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+  it('swaps to the editor as soon as an object is selected, and back when it is dropped', async () => {
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
     fireEvent.click(screen.getByRole('button', { name: 'Draw' }))
     const surface = container.querySelector('[data-testid="draw-surface"]')!
     fireEvent.pointerDown(surface, { clientX: 0, clientY: 0, pointerId: 1 })
@@ -872,11 +919,11 @@ describe('The drawing tools', () => {
     expect(screen.getByTestId('mob-panel').textContent).toContain('Hover a mob on the map')
   })
 
-  it('drops the selection on a tool change, so Delete cannot reach it afterwards', () => {
+  it('drops the selection on a tool change, so Delete cannot reach it afterwards', async () => {
     // The halo is only ever shown while the select tool is active; if the selection survived a
     // tool change, Delete could remove an object nothing on screen still looked selected.
-    const { container } = renderEn(at('/d/murder-row/codex'))
-    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
     fireEvent.click(screen.getByRole('button', { name: 'Draw' }))
     const surface = container.querySelector('[data-testid="draw-surface"]')!
     fireEvent.pointerDown(surface, { clientX: 0, clientY: 0, pointerId: 1 })
@@ -892,9 +939,9 @@ describe('The drawing tools', () => {
     expect(container.querySelectorAll('[data-testid^="stroke-"]')).toHaveLength(1)
   })
 
-  it('leaves Delete alone while a note’s text has focus', () => {
-    const { container } = renderEn(at('/d/murder-row/codex'))
-    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+  it('leaves Delete alone while a note’s text has focus', async () => {
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
     fireEvent.click(screen.getByRole('button', { name: 'Note' }))
     const surface = container.querySelector('[data-testid="draw-surface"]')!
     fireEvent.pointerDown(surface, { clientX: 20, clientY: 20, pointerId: 1 })
@@ -908,9 +955,9 @@ describe('The drawing tools', () => {
     expect(container.querySelector('[data-testid="note-pin-0"]')).toBeTruthy()
   })
 
-  it('deselects and drops the tool on Escape, leaving the object itself untouched', () => {
-    const { container } = renderEn(at('/d/murder-row/codex'))
-    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+  it('deselects and drops the tool on Escape, leaving the object itself untouched', async () => {
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
     fireEvent.click(screen.getByRole('button', { name: 'Note' }))
     const surface = container.querySelector('[data-testid="draw-surface"]')!
     fireEvent.pointerDown(surface, { clientX: 20, clientY: 20, pointerId: 1 })
@@ -926,9 +973,9 @@ describe('The drawing tools', () => {
     expect(container.querySelector('[data-testid="note-pin-0"]')).toBeTruthy()
   })
 
-  it('does nothing on Delete when nothing is selected', () => {
-    const { container } = renderEn(at('/d/murder-row/codex'))
-    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+  it('does nothing on Delete when nothing is selected', async () => {
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
     fireEvent.click(screen.getByRole('button', { name: 'Note' }))
     const surface = container.querySelector('[data-testid="draw-surface"]')!
     fireEvent.pointerDown(surface, { clientX: 20, clientY: 20, pointerId: 1 })
@@ -942,9 +989,9 @@ describe('The drawing tools', () => {
     expect(container.querySelector('[data-testid="note-pin-0"]')).toBeTruthy()
   })
 
-  it('moves a note by dragging its pin with the select tool active', () => {
-    const { container } = renderEn(at('/d/murder-row/codex'))
-    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+  it('moves a note by dragging its pin with the select tool active', async () => {
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
     fireEvent.click(screen.getByRole('button', { name: 'Note' }))
     const surface = container.querySelector('[data-testid="draw-surface"]')!
     fireEvent.pointerDown(surface, { clientX: 20, clientY: 20, pointerId: 1 })
@@ -963,9 +1010,9 @@ describe('The drawing tools', () => {
     )
   })
 
-  it('has no object selectable outside the select tool', () => {
-    const { container } = renderEn(at('/d/murder-row/codex'))
-    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+  it('has no object selectable outside the select tool', async () => {
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
     fireEvent.click(screen.getByRole('button', { name: 'Draw' }))
     const surface = container.querySelector('[data-testid="draw-surface"]')!
     fireEvent.pointerDown(surface, { clientX: 0, clientY: 0, pointerId: 1 })
@@ -977,9 +1024,9 @@ describe('The drawing tools', () => {
     expect(container.querySelector('[data-hit]')).toBeNull()
   })
 
-  it('undoes the last object edit with Ctrl+Z', () => {
-    const { container } = renderEn(at('/d/murder-row/codex'))
-    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+  it('undoes the last object edit with Ctrl+Z', async () => {
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
     fireEvent.click(screen.getByRole('button', { name: 'Note' }))
     const surface = container.querySelector('[data-testid="draw-surface"]')!
     fireEvent.pointerDown(surface, { clientX: 20, clientY: 20, pointerId: 1 })
@@ -991,9 +1038,9 @@ describe('The drawing tools', () => {
     expect(container.querySelector('[data-testid="note-pin-0"]')).toBeNull()
   })
 
-  it('redoes with Ctrl+Shift+Z what Ctrl+Z just undid', () => {
-    const { container } = renderEn(at('/d/murder-row/codex'))
-    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+  it('redoes with Ctrl+Shift+Z what Ctrl+Z just undid', async () => {
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
     fireEvent.click(screen.getByRole('button', { name: 'Note' }))
     const surface = container.querySelector('[data-testid="draw-surface"]')!
     fireEvent.pointerDown(surface, { clientX: 20, clientY: 20, pointerId: 1 })
@@ -1008,9 +1055,9 @@ describe('The drawing tools', () => {
 })
 
 describe('Publishing the stroke in progress', () => {
-  it('shows a preview while dragging, and drops it once released', () => {
-    const { container } = renderEn(at('/d/murder-row/codex'))
-    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+  it('shows a preview while dragging, and drops it once released', async () => {
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
     fireEvent.click(screen.getByRole('button', { name: 'Arrow' }))
 
     const surface = container.querySelector('[data-testid="draw-surface"]')!
@@ -1022,11 +1069,11 @@ describe('Publishing the stroke in progress', () => {
     expect(container.querySelector('[data-testid="preview-stroke"]')).toBeNull()
   })
 
-  it('publishes nothing while nobody could be listening, and something once a session is open', () => {
+  it('publishes nothing while nobody could be listening, and something once a session is open', async () => {
     const spy = vi.spyOn(Awareness.prototype, 'setLocalStateField')
-    const { container } = renderEn(at(`/d/${SLUG}/route`))
+    const { container } = await openEn(at(`/d/${SLUG}/route`))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Arrow' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Arrow' }))
     let surface = container.querySelector('[data-testid="draw-surface"]')!
     fireEvent.pointerDown(surface, { clientX: 20, clientY: 20, pointerId: 1 })
     fireEvent.pointerMove(surface, { clientX: 120, clientY: 80, pointerId: 1 })
@@ -1052,8 +1099,8 @@ describe('Publishing the stroke in progress', () => {
     const peer = renderHook(() => useRouteDoc(SLUG, lookup.dungeon.mdtIndex))
     act(() => peer.result.current.joinRoom('ESCPMD', 'host'))
 
-    const { container } = renderEn(at(`/d/${SLUG}/route?room=ESCPMD`))
-    fireEvent.change(within(screen.getByRole('dialog')).getByLabelText(/your name/i), { target: { value: 'Rwl' } })
+    const { container } = await openEn(at(`/d/${SLUG}/route?room=ESCPMD`))
+    fireEvent.change(within(await screen.findByRole('dialog')).getByLabelText(/your name/i), { target: { value: 'Rwl' } })
     fireEvent.click(screen.getByRole('button', { name: /join room escpmd/i }))
     expect(screen.getByText('Leave')).toBeDefined()
 
@@ -1089,13 +1136,13 @@ describe('Publishing the stroke in progress', () => {
 })
 
 describe('A tool-change effect that must not fire on a session status flip', () => {
-  it('keeps the current selection when a session opens mid-edit', () => {
+  it('keeps the current selection when a session opens mid-edit', async () => {
     // `publishDrawing` (the tool-clear effect's other dependency, before this fix) swaps from
     // `undefined` to `setDrawing` the moment a session opens — an identity change that has
     // nothing to do with which tool is active, and must not be read as one.
-    const { container } = renderEn(at(`/d/${SLUG}/route`))
+    const { container } = await openEn(at(`/d/${SLUG}/route`))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Draw' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Draw' }))
     const surface = container.querySelector('[data-testid="draw-surface"]')!
     fireEvent.pointerDown(surface, { clientX: 0, clientY: 0, pointerId: 1 })
     fireEvent.pointerMove(surface, { clientX: 40, clientY: 0, pointerId: 1 })
@@ -1118,15 +1165,17 @@ describe('A tool-change effect that must not fire on a session status flip', () 
 })
 
 describe('Remounting per dungeon', () => {
-  it('starts a separate document for each dungeon', () => {
+  it('starts a separate document for each dungeon', async () => {
     // The `key={slug}` on DungeonView is what guarantees this: mob indices mean different
     // things from one dungeon to the next, so no state may survive the switch.
     const other = lookup.dungeon.slug === 'altar-of-fangs' ? 'kings-rest' : 'altar-of-fangs'
-    const { container: first } = renderEn(at(`/d/${SLUG}/codex`))
+    const { container: first } = await openEn(at(`/d/${SLUG}/codex`))
+    await loaded()
     expect(first.querySelector('h1')!.textContent).toBe(lookup.dungeon.englishName)
 
     cleanup()
-    const { container: second } = renderEn(at(`/d/${other}/codex`))
+    const { container: second } = await openEn(at(`/d/${other}/codex`))
+    await loaded()
     expect(second.querySelector('h1')!.textContent).toBe(getLookup(other)!.dungeon.englishName)
   })
 })
@@ -1149,51 +1198,55 @@ describe('Arriving with a route link', () => {
   const withRoute = (path: string, route = payload()) =>
     at(`${path}${path.includes('?') ? '&' : '?'}route=${encodeURIComponent(route)}`)
 
-  it('offers the route rather than loading it', () => {
-    const { container } = renderEn(withRoute(`/d/${SLUG}/route`))
+  it('offers the route rather than loading it', async () => {
+    const { container } = await openEn(withRoute(`/d/${SLUG}/route`))
+    await loaded()
     expect(container.textContent).toContain('This link carries a route')
   })
 
-  it('loads nothing until the offer is accepted', () => {
-    renderEn(withRoute(`/d/${SLUG}/route`))
+  it('loads nothing until the offer is accepted', async () => {
+    await openEn(withRoute(`/d/${SLUG}/route`))
     // A fresh document has exactly one pull; the payload carries three.
-    expect(screen.getByText('PULLS · 1')).toBeDefined()
+    expect(await screen.findByText('PULLS · 1')).toBeDefined()
   })
 
-  it('redirects the codex address to the route one, keeping the route', () => {
-    const { container } = renderEn(withRoute(`/d/${SLUG}/codex`))
+  it('redirects the codex address to the route one, keeping the route', async () => {
+    const { container } = await openEn(withRoute(`/d/${SLUG}/codex`))
+    // The offer first: it is where the redirect ends, once the page has loaded.
+    expect(await screen.findByRole('button', { name: 'Load this route' })).toBeDefined()
     expect(screen.queryByRole('heading', { name: 'BOSSES' })).toBeNull()
     expect(container.textContent).toContain('This link carries a route')
   })
 
-  it('loads the route when the offer is accepted', () => {
-    renderEn(withRoute(`/d/${SLUG}/route`))
-    fireEvent.click(screen.getByRole('button', { name: 'Load this route' }))
+  it('loads the route when the offer is accepted', async () => {
+    await openEn(withRoute(`/d/${SLUG}/route`))
+    fireEvent.click(await screen.findByRole('button', { name: 'Load this route' }))
     expect(screen.getByText('PULLS · 3')).toBeDefined()
   })
 
-  it('drops the offer once it has been taken, so a re-render cannot re-apply it', () => {
-    const { container } = renderEn(withRoute(`/d/${SLUG}/route`))
-    fireEvent.click(screen.getByRole('button', { name: 'Load this route' }))
+  it('drops the offer once it has been taken, so a re-render cannot re-apply it', async () => {
+    const { container } = await openEn(withRoute(`/d/${SLUG}/route`))
+    fireEvent.click(await screen.findByRole('button', { name: 'Load this route' }))
     expect(container.textContent).not.toContain('This link carries a route')
   })
 
-  it('drops the offer when it is declined, and loads nothing', () => {
-    const { container } = renderEn(withRoute(`/d/${SLUG}/route`))
-    fireEvent.click(screen.getByRole('button', { name: 'Keep mine' }))
+  it('drops the offer when it is declined, and loads nothing', async () => {
+    const { container } = await openEn(withRoute(`/d/${SLUG}/route`))
+    fireEvent.click(await screen.findByRole('button', { name: 'Keep mine' }))
     expect(container.textContent).not.toContain('This link carries a route')
     expect(screen.getByText('PULLS · 1')).toBeDefined()
   })
 
-  it('shows only the room invitation when the link carries both', () => {
+  it('shows only the room invitation when the link carries both', async () => {
     // Joining replaces the document from the peer, so applying a route first is work thrown
     // away — and two cards at once is a choice nobody asked for.
-    const { container } = renderEn(withRoute(`/d/${SLUG}/route?room=ABC123`))
+    const { container } = await openEn(withRoute(`/d/${SLUG}/route?room=ABC123`))
+    expect(await screen.findByRole('dialog')).toBeDefined()
     expect(container.textContent).not.toContain('This link carries a route')
     expect(container.textContent).toContain('ABC123')
   })
 
-  it('refuses a route meant for another dungeon, naming it', () => {
+  it('refuses a route meant for another dungeon, naming it', async () => {
     // Inherited from the guard in `importRoute`, not added here — the offer is accepted and the
     // import refuses it. Kept because it is the test that would notice that guard being moved.
     const other = [...getLookup('murder-row')!.packs.values()].slice(0, 2)
@@ -1203,8 +1256,8 @@ describe('Arriving with a route link', () => {
         pulls: other.map((pack, i) => ({ color: nextColor(i), clones: pack.members })),
       }),
     )
-    renderEn(withRoute(`/d/${SLUG}/route`, foreign))
-    fireEvent.click(screen.getByRole('button', { name: 'Load this route' }))
+    await openEn(withRoute(`/d/${SLUG}/route`, foreign))
+    fireEvent.click(await screen.findByRole('button', { name: 'Load this route' }))
     expect(screen.getByText(/for another dungeon|Murder Row/)).toBeDefined()
     expect(screen.getByText('PULLS · 1')).toBeDefined()
   })

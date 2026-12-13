@@ -26,6 +26,8 @@ export const fr: Dictionary = {
 
   // Loading
   'load.loading': 'Chargement…',
+  'load.failed': 'Le codex n’a pas pu charger cette page. Une nouvelle version a peut-être été publiée, ou la connexion a été coupée.',
+  'load.reload': 'Recharger',
 
   // Language switcher
   'locale.label': 'Langue',
