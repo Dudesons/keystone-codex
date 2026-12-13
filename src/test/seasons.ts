@@ -1,4 +1,4 @@
-// ABOUTME: A season list with a real season given another status, to test previews and archives before real ones exist.
+// ABOUTME: A season list with a real season given another status, to test previews and archives whichever seasons the data carries.
 // ABOUTME: Only the season wrapped around the dungeons is built here; dungeons, cards and versions are real.
 
 import { currentSeason } from '../lib/seasons'
@@ -12,10 +12,11 @@ import type { Season, SeasonStatus } from '../lib/types'
  * The empty current season is numbered where it would really sit: after an archived season,
  * before a preview. Every season list a test uses starts from it or from the real seasons.
  *
- * No real preview or archived season exists until Season 3 is extracted. A season is our own
- * format — not an external input like MDT's files or Wowhead's pages, which is what the no-fakes
- * rule guards — so wrapping one around the real dungeons tests the real code on real data. The
- * end-to-end proofs on a real preview and a real archive land with Season 3 (#64).
+ * Using it keeps these tests true whichever seasons the data carries: a preview or an archive may
+ * come and go with a refresh or a promotion. A season is our own format — not an external input
+ * like MDT's files or Wowhead's pages, which is what the no-fakes rule guards — so wrapping one
+ * around the real dungeons tests the real code on real data. The real preview is proved end to end
+ * by `e2e/seasons.spec.ts`.
  */
 export function withSeasonAs(
   status: Exclude<SeasonStatus, 'current'>,

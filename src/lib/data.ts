@@ -45,8 +45,11 @@ const dungeons = new Map<string, Dungeon>(
  * Written by `extract-mdt.mjs` on every run, and until now read only by `mdt-report.mjs`. A
  * reader has no other way to tell whether the map in front of them is a patch behind, so the
  * credit line in the interface says it — which also means it can never be stale by hand.
+ *
+ * `preview` is there while a preview season is declared: the development version its dungeons
+ * were extracted from, which is not the release anyone plays.
  */
-export const mdtRelease = mdtMeta as { version: string; expansion: string }
+export const mdtRelease = mdtMeta as { version: string; expansion: string; preview?: { version: string } }
 
 export const dungeonList = dungeonIndex as DungeonSummary[]
 const spells = spellData as unknown as Record<string, SpellEntry>

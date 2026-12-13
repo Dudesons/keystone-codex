@@ -58,8 +58,12 @@ export interface Poi {
   sublevel: number
   /** Entrances draw larger than their nominal size. */
   sizeMult?: number
-  /** Items only: `texture` is a Blizzard file id, useless to us; `spellId` is not. */
-  info?: { texture: number; spellId: number; size: number }
+  /**
+   * The spell a point stands for: an item's own, or the one `POI_SPELLS` gives a type MDT names
+   * only in its code, such as Iron Docks' stars, which carry no `texture` and no `size`. `texture`
+   * is a Blizzard file id, useless to us; `spellId` is not.
+   */
+  info?: { texture?: number; spellId: number; size?: number }
 }
 
 export interface Dungeon {

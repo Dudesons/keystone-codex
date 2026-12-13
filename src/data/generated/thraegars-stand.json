@@ -1,0 +1,12 @@
+{
+ "slug": "thraegars-stand",
+ "file": "ThraegarsStand",
+ "mdtVersion": "6.4.0-alpha1",
+ "mdtIndex": 170,
+ "englishName": "Thraegar's Stand",
+ "textureFolder": null,
+ "totalCount": 0,
+ "sublevelCount": 1,
+ "enemies": [],
+ "pois": []
+}

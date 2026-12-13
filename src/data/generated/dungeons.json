@@ -86,5 +86,91 @@
     "mobCount": 24,
     "packCount": 35,
     "textureFolder": "RubyLifePools"
+  },
+  {
+    "slug": "thraegars-stand",
+    "englishName": "Thraegar's Stand",
+    "mdtIndex": 170,
+    "totalCount": 0,
+    "bosses": 0,
+    "mobCount": 0,
+    "packCount": 0,
+    "textureFolder": null
+  },
+  {
+    "slug": "magisters-terrace",
+    "englishName": "Magisters Terrace",
+    "mdtIndex": 153,
+    "mapID": 558,
+    "totalCount": 585,
+    "bosses": 6,
+    "mobCount": 25,
+    "packCount": 58,
+    "textureFolder": "MagistersTerrace"
+  },
+  {
+    "slug": "maisara-caverns",
+    "englishName": "Maisara Caverns",
+    "mdtIndex": 154,
+    "mapID": 560,
+    "totalCount": 607,
+    "bosses": 4,
+    "mobCount": 28,
+    "packCount": 95,
+    "textureFolder": "MaisaraCaverns"
+  },
+  {
+    "slug": "the-underrot",
+    "englishName": "The Underrot",
+    "mdtIndex": 22,
+    "mapID": 251,
+    "totalCount": 320,
+    "bosses": 4,
+    "mobCount": 18,
+    "packCount": 19,
+    "textureFolder": null
+  },
+  {
+    "slug": "iron-docks",
+    "englishName": "Iron Docks",
+    "mdtIndex": 41,
+    "mapID": 169,
+    "totalCount": 400,
+    "bosses": 9,
+    "mobCount": 34,
+    "packCount": 31,
+    "textureFolder": null
+  },
+  {
+    "slug": "sanguine-depths",
+    "englishName": "Sanguine Depths",
+    "mdtIndex": 33,
+    "mapID": 380,
+    "totalCount": 364,
+    "bosses": 4,
+    "mobCount": 27,
+    "packCount": 41,
+    "textureFolder": "SanguineDepths"
+  },
+  {
+    "slug": "the-stonecore",
+    "englishName": "The Stonecore",
+    "mdtIndex": 171,
+    "totalCount": 0,
+    "bosses": 0,
+    "mobCount": 0,
+    "packCount": 0,
+    "textureFolder": null
+  },
+  {
+    "slug": "uldaman-legacy-of-tyr",
+    "englishName": "Uldaman: Legacy of Tyr",
+    "mdtIndex": 51,
+    "mapID": 403,
+    "totalCount": 575,
+    "bosses": 7,
+    "mobCount": 24,
+    "packCount": 37,
+    "textureFolder": "Uldaman"
   }
 ]

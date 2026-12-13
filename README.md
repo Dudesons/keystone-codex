@@ -1,8 +1,8 @@
 # Keystone Codex
 
 Codex and interactive map for World of Warcraft Mythic+ dungeons, led by the current season —
-**Midnight season 2**. Once the codex carries another season — the next one, published early as
-a preview, or a past one, kept frozen — a menu picks which one the page shows. Every dungeon has
+**Midnight season 2** — with **season 3** published early as a preview. A menu picks which season
+the page shows; a past season, once there is one, stays in it, kept frozen. Every dungeon has
 three fixed tabs, each its own address: **Overview**, the briefing — the mobs worth knowing, the
 traps, and the bosses in encounter order, drawn straight from the codex cards; **Codex**, the
 real MDT layout with its packs clickable and a card per mob; and **Route**, an editor that
@@ -78,6 +78,9 @@ A season is one of three things:
 - **archived** — a past season, frozen at the MDT release it was last extracted from, and never
   re-extracted.
 
+While a preview is published, the footer cites both MDT versions the codex is read from — the
+release's and the development branch's — each beside its season.
+
 ### Publishing a preview
 
 A preview is read from a checkout of MDT's development branch for the next patch — `ptr-12.2` for
@@ -99,6 +102,20 @@ Without `MDT_PREVIEW_PATH`, `npm run data` rebuilds the preview from its committ
 so. At release, point `CURRENT_SEASON` at the preview, set `PREVIEW_SEASON` back to `null`, update
 the installed MDT and run `npm run data`: the season is re-extracted from the release, and the one
 it replaces is archived.
+
+### Refreshing a preview
+
+MDT's development branch moves while the PTR is open. To follow it, update the clone
+(`git -C "D:\src\MythicDungeonTools" pull`), commit any change under `src/data/generated/` first,
+then run the chain and the report:
+
+```bash
+MDT_PREVIEW_PATH="D:\src\MythicDungeonTools" npm run data
+npm run mdt:report
+```
+
+Commit the generated files, the maps, any new stubs and the report together, then deploy. The
+`mdt-update` skill holds the checks for each step.
 
 ## Regenerating data after an MDT update
 

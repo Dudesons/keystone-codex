@@ -8,6 +8,7 @@ import {
   extractedRows,
   findOrphans,
   orderSeasons,
+  previewRelease,
   seasonSources,
   summaryRow,
   validateSeasons,
@@ -257,5 +258,30 @@ describe('extractedRows', () => {
       byFile,
     )
     expect(extractedRows(index, seasons).map((r) => r.slug)).toEqual([slugOf(files[0]), slugOf(files[1])])
+  })
+})
+
+describe('previewRelease', () => {
+  const [a, b, c] = files
+  /** The real dungeons, with one of them extracted from a development version: only that field is ours. */
+  const withDevBuild = (file) => new Map(byFile).set(file, { ...byFile.get(file), mdtVersion: '6.4.0-alpha1' })
+
+  it('is null when no preview is declared', () => {
+    expect(previewRelease([season('cur', 2, [a])], 'cur', null, byFile)).toBeNull()
+  })
+
+  it('names the version the preview’s own dungeons were extracted from', () => {
+    const seasons = [season('cur', 2, [a]), season('next', 3, [b, c])]
+    expect(previewRelease(seasons, 'cur', 'next', withDevBuild(b))).toEqual({ version: '6.4.0-alpha1' })
+  })
+
+  it('looks past a file the current season shares, which was read from the release', () => {
+    const seasons = [season('cur', 2, [a]), season('next', 3, [a, b])]
+    expect(previewRelease(seasons, 'cur', 'next', withDevBuild(b))).toEqual({ version: '6.4.0-alpha1' })
+  })
+
+  it('is null when every file of the preview is one the current season lists', () => {
+    const seasons = [season('cur', 2, [a, b]), season('next', 3, [b])]
+    expect(previewRelease(seasons, 'cur', 'next', byFile)).toBeNull()
   })
 })

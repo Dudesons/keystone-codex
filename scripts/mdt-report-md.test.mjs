@@ -2,7 +2,14 @@
 // ABOUTME: Pins that an empty severity says so, rather than being left out.
 
 import { describe, expect, it } from 'vitest'
-import { renderReport, reportFileName, summariseFindings } from './mdt-report-md.mjs'
+import {
+  describeVersions,
+  renderReport,
+  reportFileName,
+  reportVersions,
+  staleBaseWarning,
+  summariseFindings,
+} from './mdt-report-md.mjs'
 import realSpells from '../src/data/generated/spells.json'
 
 const findings = [
@@ -21,6 +28,81 @@ describe('reportFileName', () => {
   it('says unknown for a version it could not read, rather than leaving a hole', () => {
     expect(reportFileName({ date: '2026-08-18', from: null, to: '6.3.0' })).toBe('2026-08-18-unknown-to-6.3.0.md')
   })
+
+  it('names a refresh of the preview alone after the preview', () => {
+    expect(
+      reportFileName({ date: '2026-12-13', from: '6.3.35', to: '6.3.35', previewFrom: 'none', previewTo: '6.4.0-alpha1' }),
+    ).toBe('2026-12-13-preview-none-to-6.4.0-alpha1.md')
+  })
+
+  it('names a release after the current season, even when the preview moved with it', () => {
+    expect(
+      reportFileName({ date: '2026-12-13', from: '6.3.35', to: '6.4.0', previewFrom: '6.4.0-alpha1', previewTo: 'none' }),
+    ).toBe('2026-12-13-6.3.35-to-6.4.0.md')
+  })
+})
+
+describe('reportVersions', () => {
+  it('reads the preview as none on a side that has none', () => {
+    expect(
+      reportVersions(
+        { version: '6.3.35', expansion: 'Midnight' },
+        { version: '6.3.35', expansion: 'Midnight', preview: { version: '6.4.0-alpha1' } },
+      ),
+    ).toEqual({ from: '6.3.35', to: '6.3.35', previewFrom: 'none', previewTo: '6.4.0-alpha1' })
+  })
+
+  it('reads a preview whose version could not be read as unknown, not as none', () => {
+    const versions = reportVersions(
+      { version: '6.3.35', preview: { version: null } },
+      { version: '6.3.35', preview: { version: '6.4.0-alpha2' } },
+    )
+    expect(versions.previewFrom).toBe('unknown')
+  })
+})
+
+describe('staleBaseWarning', () => {
+  const same = { from: '6.3.35', to: '6.3.35' }
+
+  it('warns when neither the current season nor the preview moved', () => {
+    expect(staleBaseWarning({ ...same, previewFrom: '6.4.0-alpha1', previewTo: '6.4.0-alpha1' }, 'HEAD')).toBe(
+      '  ! HEAD and the working tree both report MDT 6.3.35 and preview 6.4.0-alpha1.\n' +
+        '    Either nothing was updated, or HEAD is not a pre-update state.',
+    )
+  })
+
+  it('keeps its wording when there is no preview', () => {
+    expect(staleBaseWarning({ ...same, previewFrom: 'none', previewTo: 'none' }, 'HEAD')).toBe(
+      '  ! HEAD and the working tree both report MDT 6.3.35.\n' +
+        '    Either nothing was updated, or HEAD is not a pre-update state.',
+    )
+  })
+
+  it('stays quiet when only the preview moved, which is an update', () => {
+    expect(staleBaseWarning({ ...same, previewFrom: 'none', previewTo: '6.4.0-alpha1' }, 'HEAD')).toBeNull()
+  })
+
+  it('stays quiet when the current season moved', () => {
+    expect(staleBaseWarning({ from: '6.3.35', to: '6.4.0', previewFrom: 'none', previewTo: 'none' }, 'HEAD')).toBeNull()
+  })
+
+  it('stays quiet when the base version is unknown, which cannot be judged', () => {
+    expect(staleBaseWarning({ from: null, to: null, previewFrom: 'none', previewTo: 'none' }, 'HEAD')).toBeNull()
+  })
+})
+
+describe('describeVersions', () => {
+  it('names the preview’s versions when either side has a preview', () => {
+    expect(describeVersions({ from: '6.3.35', to: '6.3.35', previewFrom: 'none', previewTo: '6.4.0-alpha1' })).toBe(
+      'MDT 6.3.35 → 6.3.35, preview none → 6.4.0-alpha1',
+    )
+  })
+
+  it('takes the arrow the console uses', () => {
+    expect(describeVersions({ from: '6.2.2', to: '6.3.0', previewFrom: 'none', previewTo: 'none' }, '->')).toBe(
+      'MDT 6.2.2 -> 6.3.0',
+    )
+  })
 })
 
 describe('summariseFindings', () => {
@@ -33,6 +115,15 @@ describe('summariseFindings', () => {
 
 describe('renderReport', () => {
   const md = renderReport(context)
+
+  it('titles the report with the preview’s versions when either side has a preview', () => {
+    const out = renderReport({ ...context, from: '6.3.35', to: '6.3.35', previewFrom: 'none', previewTo: '6.4.0-alpha1' })
+    expect(out.split('\n')[0]).toBe('# MDT 6.3.35 → 6.3.35, preview none → 6.4.0-alpha1')
+  })
+
+  it('titles a report with no preview as it always has', () => {
+    expect(renderReport(context).split('\n')[0]).toBe('# MDT 6.2.2 → 6.3.0')
+  })
 
   /**
    * Severity 2 groups a mob's spell ids into abilities and reports only the abilities with no

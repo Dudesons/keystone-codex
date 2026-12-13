@@ -59,6 +59,8 @@ export const fr: Dictionary = {
 
   'credits.mdt':
     'Données de mobs, packs, forces et cartes issues de Mythic Dungeon Tools {version}.',
+  'credits.mdtPreview':
+    'Données de mobs, packs, forces et cartes issues de Mythic Dungeon Tools {version} ({season}) et {previewVersion} ({preview}).',
   'credits.wowhead':
     'Noms de sorts et de créatures, icônes et descriptions récupérés via Wowhead.',
   'credits.cards':
@@ -160,6 +162,8 @@ export const fr: Dictionary = {
   'map.badgeTipsPull': 'Quelque chose d’écrit sur le pull {g}',
   'map.item': 'objet utilisable',
   'map.dungeonEntrance': 'Entrée du donjon',
+  'map.graveyard': 'Cimetière',
+  'map.shortcut': 'Raccourci',
   'map.note': 'note',
   'map.share': 'du donjon',
   'map.score': 'efficacité',
