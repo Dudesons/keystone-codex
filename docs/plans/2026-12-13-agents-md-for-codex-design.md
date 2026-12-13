@@ -71,6 +71,10 @@ through the import, so the comment is not false.
 
 ## Rejected
 
+- **Deleting `CLAUDE.md` and letting Claude Code read `AGENTS.md` on its own.** Claude Code does so
+  only when no `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` exists, only from v2.1.277,
+  and not under every "Project instructions" setting. A contributor's own `CLAUDE.local.md` would
+  silently cut them off from the rules; the import works in each of those cases.
 - **A symlink between `AGENTS.md` and `CLAUDE.md`, or from `.agents/skills` to `.claude/skills`.**
   Git for Windows checks a symlink out as a small text file unless `core.symlinks` is on, and it is
   off by default, including on the maintainer's own clone. A Windows contributor would get a Codex
