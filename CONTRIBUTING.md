@@ -60,7 +60,7 @@ npm install
 npm run dev
 ```
 
-Open the dungeon, find the mob, and edit its `.md`. The dev server hot-reloads `content/`, so
+Open the dungeon, find the mob, and edit its `.md`. The dev server reloads the page when `content/` changes, so
 the card updates without a rebuild. Before pushing:
 
 ```bash

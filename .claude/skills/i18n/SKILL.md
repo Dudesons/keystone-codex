@@ -13,7 +13,7 @@ systems share the load, and **they must not be confused**:
 | What | Buttons, headings, legends, messages | Threats, traps, spell notes, prose | Mob names, spell names and descriptions |
 | Where | `src/lib/i18n/en.ts` and `fr.ts` | `content/<dungeon>/*.md` and `*.fr.md` | `src/data/generated/` |
 | Who writes it | You, by hand | RwlRwlRwlRwl, by hand | **The pipeline** — MDT and Wowhead |
-| When | At build time | At build time (Vite glob) | `npm run fetch:assets` |
+| When | At build time | At build time (`codexData` plugin) | `npm run fetch:assets` |
 
 **The rule that matters: no game term is ever translated by hand.** Writing `'Démembrer'` into
 `fr.ts` is a bug, not a translation — that name comes from Wowhead and updates itself on the
@@ -311,7 +311,8 @@ integers until the language matches.
 
 **2. Declare it.** One entry in `LOCALES`
 ([locales.ts](../../../src/lib/i18n/locales.ts)) and one in `WOWHEAD_LOCALES`
-([config.mjs](../../../scripts/config.mjs)), with the code you just probed.
+([config.mjs](../../../scripts/config.mjs)), with the code you just probed. The `codexData` plugin then serves every dungeon a chunk for the
+new language with no change of its own.
 
 **3. Write the dictionary.** Copy `fr.ts` to `<lang>.ts`, translate the values, register it in
 the `DICTIONARIES` map of [context.tsx](../../../src/lib/i18n/context.tsx). Do not chase the

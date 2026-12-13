@@ -13,8 +13,9 @@ import { loadEverything } from '../test/load'
 await loadEverything()
 
 /**
- * `getIndicators` memoizes under the key `<locale>/<slug>/<enemy.id>`, with no invalidation.
- * Every case therefore uses an `id` of its own, otherwise the tests contaminate each other.
+ * `getIndicators` memoizes under the key `<locale>/<slug>/<enemy.id>`, and only registering a
+ * bundle (`clearIndicators`, called by `register.ts`) invalidates that cache. Every case here
+ * uses an `id` of its own, otherwise the tests contaminate each other.
  */
 const SLUG = 'test-dungeon' // no file under content/: only the MDT path is exercised
 

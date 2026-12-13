@@ -33,10 +33,10 @@ exactly as it would in production.
 
 | Type | Runner | Actual coverage |
 | --- | --- | --- |
-| Unit | Vitest, `app` project (node) | **All of `src/lib/`** — `mdt/codec`, `mdt/route`, `mdt/useRouteDoc`, `geometry`, `indicators`, `content`, `content.integrity`, `contribution`, `data`, `highlights`, `tips`, `tipIndex`, `seasons`, `collab/presence`, `i18n/detect`, `i18n/format` — plus `map/viewport`, `scripts/tile-layout`, `scripts/map-cache`, `scripts/lua-table`, `scripts/mdt-dungeon`, `scripts/season-index`, `scripts/wowhead-tooltip`, `scripts/content-stub` and `scripts/git-rev`, and `scripts/generated-index.test.mjs`, which checks the committed `dungeons.json` and `seasons.json` against what the season list and the dungeon files rebuild |
-| Integration | Vitest, `app` project (jsdom) | Every component — the codex chain (`Badges`, `MobCard`, `CodexPanel`, `MobTips`), the highlights chain (`MobTable`, `TrapList`, `BossStrip`, `TipList`, `TipCard`), `RoutePanel`, `DungeonMap`, `SeasonBanner`, `DungeonGrid`, `MapImage` and `NoMobsYet` — whose "coming" states run on a real dungeon with its enemies emptied, or on a map image that fires `error` —, the home page, `TipsIndex`, which lists the season's tips by dungeon, and `DungeonPage`, which mounts the map and both side panels together — against the real dungeon pool. The home page and `TipsIndex` are also tested with the real season given another status (`withSeasonAs()` in `src/test/seasons.ts`) |
+| Unit | Vitest, `app` project (node) | **All of `src/lib/`** — `mdt/codec`, `mdt/route`, `mdt/useRouteDoc`, `geometry`, `indicators`, `content`, `content.integrity`, `codex`, `homeCards`, `cardFile`, `contribution`, `data`, `highlights`, `tips`, `tipIndex`, `seasons`, `collab/presence`, `i18n/detect`, `i18n/format` — plus `map/viewport`, `src/build/bundles`, `src/build/codexData`, `scripts/tile-layout`, `scripts/map-cache`, `scripts/lua-table`, `scripts/mdt-dungeon`, `scripts/season-index`, `scripts/wowhead-tooltip`, `scripts/content-stub` and `scripts/git-rev`, and `scripts/generated-index.test.mjs`, which checks the committed `dungeons.json` and `seasons.json` against what the season list and the dungeon files rebuild |
+| Integration | Vitest, `app` project (jsdom) | Every component — the codex chain (`Badges`, `MobCard`, `CodexPanel`, `MobTips`), the highlights chain (`MobTable`, `TrapList`, `BossStrip`, `TipList`, `TipCard`), `RoutePanel`, `DungeonMap`, `SeasonBanner`, `DungeonGrid`, `MapImage`, `LoadBoundary` and `NoMobsYet` — whose "coming" states run on a real dungeon with its enemies emptied, or on a map image that fires `error` —, the home page, `TipsIndex`, which lists the season's tips by dungeon, and `DungeonPage`, which mounts the map and both side panels together — against the real dungeon pool. The home page and `TipsIndex` are also tested with the real season given another status (`withSeasonAs()` in `src/test/seasons.ts`) |
 | Relay | Vitest, `relay` project (workerd) | The Cloudflare Worker in `relay/`: room lifecycle and the origin allowlist, run inside the same runtime a deploy actually uses |
-| End-to-end | Playwright, Chromium (`npm run test:e2e`) | Scenarios in a real browser: a real browser socket, carrying a real `Origin`, is accepted by the real relay and presence comes back (the deployed host's entry in `relay/src/index.js`'s `ALLOWED_ORIGINS` cannot be exercised from this local harness, and stays verified by eye); a join link carrying the deployed sub-path into a second browser, whose invitation is asserted **in the viewport** rather than merely visible — only a real browser can tell those apart, and the invitation used to be reachable only by scrolling; two viewports agreeing on where a shared cursor points; a local route set aside on joining and handed back on leaving; an eraser drag that survives the map's own pointer capture and retargeting; a stroke that reaches a second browser while it is still being drawn; a video tip's embed loading only once the reader clicks, with no request to YouTube before that click, and its link out surviving the deployed sub-path; the map marking the pull a scoped tip is about with a `?` on the pack itself — one mark, rather than a badge on each of the eleven clones of the mob the tip happens to be written on; the briefing page's own tip card loading no embed and contacting no YouTube host until its button is clicked, after which the iframe names the right video; a video folded away again dropping its embed and reopening on a third click; the briefing listing the three bosses Den of Nalorakk really has rather than the four MDT flags, with the demoted one marked in place on its own row; a tip's pull chip on the season index jumping the map to the pull it names, asserted by the blip growing well past double its unfocused size and its centre landing inside the map's visible area, since jsdom lays everything out at zero and leaves that arithmetic unobservable there; picking the preview from the home page's menu writing `?season=` into the address, with the preview's note and its eight dungeons; a preview dungeon carrying the banner with its development version and a way back to its season, and a preview dungeon MDT has not populated saying so (skipped once MDT has mobs for every preview dungeon, the jsdom tests keeping that sentence covered) — plus one smoke test that only proves the harness loads the build |
+| End-to-end | Playwright, Chromium (`npm run test:e2e`) | Scenarios in a real browser: a real browser socket, carrying a real `Origin`, is accepted by the real relay and presence comes back (the deployed host's entry in `relay/src/index.js`'s `ALLOWED_ORIGINS` cannot be exercised from this local harness, and stays verified by eye); a join link carrying the deployed sub-path into a second browser, whose invitation is asserted **in the viewport** rather than merely visible — only a real browser can tell those apart, and the invitation used to be reachable only by scrolling; two viewports agreeing on where a shared cursor points; a local route set aside on joining and handed back on leaving; an eraser drag that survives the map's own pointer capture and retargeting; a stroke that reaches a second browser while it is still being drawn; a video tip's embed loading only once the reader clicks, with no request to YouTube before that click, and its link out surviving the deployed sub-path; the map marking the pull a scoped tip is about with a `?` on the pack itself — one mark, rather than a badge on each of the eleven clones of the mob the tip happens to be written on; the briefing page's own tip card loading no embed and contacting no YouTube host until its button is clicked, after which the iframe names the right video; a video folded away again dropping its embed and reopening on a third click; the briefing listing the three bosses Den of Nalorakk really has rather than the four MDT flags, with the demoted one marked in place on its own row; a tip's pull chip on the season index jumping the map to the pull it names, asserted by the blip growing well past double its unfocused size and its centre landing inside the map's visible area, since jsdom lays everything out at zero and leaves that arithmetic unobservable there; picking the preview from the home page's menu writing `?season=` into the address, with the preview's note and its eight dungeons; a preview dungeon carrying the banner with its development version and a way back to its season, and a preview dungeon MDT has not populated saying so (skipped once MDT has mobs for every preview dungeon, the jsdom tests keeping that sentence covered) — the four loading scenarios of `e2e/loading.spec.ts`: the home page fetches no dungeon and hovering a card starts its dungeon; a French reader fetches the base and the French bundle; switching a dungeon page to French fetches the French bundle only after the click and shows French card text; a chunk gone after a deploy offers Reload — plus one smoke test that only proves the harness loads the build |
 
 **Not covered directly:** `lib/i18n/context.tsx`, `components/LocaleSwitcher.tsx`, `App.tsx`
 and `main.tsx`. The first two are exercised by every component test through `renderEn` /
@@ -94,14 +94,6 @@ Mount components through `src/test/render.tsx` (`renderEn` / `renderFr`) rather 
 Library's bare `render`: components need a `LocaleProvider`, and an explicit locale is what
 makes the assertion readable.
 
-**A test loads what it reads.** Every test file starts with empty stores, as the browser does,
-and reading a dungeon of the index before its load throws `DungeonNotLoadedError` — as `search()`
-throws before `loadSearchIndex`. A file reading a few named dungeons loads them with `loadDungeon`
-(French too when it renders or reads French); a file sweeping every dungeon awaits `loadEverything()`
-from `src/test/load.ts`. Load in a `beforeAll` when only the tests read the stores, and with a
-top-level `await` when the file reads them while it is collected — at module scope or in a
-`describe` body — since no hook has run by then.
-
 Season behaviour — which season a page shows, the banners, the search tag — is tested, whichever
 seasons the data carries, by passing `withSeasonAs(status)` from
 `src/test/seasons.ts` wherever a function or page takes a `seasons` parameter. It gives a real
@@ -111,9 +103,42 @@ not the kind of fake the Test Quality rules forbid. The end-to-end proof on a re
 `e2e/seasons.spec.ts`, which reads the preview and its dungeons from the generated data rather
 than naming them; a real archive's lands when Season 3 is promoted (#64).
 
+## Loading the codex in a test
+
+**A test loads what it reads.** The stores start empty in every test file, as they do in the
+browser. Reading a dungeon of the index before its load throws `DungeonNotLoadedError`, as
+`search()` throws before `loadSearchIndex`.
+
+- **What to call.** `loadDungeon(slug, locale)` (`src/lib/codex.ts`) for one dungeon, French too
+  when the test renders or reads French; `loadEverything()` from `src/test/load.ts` for a sweep of
+  every dungeon in every language; `loadSearchIndex(locale)` before `search()`.
+- **Where to call it.** In a `beforeAll`. A file that reads the stores while it is collected — at
+  module scope or in a `describe` body — loads with a top-level `await` instead, because no hook
+  has run by then (`indicators.test.ts` is one).
+- **Mounting a page.** A page that `use()`s a load suspends until the promise settles, even with
+  the data already registered. Mount it with `openEn` / `openFr` from `src/test/render.tsx` (an
+  awaited `act`) and reach it with `findBy`; a plain `render` does not show it, because the
+  retry of a component that suspended in a synchronous `act` is never taken up.
+- **Meeting a load on purpose.** A test about what shows while a dungeon loads meets the cold
+  load itself, and waits with `FIRST_LOAD` (`{ timeout: 4000 }`) on its `findBy`: the first
+  import of a codex module can outlast the default second while the whole suite runs. Any other
+  test preloads and waits for nothing.
+- **Re-rendering a suspending page.** A synchronous `act` that re-renders a `use()` page, when
+  more updates follow it, may need to be an awaited `act`: React warns "suspended inside an act
+  scope", and the warning breaks pristine output.
+- **Each test passes alone.** Run with `-t`, a test must give the same result as in the file.
+  A test that must meet an unloaded bundle says so, and sits where nothing earlier in its file
+  loads that bundle.
+- **Loaders built in a test.** A `CodexLoaders` table a test builds is the app's own format,
+  served from the real bundles (`codex.test.ts`), so the loader's behaviour is tested without a
+  fake of the data.
+- **Console output of passing tests.** When an agent runs the suite, Vitest's default reporter
+  hides the console output of tests that pass, so a clean run proves nothing about pristine
+  output. Run with `--reporter=verbose` to see it.
+
 ## The end-to-end suite
 
-`e2e/drawing.spec.ts`, `e2e/rank.spec.ts`, `e2e/search.spec.ts`, `e2e/seasons.spec.ts`,
+`e2e/drawing.spec.ts`, `e2e/loading.spec.ts`, `e2e/rank.spec.ts`, `e2e/search.spec.ts`, `e2e/seasons.spec.ts`,
 `e2e/session.spec.ts`, `e2e/share.spec.ts`, `e2e/smoke.spec.ts` and `e2e/tips.spec.ts` run
 under Playwright, not Vitest. `e2e/**` is
 excluded from the `app` project in `vite.config.ts` on purpose: Vitest's default `include`
