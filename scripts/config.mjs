@@ -61,13 +61,31 @@ export const SEASONS = [
       'RubyLifePools',
     ],
   },
+  {
+    // Patch 12.2, published as a preview from MDT's development branch. The files follow MDT's own
+    // list, {170, 153, 154, 22, 41, 33, 171, 51} in Modules/DungeonSelect.lua.
+    id: 'midnight-3',
+    expansion: 'Midnight',
+    number: 3,
+    mdtFolder: 'Midnight',
+    dungeons: [
+      'ThraegarsStand',
+      'MagistersTerrace',
+      'MaisaraCaverns',
+      'TheUnderrot',
+      'IronDocks',
+      'SanguineDepths',
+      'TheStonecore',
+      'UldamanLegacyOfTyr',
+    ],
+  },
 ]
 
 /** The season the app leads with. */
 export const CURRENT_SEASON = 'midnight-2'
 
 /** The next season, published before it goes live; null when there is none. */
-export const PREVIEW_SEASON = null
+export const PREVIEW_SEASON = 'midnight-3'
 
 /** A checkout of MDT's development branch: the only source a preview season is read from. */
 export const MDT_PREVIEW_PATH = process.env.MDT_PREVIEW_PATH || null

@@ -155,7 +155,7 @@ describe('Dungeon metadata', () => {
 describe('Page landmarks', () => {
   it('announces which season it covers', () => {
     mount()
-    expect(screen.getByText('MIDNIGHT · SEASON 2')).toBeDefined()
+    expect(screen.getByRole('option', { name: 'Midnight · Season 2', selected: true })).toBeDefined()
     expect(screen.getByText('Mythic+ Codex')).toBeDefined()
   })
 
@@ -165,7 +165,7 @@ describe('Page landmarks', () => {
     expect(enButton.getAttribute('aria-pressed')).toBe('true')
 
     fireEvent.click(screen.getByRole('button', { name: 'FR' }))
-    expect(screen.getByText('MIDNIGHT · SAISON 2')).toBeDefined()
+    expect(screen.getByRole('option', { name: 'Midnight · Saison 2', selected: true })).toBeDefined()
     expect(screen.getByText('Codex Mythique+')).toBeDefined()
   })
 

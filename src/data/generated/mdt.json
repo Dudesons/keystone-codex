@@ -1,4 +1,7 @@
 {
   "version": "6.3.35",
-  "expansion": "Midnight"
+  "expansion": "Midnight",
+  "preview": {
+    "version": "6.4.0-alpha1"
+  }
 }

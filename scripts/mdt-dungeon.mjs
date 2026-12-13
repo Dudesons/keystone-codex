@@ -15,15 +15,26 @@ import { AFFIX_SPELLS, slugify } from './config.mjs'
 /** The crowd control MDT lists in `characteristics`, in the codex display order. */
 export const CC_ORDER = [
   'Stun', 'Incapacitate', 'Silence', 'Fear', 'Root', 'Slow', 'Knock', 'Grip',
-  'Disorient', 'Polymorph', 'Sap', 'Banish', 'Imprison', 'Hibernate', 'Repentance',
-  'Shackle Undead', 'Mind Control', 'Sleep Walk', 'Mind Soothe', 'Taunt',
+  'Disorient', 'Polymorph', 'Sap', 'Banish', 'Imprison', 'Hibernate', 'Scare Beast', 'Repentance',
+  'Shackle Undead', 'Control Undead', 'Mind Control', 'Sleep Walk', 'Mind Soothe', 'Taunt',
 ]
 
 /** Dispel types MDT sets as flags on spells. */
 export const DISPEL_FLAGS = ['magic', 'curse', 'disease', 'poison', 'bleed', 'enrage']
 
-/** The POI types the map knows how to draw. An unfamiliar one is kept, and reported. */
-export const POI_TYPES = ['genericItem', 'dungeonEntrance']
+/**
+ * The POI types the codex knows. Every POI is kept as MDT wrote it; which types the map draws,
+ * and how, is `PoiLayer`'s call. An unfamiliar type is kept too, and reported.
+ */
+export const POI_TYPES = ['genericItem', 'dungeonEntrance', 'graveyard', 'tuSkip', 'ironDocksIronStar', 'mapLink']
+
+/**
+ * The spell a POI type stands for, where MDT names it only in its own code. An Iron Star's tooltip
+ * is drawn by `MDTTooltip:SetSpellByID(167299)` in MDT's `Modules/Pointsofinterest.lua`; the
+ * dungeon file says nothing of it. Written as the POI's `info.spellId`, the field a `genericItem`
+ * carries, so `collectSpellIds` fetches its label and the map draws it as it draws an item.
+ */
+export const POI_SPELLS = { ironDocksIronStar: 167299 }
 
 /**
  * Returns a Lua table's integer-keyed entries, sorted numerically.
@@ -114,7 +125,8 @@ export function normalisePois(mapPOIs, onWarn = console.warn) {
     intEntries(list).map(([, poi]) => {
       const type = unwrap(poi.type)
       if (!POI_TYPES.includes(type)) onWarn(`  ! unknown POI type, add it to POI_TYPES: ${type}`)
-      return { ...poi, type, sublevel }
+      const spellId = POI_SPELLS[type]
+      return { ...poi, type, ...(spellId && { info: { spellId } }), sublevel }
     }),
   )
 }

@@ -1,4 +1,524 @@
 {
+ "79852": {
+  "id": 79852,
+  "text": {
+   "en": {
+    "name": "Oshir",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Oshir",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "80805": {
+  "id": 80805,
+  "text": {
+   "en": {
+    "name": "Makogg Emberblade",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Makogg Braiselame",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "80808": {
+  "id": 80808,
+  "text": {
+   "en": {
+    "name": "Neesa Nox",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Neesa Nox",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "80816": {
+  "id": 80816,
+  "text": {
+   "en": {
+    "name": "Ahri'ok Dugru",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Ahri’ok Dugru",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "81247": {
+  "id": 81247,
+  "text": {
+   "en": {
+    "name": "Iron Star",
+    "type": "Mechanical"
+   },
+   "fr": {
+    "name": "Etoile de Fer",
+    "type": "Mécanique"
+   }
+  }
+ },
+ "81279": {
+  "id": 81279,
+  "text": {
+   "en": {
+    "name": "Grom'kar Flameslinger",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Jette-flamme grom’kar",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "81283": {
+  "id": 81283,
+  "text": {
+   "en": {
+    "name": "Grom'kar Footsoldier",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Fantassin grom’kar",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "81297": {
+  "id": 81297,
+  "text": {
+   "en": {
+    "name": "Dreadfang",
+    "type": "Beast"
+   },
+   "fr": {
+    "name": "Croc-d’effroi",
+    "type": "Bête"
+   }
+  }
+ },
+ "81305": {
+  "id": 81305,
+  "text": {
+   "en": {
+    "name": "Fleshrender Nok'gar",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Tranchechair Nok'gar",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "81432": {
+  "id": 81432,
+  "text": {
+   "en": {
+    "name": "Grom'kar Technician",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Technicien grom’kar",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "81603": {
+  "id": 81603,
+  "text": {
+   "en": {
+    "name": "Champion Druna",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Championne Druna",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "83025": {
+  "id": 83025,
+  "text": {
+   "en": {
+    "name": "Grom'kar Battlemaster",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Maître de guerre grom'kar",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "83026": {
+  "id": 83026,
+  "text": {
+   "en": {
+    "name": "Siegemaster Olugar",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Maître de siège Olugar",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "83028": {
+  "id": 83028,
+  "text": {
+   "en": {
+    "name": "Grom'kar Deadeye",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Fin tireur grom’kar",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "83389": {
+  "id": 83389,
+  "text": {
+   "en": {
+    "name": "Ironwing Flamespitter",
+    "type": "Beast"
+   },
+   "fr": {
+    "name": "Cracheur de flammes aile-de-fer",
+    "type": "Bête"
+   }
+  }
+ },
+ "83390": {
+  "id": 83390,
+  "text": {
+   "en": {
+    "name": "Thunderlord Wrangler",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Querelleur sire-tonnerre",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "83392": {
+  "id": 83392,
+  "text": {
+   "en": {
+    "name": "Rampaging Clefthoof",
+    "type": "Beast"
+   },
+   "fr": {
+    "name": "Sabot-fourchu enragé",
+    "type": "Bête"
+   }
+  }
+ },
+ "83578": {
+  "id": 83578,
+  "text": {
+   "en": {
+    "name": "Ogron Laborer",
+    "type": "Giant"
+   },
+   "fr": {
+    "name": "Travailleur ogron",
+    "type": "Géant"
+   }
+  }
+ },
+ "83612": {
+  "id": 83612,
+  "text": {
+   "en": {
+    "name": "Skulloc",
+    "type": "Giant"
+   },
+   "fr": {
+    "name": "Crânoc",
+    "type": "Géant"
+   }
+  }
+ },
+ "83613": {
+  "id": 83613,
+  "text": {
+   "en": {
+    "name": "Koramar",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Koramar",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "83616": {
+  "id": 83616,
+  "text": {
+   "en": {
+    "name": "Zoggosh",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Zoggosh",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "83697": {
+  "id": 83697,
+  "text": {
+   "en": {
+    "name": "Grom'kar Deckhand",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Matelot grom’kar",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "83761": {
+  "id": 83761,
+  "text": {
+   "en": {
+    "name": "Ogron Laborer",
+    "type": "Giant"
+   },
+   "fr": {
+    "name": "Travailleur ogron",
+    "type": "Géant"
+   }
+  }
+ },
+ "83762": {
+  "id": 83762,
+  "text": {
+   "en": {
+    "name": "Grom'kar Deckhand",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Matelot grom’kar",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "83763": {
+  "id": 83763,
+  "text": {
+   "en": {
+    "name": "Grom'kar Technician",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Technicien grom’kar",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "83764": {
+  "id": 83764,
+  "text": {
+   "en": {
+    "name": "Grom'kar Deadeye",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Fin tireur grom’kar",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "83765": {
+  "id": 83765,
+  "text": {
+   "en": {
+    "name": "Grom'kar Footsoldier",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Fantassin grom’kar",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "84028": {
+  "id": 84028,
+  "text": {
+   "en": {
+    "name": "Siegemaster Rokra",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Maître de siège Rokra",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "84520": {
+  "id": 84520,
+  "text": {
+   "en": {
+    "name": "Pitwarden Gwarnok",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Gardefosse Gwarnok",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "86526": {
+  "id": 86526,
+  "text": {
+   "en": {
+    "name": "Grom'kar Chainmaster",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Maître-chaînes grom’kar",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "86809": {
+  "id": 86809,
+  "text": {
+   "en": {
+    "name": "Grom'kar Incinerator",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Incinératrice grom’kar",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "87252": {
+  "id": 87252,
+  "text": {
+   "en": {
+    "name": "Unruly Ogron",
+    "type": "Giant"
+   },
+   "fr": {
+    "name": "Ogron indiscipliné",
+    "type": "Géant"
+   }
+  }
+ },
+ "130909": {
+  "id": 130909,
+  "text": {
+   "en": {
+    "name": "Fetid Maggot",
+    "type": "Beast"
+   },
+   "fr": {
+    "name": "Ver fétide",
+    "type": "Bête"
+   }
+  }
+ },
+ "131318": {
+  "id": 131318,
+  "text": {
+   "en": {
+    "name": "Elder Leaxa",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Leaxa l'Aînée",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "131383": {
+  "id": 131383,
+  "text": {
+   "en": {
+    "name": "Sporecaller Zancha",
+    "type": "Undead"
+   },
+   "fr": {
+    "name": "Zancha le Mande-spores",
+    "type": "Mort-vivant"
+   }
+  }
+ },
+ "131402": {
+  "id": 131402,
+  "text": {
+   "en": {
+    "name": "Underrot Tick",
+    "type": "Beast"
+   },
+   "fr": {
+    "name": "Tique des tréfonds Putrides",
+    "type": "Bête"
+   }
+  }
+ },
+ "131436": {
+  "id": 131436,
+  "text": {
+   "en": {
+    "name": "Chosen Blood Matron",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Matrone de sang élue",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "131492": {
+  "id": 131492,
+  "text": {
+   "en": {
+    "name": "Devout Blood Priest",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Prêtresse de sang dévote",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "131817": {
+  "id": 131817,
+  "text": {
+   "en": {
+    "name": "Cragmaw the Infested",
+    "type": "Beast"
+   },
+   "fr": {
+    "name": "Gueule-de-Pierre l'Infesté",
+    "type": "Bête"
+   }
+  }
+ },
+ "133007": {
+  "id": 133007,
+  "text": {
+   "en": {
+    "name": "Unbound Abomination",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Monstruosité déchaînée",
+    "type": "Humanoïde"
+   }
+  }
+ },
  "133384": {
   "id": 133384,
   "text": {
@@ -21,6 +541,97 @@
    },
    "fr": {
     "name": "Avatar de Sephraliss",
+    "type": "Mort-vivant"
+   }
+  }
+ },
+ "133663": {
+  "id": 133663,
+  "text": {
+   "en": {
+    "name": "Fanatical Headhunter",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Chasseur de têtes fanatique",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "133685": {
+  "id": 133685,
+  "text": {
+   "en": {
+    "name": "Befouled Spirit",
+    "type": "Aberration"
+   },
+   "fr": {
+    "name": "Esprit avili",
+    "type": "Aberration"
+   }
+  }
+ },
+ "133835": {
+  "id": 133835,
+  "text": {
+   "en": {
+    "name": "Feral Bloodswarmer",
+    "type": "Beast"
+   },
+   "fr": {
+    "name": "Grouillante de sang farouche",
+    "type": "Bête"
+   }
+  }
+ },
+ "133836": {
+  "id": 133836,
+  "text": {
+   "en": {
+    "name": "Reanimated Guardian",
+    "type": "Undead"
+   },
+   "fr": {
+    "name": "Gardien réanimé",
+    "type": "Mort-vivant"
+   }
+  }
+ },
+ "133852": {
+  "id": 133852,
+  "text": {
+   "en": {
+    "name": "Living Rot",
+    "type": "Aberration"
+   },
+   "fr": {
+    "name": "Pourriture vivante",
+    "type": "Aberration"
+   }
+  }
+ },
+ "133870": {
+  "id": 133870,
+  "text": {
+   "en": {
+    "name": "Diseased Lasher",
+    "type": "Elemental"
+   },
+   "fr": {
+    "name": "Flagellant malade",
+    "type": "Élémentaire"
+   }
+  }
+ },
+ "133912": {
+  "id": 133912,
+  "text": {
+   "en": {
+    "name": "Bloodsworn Defiler",
+    "type": "Undead"
+   },
+   "fr": {
+    "name": "Profanateur lige-sang",
     "type": "Mort-vivant"
    }
   }
@@ -99,6 +710,19 @@
    },
    "fr": {
     "name": "Sénéchal M'bara",
+    "type": "Mort-vivant"
+   }
+  }
+ },
+ "134284": {
+  "id": 134284,
+  "text": {
+   "en": {
+    "name": "Fallen Deathspeaker",
+    "type": "Undead"
+   },
+   "fr": {
+    "name": "Nécrorateur déchu",
     "type": "Mort-vivant"
    }
   }
@@ -717,6 +1341,32 @@
    }
   }
  },
+ "138187": {
+  "id": 138187,
+  "text": {
+   "en": {
+    "name": "Grotesque Horror",
+    "type": "Aberration"
+   },
+   "fr": {
+    "name": "Horreur grotesque",
+    "type": "Aberration"
+   }
+  }
+ },
+ "138281": {
+  "id": 138281,
+  "text": {
+   "en": {
+    "name": "Faceless Corruptor",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Corrupteur sans-visage",
+    "type": "Humanoïde"
+   }
+  }
+ },
  "138489": {
   "id": 138489,
   "text": {
@@ -817,6 +1467,656 @@
    },
    "fr": {
     "name": "Soigne-couvée",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "162038": {
+  "id": 162038,
+  "text": {
+   "en": {
+    "name": "Regal Mistdancer",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Danse-brume régalien",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "162039": {
+  "id": 162039,
+  "text": {
+   "en": {
+    "name": "Wicked Oppressor",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Oppresseuse malfaisante",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "162040": {
+  "id": 162040,
+  "text": {
+   "en": {
+    "name": "Grand Overseer",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Surveillant suprême",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "162041": {
+  "id": 162041,
+  "text": {
+   "en": {
+    "name": "Grubby Dirtcruncher",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Croque-terre crasseux",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "162046": {
+  "id": 162046,
+  "text": {
+   "en": {
+    "name": "Famished Tick",
+    "type": "Aberration"
+   },
+   "fr": {
+    "name": "Tique affamée",
+    "type": "Aberration"
+   }
+  }
+ },
+ "162047": {
+  "id": 162047,
+  "text": {
+   "en": {
+    "name": "Insatiable Brute",
+    "type": "Aberration"
+   },
+   "fr": {
+    "name": "Brute insatiable",
+    "type": "Aberration"
+   }
+  }
+ },
+ "162049": {
+  "id": 162049,
+  "text": {
+   "en": {
+    "name": "Vestige of Doubt",
+    "type": "Aberration"
+   },
+   "fr": {
+    "name": "Vestige de doute",
+    "type": "Aberration"
+   }
+  }
+ },
+ "162051": {
+  "id": 162051,
+  "text": {
+   "en": {
+    "name": "Frenzied Ghoul",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Goule frénétique",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "162056": {
+  "id": 162056,
+  "text": {
+   "en": {
+    "name": "Rockbound Sprite",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Lutin pierre-lié",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "162057": {
+  "id": 162057,
+  "text": {
+   "en": {
+    "name": "Chamber Sentinel",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Sentinelle de la chambre",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "162099": {
+  "id": 162099,
+  "text": {
+   "en": {
+    "name": "General Kaal",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Général Kaal",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "162100": {
+  "id": 162100,
+  "text": {
+   "en": {
+    "name": "Kryxis the Voracious",
+    "type": "Aberration"
+   },
+   "fr": {
+    "name": "Kryxis le Vorace",
+    "type": "Aberration"
+   }
+  }
+ },
+ "162102": {
+  "id": 162102,
+  "text": {
+   "en": {
+    "name": "Grand Proctor Beryllia",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Grande déléguée Beryllia",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "162103": {
+  "id": 162103,
+  "text": {
+   "en": {
+    "name": "Executor Tarvold",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Exécuteur Tarvold",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "165076": {
+  "id": 165076,
+  "text": {
+   "en": {
+    "name": "Gluttonous Tick",
+    "type": "Aberration"
+   },
+   "fr": {
+    "name": "Tique gloutonne",
+    "type": "Aberration"
+   }
+  }
+ },
+ "166396": {
+  "id": 166396,
+  "text": {
+   "en": {
+    "name": "Noble Skirmisher",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Tirailleur noble",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "167955": {
+  "id": 167955,
+  "text": {
+   "en": {
+    "name": "Sanguine Cadet",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Cadet sanguin",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "167956": {
+  "id": 167956,
+  "text": {
+   "en": {
+    "name": "Dark Acolyte",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Acolyte noire",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "168058": {
+  "id": 168058,
+  "text": {
+   "en": {
+    "name": "Infused Quill-feather",
+    "type": "Elemental"
+   },
+   "fr": {
+    "name": "Plume imprégnée",
+    "type": "Élémentaire"
+   }
+  }
+ },
+ "168591": {
+  "id": 168591,
+  "text": {
+   "en": {
+    "name": "Ravenous Dreadbat",
+    "type": "Beast"
+   },
+   "fr": {
+    "name": "Chiropteffroi vorace",
+    "type": "Bête"
+   }
+  }
+ },
+ "168594": {
+  "id": 168594,
+  "text": {
+   "en": {
+    "name": "Chamber Sentinel",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Sentinelle de la chambre",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "171376": {
+  "id": 171376,
+  "text": {
+   "en": {
+    "name": "Head Custodian Javlin",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Rondier en chef Javlo",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "171384": {
+  "id": 171384,
+  "text": {
+   "en": {
+    "name": "Research Scribe",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Scribe chercheuse",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "171448": {
+  "id": 171448,
+  "text": {
+   "en": {
+    "name": "Dreadful Huntmaster",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Maître chasseur effroyable",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "171455": {
+  "id": 171455,
+  "text": {
+   "en": {
+    "name": "Stonewall Gargon",
+    "type": "Beast"
+   },
+   "fr": {
+    "name": "Gargon de la Muraille",
+    "type": "Bête"
+   }
+  }
+ },
+ "171799": {
+  "id": 171799,
+  "text": {
+   "en": {
+    "name": "Depths Warden",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Gardien des profondeurs",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "172265": {
+  "id": 172265,
+  "text": {
+   "en": {
+    "name": "Remnant of Fury",
+    "type": "Aberration"
+   },
+   "fr": {
+    "name": "Vestige de fureur",
+    "type": "Aberration"
+   }
+  }
+ },
+ "184018": {
+  "id": 184018,
+  "text": {
+   "en": {
+    "name": "Bromach",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Bromach",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "184019": {
+  "id": 184019,
+  "text": {
+   "en": {
+    "name": "Burly Rock-Thrower",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Lance-pierres costaud",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "184020": {
+  "id": 184020,
+  "text": {
+   "en": {
+    "name": "Hulking Berserker",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Berserker massif",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "184022": {
+  "id": 184022,
+  "text": {
+   "en": {
+    "name": "Stonevault Geomancer",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Géomancien cavepierre",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "184023": {
+  "id": 184023,
+  "text": {
+   "en": {
+    "name": "Vicious Basilisk",
+    "type": "Beast"
+   },
+   "fr": {
+    "name": "Basilic vicieux",
+    "type": "Bête"
+   }
+  }
+ },
+ "184107": {
+  "id": 184107,
+  "text": {
+   "en": {
+    "name": "Runic Protector",
+    "type": "Elemental"
+   },
+   "fr": {
+    "name": "Protecteur runique",
+    "type": "Élémentaire"
+   }
+  }
+ },
+ "184124": {
+  "id": 184124,
+  "text": {
+   "en": {
+    "name": "Sentinel Talondras",
+    "type": "Giant"
+   },
+   "fr": {
+    "name": "Sentinelle Talondras",
+    "type": "Géant"
+   }
+  }
+ },
+ "184125": {
+  "id": 184125,
+  "text": {
+   "en": {
+    "name": "Chrono-Lord Deios",
+    "type": "Dragonkin"
+   },
+   "fr": {
+    "name": "Chronoseigneur Déios",
+    "type": "Draconien"
+   }
+  }
+ },
+ "184130": {
+  "id": 184130,
+  "text": {
+   "en": {
+    "name": "Earthen Custodian",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Protecteur terrestre",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "184131": {
+  "id": 184131,
+  "text": {
+   "en": {
+    "name": "Earthen Guardian",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Garde-terre",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "184132": {
+  "id": 184132,
+  "text": {
+   "en": {
+    "name": "Earthen Warder",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Gardeterre",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "184134": {
+  "id": 184134,
+  "text": {
+   "en": {
+    "name": "Scavenging Leaper",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Bondisseur charognard",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "184300": {
+  "id": 184300,
+  "text": {
+   "en": {
+    "name": "Ebonstone Golem",
+    "type": "Elemental"
+   },
+   "fr": {
+    "name": "Golem d'ébène",
+    "type": "Élémentaire"
+   }
+  }
+ },
+ "184301": {
+  "id": 184301,
+  "text": {
+   "en": {
+    "name": "Cavern Seeker",
+    "type": "Beast"
+   },
+   "fr": {
+    "name": "Scrute-grottes",
+    "type": "Bête"
+   }
+  }
+ },
+ "184303": {
+  "id": 184303,
+  "text": {
+   "en": {
+    "name": "Skittering Crawler",
+    "type": "Beast"
+   },
+   "fr": {
+    "name": "Arachnofile",
+    "type": "Bête"
+   }
+  }
+ },
+ "184319": {
+  "id": 184319,
+  "text": {
+   "en": {
+    "name": "Refti Custodian",
+    "type": "Elemental"
+   },
+   "fr": {
+    "name": "Protecteur refti",
+    "type": "Élémentaire"
+   }
+  }
+ },
+ "184331": {
+  "id": 184331,
+  "text": {
+   "en": {
+    "name": "Infinite Timereaver",
+    "type": "Dragonkin"
+   },
+   "fr": {
+    "name": "Saccageur temporel infini",
+    "type": "Draconien"
+   }
+  }
+ },
+ "184335": {
+  "id": 184335,
+  "text": {
+   "en": {
+    "name": "Infinite Agent",
+    "type": "Dragonkin"
+   },
+   "fr": {
+    "name": "Agent infini",
+    "type": "Draconien"
+   }
+  }
+ },
+ "184422": {
+  "id": 184422,
+  "text": {
+   "en": {
+    "name": "Emberon",
+    "type": "Giant"
+   },
+   "fr": {
+    "name": "Pyron",
+    "type": "Géant"
+   }
+  }
+ },
+ "184580": {
+  "id": 184580,
+  "text": {
+   "en": {
+    "name": "Olaf",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Olaf",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "184581": {
+  "id": 184581,
+  "text": {
+   "en": {
+    "name": "Baelog",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Baelog",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "184582": {
+  "id": 184582,
+  "text": {
+   "en": {
+    "name": "Eric \"The Swift\"",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Eric « l'Agile »",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "186420": {
+  "id": 186420,
+  "text": {
+   "en": {
+    "name": "Earthen Weaver",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Tisse-terre",
     "type": "Humanoïde"
    }
   }
@@ -925,6 +2225,19 @@
    }
   }
  },
+ "189878": {
+  "id": 189878,
+  "text": {
+   "en": {
+    "name": "Nathrezim Infiltrator",
+    "type": "Demon"
+   },
+   "fr": {
+    "name": "Infiltrateur nathrezim",
+    "type": "Démon"
+   }
+  }
+ },
  "189886": {
   "id": 189886,
   "text": {
@@ -961,6 +2274,19 @@
    "fr": {
     "name": "Destructeur braselié",
     "type": "Élémentaire"
+   }
+  }
+ },
+ "190128": {
+  "id": 190128,
+  "text": {
+   "en": {
+    "name": "Zul'gamux",
+    "type": "Demon"
+   },
+   "fr": {
+    "name": "Zul'gamux",
+    "type": "Démon"
    }
   }
  },
@@ -1026,6 +2352,19 @@
    "fr": {
     "name": "Erkhart Foudreveine",
     "type": "Humanoïde"
+   }
+  }
+ },
+ "191311": {
+  "id": 191311,
+  "text": {
+   "en": {
+    "name": "Infinite Whelp",
+    "type": "Dragonkin"
+   },
+   "fr": {
+    "name": "Dragonnet infini",
+    "type": "Draconien"
    }
   }
  },
@@ -1127,6 +2466,210 @@
    },
    "fr": {
     "name": "Invocatrice de tempêtes",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "231861": {
+  "id": 231861,
+  "text": {
+   "en": {
+    "name": "Arcanotron Custos",
+    "type": "Mechanical"
+   },
+   "fr": {
+    "name": "Assemblage arcanique de dispersion des foules",
+    "type": "Mécanique"
+   }
+  }
+ },
+ "231863": {
+  "id": 231863,
+  "text": {
+   "en": {
+    "name": "Seranel Sunlash"
+   },
+   "fr": {
+    "name": "Séranel Cinglesoleil"
+   }
+  }
+ },
+ "231864": {
+  "id": 231864,
+  "text": {
+   "en": {
+    "name": "Gemellus"
+   },
+   "fr": {
+    "name": "Gémellus"
+   }
+  }
+ },
+ "231865": {
+  "id": 231865,
+  "text": {
+   "en": {
+    "name": "Degentrius",
+    "type": "Aberration"
+   },
+   "fr": {
+    "name": "Dégentrius",
+    "type": "Aberration"
+   }
+  }
+ },
+ "232106": {
+  "id": 232106,
+  "text": {
+   "en": {
+    "name": "Brightscale Wyrm",
+    "type": "Beast"
+   },
+   "fr": {
+    "name": "Wyrm brillécaille",
+    "type": "Bête"
+   }
+  }
+ },
+ "232369": {
+  "id": 232369,
+  "text": {
+   "en": {
+    "name": "Arcane Magister",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Magistrice des arcanes",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "234062": {
+  "id": 234062,
+  "text": {
+   "en": {
+    "name": "Arcane Sentry",
+    "type": "Mechanical"
+   },
+   "fr": {
+    "name": "Sentinelle des arcanes",
+    "type": "Mécanique"
+   }
+  }
+ },
+ "234064": {
+  "id": 234064,
+  "text": {
+   "en": {
+    "name": "Dreadful Voidwalker",
+    "type": "Aberration"
+   },
+   "fr": {
+    "name": "Marcheur du Vide effroyable",
+    "type": "Aberration"
+   }
+  }
+ },
+ "234065": {
+  "id": 234065,
+  "text": {
+   "en": {
+    "name": "Hollowsoul Shredder",
+    "type": "Aberration"
+   },
+   "fr": {
+    "name": "Déchiqueteur âme-creuse",
+    "type": "Aberration"
+   }
+  }
+ },
+ "234066": {
+  "id": 234066,
+  "text": {
+   "en": {
+    "name": "Devouring Tyrant",
+    "type": "Aberration"
+   },
+   "fr": {
+    "name": "Tyran dévorant",
+    "type": "Aberration"
+   }
+  }
+ },
+ "234067": {
+  "id": 234067,
+  "text": {
+   "en": {
+    "name": "Vigilant Librarian",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Bibliothécaire vigilant",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "234068": {
+  "id": 234068,
+  "text": {
+   "en": {
+    "name": "Shadowrift Voidcaller",
+    "type": "Aberration"
+   },
+   "fr": {
+    "name": "Implorateur du Vide ombre-faille",
+    "type": "Aberration"
+   }
+  }
+ },
+ "234069": {
+  "id": 234069,
+  "text": {
+   "en": {
+    "name": "Voidling",
+    "type": "Aberration"
+   },
+   "fr": {
+    "name": "Engeance du Vide",
+    "type": "Aberration"
+   }
+  }
+ },
+ "234089": {
+  "id": 234089,
+  "text": {
+   "en": {
+    "name": "Animated Codex",
+    "type": "Elemental"
+   },
+   "fr": {
+    "name": "Codex animé",
+    "type": "Élémentaire"
+   }
+  }
+ },
+ "234124": {
+  "id": 234124,
+  "text": {
+   "en": {
+    "name": "Sunblade Enforcer",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Brute lamesoleil",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "234486": {
+  "id": 234486,
+  "text": {
+   "en": {
+    "name": "Lightward Healer",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Soigneur parelumière",
     "type": "Humanoïde"
    }
   }
@@ -1621,6 +3164,17 @@
    }
   }
  },
+ "239636": {
+  "id": 239636,
+  "text": {
+   "en": {
+    "name": "Gemellus"
+   },
+   "fr": {
+    "name": "Gémellus"
+   }
+  }
+ },
  "240289": {
   "id": 240289,
   "text": {
@@ -1642,6 +3196,43 @@
    },
    "fr": {
     "name": "Oeil de Sephraliss"
+   }
+  }
+ },
+ "240973": {
+  "id": 240973,
+  "text": {
+   "en": {
+    "name": "Runed Spellbreaker",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Brise-sort runique",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "241354": {
+  "id": 241354,
+  "text": {
+   "en": {
+    "name": "Void-Infused Brightscale",
+    "type": "Beast"
+   },
+   "fr": {
+    "name": "Brillécaille imprégné de Vide",
+    "type": "Bête"
+   }
+  }
+ },
+ "241397": {
+  "id": 241397,
+  "text": {
+   "en": {
+    "name": "Celestial Drifter"
+   },
+   "fr": {
+    "name": "Dériveur céleste"
    }
   }
  },
@@ -1798,6 +3389,19 @@
    "fr": {
     "name": "Grondeur de Terra",
     "type": "Élémentaire"
+   }
+  }
+ },
+ "242964": {
+  "id": 242964,
+  "text": {
+   "en": {
+    "name": "Keen Headhunter",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Chasseuse de têtes enthousiaste",
+    "type": "Humanoïde"
    }
   }
  },
@@ -2398,6 +4002,32 @@
    }
   }
  },
+ "247570": {
+  "id": 247570,
+  "text": {
+   "en": {
+    "name": "Muro'jin",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Muro'jin",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "247572": {
+  "id": 247572,
+  "text": {
+   "en": {
+    "name": "Nekraxx",
+    "type": "Beast"
+   },
+   "fr": {
+    "name": "Nekraxx",
+    "type": "Bête"
+   }
+  }
+ },
  "247676": {
   "id": 247676,
   "text": {
@@ -2424,6 +4054,32 @@
    }
   }
  },
+ "248595": {
+  "id": 248595,
+  "text": {
+   "en": {
+    "name": "Vordaza",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Vordaza",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "248605": {
+  "id": 248605,
+  "text": {
+   "en": {
+    "name": "Rak'tul",
+    "type": "Undead"
+   },
+   "fr": {
+    "name": "Rak'tul",
+    "type": "Mort-vivant"
+   }
+  }
+ },
  "248666": {
   "id": 248666,
   "text": {
@@ -2432,6 +4088,201 @@
    },
    "fr": {
     "name": "Totem de magma"
+   }
+  }
+ },
+ "248678": {
+  "id": 248678,
+  "text": {
+   "en": {
+    "name": "Hulking Juggernaut",
+    "type": "Beast"
+   },
+   "fr": {
+    "name": "Mastodonte mastoc",
+    "type": "Bête"
+   }
+  }
+ },
+ "248684": {
+  "id": 248684,
+  "text": {
+   "en": {
+    "name": "Frenzied Berserker",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Berserker en frénésie",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "248685": {
+  "id": 248685,
+  "text": {
+   "en": {
+    "name": "Ritual Hexxer",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Maléficieur ritualiste",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "248686": {
+  "id": 248686,
+  "text": {
+   "en": {
+    "name": "Dread Souleater",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Mangeuse-d'âmes effroyable",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "248690": {
+  "id": 248690,
+  "text": {
+   "en": {
+    "name": "Grim Skirmisher",
+    "type": "Undead"
+   },
+   "fr": {
+    "name": "Tirailleur sinistre",
+    "type": "Mort-vivant"
+   }
+  }
+ },
+ "248692": {
+  "id": 248692,
+  "text": {
+   "en": {
+    "name": "Reanimated Warrior",
+    "type": "Undead"
+   },
+   "fr": {
+    "name": "Guerrier réanimé",
+    "type": "Mort-vivant"
+   }
+  }
+ },
+ "248693": {
+  "id": 248693,
+  "text": {
+   "en": {
+    "name": "Mire Laborer",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Ouvrier du bourbier",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "249002": {
+  "id": 249002,
+  "text": {
+   "en": {
+    "name": "Warding Mask",
+    "type": "Undead"
+   },
+   "fr": {
+    "name": "Masque protecteur",
+    "type": "Mort-vivant"
+   }
+  }
+ },
+ "249020": {
+  "id": 249020,
+  "text": {
+   "en": {
+    "name": "Hexbound Eagle",
+    "type": "Beast"
+   },
+   "fr": {
+    "name": "Aigle maléficieux",
+    "type": "Bête"
+   }
+  }
+ },
+ "249022": {
+  "id": 249022,
+  "text": {
+   "en": {
+    "name": "Bramblemaw Bear",
+    "type": "Beast"
+   },
+   "fr": {
+    "name": "Ours gueulépine",
+    "type": "Bête"
+   }
+  }
+ },
+ "249024": {
+  "id": 249024,
+  "text": {
+   "en": {
+    "name": "Hollow Soulrender",
+    "type": "Undead"
+   },
+   "fr": {
+    "name": "Déchiqueteur d'âmes creux",
+    "type": "Mort-vivant"
+   }
+  }
+ },
+ "249025": {
+  "id": 249025,
+  "text": {
+   "en": {
+    "name": "Bound Defender",
+    "type": "Undead"
+   },
+   "fr": {
+    "name": "Défenseur lié",
+    "type": "Mort-vivant"
+   }
+  }
+ },
+ "249030": {
+  "id": 249030,
+  "text": {
+   "en": {
+    "name": "Restless Gnarldin",
+    "type": "Undead"
+   },
+   "fr": {
+    "name": "Torsadin fébrile",
+    "type": "Mort-vivant"
+   }
+  }
+ },
+ "249036": {
+  "id": 249036,
+  "text": {
+   "en": {
+    "name": "Tormented Shade",
+    "type": "Undead"
+   },
+   "fr": {
+    "name": "Ombre tourmentée",
+    "type": "Mort-vivant"
+   }
+  }
+ },
+ "249086": {
+  "id": 249086,
+  "text": {
+   "en": {
+    "name": "Void Terror",
+    "type": "Aberration"
+   },
+   "fr": {
+    "name": "Terreur du Vide",
+    "type": "Aberration"
    }
   }
  },
@@ -2526,6 +4377,19 @@
    }
   }
  },
+ "250443": {
+  "id": 250443,
+  "text": {
+   "en": {
+    "name": "Unstable Phantom",
+    "type": "Undead"
+   },
+   "fr": {
+    "name": "Fantôme instable",
+    "type": "Mort-vivant"
+   }
+  }
+ },
  "250478": {
   "id": 250478,
   "text": {
@@ -2539,6 +4403,17 @@
    }
   }
  },
+ "251047": {
+  "id": 251047,
+  "text": {
+   "en": {
+    "name": "Soulbind Totem"
+   },
+   "fr": {
+    "name": "Totem de lien de l'âme"
+   }
+  }
+ },
  "251189": {
   "id": 251189,
   "text": {
@@ -2547,6 +4422,19 @@
    },
    "fr": {
     "name": "Traqueur d'orbe neigeux"
+   }
+  }
+ },
+ "251861": {
+  "id": 251861,
+  "text": {
+   "en": {
+    "name": "Blazing Pyromancer",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Pyromancienne flamboyante",
+    "type": "Humanoïde"
    }
   }
  },
@@ -2615,6 +4503,19 @@
    }
   }
  },
+ "253302": {
+  "id": 253302,
+  "text": {
+   "en": {
+    "name": "Hex Guardian",
+    "type": "Undead"
+   },
+   "fr": {
+    "name": "Garde-maléfices",
+    "type": "Mort-vivant"
+   }
+  }
+ },
  "253324": {
   "id": 253324,
   "text": {
@@ -2624,6 +4525,32 @@
    },
    "fr": {
     "name": "Minuscule wyrm gangrené",
+    "type": "Bête"
+   }
+  }
+ },
+ "253458": {
+  "id": 253458,
+  "text": {
+   "en": {
+    "name": "Zaib'yan",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Zaib'yan",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "253473": {
+  "id": 253473,
+  "text": {
+   "en": {
+    "name": "Gloomwing Bat",
+    "type": "Beast"
+   },
+   "fr": {
+    "name": "Chauve-souris aile-obscure",
     "type": "Bête"
    }
   }
@@ -2639,6 +4566,43 @@
    }
   }
  },
+ "253683": {
+  "id": 253683,
+  "text": {
+   "en": {
+    "name": "Rokh'zal",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Rokh'zal",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "253701": {
+  "id": 253701,
+  "text": {
+   "en": {
+    "name": "Death's Grasp"
+   },
+   "fr": {
+    "name": "Emprise de la mort"
+   }
+  }
+ },
+ "254233": {
+  "id": 254233,
+  "text": {
+   "en": {
+    "name": "Rokh'zal",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Rokh'zal",
+    "type": "Humanoïde"
+   }
+  }
+ },
  "254677": {
   "id": 254677,
   "text": {
@@ -2648,6 +4612,19 @@
    },
    "fr": {
     "name": "Ombre éthérienne",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "254740": {
+  "id": 254740,
+  "text": {
+   "en": {
+    "name": "Umbral Shadowbinder",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Lieuse des ombres obscure",
     "type": "Humanoïde"
    }
   }
@@ -2700,6 +4677,17 @@
    }
   }
  },
+ "255376": {
+  "id": 255376,
+  "text": {
+   "en": {
+    "name": "Unstable Voidling"
+   },
+   "fr": {
+    "name": "Engeance du Vide instable"
+   }
+  }
+ },
  "255604": {
   "id": 255604,
   "text": {
@@ -2710,6 +4698,32 @@
    "fr": {
     "name": "Sayaad séducteur",
     "type": "Démon"
+   }
+  }
+ },
+ "257447": {
+  "id": 257447,
+  "text": {
+   "en": {
+    "name": "Hollowsoul Shredder",
+    "type": "Aberration"
+   },
+   "fr": {
+    "name": "Déchiqueteur âme-creuse",
+    "type": "Aberration"
+   }
+  }
+ },
+ "259387": {
+  "id": 259387,
+  "text": {
+   "en": {
+    "name": "Spellwoven Familiar",
+    "type": "Elemental"
+   },
+   "fr": {
+    "name": "Familier tresse-sorts",
+    "type": "Élémentaire"
    }
   }
  },

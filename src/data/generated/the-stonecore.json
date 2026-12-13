@@ -1,0 +1,20 @@
+{
+ "slug": "the-stonecore",
+ "file": "TheStonecore",
+ "mdtVersion": "6.4.0-alpha1",
+ "mdtIndex": 171,
+ "englishName": "The Stonecore",
+ "textureFolder": null,
+ "totalCount": 0,
+ "sublevelCount": 1,
+ "enemies": [],
+ "pois": [
+  {
+   "type": "dungeonEntrance",
+   "x": 455.1,
+   "y": -536.1,
+   "sizeMult": 1.2,
+   "sublevel": 1
+  }
+ ]
+}

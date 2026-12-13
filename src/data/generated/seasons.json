@@ -14,5 +14,21 @@
       "temple-of-sethraliss",
       "ruby-life-pools"
     ]
+  },
+  {
+    "id": "midnight-3",
+    "expansion": "Midnight",
+    "number": 3,
+    "status": "preview",
+    "dungeons": [
+      "thraegars-stand",
+      "magisters-terrace",
+      "maisara-caverns",
+      "the-underrot",
+      "iron-docks",
+      "sanguine-depths",
+      "the-stonecore",
+      "uldaman-legacy-of-tyr"
+    ]
   }
 ]

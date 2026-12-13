@@ -5,6 +5,13 @@ import { describe, expect, it } from 'vitest'
 import { dungeonList, getLookup, getNpcLabel } from './data'
 import { SEARCH_LIMIT, foldForSearch, search } from './search'
 import { withSeasonAs } from '../test/seasons'
+import { currentSeason } from './seasons'
+
+/**
+ * The current season's last dungeon, whatever it happens to be. Taken from the season rather than
+ * from the end of `dungeonList`, which the preview's dungeons now close.
+ */
+const lastCurrent = () => currentSeason().dungeons[currentSeason().dungeons.length - 1]
 
 /**
  * Every expectation here is derived from the real data rather than hardcoded. A mob's name is
@@ -138,7 +145,7 @@ describe('Ordering and the cap', () => {
   })
 
   it('sorts the dungeon you are in first, within a tier', () => {
-    const later = dungeonList[dungeonList.length - 1].slug
+    const later = lastCurrent()
     const hits = search('a', 'en', later).hits
     expect(hits[0].slug).toBe(later)
   })
@@ -172,14 +179,14 @@ describe('What a hit carries', () => {
 describe('Seasons outside the current one', () => {
   it('ranks a current dungeon before an archived one at equal tier', () => {
     const [next, archived] = withSeasonAs('archived')
-    const later = dungeonList[dungeonList.length - 1].slug
+    const later = lastCurrent()
     const seasons = [{ ...next, dungeons: [later] }, archived]
     expect(search('a', 'en', undefined, seasons).hits[0].slug).toBe(later)
   })
 
   it('ranks a current dungeon before a preview one at equal tier', () => {
     const [next, preview] = withSeasonAs('preview')
-    const later = dungeonList[dungeonList.length - 1].slug
+    const later = lastCurrent()
     const seasons = [{ ...next, dungeons: [later] }, preview]
     expect(search('a', 'en', undefined, seasons).hits[0].slug).toBe(later)
   })

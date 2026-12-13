@@ -5,6 +5,7 @@ import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { AFFIX_SPELLS } from './config.mjs'
+import { readGeneratedDungeons } from './generated-dungeons.mjs'
 import { LuaExpr, parseAssignment, toPlain } from './lua-table.mjs'
 import {
   CC_ORDER,
@@ -16,6 +17,7 @@ import {
   normalisePois,
   normaliseSpells,
   parseDungeon,
+  POI_SPELLS,
   POI_TYPES,
   readLocalNumber,
   summarise,
@@ -366,5 +368,42 @@ describe('A dungeon MDT has not populated yet', () => {
 
   it('reads as the shortfall it is in the current season, where it means a broken file', () => {
     expect(extractionLine(empty, 'current')).toMatch(/forces=0\/0 \(0%\) {2}<-- not enough forces$/)
+  })
+})
+
+/**
+ * What the parser wrote into src/data/generated/, every season's, read back. A crowd control or a
+ * map point the parser does not know is kept with a warning nobody reads once the run is over;
+ * these fail instead.
+ */
+describe('The committed data', () => {
+  const committed = readGeneratedDungeons()
+
+  it('lists only crowd control CC_ORDER knows, in its order', () => {
+    for (const d of committed) {
+      for (const enemy of d.enemies) {
+        const positions = enemy.cc.map((cc) => CC_ORDER.indexOf(cc))
+        expect(positions, `${d.slug}: ${enemy.name}`).not.toContain(-1)
+        expect([...positions].sort((x, y) => x - y), `${d.slug}: ${enemy.name}`).toEqual(positions)
+      }
+    }
+  })
+
+  it('holds only POI types POI_TYPES knows, but for the one #55 tracks', () => {
+    const types = new Set(committed.flatMap((d) => (d.pois ?? []).map((p) => p.type)))
+    // `genericAssignablePOI` stays unknown until #55 decides how the codex shows it.
+    types.delete('genericAssignablePOI')
+    expect([...types].filter((t) => !POI_TYPES.includes(t))).toEqual([])
+  })
+
+  it('points Iron Docks’ three stars at the spell MDT shows in their tooltip', () => {
+    const stars = committed.find((d) => d.slug === 'iron-docks').pois.filter((p) => p.type === 'ironDocksIronStar')
+    expect(stars).toHaveLength(3)
+    expect(stars.map((p) => p.info?.spellId)).toEqual([
+      POI_SPELLS.ironDocksIronStar,
+      POI_SPELLS.ironDocksIronStar,
+      POI_SPELLS.ironDocksIronStar,
+    ])
+    expect(POI_SPELLS.ironDocksIronStar).toBe(167299)
   })
 })

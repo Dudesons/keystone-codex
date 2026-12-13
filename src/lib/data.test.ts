@@ -19,6 +19,7 @@ import {
 } from './data'
 import { MAP_HEIGHT, MAP_WIDTH } from './geometry'
 import { DEFAULT_LOCALE } from './i18n/locales'
+import { currentSeason, seasonList, seasonOf } from './seasons'
 
 const SLUG = 'altar-of-fangs'
 
@@ -28,7 +29,8 @@ describe('Pool index', () => {
     for (const d of dungeonList) {
       expect(d.slug).toBeTruthy()
       expect(d.mdtIndex).toBeGreaterThan(0)
-      expect(d.totalCount).toBeGreaterThan(0)
+      // A preview dungeon MDT lists before populating it has no forces yet; any other must.
+      if (seasonOf(d.slug)?.status !== 'preview') expect(d.totalCount, d.slug).toBeGreaterThan(0)
     }
   })
 
@@ -330,5 +332,16 @@ describe('MDT provenance', () => {
 
   it('names the expansion that release covers', () => {
     expect(mdtRelease.expansion).toBeTruthy()
+  })
+
+  it('names the preview’s development version, the one its own dungeons were extracted from', () => {
+    const preview = seasonList.find((s) => s.status === 'preview')
+    const release = new Set(currentSeason().dungeons)
+    const versions = new Set(
+      (preview?.dungeons ?? [])
+        .filter((slug) => !release.has(slug))
+        .map((slug) => getDungeon(slug)!.mdtVersion),
+    )
+    expect([...versions]).toEqual(mdtRelease.preview ? [mdtRelease.preview.version] : [])
   })
 })
