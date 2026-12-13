@@ -2,13 +2,14 @@
 // ABOUTME: Checks the page exists, names the dungeon, and offers the way to the codex and route.
 
 // @vitest-environment jsdom
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { Suspense, useLayoutEffect, type ReactNode } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import HighlightsPage from './HighlightsPage'
 import { loadDungeon } from '../lib/codex'
-import { getLookup } from '../lib/data'
+import { getDungeonContent } from '../lib/content'
+import { DungeonNotLoadedError, getLookup } from '../lib/data'
 import { getHighlights } from '../lib/highlights'
 import { SearchProvider } from '../components/SearchPalette'
 import { FIRST_LOAD, openEn, openFr } from '../test/render'
@@ -16,12 +17,14 @@ import { FIRST_LOAD, openEn, openFr } from '../test/render'
 afterEach(cleanup)
 
 const SLUG = 'altar-of-fangs'
-const lookup = getLookup(SLUG)!
 
 // The dungeons these tests open in English, loaded once up front: a first load can outlast a
 // `findBy`'s one second while the whole suite runs at once. The page still waits for each through
 // its own `use()`. French is left to the tests that switch to it, so the switch meets a load.
-beforeAll(() => Promise.all([SLUG, 'murder-row', 'the-blinding-vale'].map((slug) => loadDungeon(slug, 'en'))))
+// Awaited here rather than in a beforeAll: the lookup below is read while the file is collected.
+await Promise.all([SLUG, 'murder-row', 'the-blinding-vale'].map((slug) => loadDungeon(slug, 'en')))
+
+const lookup = getLookup(SLUG)!
 
 /** The page waits for its dungeon behind `fallback`, as it waits behind the loading line in `App`. */
 const at = (path: string, fallback: ReactNode = null) => (
@@ -80,6 +83,8 @@ describe('Header', () => {
     await openEn(at(`/d/${SLUG}`, <Counted />))
     expect(await screen.findByText('MOBS TO KNOW')).toBeTruthy()
     const before = fallbacks
+    // French still unloaded, so the switch below meets a load rather than passing for want of one.
+    expect(() => getDungeonContent(SLUG, 'fr')).toThrow(DungeonNotLoadedError)
 
     // Awaited for the reason `openIn` gives: the switch suspends on the French load, which the
     // page only starts as it renders in French, so the switch is always tried while it is pending.

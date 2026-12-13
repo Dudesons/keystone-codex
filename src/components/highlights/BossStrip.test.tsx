@@ -2,16 +2,19 @@
 // ABOUTME: Order is unit-tested on the derivation; this file checks rendering, including dispel.
 
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { cleanup } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import BossStrip from './BossStrip'
+import { loadDungeon } from '../../lib/codex'
 import { getHighlights } from '../../lib/highlights'
 import { renderEn } from '../../test/render'
 
 afterEach(cleanup)
 
 const SLUG = 'altar-of-fangs'
+
+beforeAll(() => Promise.all([loadDungeon(SLUG, 'en'), loadDungeon('kings-rest', 'en')]))
 
 const mount = (slug: string) =>
   renderEn(<BossStrip slug={slug} bosses={getHighlights(slug).bosses} />, {

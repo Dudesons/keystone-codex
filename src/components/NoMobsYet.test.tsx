@@ -4,11 +4,15 @@
 // @vitest-environment jsdom
 import { cleanup, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
+import { loadDungeon } from '../lib/codex'
 import { dungeonList, getDungeon } from '../lib/data'
 import { renderEn, renderFr } from '../test/render'
 import NoMobsYet from './NoMobsYet'
 
 afterEach(cleanup)
+
+// Awaited here rather than in a beforeAll: the dungeon below is read while the file is collected.
+await loadDungeon(dungeonList[0].slug, 'en')
 
 const real = getDungeon(dungeonList[0].slug)!
 const empty = { ...real, enemies: [] }

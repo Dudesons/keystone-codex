@@ -5,8 +5,9 @@
  * Access to the data extracted from MDT.
  *
  * The stores below start empty: a dungeon's file and its labels are registered when it is loaded
- * (`register.ts`), and the getters read whatever has been registered. `dungeonList` and
- * `mdtRelease` are the exception — small, and needed by every page, they are imported outright.
+ * (`register.ts`), and the getters read whatever has been registered — a dungeon of the index read
+ * before its load throws `DungeonNotLoadedError`. `dungeonList` and `mdtRelease` are the exception
+ * — small, and needed by every page, they are imported outright.
  */
 
 import type {
@@ -68,8 +69,22 @@ function mergeText<T extends { text: object }>(store: Map<string, T>, entries: R
 export const registerSpells = (entries: Record<string, SpellEntry>): void => mergeText(spells, entries)
 export const registerNpcs = (entries: Record<string, NpcEntry>): void => mergeText(npcs, entries)
 
+/**
+ * A dungeon the codex knows, read before its bundle was loaded. Thrown rather than answered with
+ * `undefined`: a mob with no entry still renders, so a missing load would show a page of empty
+ * cards and report nothing.
+ */
+export class DungeonNotLoadedError extends Error {
+  constructor(slug: string, locale?: Locale) {
+    super(`Dungeon "${slug}"${locale ? ` in "${locale}"` : ''} was read before it was loaded: await loadDungeon() first.`)
+    this.name = 'DungeonNotLoadedError'
+  }
+}
+
 export function getDungeon(slug: string): Dungeon | undefined {
-  return dungeons.get(slug)
+  const dungeon = dungeons.get(slug)
+  if (!dungeon && isDungeon(slug)) throw new DungeonNotLoadedError(slug)
+  return dungeon
 }
 
 /**
@@ -143,7 +158,7 @@ export function getLookup(slug: string): DungeonLookup | undefined {
   const cached = lookupCache.get(slug)
   if (cached) return cached
 
-  const dungeon = dungeons.get(slug)
+  const dungeon = getDungeon(slug)
   if (!dungeon) return undefined
 
   const enemyByIdx = new Map<number, Enemy>()

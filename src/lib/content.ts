@@ -1,15 +1,19 @@
-// ABOUTME: Loads the written entries from content/**.md and merges a translation over its base.
+// ABOUTME: Holds the written entries from content/**.md as each dungeon is loaded, and merges a translation over its base.
 // ABOUTME: A mob with no entry, or no translation, still renders — the codex fills in gradually.
 
 /**
- * Loading the written content (`content/**.md`).
+ * The written content (`content/**.md`).
  *
  * Everything mechanical (name, forces, CC, spells) comes from MDT; these files carry only
  * what a human brings: threat level, what to interrupt, the trap of the pack, the prose. A
  * mob without a file is still displayed with its MDT data alone, so the codex can fill in
  * gradually without ever breaking the app.
  *
- * Vite hot-reloads these modules: editing a .md updates the card without a rebuild.
+ * Cards are registered per dungeon and language by `registerCards`, when the dungeon is loaded.
+ * Reading a dungeon's cards before that throws `DungeonNotLoadedError`.
+ *
+ * In development, editing a .md reloads the page: the codexData plugin drops its modules and
+ * asks for a full reload.
  *
  * ## Languages
  *
@@ -21,6 +25,7 @@
  */
 
 import type { CardFile } from './cardFile'
+import { DungeonNotLoadedError, isDungeon } from './data'
 import { renderBlock, renderInline } from './markdown'
 import { DEFAULT_LOCALE, type Locale } from './i18n/locales'
 import { parseTips, type Tip } from './tips'
@@ -153,6 +158,8 @@ type ByLocale<T> = Partial<Record<Locale, T>>
 
 const mobFiles = new Map<string, ByLocale<RawMob>>()
 const dungeonFiles = new Map<string, ByLocale<RawDungeon>>()
+/** `<slug>/<locale>` for every pair `registerCards` has received, an empty set of cards included. */
+const registered = new Set<string>()
 
 // Merging and rendering markdown on every call would be wasteful: the codex panel asks for
 // the same cards on each render. Keyed by locale, since the result depends on it.
@@ -210,6 +217,14 @@ export function registerCards(slug: string, locale: Locale, cards: CardFile[]): 
       prose,
     }
   }
+  registered.add(`${slug}/${locale}`)
+}
+
+/** A dungeon's cards read before they were loaded in that language — see `DungeonNotLoadedError`. */
+function assertLoaded(slug: string, locale: Locale): void {
+  if (!isDungeon(slug)) return
+  if (!registered.has(`${slug}/${DEFAULT_LOCALE}`)) throw new DungeonNotLoadedError(slug)
+  if (locale !== DEFAULT_LOCALE && !registered.has(`${slug}/${locale}`)) throw new DungeonNotLoadedError(slug, locale)
 }
 
 /** Spell notes merge by id: a translation can rewrite a note without restating the others. */
@@ -314,6 +329,7 @@ export function getMobContent(
   npcId: number,
   locale: Locale = DEFAULT_LOCALE,
 ): MobContent | undefined {
+  assertLoaded(slug, locale)
   const key = `${locale}/${slug}/${npcId}`
   if (mobCache.has(key)) return mobCache.get(key)
 
@@ -334,6 +350,7 @@ export function getDungeonContent(
   slug: string,
   locale: Locale = DEFAULT_LOCALE,
 ): DungeonContent | undefined {
+  assertLoaded(slug, locale)
   const key = `${locale}/${slug}`
   if (dungeonCache.has(key)) return dungeonCache.get(key)
 

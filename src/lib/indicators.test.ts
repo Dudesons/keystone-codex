@@ -6,6 +6,11 @@ import type { Enemy } from './types'
 import { dungeonList, getDungeon, getLookup } from './data'
 import { getMobContent } from './content'
 import { frontalList, getIndicators, kickList, tippedPacks } from './indicators'
+import { loadEverything } from '../test/load'
+
+// Awaited here rather than in a beforeAll: the describe blocks below read the stores while the
+// file is collected, before any hook runs.
+await loadEverything()
 
 /**
  * `getIndicators` memoizes under the key `<locale>/<slug>/<enemy.id>`, with no invalidation.

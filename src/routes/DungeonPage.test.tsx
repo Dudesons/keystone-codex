@@ -72,18 +72,18 @@ beforeEach(() => {
 })
 
 const SLUG = 'altar-of-fangs'
-const lookup = getLookup(SLUG)!
 
 // The dungeons these tests open, in the languages they open them, loaded once up front: a first
 // load can outlast a `findBy`'s one second while the whole suite runs at once. The page still
 // waits for each through its own `use()`. No test here switches language, so none needs to meet
-// a French load still on its way.
-beforeAll(() =>
-  Promise.all([
-    ...[SLUG, 'murder-row', 'the-blinding-vale', 'kings-rest'].map((slug) => loadDungeon(slug, 'en')),
-    loadDungeon(SLUG, 'fr'),
-  ]),
-)
+// a French load still on its way. Awaited here rather than in a beforeAll: the lookup below is
+// read while the file is collected.
+await Promise.all([
+  ...[SLUG, 'murder-row', 'the-blinding-vale', 'kings-rest'].map((slug) => loadDungeon(slug, 'en')),
+  loadDungeon(SLUG, 'fr'),
+])
+
+const lookup = getLookup(SLUG)!
 
 /** The page in one of its two modes, waiting for its dungeon as it waits behind `App`'s loading line. */
 const page = (mode: 'codex' | 'route') => (

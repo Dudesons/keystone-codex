@@ -20,6 +20,11 @@ import {
 import { MAP_HEIGHT, MAP_WIDTH } from './geometry'
 import { DEFAULT_LOCALE } from './i18n/locales'
 import { currentSeason, seasonList, seasonOf } from './seasons'
+import { loadEverything } from '../test/load'
+
+// Awaited here rather than in a beforeAll: the describe blocks below read the stores while the
+// file is collected, before any hook runs.
+await loadEverything()
 
 const SLUG = 'altar-of-fangs'
 

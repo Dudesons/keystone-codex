@@ -4,10 +4,10 @@
 // @vitest-environment jsdom
 import { cleanup, screen } from '@testing-library/react'
 import { Suspense } from 'react'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
+import { loadEverything } from '../test/load'
 import { openEn } from '../test/render'
-import { loadDungeon } from '../lib/codex'
 import { getSeasonTips } from '../lib/tipIndex'
 import { currentSeason, seasonList } from '../lib/seasons'
 import type { Season } from '../lib/types'
@@ -33,19 +33,17 @@ const at = (path: string, seasons?: Season[]) =>
  */
 const loaded = () => screen.findByRole('heading', { level: 1 })
 
+// Every dungeon, loaded once up front: finding the season the tips live in, below, reads every
+// season's dungeons while the file is collected, so this cannot wait for a beforeAll. Loading the
+// seasons these tests open up front also matters on its own: a season's first load can outlast a
+// `findBy`'s one second while the whole suite runs at once. The page still waits for them through
+// its own `use()`.
+await loadEverything()
+
 // The season the written tips live in: today the current one, later an archived one, which the
 // page shows only when the address names it — so these tests open the page on it.
 const tipped = seasonList.find((s) => getSeasonTips('en', s).length > 0)!
 const onTipped = `/tips?season=${tipped.id}`
-
-// The dungeons of the seasons these tests open, loaded once up front: a season's first load can
-// outlast a `findBy`'s one second while the whole suite runs at once. The page still waits for
-// them through its own `use()`.
-beforeAll(() =>
-  Promise.all(
-    [...new Set([...tipped.dungeons, ...currentSeason().dungeons])].map((slug) => loadDungeon(slug, 'en')),
-  ),
-)
 
 /** Where the page's way back leads: it is the one link reading "←". */
 const backTo = async () => (await screen.findByText('←')).closest('a')!.getAttribute('href')

@@ -124,15 +124,10 @@ export function registerSearchIndex(locale: Locale, entries: SearchEntry[]): voi
 /** Whether the index for `locale` is registered, so the palette can search at once. */
 export const hasSearchIndex = (locale: Locale): boolean => indexes.has(locale)
 
-/** Indexes built here from the stores, for a language no index was registered for. */
-const builtHere = new Map<Locale, SearchEntry[]>()
-
 function getIndex(locale: Locale): SearchEntry[] {
-  const held = indexes.get(locale) ?? builtHere.get(locale)
-  if (held) return held
-  const built = buildIndex(locale)
-  builtHere.set(locale, built)
-  return built
+  const held = indexes.get(locale)
+  if (!held) throw new Error(`The search index for "${locale}" was read before it was loaded: await loadSearchIndex() first.`)
+  return held
 }
 
 /**

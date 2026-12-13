@@ -7,10 +7,14 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import TipList from './TipList'
+import { loadDungeon } from '../../lib/codex'
 import { getHighlights } from '../../lib/highlights'
 import { renderEn } from '../../test/render'
 
 afterEach(cleanup)
+
+// Awaited here rather than in a beforeAll: the tips below are read while the file is collected.
+await loadDungeon('the-blinding-vale', 'en')
 
 const tips = getHighlights('the-blinding-vale').tips
 

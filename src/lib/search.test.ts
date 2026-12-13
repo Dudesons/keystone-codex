@@ -1,11 +1,16 @@
 // ABOUTME: What the search index finds, and in what order.
 // ABOUTME: Driven against the real generated data, because that is what ships.
 
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { loadSearchIndex } from './codex'
 import { dungeonList, getLookup, getNpcLabel } from './data'
 import { SEARCH_LIMIT, buildIndex, foldForSearch, search } from './search'
+import { loadEverything } from '../test/load'
 import { withSeasonAs } from '../test/seasons'
 import { currentSeason } from './seasons'
+
+beforeAll(loadEverything)
+beforeAll(() => Promise.all([loadSearchIndex('en'), loadSearchIndex('fr')]))
 
 /**
  * The current season's last dungeon, whatever it happens to be. Taken from the season rather than

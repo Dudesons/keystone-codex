@@ -1,10 +1,12 @@
-// ABOUTME: Tests the stores' registration: labels merging a language at a time, cards replaced per dungeon and language.
-// ABOUTME: Registers under ids and a slug no real dungeon uses, so the real data in the stores is untouched.
+// ABOUTME: Tests the stores' registration — labels merging a language at a time, cards replaced per dungeon and language —
+// ABOUTME: and what a dungeon or index read before its load answers. Registers only under ids and a slug no real dungeon uses.
 
 import { describe, expect, it, vi } from 'vitest'
 import type { CardFile } from './cardFile'
-import { getMobContent, registerCards } from './content'
-import { getSpell, registerSpells } from './data'
+import { loadDungeon } from './codex'
+import { getDungeonContent, getMobContent, registerCards } from './content'
+import { DungeonNotLoadedError, getLookup, getSpell, registerSpells } from './data'
+import { search } from './search'
 
 const SLUG = '__registration__'
 const card = (name: string, data: Record<string, unknown>, body = ''): CardFile => ({
@@ -43,5 +45,33 @@ describe('registerCards', () => {
     registerCards(SLUG, 'en', [card('stray', {})])
     expect(warn).toHaveBeenCalledWith(`content/${SLUG}/stray.md: missing npcId field, file ignored`)
     warn.mockRestore()
+  })
+})
+
+describe('a dungeon nobody loaded', () => {
+  // No other test in this file loads Iron Docks or Sanguine Depths.
+  it('makes the getters throw rather than answer nothing', () => {
+    expect(() => getLookup('iron-docks')).toThrow(DungeonNotLoadedError)
+    expect(() => getMobContent('iron-docks', 1)).toThrow(DungeonNotLoadedError)
+    expect(() => getDungeonContent('iron-docks')).toThrow(DungeonNotLoadedError)
+  })
+
+  it('stays unreadable in French until its French bundle is loaded', async () => {
+    await loadDungeon('sanguine-depths', 'en')
+    expect(getLookup('sanguine-depths')).toBeDefined()
+    expect(() => getDungeonContent('sanguine-depths', 'fr')).toThrow(DungeonNotLoadedError)
+    await loadDungeon('sanguine-depths', 'fr')
+    expect(() => getDungeonContent('sanguine-depths', 'fr')).not.toThrow()
+  })
+
+  it('leaves a slug that is no dungeon answering nothing', () => {
+    expect(getLookup('nowhere')).toBeUndefined()
+    expect(getMobContent('nowhere', 1)).toBeUndefined()
+  })
+})
+
+describe('the search before its index is loaded', () => {
+  it('throws rather than build an index from whatever is loaded', () => {
+    expect(() => search('belcher', 'fr')).toThrow(/loadSearchIndex/)
   })
 })

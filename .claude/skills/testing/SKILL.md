@@ -17,9 +17,9 @@ existed already, and end-to-end now does too. What exists:
 All green, run as two Vitest projects (`npm test` runs both, and its own output is the current
 count — quoted arithmetic here would only go stale): `app`, node and jsdom, and `relay`, in
 workerd via `@cloudflare/vitest-pool-workers` — which needs neither network nor a Cloudflare
-account. No mocks anywhere: the tests read the real generated data, the real `content/*.md`
-through `import.meta.glob`, and real committed artefacts for anything that would otherwise need
-the network or a WoW install.
+account. No mocks anywhere: the tests read the real generated data and the real `content/*.md`
+through the codexData plugin's modules, loaded as a page loads them, and real committed artefacts
+for anything that would otherwise need the network or a WoW install.
 
 Separately, `npm run test:e2e` runs the scenarios in the table below in a real Chromium browser
 through Playwright, plus one smoke test that only proves the harness itself loads the build.
@@ -93,6 +93,14 @@ behaviour worth simulating: jsdom lays everything out at zero anyway.
 Mount components through `src/test/render.tsx` (`renderEn` / `renderFr`) rather than Testing
 Library's bare `render`: components need a `LocaleProvider`, and an explicit locale is what
 makes the assertion readable.
+
+**A test loads what it reads.** Every test file starts with empty stores, as the browser does,
+and reading a dungeon of the index before its load throws `DungeonNotLoadedError` — as `search()`
+throws before `loadSearchIndex`. A file reading a few named dungeons loads them with `loadDungeon`
+(French too when it renders or reads French); a file sweeping every dungeon awaits `loadEverything()`
+from `src/test/load.ts`. Load in a `beforeAll` when only the tests read the stores, and with a
+top-level `await` when the file reads them while it is collected — at module scope or in a
+`describe` body — since no hook has run by then.
 
 Season behaviour — which season a page shows, the banners, the search tag — is tested, whichever
 seasons the data carries, by passing `withSeasonAs(status)` from

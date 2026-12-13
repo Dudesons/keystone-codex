@@ -10,11 +10,16 @@ import DungeonHeader from './DungeonHeader'
 import { dungeonList, getLookup, getNpcLabel } from '../lib/data'
 import { search } from '../lib/search'
 import { currentSeason } from '../lib/seasons'
-import { loadSearchIndex } from '../lib/codex'
+import { loadDungeon, loadSearchIndex } from '../lib/codex'
 import { FIRST_LOAD, renderEn, renderFr } from '../test/render'
 import { withSeasonAs } from '../test/seasons'
 
 afterEach(cleanup)
+
+// Awaited here rather than in a beforeAll: `Where a hit lives` reads this dungeon while the file is
+// collected. The dungeon only: the index is loaded by the describes that need it ready, so the first
+// test meets it cold.
+await loadDungeon(currentSeason().dungeons[0], 'en')
 
 /**
  * `fireEvent` rather than `user-event`: this repository does not carry that package, and every
@@ -61,6 +66,9 @@ const firstMob = () => {
 }
 
 describe('Loading the index', () => {
+  // The dungeon the mob searched for comes from, and not the index, which these tests meet loading.
+  beforeAll(() => loadDungeon(dungeonList[0].slug, 'en'))
+
   it('the field takes a query at once, and the results follow the index', async () => {
     const { name, npcId } = firstMob()
     mount()
@@ -129,7 +137,7 @@ describe('Opening and closing', () => {
 })
 
 describe('Listing results', () => {
-  beforeAll(() => loadSearchIndex('en'))
+  beforeAll(() => Promise.all([loadSearchIndex('en'), loadDungeon(dungeonList[0].slug, 'en')]))
 
   it('lists a mob searched by name, with its dungeon', () => {
     const { name, npcId } = firstMob()
@@ -174,7 +182,7 @@ describe('Listing results', () => {
 })
 
 describe('Choosing a result', () => {
-  beforeAll(() => loadSearchIndex('en'))
+  beforeAll(() => Promise.all([loadSearchIndex('en'), loadDungeon(dungeonList[0].slug, 'en')]))
 
   it('goes to the mob’s card on click', () => {
     const { slug, npcId, name } = firstMob()
@@ -244,7 +252,7 @@ describe('Choosing a result', () => {
 })
 
 describe('The trigger button', () => {
-  beforeAll(() => loadSearchIndex('en'))
+  beforeAll(() => Promise.all([loadSearchIndex('en'), loadDungeon(dungeonList[0].slug, 'en')]))
 
   it('opens the palette from a dungeon header', () => {
     // A shortcut nobody knows about is a feature nobody has, so the header carries a control.
@@ -262,6 +270,8 @@ describe('The trigger button', () => {
 })
 
 describe('Where a hit lives', () => {
+  beforeAll(() => loadSearchIndex('en'))
+
   const slug = currentSeason().dungeons[0]
   const id = String([...getLookup(slug)!.enemyById.values()][0].id)
 

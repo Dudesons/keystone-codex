@@ -1,5 +1,5 @@
 // ABOUTME: Reads one card file under content/: its dungeon folder, its language suffix and its frontmatter.
-// ABOUTME: Shared by everything that reads cards — off disk at build time, out of a glob at start-up.
+// ABOUTME: Shared by everything that reads cards off disk: the codexData plugin's bundles and the integrity test.
 
 import { parse as parseYaml } from 'yaml'
 import { DEFAULT_LOCALE, isLocale, type Locale } from './i18n/locales'

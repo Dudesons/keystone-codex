@@ -1,8 +1,9 @@
 // ABOUTME: Tests the highlights derivation against the real content/ and the real MDT data.
 // ABOUTME: Landmarks are chosen from what the codex actually contains, not from invented mobs.
 
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { chipsOf, getHighlights, orderBosses, type HighlightMob } from './highlights'
+import { loadDungeon } from './codex'
 import { getLookup } from './data'
 import { getIndicators } from './indicators'
 import { getMobContent, inlineMarkdown } from './content'
@@ -32,6 +33,14 @@ const MURDER_ROW = 'murder-row'
 const TWINFANG = 261554
 const VOIDSCYTHE = 263228
 const UNLEASHED_IMP = 234849
+
+beforeAll(() =>
+  Promise.all(
+    [ALTAR, VOIDSCAR, MURDER_ROW, '__fixtures__', 'kings-rest', 'the-blinding-vale', 'den-of-nalorakk'].flatMap(
+      (slug) => [loadDungeon(slug, 'en'), loadDungeon(slug, 'fr')],
+    ),
+  ),
+)
 
 describe('getHighlights mobs', () => {
   it('makes a row of the mob, carrying every prio-1 spell it has', () => {

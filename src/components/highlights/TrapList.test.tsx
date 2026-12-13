@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import TrapList from './TrapList'
+import { loadDungeon } from '../../lib/codex'
 import { getHighlights } from '../../lib/highlights'
 import { renderEn } from '../../test/render'
 
@@ -17,6 +18,8 @@ afterEach(cleanup)
 // mob rated harmless earns no row, but its written trap must still surface here.
 const SLUG = 'murder-row'
 const UNLEASHED_IMP = 234849
+// Awaited here rather than in a beforeAll: the traps below are read while the file is collected.
+await loadDungeon(SLUG, 'en')
 const traps = getHighlights(SLUG).traps
 
 const mount = () => renderEn(<TrapList slug={SLUG} traps={traps} />, { wrapper: MemoryRouter })

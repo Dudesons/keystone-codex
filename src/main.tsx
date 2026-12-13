@@ -4,8 +4,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HashRouter } from 'react-router-dom'
-// Registers the codex's data before the first render.
-import './lib/eager'
 import App from './App'
 import { LocaleProvider } from './lib/i18n/context'
 import './index.css'

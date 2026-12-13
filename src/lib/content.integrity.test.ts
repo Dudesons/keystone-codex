@@ -4,11 +4,14 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { splitFrontmatter } from './cardFile'
 import { isRank } from './content'
 import { getLookup } from './data'
 import { parseTips } from './tips'
+import { loadEverything } from '../test/load'
+
+beforeAll(loadEverything)
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
 

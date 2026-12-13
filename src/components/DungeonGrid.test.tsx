@@ -1,14 +1,14 @@
-// ABOUTME: Tests a dungeon card's "coming" states on a real dungeon: no map yet, and no mobs yet.
+// ABOUTME: Tests a dungeon card's "coming" states on a real dungeon — no map yet, no mobs yet — and its load on hover.
 // ABOUTME: The map's failure is dispatched by hand (jsdom loads no image); the empty dungeon is a real card with its mobs turned off.
 
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it } from 'vitest'
 import { getHomeCard } from '../lib/codex'
-import { dungeonList } from '../lib/data'
-import { renderEn, renderFr } from '../test/render'
+import { DungeonNotLoadedError, dungeonList, getLookup } from '../lib/data'
+import { FIRST_LOAD, renderEn, renderFr } from '../test/render'
 import DungeonGrid, { DungeonCard } from './DungeonGrid'
 
 afterEach(cleanup)
@@ -51,5 +51,15 @@ describe('A card for a dungeon MDT lists no mob for yet', () => {
   it('says it in French too', () => {
     renderFr(<DungeonCard summary={summary} card={{ ...getHomeCard(summary.slug, 'fr')!, hasMobs: false }} />, inRouter)
     expect(screen.getByText('Données à venir')).toBeDefined()
+  })
+})
+
+describe('Pointing at a card', () => {
+  it('starts loading its dungeon before the reader clicks', async () => {
+    // Nothing in this file loads a dungeon, so the load below can only come from the pointer.
+    expect(() => getLookup(summary.slug)).toThrow(DungeonNotLoadedError)
+    const { container } = renderEn(<DungeonGrid slugs={[summary.slug]} />, inRouter)
+    fireEvent.pointerEnter(container.querySelector(`a[href="/d/${summary.slug}"]`)!)
+    await waitFor(() => expect(getLookup(summary.slug)).toBeDefined(), FIRST_LOAD)
   })
 })

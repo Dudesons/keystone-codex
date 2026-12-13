@@ -19,7 +19,6 @@ export default defineConfig({
           // otherwise run beside the real ones, against a frozen checkout. `relay/` is
           // excluded here because it belongs to the project below, which runs in workerd.
           exclude: [...configDefaults.exclude, '.claude/**', 'relay/**', 'e2e/**'],
-          setupFiles: ['src/test/setup.ts'],
         },
       },
       './relay/vitest.config.ts',

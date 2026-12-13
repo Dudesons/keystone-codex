@@ -1,12 +1,15 @@
 // ABOUTME: Tests what a home card shows — written cards, timer, summary, boss count — and the table the build writes out.
 // ABOUTME: The table must equal what the app computes from its own stores, dungeon by dungeon and language by language.
 
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { readBaseBundle } from '../build/bundles'
 import { contentProgress } from './content'
 import { dungeonList, getDungeon } from './data'
 import { homeCard, homeCards, type HomeCardTable } from './homeCards'
 import { registerBundle } from './register'
+import { loadEverything } from '../test/load'
+
+beforeAll(loadEverything)
 
 describe('homeCard', () => {
   it('counts the bosses the briefing lists, card ranks applied: three in Den of Nalorakk, where MDT flags four', () => {
