@@ -17,7 +17,7 @@ silent, Codex's source.
 | Guides (skills) | `.claude/skills/` only | `.agents/skills/` (plus an undocumented `.codex/skills/`). Never `.claude/skills/`. |
 | Symlinked folders | Followed | Followed |
 | Command guards | `permissions.deny` in `.claude/settings.json` | `.codex/rules/*.rules`, loaded only in a project the user trusts |
-| Plugins | `enabledPlugins` in `.claude/settings.json` | Installed by each user (`/plugins`, `codex plugin marketplace add`) |
+| Plugins | Turned on by `enabledPlugins` in `.claude/settings.json`, installed by each user | Installed by each user (`/plugins`, `codex plugin marketplace add`) |
 
 Sources:
 [Claude Code memory](https://code.claude.com/docs/en/memory),
@@ -40,9 +40,11 @@ Sources:
    read before touching an area. One added sentence says that this table is how agents other than
    Claude Code reach them.
 4. **`CONTRIBUTING.md` and `CONTRIBUTING.fr.md` say how to set up either agent**, in the same commit.
-   Claude Code offers the repository's plugins from `.claude/settings.json`. A Codex user installs
-   superpowers and mattpocock-skills themselves. The exact commands are checked against each
-   plugin's own README when they are written, not copied from this research.
+   Neither agent installs superpowers or mattpocock-skills on its own. A committed `enabledPlugins`
+   "turns the plugin on for your collaborators but doesn't download it to their machines"
+   ([Claude Code plugins](https://code.claude.com/docs/en/discover-plugins)), and OpenAI Codex has
+   no project-level install. The section links to each plugin's README, which gives the steps for
+   both agents, rather than copying commands that change upstream.
 5. **A test guards the arrangement** (see Testing).
 
 ### Phrases that change in the move
