@@ -18,6 +18,7 @@ import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { CONTENT_DIR, GENERATED_DIR, ROOT, WOWHEAD_LOCALES } from './config.mjs'
+import { showAtRev } from './git-rev.mjs'
 import { diffDungeon, diffSpells, labelTableFindings } from './mdt-diff.mjs'
 import { annotatedSpellIds, auditDungeon, readCardFacts } from './card-audit.mjs'
 import { autoFieldFindings, refreshAutoFields } from './card-auto-fields.mjs'
@@ -60,15 +61,6 @@ function requireRev(rev) {
     execFileSync('git', ['rev-parse', '--verify', rev], { cwd: ROOT, stdio: 'pipe' })
   } catch {
     throw new Error(`--base ${rev}: git does not know that revision. Nothing was read or written.`)
-  }
-}
-
-/** A tracked file as of `rev`, or null when it did not exist there. */
-function showAtRev(rev, repoPath) {
-  try {
-    return execFileSync('git', ['show', `${rev}:${repoPath}`], { cwd: ROOT, encoding: 'utf8' })
-  } catch {
-    return null
   }
 }
 
