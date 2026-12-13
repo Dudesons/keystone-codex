@@ -1,5 +1,5 @@
 // ABOUTME: Assembles MDT's 150 map tiles per floor into one WebP image per dungeon.
-// ABOUTME: Reads and writes; placement lives in tile-layout.mjs, the skip rule in map-cache.mjs.
+// ABOUTME: Reads and writes; placement lives in tile-layout.mjs, the skip rules in map-cache.mjs.
 
 /**
  * Assembles MDT's map tiles into one image per dungeon.
@@ -13,15 +13,34 @@
  * measured run, two of those at identical size — and left someone to sort real artwork from
  * encoder noise by hand. The digest of each map's tiles is committed beside the maps, and
  * map-cache.mjs decides from it. `FORCE=1` re-encodes regardless, for a new encoder.
+ *
+ * **Each season's tiles come from where its data did.** The current season's from the installed
+ * MDT; a preview's from the checkout `MDT_PREVIEW_PATH` names, and when that is not set its
+ * digests are carried forward like an archived season's. A preview dungeon MDT ships before its
+ * art gets no map, and the app shows "Map coming"; a current dungeon without tiles is an error.
  */
 
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import sharp from 'sharp'
-import { GENERATED_DIR, MDT_FOLDER, MDT_GEOMETRY, MDT_PATH, PUBLIC_DIR } from './config.mjs'
-import { carryDigests, rebuildReason, sourceDigest } from './map-cache.mjs'
-import { currentRows } from './season-index.mjs'
+import {
+  GENERATED_DIR,
+  MDT_FOLDER,
+  MDT_GEOMETRY,
+  MDT_PATH,
+  MDT_PREVIEW_PATH,
+  PUBLIC_DIR,
+  SEASONS,
+} from './config.mjs'
+import {
+  carryDigests,
+  missingTiles,
+  rebuildReason,
+  seasonTileRoots,
+  sourceDigest,
+} from './map-cache.mjs'
+import { extractedRows } from './season-index.mjs'
 import { tileLayout } from './tile-layout.mjs'
 
 const { pixelWidth, pixelHeight } = MDT_GEOMETRY
@@ -40,12 +59,7 @@ function loadDigests() {
 }
 
 /** What this dungeon's map would be built from, and the digest that identifies it. */
-function mapSource(dungeon) {
-  const tileDir = path.join(MDT_PATH, MDT_FOLDER, 'Textures', dungeon.textureFolder)
-  if (!fs.existsSync(tileDir)) {
-    throw new Error(`No tiles found for ${dungeon.englishName}: ${tileDir}`)
-  }
-
+function mapSource(dungeon, tileDir) {
   const tileFile = (n) => path.join(tileDir, `1_${n}.png`)
   const { placements, missing } = tileLayout((n) => fs.existsSync(tileFile(n)))
   const composites = placements.map(({ n, left, top }) => ({ input: tileFile(n), left, top }))
@@ -100,17 +114,46 @@ async function main() {
     )
   }
   const index = JSON.parse(fs.readFileSync(indexFile, 'utf8'))
-  // Only the current season's maps are built: an archived dungeon's tiles may no longer be in MDT.
-  const dungeons = currentRows(index, JSON.parse(fs.readFileSync(seasonFile, 'utf8')))
-  const archived = index.filter((row) => !dungeons.includes(row)).map((row) => row.slug)
+  const seasonRows = JSON.parse(fs.readFileSync(seasonFile, 'utf8'))
+  const current = new Set(seasonRows.find((s) => s.status === 'current').dungeons)
+
+  // Where each extracted season's tiles are. A preview with no checkout on this machine has
+  // none, and an archived dungeon's may no longer be in MDT: both are carried, never rebuilt.
+  const tileRoots = seasonTileRoots({
+    seasonRows,
+    seasons: SEASONS,
+    mdtPath: MDT_PATH,
+    mdtFolder: MDT_FOLDER,
+    previewPath: MDT_PREVIEW_PATH,
+  })
+  const statusOf = (slug) => (current.has(slug) ? 'current' : 'preview')
+  const dungeons = extractedRows(index, seasonRows).filter((row) => tileRoots[statusOf(row.slug)])
+  const carried = index.filter((row) => !dungeons.includes(row)).map((row) => row.slug)
 
   const previous = loadDigests()
   const digests = {}
   let total = 0
   let built = 0
+  let skipped = 0
 
   for (const dungeon of dungeons) {
-    const source = mapSource(dungeon)
+    const status = statusOf(dungeon.slug)
+    const tileDir = dungeon.textureFolder ? path.join(tileRoots[status], dungeon.textureFolder) : null
+    const gap = missingTiles({
+      status,
+      textureFolder: dungeon.textureFolder,
+      folderExists: tileDir !== null && fs.existsSync(tileDir),
+    })
+    if (gap === 'throw') {
+      throw new Error(`No tiles found for ${dungeon.englishName}: ${tileDir ?? 'MDT names no texture folder'}`)
+    }
+    if (gap === 'skip') {
+      console.warn(`  ! ${dungeon.englishName}: no tiles in the preview checkout, so no map — the app shows "Map coming"`)
+      skipped++
+      continue
+    }
+
+    const source = mapSource(dungeon, tileDir)
     digests[dungeon.slug] = source.digest
 
     const reason = rebuildReason({
@@ -134,8 +177,8 @@ async function main() {
     )
   }
 
-  // Carried, not measured: an archived map is never rebuilt.
-  Object.assign(digests, carryDigests(previous, archived))
+  // Carried, not measured: an archived map is never rebuilt, nor a preview's without its checkout.
+  Object.assign(digests, carryDigests(previous, carried))
 
   // Written whatever happened, so a run that changed nothing still records the digests it
   // measured — otherwise a first run after this landed would re-encode on every invocation.
@@ -143,7 +186,8 @@ async function main() {
 
   console.log(
     `\nMaps total: ${(total / 1024 / 1024).toFixed(1)} MB — ` +
-      `${built} rebuilt, ${dungeons.length - built} left alone`,
+      `${built} rebuilt, ${dungeons.length - built - skipped} left alone` +
+      `${skipped ? `, ${skipped} without tiles` : ''}`,
   )
   if (built && !FORCE) {
     console.log('Commit public/maps/ together with source-digests.json: they are one fact.')

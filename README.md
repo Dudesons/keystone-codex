@@ -1,15 +1,17 @@
 # Keystone Codex
 
 Codex and interactive map for World of Warcraft Mythic+ dungeons, led by the current season —
-**Midnight season 2** — with each past season kept below it, frozen and folded away. Every
-dungeon has three fixed tabs, each its own address: **Overview**, the briefing — the mobs worth
-knowing, the traps, and the bosses in encounter order, drawn straight from the codex cards;
-**Codex**, the real MDT layout with its packs clickable and a card per mob; and **Route**, an
-editor that imports and exports MDT strings — with other people if you want.
+**Midnight season 2**. Once the codex carries another season — the next one, published early as
+a preview, or a past one, kept frozen — a menu picks which one the page shows. Every dungeon has
+three fixed tabs, each its own address: **Overview**, the briefing — the mobs worth knowing, the
+traps, and the bosses in encounter order, drawn straight from the codex cards; **Codex**, the
+real MDT layout with its packs clickable and a card per mob; and **Route**, an editor that
+imports and exports MDT strings — with other people if you want.
 
 Nothing in the code is tied to an expansion: changing season only takes appending it to
 `SEASONS` in `scripts/config.mjs`, pointing `CURRENT_SEASON` at it, then re-running
-`npm run data`. The season it replaces stays in the app, archived.
+`npm run data`. The season it replaces stays in the app, archived, and the next one can go up
+before its release as a preview — see [Seasons](#seasons).
 
 ## Getting started
 
@@ -58,6 +60,46 @@ MDT's own encounter order is not usable — a `bosses:` list of npc ids giving t
 their reading order (King's Rest needs one: its Council of Tribes was re-added with new ids,
 so MDT's index alone would put King Dazar in the wrong place).
 
+## Seasons
+
+The home page and the tips page show one season at a time. Once the codex carries more than one,
+a menu in place of the season's name picks which, and the address keeps the pick —
+`#/?season=midnight-3`, `#/tips?season=midnight-3` — so a shared link shows the same season. The
+current season never carries the parameter, so every link written before the menu existed still
+leads where it did.
+
+A season is one of three things:
+
+- **current** — the season players run, read from the installed MDT. There is exactly one.
+- **preview** — the next season, published before it goes live and read from MDT's development
+  branch. There is at most one. Its pages say so: mobs, positions and routes may change before
+  release, and a route built on it targets MDT's development version. A dungeon MDT lists before
+  populating it shows "Data coming", and one whose map MDT has not shipped shows "Map coming".
+- **archived** — a past season, frozen at the MDT release it was last extracted from, and never
+  re-extracted.
+
+### Publishing a preview
+
+A preview is read from a checkout of MDT's development branch for the next patch — `ptr-12.2` for
+Midnight Season 3 — and never from the installed addon:
+
+```bash
+git clone --branch ptr-12.2 https://github.com/Nnoggie/MythicDungeonTools.git "D:\src\MythicDungeonTools"
+```
+
+Declare the season in `scripts/config.mjs` — append it to `SEASONS`, then set `PREVIEW_SEASON` to
+its id — and point `MDT_PREVIEW_PATH` at the checkout's root, the folder holding
+`MythicDungeonTools.toc`:
+
+```bash
+MDT_PREVIEW_PATH="D:\src\MythicDungeonTools" npm run data
+```
+
+Without `MDT_PREVIEW_PATH`, `npm run data` rebuilds the preview from its committed files and says
+so. At release, point `CURRENT_SEASON` at the preview, set `PREVIEW_SEASON` back to `null`, update
+the installed MDT and run `npm run data`: the season is re-extracted from the release, and the one
+it replaces is archived.
+
 ## Regenerating data after an MDT update
 
 ```bash
@@ -77,8 +119,10 @@ Chains the four scripts, which read the WoW installation and write versioned fil
 If WoW is installed elsewhere: `MDT_PATH="D:\other\path\MythicDungeonTools" npm run extract`.
 To change season, append the new season to `SEASONS` in `scripts/config.mjs` and point
 `CURRENT_SEASON` at it — everything else (MDT index, force totals, mapID) is read from the game
-files. Only the current season is read from MDT: an archived season is rebuilt from its committed
-`src/data/generated/<slug>.json`, never re-extracted.
+files. Only the current season and the preview are read from MDT — the current season from the
+installed addon, the preview from `MDT_PREVIEW_PATH` (see [Publishing a preview](#publishing-a-preview)).
+An archived season is rebuilt from its committed `src/data/generated/<slug>.json`, never
+re-extracted.
 
 ## Reading the briefing
 

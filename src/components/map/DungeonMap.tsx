@@ -7,7 +7,6 @@ import type { CloneRef, Enemy, Pack } from '../../lib/types'
 import {
   cloneKey,
   getNpcLabel,
-  mapUrl,
   portraitUrl,
   type DungeonLookup,
 } from '../../lib/data'
@@ -17,6 +16,7 @@ import { MAP_HEIGHT, MAP_WIDTH, roundedPolygonPath, toPixels, type Point } from 
 import type { Peer } from '../../lib/collab/presence'
 import { MDT_STROKE_DEFAULTS, type MdtNote, type MdtObject, type MdtStroke } from '../../lib/mdt/objects'
 import MobStats from '../codex/MobStats'
+import MapImage from '../MapImage'
 import DrawSurface from './DrawSurface'
 import NoteLayer from './NoteLayer'
 import ObjectLayer from './ObjectLayer'
@@ -312,13 +312,13 @@ export default function DungeonMap({
           transform: `translate(${transform.tx}px, ${transform.ty}px) scale(${transform.scale})`,
         }}
       >
-        <img
-          src={mapUrl(slug)}
-          alt=""
+        <MapImage
+          slug={slug}
           width={MAP_WIDTH}
           height={MAP_HEIGHT}
           draggable={false}
           className="absolute inset-0 select-none"
+          comingClassName="absolute inset-0 flex select-none items-center justify-center text-6xl font-semibold tracking-[0.2em] text-ink-700"
         />
 
         <svg

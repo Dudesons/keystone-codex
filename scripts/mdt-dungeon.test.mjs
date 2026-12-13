@@ -314,3 +314,36 @@ describe('POIs', () => {
     expect(warned.join(' ')).toContain('riftPortal')
   })
 })
+
+/**
+ * A dungeon MDT's development branch lists before populating it — Thraegar's Stand on `ptr-12.2`,
+ * committed verbatim (see __fixtures__/README.md). A preview season carries dungeons in exactly
+ * this state, and the extraction has to write them rather than stop on them.
+ */
+describe('A dungeon MDT has not populated yet', () => {
+  const emptyWarnings = []
+  const empty = parseDungeon(
+    fs.readFileSync(fileURLToPath(new URL('./__fixtures__/ThraegarsStand.lua', import.meta.url)), 'utf8'),
+    'ThraegarsStand',
+    (w) => emptyWarnings.push(w),
+  )
+
+  it('keeps its identity', () => {
+    expect(empty.slug).toBe('thraegars-stand')
+    expect(empty.mdtIndex).toBe(170)
+    expect(empty.englishName).toBe("Thraegar's Stand")
+  })
+
+  it('reads into an empty enemy list and no forces, without a warning', () => {
+    expect(empty.enemies).toEqual([])
+    expect(empty.totalCount).toBe(0)
+    expect(summarise(empty)).toEqual({ clones: 0, packs: 0, bosses: 0, forces: 0 })
+    expect(emptyWarnings).toEqual([])
+  })
+
+  it('names no texture folder and no map id, which build:maps has to skip', () => {
+    expect(empty.textureFolder).toBeNull()
+    expect(empty.mapID).toBeUndefined()
+    expect(empty.pois).toEqual([])
+  })
+})

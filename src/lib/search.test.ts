@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import { dungeonList, getLookup, getNpcLabel } from './data'
 import { SEARCH_LIMIT, foldForSearch, search } from './search'
-import { withCurrentArchived } from '../test/seasons'
+import { withSeasonAs } from '../test/seasons'
 
 /**
  * Every expectation here is derived from the real data rather than hardcoded. A mob's name is
@@ -169,19 +169,33 @@ describe('What a hit carries', () => {
   })
 })
 
-describe('Archived seasons', () => {
+describe('Seasons outside the current one', () => {
   it('ranks a current dungeon before an archived one at equal tier', () => {
-    const [next, archived] = withCurrentArchived()
+    const [next, archived] = withSeasonAs('archived')
     const later = dungeonList[dungeonList.length - 1].slug
     const seasons = [{ ...next, dungeons: [later] }, archived]
     expect(search('a', 'en', undefined, seasons).hits[0].slug).toBe(later)
   })
 
+  it('ranks a current dungeon before a preview one at equal tier', () => {
+    const [next, preview] = withSeasonAs('preview')
+    const later = dungeonList[dungeonList.length - 1].slug
+    const seasons = [{ ...next, dungeons: [later] }, preview]
+    expect(search('a', 'en', undefined, seasons).hits[0].slug).toBe(later)
+  })
+
   it('marks a hit in an archived dungeon with its season', () => {
-    const seasons = withCurrentArchived()
+    const seasons = withSeasonAs('archived')
     const { enemy } = anyMob()
     const hit = search(String(enemy.id), 'en', undefined, seasons).hits[0]
-    expect(hit.season).toEqual({ expansion: seasons[1].expansion, number: seasons[1].number })
+    expect(hit.season).toEqual({ expansion: seasons[1].expansion, number: seasons[1].number, status: 'archived' })
+  })
+
+  it('marks a hit in a preview dungeon with its season, as a preview', () => {
+    const seasons = withSeasonAs('preview')
+    const { enemy } = anyMob()
+    const hit = search(String(enemy.id), 'en', undefined, seasons).hits[0]
+    expect(hit.season).toEqual({ expansion: seasons[1].expansion, number: seasons[1].number, status: 'preview' })
   })
 
   it('leaves a hit in the current season unmarked', () => {

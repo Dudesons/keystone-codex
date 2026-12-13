@@ -221,10 +221,17 @@ exports Mythic Dungeon Tools (MDT) strings — collaboratively, over Y.js throug
 - **A card's `rank` outranks MDT's `isBoss`, and is derived once.** `getIndicators` is the only
   place that resolution happens; nothing else may read `enemy.isBoss` to decide how a mob is shown.
 - **Nothing is hardcoded for one expansion.** Changing season means appending it to `SEASONS`
-  in `scripts/config.mjs`, pointing `CURRENT_SEASON` at it, then running `npm run data`.
-- **An archived season is never re-extracted.** Only the current season is read from MDT; any
-  other is rebuilt from its committed `src/data/generated/<slug>.json`, whose `mdtVersion` names
-  the release it froze at. A file an archived season lists going missing is an error, not a gap.
+  in `scripts/config.mjs`, pointing `CURRENT_SEASON` at it, then running `npm run data`. The next
+  season is published early by pointing `PREVIEW_SEASON` at it.
+- **An archived season is never re-extracted.** Only the current season (from `MDT_PATH`) and the
+  preview (from `MDT_PREVIEW_PATH`) are read from MDT; any other is rebuilt from its committed
+  `src/data/generated/<slug>.json`, whose `mdtVersion` names the release it froze at. A file an
+  archived season lists going missing is an error, not a gap.
+- **Preview data never replaces current data, and a preview season is read only from
+  `MDT_PREVIEW_PATH`.** A file the current season and the preview both list is extracted once,
+  from the current season's source. `seasonSources` in `scripts/season-index.mjs` decides where
+  each season's data is read from, and `seasonTileRoots` in `scripts/map-cache.mjs` decides where
+  its tiles are read from: both are pure and tested.
 - **A mob with no `.md` entry still renders**, with its MDT data alone. The codex fills in
   gradually and must never break the app over missing content.
 - **`npm run scaffold` never overwrites an existing file.**

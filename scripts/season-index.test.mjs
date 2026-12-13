@@ -5,9 +5,10 @@ import { describe, expect, it } from 'vitest'
 import { readGeneratedDungeons } from './generated-dungeons.mjs'
 import {
   buildSeasonIndex,
-  currentRows,
+  extractedRows,
   findOrphans,
   orderSeasons,
+  seasonSources,
   summaryRow,
   validateSeasons,
 } from './season-index.mjs'
@@ -58,12 +59,84 @@ describe('validateSeasons', () => {
       new RegExp(`lists ${files[0]} twice`),
     )
   })
+
+  it('accepts a list with no preview', () => {
+    expect(() => validateSeasons([season('a', 1, files)], 'a', null)).not.toThrow()
+  })
+
+  it('refuses a preview season that names no season', () => {
+    expect(() => validateSeasons([season('a', 1, files)], 'a', 'b')).toThrow(/PREVIEW_SEASON is "b"/)
+  })
+
+  it('refuses a preview season that is the current one', () => {
+    expect(() => validateSeasons([season('a', 1, files)], 'a', 'a')).toThrow(
+      /PREVIEW_SEASON and CURRENT_SEASON are both "a"/,
+    )
+  })
 })
 
 describe('orderSeasons', () => {
   it('puts the current season first, then the others most recent first', () => {
     const list = [season('s1', 1, []), season('s2', 2, []), season('s3', 3, [])]
     expect(orderSeasons(list, 's2').map((s) => s.id)).toEqual(['s2', 's3', 's1'])
+  })
+
+  it('puts the preview right after the current season, wherever the list declares it', () => {
+    const list = [season('s1', 1, []), season('s2', 2, []), season('s3', 3, [])]
+    expect(orderSeasons(list, 's3', 's1').map((s) => s.id)).toEqual(['s3', 's1', 's2'])
+  })
+})
+
+describe('seasonSources', () => {
+  const [a, b, c] = files
+  const list = [season('old', 1, [c]), season('now', 2, [a]), season('next', 3, [b])]
+  const committedFiles = new Set(files)
+
+  it('reads the current season from MDT_PATH and every other season from its committed files', () => {
+    expect(seasonSources(list, 'now', null, { previewPath: null, committedFiles })).toEqual([
+      { id: 'now', source: 'MDT_PATH', files: [a] },
+      { id: 'next', source: 'committed', files: [] },
+      { id: 'old', source: 'committed', files: [] },
+    ])
+  })
+
+  it('reads the preview from MDT_PREVIEW_PATH when a checkout is given', () => {
+    expect(seasonSources(list, 'now', 'next', { previewPath: '/checkout', committedFiles })).toEqual([
+      { id: 'now', source: 'MDT_PATH', files: [a] },
+      { id: 'next', source: 'MDT_PREVIEW_PATH', files: [b] },
+      { id: 'old', source: 'committed', files: [] },
+    ])
+  })
+
+  it('rebuilds the preview from its committed files when no checkout is given', () => {
+    expect(seasonSources(list, 'now', 'next', { previewPath: null, committedFiles })[1]).toEqual({
+      id: 'next',
+      source: 'committed',
+      files: [],
+    })
+  })
+
+  it('names MDT_PREVIEW_PATH when the preview has neither a checkout nor a committed file', () => {
+    const withNew = [season('now', 2, [a]), season('next', 3, [b, 'NoSuchDungeon'])]
+    expect(() => seasonSources(withNew, 'now', 'next', { previewPath: null, committedFiles })).toThrow(
+      /lists NoSuchDungeon[\s\S]*MDT_PREVIEW_PATH/,
+    )
+  })
+
+  /** Preview data never replaces current data: a file both list is read once, from MDT_PATH. */
+  it('reads a file the current season and the preview share from MDT_PATH only', () => {
+    const sharing = [season('now', 2, [a, b]), season('next', 3, [b, c])]
+    expect(seasonSources(sharing, 'now', 'next', { previewPath: '/checkout', committedFiles })).toEqual([
+      { id: 'now', source: 'MDT_PATH', files: [a, b] },
+      { id: 'next', source: 'MDT_PREVIEW_PATH', files: [c] },
+    ])
+  })
+
+  it('asks no committed file of a dungeon the current season reads anyway', () => {
+    const sharing = [season('now', 2, [a, 'Fresh']), season('next', 3, ['Fresh'])]
+    expect(() =>
+      seasonSources(sharing, 'now', 'next', { previewPath: null, committedFiles }),
+    ).not.toThrow()
   })
 })
 
@@ -92,6 +165,7 @@ describe('buildSeasonIndex', () => {
     const { index } = buildSeasonIndex(
       [season('old', 1, [c, ...rest]), season('new', 2, [b, a])],
       'new',
+      null,
       byFile,
     )
     expect(index.map((r) => r.slug).slice(0, 2)).toEqual([slugOf(b), slugOf(a)])
@@ -99,35 +173,57 @@ describe('buildSeasonIndex', () => {
   })
 
   it('writes one row per season, current first, naming dungeons by slug', () => {
-    const { seasons } = buildSeasonIndex([season('old', 1, [c]), season('new', 2, [a, b])], 'new', byFile)
+    const { seasons } = buildSeasonIndex([season('old', 1, [c]), season('new', 2, [a, b])], 'new', null, byFile)
     expect(seasons).toEqual([
-      { id: 'new', expansion: 'Midnight', number: 2, current: true, dungeons: [slugOf(a), slugOf(b)] },
-      { id: 'old', expansion: 'Midnight', number: 1, current: false, dungeons: [slugOf(c)] },
+      { id: 'new', expansion: 'Midnight', number: 2, status: 'current', dungeons: [slugOf(a), slugOf(b)] },
+      { id: 'old', expansion: 'Midnight', number: 1, status: 'archived', dungeons: [slugOf(c)] },
     ])
   })
 
+  it('writes the preview right after the current season, rows and dungeons alike', () => {
+    const { index, seasons } = buildSeasonIndex(
+      [season('old', 1, [c]), season('now', 2, [a]), season('next', 3, [b])],
+      'now',
+      'next',
+      byFile,
+    )
+    expect(seasons.map((s) => [s.id, s.status])).toEqual([
+      ['now', 'current'],
+      ['next', 'preview'],
+      ['old', 'archived'],
+    ])
+    expect(index.map((r) => r.slug)).toEqual([slugOf(a), slugOf(b), slugOf(c)])
+  })
+
+  it('indexes a file the current season and the preview share once, where the current season lists it', () => {
+    const built = buildSeasonIndex([season('now', 2, [a, b]), season('next', 3, [b, c])], 'now', 'next', byFile)
+    expect(built.index.map((r) => r.slug)).toEqual([slugOf(a), slugOf(b), slugOf(c)])
+    expect(built.seasons[1].dungeons).toEqual([slugOf(b), slugOf(c)])
+  })
+
   it('keeps one entry for a dungeon two seasons share, and lists it in both', () => {
-    const built = buildSeasonIndex([season('old', 1, [a, b]), season('new', 2, [b, c])], 'new', byFile)
+    const built = buildSeasonIndex([season('old', 1, [a, b]), season('new', 2, [b, c])], 'new', null, byFile)
     expect(built.index.map((r) => r.slug)).toEqual([slugOf(b), slugOf(c), slugOf(a)])
     expect(built.seasons[1].dungeons).toEqual([slugOf(a), slugOf(b)])
   })
 
   it('refuses an archived season whose dungeon file is gone', () => {
     expect(() =>
-      buildSeasonIndex([season('old', 1, ['NoSuchDungeon']), season('new', 2, [a])], 'new', byFile),
+      buildSeasonIndex([season('old', 1, ['NoSuchDungeon']), season('new', 2, [a])], 'new', null, byFile),
     ).toThrow(/Season "old" lists NoSuchDungeon/)
   })
 
   it('refuses two dungeons that share an MDT index', () => {
     const original = byFile.get(a)
     const withTwin = new Map([...byFile, ['Twin', { ...original, slug: 'twin', file: 'Twin' }]])
-    expect(() => buildSeasonIndex([season('s', 1, [a, 'Twin'])], 's', withTwin)).toThrow(
+    expect(() => buildSeasonIndex([season('s', 1, [a, 'Twin'])], 's', null, withTwin)).toThrow(
       new RegExp(`share MDT index ${original.mdtIndex}`),
     )
   })
 
   it('validates the season list before reading it', () => {
-    expect(() => buildSeasonIndex([season('a', 1, [a])], 'nope', byFile)).toThrow(/CURRENT_SEASON/)
+    expect(() => buildSeasonIndex([season('a', 1, [a])], 'nope', null, byFile)).toThrow(/CURRENT_SEASON/)
+    expect(() => buildSeasonIndex([season('a', 1, [a])], 'a', 'nope', byFile)).toThrow(/PREVIEW_SEASON/)
   })
 })
 
@@ -142,13 +238,24 @@ describe('findOrphans', () => {
   })
 })
 
-describe('currentRows', () => {
-  it('keeps the current season’s rows only, in index order', () => {
+describe('extractedRows', () => {
+  it('keeps the current season’s and the preview’s rows, in index order, and no archived one', () => {
+    const { index, seasons } = buildSeasonIndex(
+      [season('old', 1, [files[2]]), season('now', 2, [files[0]]), season('next', 3, [files[1]])],
+      'now',
+      'next',
+      byFile,
+    )
+    expect(extractedRows(index, seasons).map((r) => r.slug)).toEqual([slugOf(files[0]), slugOf(files[1])])
+  })
+
+  it('keeps the current season’s rows alone when there is no preview', () => {
     const { index, seasons } = buildSeasonIndex(
       [season('old', 1, [files[2]]), season('new', 2, [files[0], files[1]])],
       'new',
+      null,
       byFile,
     )
-    expect(currentRows(index, seasons).map((r) => r.slug)).toEqual([slugOf(files[0]), slugOf(files[1])])
+    expect(extractedRows(index, seasons).map((r) => r.slug)).toEqual([slugOf(files[0]), slugOf(files[1])])
   })
 })

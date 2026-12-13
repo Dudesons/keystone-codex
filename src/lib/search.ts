@@ -17,8 +17,8 @@ import { dungeonList, getLookup, getNpcLabel, getSpell } from './data'
 import { getIndicators } from './indicators'
 import { DEFAULT_LOCALE, type Locale } from './i18n/locales'
 import type { Rank, Threat } from './content'
-import { archivedSeasonOf, currentSeason, seasonList } from './seasons'
-import type { Enemy, Season } from './types'
+import { currentSeason, seasonList, seasonOf } from './seasons'
+import type { Enemy, Season, SeasonStatus } from './types'
 
 /** Rows shown at once. The total is reported alongside, so a cap never reads as "that is all". */
 export const SEARCH_LIMIT = 20
@@ -33,8 +33,8 @@ export interface SearchHit {
   rank?: Rank
   /** The spell that matched, set only when the mob's own name did not. */
   viaSpell?: string
-  /** Set only for a dungeon of an archived season, so a global list can say a hit is from the past. */
-  season?: { expansion: string; number: number }
+  /** Set only for a dungeon outside the current season, so a global list can say where a hit lives. */
+  season?: { expansion: string; number: number; status: SeasonStatus }
 }
 
 export interface SearchResults {
@@ -187,7 +187,8 @@ function scoreById(entries: Entry[], id: number): Scored[] {
 const toHit =
   (seasons: Season[]) =>
   ({ entry, viaSpell }: Scored): SearchHit => {
-    const archived = archivedSeasonOf(entry.slug, seasons)
+    const of = seasonOf(entry.slug, seasons)
+    const outside = of && of.status !== 'current' ? of : undefined
     return {
       slug: entry.slug,
       dungeonName: entry.dungeonName,
@@ -197,13 +198,13 @@ const toHit =
       threat: entry.threat,
       rank: entry.rank,
       viaSpell,
-      ...(archived && { season: { expansion: archived.expansion, number: archived.number } }),
+      ...(outside && { season: { expansion: outside.expansion, number: outside.number, status: outside.status } }),
     }
   }
 
 /**
- * `seasons` is the real list everywhere but in tests, which archive the current season to see how
- * an archived hit ranks and reads.
+ * `seasons` is the real list everywhere but in tests, which give the current season another status
+ * to see how a preview or archived hit ranks and reads.
  */
 export function search(
   query: string,

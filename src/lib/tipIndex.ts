@@ -1,4 +1,4 @@
-// ABOUTME: The tips written for a season, grouped by dungeon — what the /tips page lists, season by season.
+// ABOUTME: The tips written for a season, grouped by dungeon — what the /tips page lists for the season it shows.
 // ABOUTME: Pure derivation over getHighlights: a card written tomorrow raises the page for free.
 
 /**
@@ -15,7 +15,7 @@
 import { dungeonList } from './data'
 import { getHighlights, type HighlightTip } from './highlights'
 import { DEFAULT_LOCALE, type Locale } from './i18n/locales'
-import { currentSeason, seasonList } from './seasons'
+import { currentSeason } from './seasons'
 import type { Season } from './types'
 
 export interface DungeonTips {
@@ -40,25 +40,4 @@ export function getSeasonTips(
       tips: getHighlights(slug, locale).tips,
     }))
     .filter((group) => group.tips.length > 0)
-}
-
-export interface SeasonTips {
-  season: Season
-  groups: DungeonTips[]
-}
-
-/**
- * Every season's tips, current season first. The current season is always there, even before
- * anyone has written for it, so the page can say so; an archived season only when it has tips —
- * a fold that opens onto nothing is a broken promise.
- *
- * `seasons` is the real list everywhere but in tests, which archive the current season.
- */
-export function getTipsBySeason(
-  locale: Locale = DEFAULT_LOCALE,
-  seasons: Season[] = seasonList,
-): SeasonTips[] {
-  return seasons
-    .map((season) => ({ season, groups: getSeasonTips(locale, season) }))
-    .filter(({ season, groups }) => season.current || groups.length > 0)
 }

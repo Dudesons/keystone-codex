@@ -36,9 +36,18 @@ export const en = {
   'home.bosses.one': '{n} boss',
   'home.bosses.other': '{n} bosses',
   'home.cards': '{written}/{total} cards',
+  'home.dataComing': 'Data coming',
+  'season.picker': 'Season',
+  'season.option': '{expansion} · Season {n}',
+  'season.preview': '{expansion} · Season {n} — preview',
+  'season.previewNote':
+    '{expansion} · Season {n} — preview, not live yet · mobs, positions and routes may change before release',
   'season.archived': '{expansion} · Season {n} — archived',
   'season.banner': '{expansion} · Season {n} — archived · MDT data {version}',
+  'season.bannerPreview':
+    '{expansion} · Season {n} — preview, not live yet · MDT dev data {version} · routes target MDT’s development version',
   'season.short': '{expansion} S{n}',
+  'season.shortPreview': '{expansion} S{n} · preview',
 
   // Tips index
   'nav.tips': 'Tips',
@@ -63,6 +72,7 @@ export const en = {
   // Dungeon page
   'dungeon.unknown': 'Unknown dungeon.',
   'dungeon.backHome': 'Back to home',
+  'dungeon.noMobs': 'MDT’s development version has no mobs for this dungeon yet.',
   'dungeon.route': 'route “{name}”',
   'tab.overview': 'Overview',
   'tab.codex': 'Codex',
@@ -129,6 +139,7 @@ export const en = {
 
   // Map HUD and legend
   'map.legend': 'Legend',
+  'map.coming': 'Map coming',
   'map.zoomIn': 'Zoom in',
   'map.zoomOut': 'Zoom out',
   'map.fit': 'Fit',

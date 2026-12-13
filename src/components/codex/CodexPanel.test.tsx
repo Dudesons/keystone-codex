@@ -68,6 +68,23 @@ describe('Default view', () => {
   })
 })
 
+describe('A dungeon MDT lists no mob for yet', () => {
+  // The real Altar of Fangs with its enemies emptied: what MDT's development branch carries for
+  // a dungeon it lists before populating it.
+  const empty = { ...lookup, dungeon: { ...lookup.dungeon, enemies: [] } }
+
+  it('says MDT has no mobs for it yet, and draws no trash list', () => {
+    renderEn(<CodexPanel {...props({ lookup: empty })} />)
+    expect(screen.getByText('MDT’s development version has no mobs for this dungeon yet.')).toBeDefined()
+    expect(screen.queryByRole('heading', { name: /^TRASH ·/ })).toBeNull()
+  })
+
+  it('says nothing of the kind for a dungeon with mobs', () => {
+    renderEn(<CodexPanel {...props()} />)
+    expect(screen.queryByText('MDT’s development version has no mobs for this dungeon yet.')).toBeNull()
+  })
+})
+
 describe('Selected pack', () => {
   const pack = [...lookup.packs.entries()][0]
   const [g, data] = pack

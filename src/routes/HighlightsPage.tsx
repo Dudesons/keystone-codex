@@ -4,6 +4,7 @@
 import { useParams } from 'react-router-dom'
 import DungeonHeader from '../components/DungeonHeader'
 import UnknownDungeon from '../components/UnknownDungeon'
+import NoMobsYet from '../components/NoMobsYet'
 import MobTable from '../components/highlights/MobTable'
 import TrapList from '../components/highlights/TrapList'
 import TipList from '../components/highlights/TipList'
@@ -35,6 +36,7 @@ export default function HighlightsPage() {
               {content.summary}
             </p>
           )}
+          <NoMobsYet dungeon={lookup.dungeon} />
           {highlights.mobs.length > 0 && (
             <section className="mb-10">
               <h2 className="mb-2 text-xs font-semibold tracking-[0.2em] text-gold-500">

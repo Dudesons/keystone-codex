@@ -11,7 +11,7 @@ import { dungeonList, getLookup, getNpcLabel } from '../lib/data'
 import { search } from '../lib/search'
 import { currentSeason } from '../lib/seasons'
 import { renderEn } from '../test/render'
-import { withCurrentArchived } from '../test/seasons'
+import { withSeasonAs } from '../test/seasons'
 
 afterEach(cleanup)
 
@@ -225,10 +225,17 @@ describe('Where a hit lives', () => {
   const id = String([...getLookup(slug)!.enemyById.values()][0].id)
 
   it('names the season of a hit in an archived dungeon', () => {
-    const seasons = withCurrentArchived()
+    const seasons = withSeasonAs('archived')
     const hit = search(id, 'en', undefined, seasons).hits[0]
     renderEn(<HitWhere hit={hit} />)
     expect(screen.getByText(`${seasons[1].expansion} S${seasons[1].number}`)).toBeDefined()
+  })
+
+  it('names the season of a hit in a preview dungeon, as a preview', () => {
+    const seasons = withSeasonAs('preview')
+    const hit = search(id, 'en', undefined, seasons).hits[0]
+    renderEn(<HitWhere hit={hit} />)
+    expect(screen.getByText(`${seasons[1].expansion} S${seasons[1].number} · preview`)).toBeDefined()
   })
 
   it('names only the dungeon of a hit in the current season', () => {

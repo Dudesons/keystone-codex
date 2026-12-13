@@ -2,11 +2,10 @@
 // ABOUTME: Asserts lower bounds, so writing another card raises the page without failing the suite.
 
 import { describe, expect, it } from 'vitest'
-import { getSeasonTips, getTipsBySeason } from './tipIndex'
+import { getSeasonTips } from './tipIndex'
 import { dungeonList } from './data'
 import { getHighlights } from './highlights'
 import { seasonList } from './seasons'
-import { withCurrentArchived } from '../test/seasons'
 
 // The season the written tips live in: today the current one, later an archived one.
 const tipped = seasonList.find((s) => getSeasonTips('en', s).length > 0)!
@@ -40,27 +39,5 @@ describe('getSeasonTips', () => {
     expect(getSeasonTips('fr', tipped).map((g) => g.slug)).toEqual(
       getSeasonTips('en', tipped).map((g) => g.slug),
     )
-  })
-})
-
-describe('getTipsBySeason', () => {
-  it('leads with the current season, holding what getSeasonTips holds', () => {
-    const [first] = getTipsBySeason('en')
-    expect(first.season.current).toBe(true)
-    expect(first.groups).toEqual(getSeasonTips('en'))
-  })
-
-  it('keeps the current season even before anyone has written for it', () => {
-    const [current, archived] = getTipsBySeason('en', withCurrentArchived(tipped))
-    expect(current.season.current).toBe(true)
-    expect(current.groups).toEqual([])
-    expect(archived.groups).toEqual(getSeasonTips('en', tipped))
-  })
-
-  it('leaves out an archived season nobody wrote a tip for', () => {
-    const untipped = dungeonList.find((d) => getHighlights(d.slug, 'en').tips.length === 0)!
-    const [next, archived] = withCurrentArchived()
-    const seasons = [next, { ...archived, dungeons: [untipped.slug] }]
-    expect(getTipsBySeason('en', seasons).map((s) => s.season.id)).toEqual([next.id])
   })
 })

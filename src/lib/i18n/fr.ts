@@ -37,9 +37,18 @@ export const fr: Dictionary = {
   'home.bosses.one': '{n} boss',
   'home.bosses.other': '{n} boss',
   'home.cards': '{written}/{total} fiches',
+  'home.dataComing': 'Données à venir',
+  'season.picker': 'Saison',
+  'season.option': '{expansion} · Saison {n}',
+  'season.preview': '{expansion} · Saison {n} — aperçu',
+  'season.previewNote':
+    '{expansion} · Saison {n} — aperçu, pas encore en jeu · mobs, positions et routes peuvent changer d’ici la sortie',
   'season.archived': '{expansion} · Saison {n} — archivée',
   'season.banner': '{expansion} · Saison {n} — archivée · données MDT {version}',
+  'season.bannerPreview':
+    '{expansion} · Saison {n} — aperçu, pas encore en jeu · données MDT de développement {version} · les routes visent la version de développement de MDT',
   'season.short': '{expansion} S{n}',
+  'season.shortPreview': '{expansion} S{n} · aperçu',
 
   // Tips index
   'nav.tips': 'Astuces',
@@ -65,6 +74,7 @@ export const fr: Dictionary = {
   // Dungeon page
   'dungeon.unknown': 'Donjon inconnu.',
   'dungeon.backHome': 'Retour à l’accueil',
+  'dungeon.noMobs': 'La version de développement de MDT n’a encore aucun mob pour ce donjon.',
   'dungeon.route': 'route « {name} »',
   'tab.overview': 'Résumé',
   'tab.codex': 'Codex',
@@ -131,6 +141,7 @@ export const fr: Dictionary = {
 
   // Map HUD and legend
   'map.legend': 'Légende',
+  'map.coming': 'Carte à venir',
   'map.zoomIn': 'Zoomer',
   'map.zoomOut': 'Dézoomer',
   'map.fit': 'Recadrer',

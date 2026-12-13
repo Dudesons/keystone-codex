@@ -1,5 +1,5 @@
 // ABOUTME: The one file to edit when the season, the machine or the spell languages change.
-// ABOUTME: Holds MDT_CANDIDATES, SEASONS, WOWHEAD_LOCALES and MDT's coordinate geometry.
+// ABOUTME: Holds MDT_CANDIDATES, SEASONS with CURRENT_SEASON and PREVIEW_SEASON, WOWHEAD_LOCALES and MDT's geometry.
 
 import fs from 'node:fs'
 import path from 'node:path'
@@ -39,8 +39,9 @@ export const MDT_PATH =
  * English name, shown as written, as dungeon names are: it is a game term, and no game term is
  * typed into the i18n dictionaries. `mdtFolder` is the folder inside MDT holding the files.
  *
- * Only the current season is ever read from MDT. Every other season is archived: rebuilt from
- * its committed src/data/generated/<slug>.json, and never re-extracted.
+ * The current season is read from MDT, and the preview from MDT_PREVIEW_PATH when it is set.
+ * Every other season is archived: rebuilt from its committed src/data/generated/<slug>.json, and
+ * never re-extracted.
  */
 export const SEASONS = [
   {
@@ -62,13 +63,20 @@ export const SEASONS = [
   },
 ]
 
-/** The season the app leads with, and the only one `npm run data` reads from MDT. */
+/** The season the app leads with. */
 export const CURRENT_SEASON = 'midnight-2'
+
+/** The next season, published before it goes live; null when there is none. */
+export const PREVIEW_SEASON = null
+
+/** A checkout of MDT's development branch: the only source a preview season is read from. */
+export const MDT_PREVIEW_PATH = process.env.MDT_PREVIEW_PATH || null
 
 /**
  * The folder inside MDT the current season is read from. The MDT_EXPANSION environment variable
- * overrides it, and only it: an archived season is never read from MDT at all. `extract-mdt.mjs`
- * validates CURRENT_SEASON before using this.
+ * overrides it, and only it: a preview is read from its own `mdtFolder` under MDT_PREVIEW_PATH, and
+ * an archived season is never read from MDT at all. `extract-mdt.mjs` validates CURRENT_SEASON
+ * before using this.
  */
 export const MDT_FOLDER =
   process.env.MDT_EXPANSION || SEASONS.find((s) => s.id === CURRENT_SEASON)?.mdtFolder

@@ -87,6 +87,24 @@ before you compare, and never conclude a dungeon changed from its size alone.
    skip there means `real-export.txt` went missing, not that the update is done.
 8. Commit, at the granularity below.
 
+## Promoting a preview at release
+
+When the MDT release that ships the next season lands, its preview becomes the current season.
+That is an MDT update like any other, so the procedure above applies, with one change made
+between steps 2 and 3:
+
+- In `scripts/config.mjs`, point `CURRENT_SEASON` at the preview's id and set `PREVIEW_SEASON`
+  back to `null`.
+  → verify, after step 3: `src/data/generated/seasons.json` lists the promoted season first with
+  `"status": "current"`, the season it replaced with `"status": "archived"`, and no
+  `"preview"`; and every dungeon file of the promoted season carries the release's `mdtVersion`,
+  not the development branch's.
+
+The season it replaces freezes on its committed files, like any archived season. Step 5's report
+then measures the release against the development data the preview was published from: what
+moved between the two is what the cards written during the preview have to catch up with.
+`MDT_PREVIEW_PATH` can stay set: with no preview declared, nothing reads it.
+
 ## How to work each severity
 
 - **Severity 1 — writing already lost.** A note now points at a spell id the mob no longer
