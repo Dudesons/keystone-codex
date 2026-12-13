@@ -79,13 +79,26 @@ que les fichiers versionnés.
 
 #### Avec un agent de code
 
-Claude Code et OpenAI Codex fonctionnent tous deux sur ce dépôt. Les règles qu'ils suivent sont
-dans [AGENTS.md](AGENTS.md) : OpenAI Codex le lit directement, Claude Code le lit à travers
-`CLAUDE.md`, qui l'importe. La façon de travailler que décrivent ces règles s'appuie sur deux
-plugins, [superpowers](https://github.com/obra/superpowers) et
-[mattpocock-skills](https://github.com/mattpocock/skills). Aucun des deux agents ne les installe
-pour vous, même si `.claude/settings.json` les active pour Claude Code : suivez le README de
-chaque plugin, qui donne la marche à suivre pour les deux agents.
+Claude Code et OpenAI Codex lisent tous deux les règles de ce dépôt, dans [AGENTS.md](AGENTS.md).
+La façon de travailler que décrivent ces règles s'appuie sur deux plugins,
+[superpowers](https://github.com/obra/superpowers) et
+[mattpocock-skills](https://github.com/mattpocock/skills), qu'aucun des deux agents n'installe
+pour vous.
+
+- **Claude Code** lit `AGENTS.md` à travers `CLAUDE.md`, qui l'importe. `.claude/settings.json`
+  active les deux plugins mais ne les télécharge pas : installez-les une fois par clone, depuis
+  la racine du dépôt, sous les identifiants que ce fichier donne. Si Claude Code ne connaît pas
+  encore l'une des deux marketplaces, ajoutez-la d'abord, dans une session, avec
+  `/plugin marketplace add obra/superpowers-marketplace` ou
+  `/plugin marketplace add mattpocock/skills`.
+
+  ```bash
+  claude plugin install superpowers@superpowers-marketplace --scope project
+  claude plugin install mattpocock-skills@mattpocock --scope project
+  ```
+
+- **OpenAI Codex** lit `AGENTS.md` directement. Installez les deux plugins en suivant la section
+  consacrée à OpenAI Codex dans le README de chaque plugin.
 
 ## Anatomie d'une fiche
 

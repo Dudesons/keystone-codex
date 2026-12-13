@@ -73,13 +73,25 @@ WoW installation, but their output is committed — the app only ever reads the 
 
 #### With a coding agent
 
-Claude Code and OpenAI Codex both work on this repository. The rules they follow live in
-[AGENTS.md](AGENTS.md): OpenAI Codex reads it directly, and Claude Code reads it through
-`CLAUDE.md`, which imports it. The workflow those rules describe relies on two plugins,
+Claude Code and OpenAI Codex both read this repository's rules, in [AGENTS.md](AGENTS.md). The
+workflow those rules describe relies on two plugins,
 [superpowers](https://github.com/obra/superpowers) and
-[mattpocock-skills](https://github.com/mattpocock/skills). Neither agent installs them for you,
-even though `.claude/settings.json` turns them on for Claude Code: follow each plugin's README,
-which gives the steps for both agents.
+[mattpocock-skills](https://github.com/mattpocock/skills), which neither agent installs for you.
+
+- **Claude Code** reads `AGENTS.md` through `CLAUDE.md`, which imports it.
+  `.claude/settings.json` turns both plugins on but does not download them: install them once
+  per clone, from the repository's root, under the ids that file names. If Claude Code does not
+  know one of the two marketplaces yet, add it first, inside a session, with
+  `/plugin marketplace add obra/superpowers-marketplace` or
+  `/plugin marketplace add mattpocock/skills`.
+
+  ```bash
+  claude plugin install superpowers@superpowers-marketplace --scope project
+  claude plugin install mattpocock-skills@mattpocock --scope project
+  ```
+
+- **OpenAI Codex** reads `AGENTS.md` directly. Install the two plugins by following the section
+  for OpenAI Codex in each plugin's README.
 
 ## Anatomy of a card
 
