@@ -2,11 +2,12 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { configDefaults } from 'vitest/config'
+import { codexData } from './src/build/codexData'
 
 export default defineConfig({
   // Relatif, pour que le build fonctionne aussi bien en local qu'en sous-chemin GitHub Pages.
   base: './',
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), codexData()],
   test: {
     projects: [
       {

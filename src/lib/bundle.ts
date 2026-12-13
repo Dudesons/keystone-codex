@@ -29,3 +29,14 @@ export interface LocaleBundle {
   spells: Record<string, SpellEntry>
   npcs: Record<string, NpcEntry>
 }
+
+/** A virtual module's dynamic import, as the loader table holds it. */
+export type CodexModule<T> = () => Promise<{ default: T }>
+
+/** `virtual:codex/loaders`: for every slug, its base module and one module per translated language. */
+export interface CodexLoaders {
+  dungeons: Record<
+    string,
+    { base: CodexModule<BaseBundle>; locales: Partial<Record<Locale, CodexModule<LocaleBundle>>> }
+  >
+}
