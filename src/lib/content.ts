@@ -20,9 +20,9 @@
  * left out falls back to the base.
  */
 
-import { parse as parseYaml } from 'yaml'
+import { parseCardFile } from './cardFile'
 import { renderBlock, renderInline } from './markdown'
-import { DEFAULT_LOCALE, isLocale, type Locale } from './i18n/locales'
+import { DEFAULT_LOCALE, type Locale } from './i18n/locales'
 import { parseTips, type Tip } from './tips'
 
 export type Threat = 'low' | 'medium' | 'high' | 'lethal'
@@ -115,20 +115,6 @@ export interface DungeonContent {
   html: string
 }
 
-const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/
-
-/** Exported for the integrity test, which reads the same frontmatter straight off disk. */
-export function splitFrontmatter(raw: string): { data: Record<string, unknown>; body: string } {
-  const m = FRONTMATTER.exec(raw)
-  if (!m) return { data: {}, body: raw }
-  try {
-    return { data: (parseYaml(m[1]) as Record<string, unknown>) ?? {}, body: m[2] }
-  } catch (err) {
-    console.error('Invalid YAML frontmatter:', err)
-    return { data: {}, body: m[2] }
-  }
-}
-
 const render = renderBlock
 
 /**
@@ -150,22 +136,6 @@ const files = import.meta.glob<string>('../../content/**/*.md', {
   query: '?raw',
   import: 'default',
 })
-
-/**
- * Splits `134251-seneschal-mbara.fr` into a name and a locale.
- *
- * The locale is matched against the known list rather than "any two letters": a mob slug can
- * legitimately end in a two-letter segment, and `_dungeon.md` must not be read as a file
- * named `_dungeon` in some language called `md`.
- */
-function splitLocale(name: string): { name: string; locale: Locale } {
-  const cut = name.lastIndexOf('.')
-  if (cut > 0) {
-    const suffix = name.slice(cut + 1)
-    if (isLocale(suffix)) return { name: name.slice(0, cut), locale: suffix }
-  }
-  return { name, locale: DEFAULT_LOCALE }
-}
 
 /** One parsed file, before any merging. */
 interface RawMob {
@@ -200,11 +170,10 @@ function slot<T>(store: Map<string, ByLocale<T>>, key: string): ByLocale<T> {
 }
 
 for (const [filePath, raw] of Object.entries(files)) {
-  const m = /content\/([^/]+)\/(.+)\.md$/.exec(filePath)
-  if (!m) continue
-  const [, slug, rawName] = m
-  const { name, locale } = splitLocale(rawName)
-  const { data, body } = splitFrontmatter(raw)
+  const parsed = parseCardFile(filePath, raw)
+  if (!parsed) continue
+  const { slug, locale, card } = parsed
+  const { name, data, body } = card
 
   // Generated templates only contain HTML help comments: they do not count as writing.
   const prose = body.replace(/<!--[\s\S]*?-->/g, '').trim()
