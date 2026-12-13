@@ -5,7 +5,7 @@
 import type { ReactNode } from 'react'
 import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { getLookup, getSpell } from '../../lib/data'
+import { getLookup, getSpell, iconUrl } from '../../lib/data'
 import type { Poi } from '../../lib/types'
 import { renderEn, renderFr } from '../../test/render'
 import PoiLayer, { PoiTooltip } from './PoiLayer'
@@ -58,5 +58,84 @@ describe('PoiTooltip', () => {
     const entrance: Poi = { type: 'dungeonEntrance', x: 0, y: -1, sublevel: 1, sizeMult: 1.5 }
     renderEn(<PoiTooltip poi={entrance} />)
     expect(screen.getByText('Dungeon entrance')).toBeTruthy()
+  })
+})
+
+/** The real points of one dungeon of each kind. */
+const poisOf = (slug: string) => getLookup(slug)!.dungeon.pois
+const firstOf = (slug: string, type: string) => poisOf(slug).find((p) => p.type === type)!
+
+/** The glyph and the name a lone marker is drawn with. */
+const drawn = (container: HTMLElement) => ({
+  glyph: container.querySelector('text')?.textContent,
+  name: container.querySelector('title')!.textContent,
+})
+
+describe('PoiLayer, on the points Season 3 brings', () => {
+  it('draws a graveyard as a cross, named in English', () => {
+    const { container } = renderEn(<PoiLayer pois={[firstOf('iron-docks', 'graveyard')]} onHover={() => {}} />, { wrapper: svg })
+    expect(drawn(container)).toEqual({ glyph: '✝', name: 'Graveyard' })
+  })
+
+  it('names a graveyard in French for a French reader', () => {
+    const { container } = renderFr(<PoiLayer pois={[firstOf('uldaman-legacy-of-tyr', 'graveyard')]} onHover={() => {}} />, { wrapper: svg })
+    expect(drawn(container)).toEqual({ glyph: '✝', name: 'Cimetière' })
+  })
+
+  it('draws a shortcut as a chevron, in both languages', () => {
+    const tuSkip = firstOf('the-underrot', 'tuSkip')
+    const en = renderEn(<PoiLayer pois={[tuSkip]} onHover={() => {}} />, { wrapper: svg })
+    expect(drawn(en.container)).toEqual({ glyph: '»', name: 'Shortcut' })
+    cleanup()
+    const fr = renderFr(<PoiLayer pois={[tuSkip]} onHover={() => {}} />, { wrapper: svg })
+    expect(drawn(fr.container)).toEqual({ glyph: '»', name: 'Raccourci' })
+  })
+
+  it('draws an Iron Star with the icon and name of the spell it launches', () => {
+    const star = firstOf('iron-docks', 'ironDocksIronStar')
+    const spell = getSpell(star.info!.spellId, 'en')!
+    const { container } = renderEn(<PoiLayer pois={[star]} onHover={() => {}} />, { wrapper: svg })
+    expect(container.querySelector('image')!.getAttribute('href')).toBe(iconUrl(spell.icon))
+    expect(container.querySelector('title')!.textContent).toBe(spell.name)
+  })
+
+  it('leaves out the door to another floor, and keeps every other marker at its own index', () => {
+    const pois = poisOf('magisters-terrace')
+    const door = pois.findIndex((p) => p.type === 'mapLink')
+    expect(door).toBeGreaterThanOrEqual(0) // otherwise this proves nothing
+    renderEn(<PoiLayer pois={pois} onHover={() => {}} />, { wrapper: svg })
+    expect(screen.getAllByTestId(/^poi-/)).toHaveLength(pois.length - 1)
+    expect(screen.queryByTestId(`poi-${door}`)).toBeNull()
+    pois.forEach((_, i) => {
+      if (i !== door) expect(screen.getByTestId(`poi-${i}`)).toBeDefined()
+    })
+  })
+
+  it('still draws a type it does not know as a question mark', () => {
+    const { container } = renderEn(<PoiLayer pois={[firstOf('maisara-caverns', 'genericAssignablePOI')]} onHover={() => {}} />, { wrapper: svg })
+    expect(drawn(container).glyph).toBe('?')
+  })
+})
+
+describe('PoiTooltip, on the points Season 3 brings', () => {
+  it('names a graveyard alone, with no item line', () => {
+    renderEn(<PoiTooltip poi={firstOf('iron-docks', 'graveyard')} />)
+    expect(screen.getByText('Graveyard')).toBeTruthy()
+    expect(screen.queryByText('usable item')).toBeNull()
+  })
+
+  it('names a shortcut alone, in French for a French reader', () => {
+    renderFr(<PoiTooltip poi={firstOf('the-underrot', 'tuSkip')} />)
+    expect(screen.getByText('Raccourci')).toBeTruthy()
+    expect(screen.queryByText('objet utilisable')).toBeNull()
+  })
+
+  it('gives an Iron Star its spell’s name and description, as an item', () => {
+    const star = firstOf('iron-docks', 'ironDocksIronStar')
+    const spell = getSpell(star.info!.spellId, 'en')!
+    renderEn(<PoiTooltip poi={star} />)
+    expect(screen.getByText(spell.name)).toBeTruthy()
+    expect(screen.getByText(spell.description!)).toBeTruthy()
+    expect(screen.getByText('usable item')).toBeTruthy()
   })
 })

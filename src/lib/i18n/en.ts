@@ -158,6 +158,8 @@ export const en = {
   'map.badgeTipsPull': 'Something written about pull {g}',
   'map.item': 'usable item',
   'map.dungeonEntrance': 'Dungeon entrance',
+  'map.graveyard': 'Graveyard',
+  'map.shortcut': 'Shortcut',
   'map.note': 'note',
   'map.share': 'of the dungeon',
   'map.score': 'efficiency',
