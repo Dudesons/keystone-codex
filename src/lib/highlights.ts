@@ -190,6 +190,9 @@ const EMPTY: DungeonHighlights = { mobs: [], traps: [], bosses: [], tips: [] }
 // tie-break, are not the same string from one language to the next.
 const cache = new Map<string, DungeonHighlights>()
 
+/** Forgets every computed entry: the stores they were computed from have changed. */
+export const clearHighlights = (): void => cache.clear()
+
 export function getHighlights(slug: string, locale: Locale = DEFAULT_LOCALE): DungeonHighlights {
   const key = `${locale}/${slug}`
   const hit = cache.get(key)

@@ -60,6 +60,9 @@ const BOSS_RING = '#e0b552'
 
 const cache = new Map<string, MobIndicators>()
 
+/** Forgets every computed entry: the stores they were computed from have changed. */
+export const clearIndicators = (): void => cache.clear()
+
 /**
  * `locale` is part of the key because the indicators are derived from the card: a trap or a
  * threat written in one language and not yet in the other genuinely yields different pips.
