@@ -1,9 +1,10 @@
-// ABOUTME: A dungeon's page: the map beside either the codex panel or the route panel.
-// ABOUTME: Holds the selection and hover state that ties the two halves together.
+// ABOUTME: A dungeon's page: the map beside, or under, either the codex panel or the route panel.
+// ABOUTME: Holds the selection and hover state that ties them together, and which of them is in front.
 
 import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import DungeonHeader from '../components/DungeonHeader'
+import ViewSwitch from '../components/ViewSwitch'
 import UnknownDungeon from '../components/UnknownDungeon'
 import DungeonMap, { type MapFocus, type PullMark, type PullShape } from '../components/map/DungeonMap'
 import RelayNotice from '../components/map/RelayNotice'
@@ -15,6 +16,7 @@ import ObjectEditor from '../components/route/ObjectEditor'
 import { DEFAULT_COLOUR, DEFAULT_SIZE } from '../components/route/BrushControls'
 import { loadDungeon } from '../lib/codex'
 import { cloneKey, getLookup, isDungeon } from '../lib/data'
+import { inFront, switchViews, useDocked, type View } from '../lib/docking'
 import { MDT_ARROW_DEFAULTS, MDT_STROKE_DEFAULTS } from '../lib/mdt/objects'
 import { toCssColor } from '../lib/mdt/route'
 import { useRouteDoc } from '../lib/mdt/useRouteDoc'
@@ -24,6 +26,18 @@ import { parseFocus } from '../lib/tips'
 import type { CloneRef, Enemy } from '../lib/types'
 
 type Mode = 'codex' | 'route'
+
+/**
+ * A side panel folded into a drawer over the map: on its own side, at its docked width, and across
+ * the whole map under 640 px, where it is a tab. No `transform`, and nothing else that would make
+ * it the containing block of a fixed descendant: `ArrivalDialog`, inside the route panel, is
+ * positioned on the viewport and must stay so. `z-10` lifts it over the map's own overlays, which
+ * carry no z-index.
+ */
+const DRAWER = {
+  left: 'absolute inset-y-0 left-0 z-10 w-full sm:w-[360px]',
+  right: 'absolute inset-y-0 right-0 z-10 w-full sm:w-[400px]',
+}
 
 export default function DungeonPage({ mode }: { mode: Mode }) {
   const { slug = '', npcId } = useParams()
@@ -356,6 +370,14 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
     return points.length ? { points, token: key } : null
   }, [focusParam, selectedMob, lookup, key])
 
+  const docked = useDocked()
+  /**
+   * Which view the reader brought to the front, on a screen too narrow to dock every panel. The
+   * right panel to begin with: on a phone, reading the codex or the route comes before the map.
+   */
+  const [chosen, setChosen] = useState<View>('panel')
+  const front = inFront(chosen, mode, docked)
+
   const pullMarks = useMemo(() => {
     const map = new Map<string, PullMark>()
     if (mode !== 'route') return map
@@ -438,6 +460,9 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
         setSelectedPack(entry.clone.g ?? null)
         // The panel scrolls to the clicked unit rather than leaving you to look for it.
         setFocusNpc(entry.enemy.id)
+        // Folded into a drawer, the codex has to come to the front, or the click changes a list
+        // nobody can see. Docked beside the map, choosing it changes nothing on screen.
+        setChosen('panel')
         if (selectedMob != null) navigate(`/d/${slug}/codex`)
         return
       }
@@ -504,11 +529,16 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
         )}
       </DungeonHeader>
 
-      <div className="flex min-h-0 flex-1">
+      <ViewSwitch mode={mode} views={switchViews(mode, docked)} front={front} onChoose={setChosen} />
+
+      <div className="relative flex min-h-0 flex-1">
         {mode === 'route' && (
           <aside
             data-testid="mob-panel"
-            className="thin-scroll w-[360px] shrink-0 space-y-2 overflow-y-auto border-r border-ink-800 bg-ink-900 p-3"
+            hidden={!docked.tools && front !== 'tools'}
+            className={`thin-scroll space-y-2 overflow-y-auto border-r border-ink-800 bg-ink-900 p-3 ${
+              docked.tools ? 'w-[360px] shrink-0' : DRAWER.left
+            }`}
           >
             <ObjectToolbar
               tool={tool}
@@ -614,7 +644,12 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
           />
         </div>
 
-        <aside className="thin-scroll w-[400px] shrink-0 overflow-y-auto border-l border-ink-800 bg-ink-900 p-3">
+        <aside
+          hidden={!docked.panel && front !== 'panel'}
+          className={`thin-scroll overflow-y-auto border-l border-ink-800 bg-ink-900 p-3 ${
+            docked.panel ? 'w-[400px] shrink-0' : DRAWER.right
+          }`}
+        >
           {mode === 'codex' ? (
             <CodexPanel
               slug={slug}
