@@ -5,13 +5,13 @@ description: How keystone-codex is tested — what each suite covers, testing wh
 
 # Testing keystone-codex
 
-The rules — TDD, no mocks, pristine output, no test type skipped — live in `CLAUDE.md`. This is
+The rules — TDD, no mocks, pristine output, no test type skipped — live in `AGENTS.md`. This is
 the detail behind them: what exists, how to test what CI cannot reach, and what is already known
 to misbehave.
 
 ## Where the repository actually stands
 
-The no-exceptions rule in `CLAUDE.md` is closer to today's reality than it was: unit, integration and relay coverage
+The no-exceptions rule in `AGENTS.md` is closer to today's reality than it was: unit, integration and relay coverage
 existed already, and end-to-end now does too. What exists:
 
 All green, run as two Vitest projects (`npm test` runs both, and its own output is the current
