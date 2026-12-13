@@ -73,3 +73,15 @@ test('a dungeon chunk gone after a deploy offers a reload, and the reload brings
   await page.getByRole('button', { name: 'Reload' }).click()
   await expect(page.getByRole('heading', { name: NAME, level: 1 })).toBeVisible()
 })
+
+test('the dungeon page’s own code gone after a deploy offers a reload, and the reload brings the page back', async ({ page }) => {
+  // The page's code is a chunk of its own, behind `lazy()`, and a deploy replaces it like any other.
+  const gone = '**/assets/DungeonPage-*.js'
+  await page.route(gone, (route) => route.fulfill({ status: 404, body: 'Not Found' }))
+  await page.goto(`./#/d/${SLUG}/codex`)
+  await expect(page.getByRole('alert')).toContainText('A new version may have been published')
+
+  await page.unroute(gone)
+  await page.getByRole('button', { name: 'Reload' }).click()
+  await expect(page.getByRole('heading', { name: NAME, level: 1 })).toBeVisible()
+})
