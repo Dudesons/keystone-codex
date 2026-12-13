@@ -1782,6 +1782,16 @@
    "type": "tuSkip",
    "x": 467.89305691257,
    "y": -289.02272233371,
+   "info": {
+    "text": {
+     "en": {
+      "description": "Unlocks after killing Sporecaller Zancha"
+     },
+     "fr": {
+      "description": "Se déverrouille après avoir tué Zancha le Mande-spores"
+     }
+    }
+   },
    "sublevel": 1
   },
   {

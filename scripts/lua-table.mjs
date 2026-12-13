@@ -234,6 +234,29 @@ export function parseAssignment(src, field) {
   return p.parseValue()
 }
 
+/**
+ * Reads every `<table>[<key>] = <value>` statement that opens a line, into a Map from key to value.
+ *
+ * MDT's locale files are made of nothing else: `L["Berry Bush"] = "Buisson à baies"`, one per line,
+ * after a few lines of setup that open on something other than `L[`. A key assigned twice keeps
+ * its last value, as it would in Lua.
+ */
+export function parseKeyedAssignments(src, table) {
+  const out = new Map()
+  for (const m of src.matchAll(new RegExp(`^${table}\\[`, 'gm'))) {
+    const p = new Parser(src, m.index + m[0].length)
+    const key = p.parseValue()
+    p.skipTrivia()
+    if (src[p.pos] !== ']') throw p.error("expected ']'")
+    p.pos++
+    p.skipTrivia()
+    if (src[p.pos] !== '=') throw p.error("expected '='")
+    p.pos++
+    out.set(key, p.parseValue())
+  }
+  return out
+}
+
 /** Converts a Map produced by the parser into a plain JS object or array. */
 export function toPlain(value, { arrays = true } = {}) {
   if (value instanceof LuaExpr) return value

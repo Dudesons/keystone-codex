@@ -31,9 +31,13 @@ Rejected:
   is worth most while the PTR is open.
 - **Drawing MDT's door to another floor (`mapLink`).** The codex flattens a dungeon's floors (#19),
   so a door leading to another floor would lead nowhere.
-- **Translating MDT's unlock conditions** ("Unlocks after defeating Grimrail Enforcers"). They exist
-  in the dungeon file in English only, and name game creatures: typing a French version into a
-  dictionary would break the i18n rule that no game term is translated by hand.
+- **Translating MDT's unlock conditions** ("Unlocks after defeating Grimrail Enforcers"). Left out
+  on the premise that they exist in English only, so that a French version, naming game creatures,
+  would have to be typed into a dictionary, against the i18n rule that no game term is translated
+  by hand. **That premise was wrong.** The dungeon file holds MDT's English key, and MDT translates
+  it in its own `Locales/<client>.lua` files ("Se déverrouille après avoir vaincu les Massacreurs du
+  Tristerail"), which the extraction reads since #75. The map's tooltips have shown them, in the
+  reader's language, since 2026-12-13.
 
 ## Measured before designing
 
@@ -209,4 +213,5 @@ Every new behaviour gets a test watched failing first.
   #58. Floors: #19.
 - Writing the cards, the Season 3 timers (`scripts/content-stub.mjs`), the dungeon names and
   `FORCE=1 npm run fetch:assets` once 12.2 is live: #64's step 2.
-- MDT's unlock conditions on a graveyard or a shortcut, which exist in English only.
+- MDT's unlock conditions on a graveyard or a shortcut. The reason given here, that they exist in
+  English only, was wrong: see "Rejected" above.

@@ -29,9 +29,10 @@ import {
   MDT_PREVIEW_PATH,
   PREVIEW_SEASON,
   SEASONS,
+  WOWHEAD_LOCALES,
 } from './config.mjs'
 import { readGeneratedDungeons } from './generated-dungeons.mjs'
-import { extractionLine, parseDungeon } from './mdt-dungeon.mjs'
+import { extractionLine, MDT_BASE_LOCALE, parseDungeon, readMdtStrings } from './mdt-dungeon.mjs'
 import { parseTocVersion } from './mdt-version.mjs'
 import {
   buildSeasonIndex,
@@ -61,6 +62,21 @@ function readDungeonSource({ root, folder, hint }, file) {
     throw new Error(`MDT file not found: ${full}\n${hint}`)
   }
   return fs.readFileSync(full, 'utf8')
+}
+
+/**
+ * MDT's strings in every codex language, from the `Locales/` folder of the same source as the
+ * season's dungeons: a preview's map points name themselves in its development branch's words.
+ */
+function readSourceStrings({ root, hint }) {
+  const clients = new Set([MDT_BASE_LOCALE, ...WOWHEAD_LOCALES.map((l) => l.client)])
+  const files = {}
+  for (const client of clients) {
+    const full = path.join(root, 'Locales', `${client}.lua`)
+    if (!fs.existsSync(full)) throw new Error(`MDT locale file not found: ${full}\n${hint}`)
+    files[client] = fs.readFileSync(full, 'utf8')
+  }
+  return readMdtStrings(files, WOWHEAD_LOCALES)
 }
 
 /**
@@ -108,8 +124,9 @@ function main() {
     // Read first, because every dungeon file written below records it.
     const version = readAddonVersion(from.root)
     versions[source] = version
+    const strings = readSourceStrings(from)
     for (const file of files) {
-      const { slug, file: name, ...rest } = parseDungeon(readDungeonSource(from, file), file)
+      const { slug, file: name, ...rest } = parseDungeon(readDungeonSource(from, file), file, console.warn, strings)
       // Beside the identity rather than after a thousand lines of enemies, where nobody would look.
       const dungeon = { slug, file: name, mdtVersion: version, ...rest }
       console.log(extractionLine(dungeon, id === PREVIEW_SEASON ? 'preview' : 'current'))

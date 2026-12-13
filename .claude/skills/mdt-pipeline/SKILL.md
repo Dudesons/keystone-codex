@@ -88,9 +88,10 @@ The **only** file to edit when changing season or machine.
   so a reordering fails it on a frozen season's data.
 - `MDT_GEOMETRY` — MDT's coordinate space (840×560, from `MainFrame.lua`) and the tile grid.
   If a map renders offset, the cause is here, not in the React component.
-- `WOWHEAD_LOCALES` — the languages spell and creature labels are fetched in. See the `i18n`
-  skill before adding one: the Wowhead locale codes were established by probing, not by
-  documentation.
+- `WOWHEAD_LOCALES` — the languages spell and creature labels are fetched in, and the game
+  client's locale of each (`client`), which names the MDT locale file a named map point's words
+  are read from. See the `i18n` skill before adding one: the Wowhead locale codes were established
+  by probing, not by documentation.
 
 ### The sparse-index trap
 
@@ -120,15 +121,42 @@ runs on someone's machine without the code in front of them.
 
 `normalisePois` keeps every POI as MDT wrote it, flattened by floor. `POI_TYPES` lists the types
 the codex knows — `genericItem`, `dungeonEntrance`, `graveyard`, `tuSkip`, `ironDocksIronStar`,
-`mapLink` — and an unfamiliar one is kept and warned about, never dropped. Which of them the map
-draws is the app's call, in `src/components/map/PoiLayer.tsx`: an item with its spell's icon, a
-landmark (entrance, graveyard, shortcut) with a glyph and an interface word, and `mapLink`, MDT's
-door to another floor, not at all, since the codex flattens floors (#19).
+`mapLink`, `genericAssignablePOI` — and an unfamiliar one is kept and warned about, never dropped.
+Which of them the map draws is the app's call, in `src/components/map/PoiLayer.tsx`: an item with
+its spell's icon, a landmark (entrance, graveyard, shortcut) with a glyph and an interface word, a
+point that names itself with `◆` and its own name, and `mapLink`, MDT's door to another floor,
+not at all, since the codex flattens floors (#19).
+
+**A point can name itself rather than a spell.** Most `genericAssignablePOI` carry an
+`info.spellId` and draw as items, but Murder Row's snitches, Den of Nalorakk's offerings and
+Maisara Caverns' prisoners carry `info.name` (and sometimes `info.description`) instead, with an
+`atlas` or a `texture` file id the site cannot draw. Those strings are keys into MDT's own string
+table, not English to show as is: MDT translates them in `Locales/<client>.lua`. `readMdtStrings`
+reads those files from the same source as the season's dungeons — `MDT_PATH` or
+`MDT_PREVIEW_PATH` — for each `client` in `WOWHEAD_LOCALES`, laying each language over `enUS.lua`
+as MDT does in game, and `normalisePois` writes the words as `info.text.<lang>`. A key no locale
+file holds is kept as written, with a warning. Two rules come from MDT's tooltip
+(`Modules/Pointsofinterest.lua`), not from us: a description's `%s` is a line break, turned into
+one at extraction; and a point's `index` replaces the `%d` of its name, or follows a name without
+one — a spell's name included. That last one waits for the app, which alone knows the spell's
+name in the reader's language.
 
 `POI_SPELLS` gives a type the spell MDT names only in its own code: `ironDocksIronStar` is spell
 167299, from `MDTTooltip:SetSpellByID(167299)` in MDT's `Modules/Pointsofinterest.lua`. The
 extraction writes it as the POI's `info.spellId`, so `collectSpellIds` fetches its label and the
 map draws it like an item. Take a new entry's id from MDT's code, never from a guess.
+
+**A graveyard or a shortcut can say what unlocks it.** MDT's tooltip puts that condition under the
+point's title, read from its string table like a point's own name. A graveyard holds the key in
+`graveyardDescription` — "Unlocks after defeating Grimrail Enforcers" in Iron Docks — and one left
+empty, as in Uldaman, shows nothing. A shortcut's note is named only in MDT's code: `POI_NOTES`
+gives `tuSkip` the key `underrotSkipNote`, from `string.format(L["underrotSkipNote"], "\n")`. That
+note opens on a title line of its own, "Shortcut%s…", which the map already says with an interface
+word, so the extraction keeps only what follows it. Either way the condition is written as
+`info.text.<lang>.description`, and `PoiTooltip` shows it under the landmark's title. Take a new
+`POI_NOTES` entry from MDT's code, as for `POI_SPELLS`. These strings can be newer than the
+installed release — Iron Docks' is on `ptr-12.2` only — which is why the locale files are read from
+the season's own source.
 
 ---
 

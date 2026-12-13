@@ -9,7 +9,7 @@
  * contributor may not either. Everything here is a pure function of the source text.
  */
 
-import { LuaExpr, parseAssignment, toPlain } from './lua-table.mjs'
+import { LuaExpr, parseAssignment, parseKeyedAssignments, toPlain } from './lua-table.mjs'
 import { AFFIX_SPELLS, slugify } from './config.mjs'
 
 /**
@@ -30,7 +30,97 @@ export const DISPEL_FLAGS = ['magic', 'curse', 'disease', 'poison', 'bleed', 'en
  * The POI types the codex knows. Every POI is kept as MDT wrote it; which types the map draws,
  * and how, is `PoiLayer`'s call. An unfamiliar type is kept too, and reported.
  */
-export const POI_TYPES = ['genericItem', 'dungeonEntrance', 'graveyard', 'tuSkip', 'ironDocksIronStar', 'mapLink']
+export const POI_TYPES = [
+  'genericItem', 'dungeonEntrance', 'graveyard', 'tuSkip', 'ironDocksIronStar', 'mapLink', 'genericAssignablePOI',
+]
+
+/**
+ * The locale file MDT loads first. `Locales/enUS.lua` fills MDT's string table unconditionally, and
+ * every other locale file, guarded by the client's locale, then overwrites what it translates.
+ */
+export const MDT_BASE_LOCALE = 'enUS'
+
+/** One of MDT's `Locales/<client>.lua` files, as a Map from its English key to its string. */
+const localeTable = (src) =>
+  new Map([...parseKeyedAssignments(src, 'L')].filter(([key, value]) => typeof key === 'string' && typeof value === 'string'))
+
+/**
+ * MDT's strings in each codex language, as a Map per `lang`.
+ *
+ * `files` holds the text of `Locales/<client>.lua` by client locale, and `languages` is
+ * `WOWHEAD_LOCALES`, which names each language's client. A language's table is the base one with
+ * its own file laid over it, as MDT builds it in game: a string the file leaves out reads in English.
+ */
+export function readMdtStrings(files, languages) {
+  const read = (client) => {
+    if (typeof files[client] !== 'string') throw new Error(`MDT's Locales/${client}.lua was not read`)
+    return localeTable(files[client])
+  }
+  const base = read(MDT_BASE_LOCALE)
+  return Object.fromEntries(
+    languages.map(({ lang, client }) => [
+      lang,
+      client === MDT_BASE_LOCALE ? base : new Map([...base, ...read(client)]),
+    ]),
+  )
+}
+
+/**
+ * The note MDT's tooltip shows for a POI type, where MDT names it only in its own code: a shortcut
+ * in The Underrot shows `string.format(L["underrotSkipNote"], "\n")` (`Modules/Pointsofinterest.lua`),
+ * and the dungeon file says nothing of it. The note opens on the point's title, "Shortcut", which the
+ * map gives every shortcut as an interface word, so only what follows that first line is kept.
+ */
+export const POI_NOTES = { tuSkip: 'underrotSkipNote' }
+
+/**
+ * The keys into MDT's string table a point's words are read from, where MDT's tooltip reads them
+ * (`Modules/Pointsofinterest.lua`): a point that names itself holds them in `info`; a graveyard
+ * holds what unlocks it in `graveyardDescription`, which MDT shows only when it is not empty; and a
+ * type in `POI_NOTES` has its note named in MDT's code.
+ */
+function wordKeys(type, poi) {
+  if (type === 'graveyard') return { description: poi.graveyardDescription || undefined }
+  if (POI_NOTES[type]) return { note: POI_NOTES[type] }
+  return { name: poi.info?.name, description: poi.info?.description }
+}
+
+/** A note's lines after its first, which titles the point; the whole note when it has one line. */
+function afterTitle(note) {
+  const at = note.indexOf('%s')
+  return at === -1 ? note : note.slice(at + '%s'.length)
+}
+
+/**
+ * The words of a point, in every language of `strings`, read from the keys `wordKeys` gives.
+ *
+ * MDT's tooltip looks `info.name` and `info.description` up in its string table, keeps a name it
+ * finds no string for as written, and turns each `%s` of a description into a line break
+ * (`Modules/Pointsofinterest.lua`). A name's `%d` is left alone: the app fills it with the point's
+ * `index`, as it numbers a spell's name. A note becomes the point's description, without its title
+ * line. `onMissing` hears of every key no table holds.
+ */
+function poiText({ name, description, note }, strings, onMissing) {
+  if (![name, description, note].some((key) => typeof key === 'string')) return undefined
+  const words = (table, key) => {
+    if (!table.has(key)) onMissing(key)
+    return table.get(key) ?? key
+  }
+  return Object.fromEntries(
+    Object.entries(strings).map(([lang, table]) => [
+      lang,
+      {
+        ...(typeof name === 'string' && { name: words(table, name) }),
+        ...(typeof description === 'string' && {
+          description: words(table, description).replaceAll('%s', '\n'),
+        }),
+        ...(typeof note === 'string' && {
+          description: afterTitle(words(table, note)).replaceAll('%s', '\n'),
+        }),
+      },
+    ]),
+  )
+}
 
 /**
  * The spell a POI type stands for, where MDT names it only in its own code. An Iron Star's tooltip
@@ -123,14 +213,26 @@ export function normaliseClones(clones) {
  * The sublevel lives in the outer key rather than in the entry, so it is carried down: a POI
  * that lost it could not be matched against the floor being drawn. Reading the entries as one
  * flat list — the old shape — silently stored the sublevel's whole table as a single POI.
+ *
+ * Given MDT's `strings` (`readMdtStrings`), a point that names itself gets its words in every
+ * language as `info.text`; a word no string table holds is reported once per dungeon. So does a
+ * graveyard or a shortcut MDT says what unlocks, as its description.
  */
-export function normalisePois(mapPOIs, onWarn = console.warn) {
+export function normalisePois(mapPOIs, onWarn = console.warn, strings) {
+  const reported = new Set()
+  const onMissing = (key) => {
+    if (reported.has(key)) return
+    reported.add(key)
+    onWarn(`  ! MDT's locale files have no string for "${key}": kept as written`)
+  }
   return intEntries(mapPOIs).flatMap(([sublevel, list]) =>
     intEntries(list).map(([, poi]) => {
       const type = unwrap(poi.type)
       if (!POI_TYPES.includes(type)) onWarn(`  ! unknown POI type, add it to POI_TYPES: ${type}`)
       const spellId = POI_SPELLS[type]
-      return { ...poi, type, ...(spellId && { info: { spellId } }), sublevel }
+      const text = strings && poiText(wordKeys(type, poi), strings, onMissing)
+      const info = spellId ? { spellId } : text ? { ...poi.info, text } : undefined
+      return { ...poi, type, ...(info && { info }), sublevel }
     }),
   )
 }
@@ -139,9 +241,10 @@ export function normalisePois(mapPOIs, onWarn = console.warn) {
  * Parses one dungeon out of its `.lua` source.
  *
  * `file` is the MDT filename: it names the dungeon when `mapInfo.englishName` is missing, and
- * is kept in the output so the origin of every record stays traceable.
+ * is kept in the output so the origin of every record stays traceable. `strings`, MDT's strings
+ * from `readMdtStrings`, give the map points that name themselves their words.
  */
-export function parseDungeon(src, file, onWarn = console.warn) {
+export function parseDungeon(src, file, onWarn = console.warn, strings) {
   const dungeonIndex = readLocalNumber(src, 'dungeonIndex')
   if (dungeonIndex === undefined) throw new Error(`${file}: dungeonIndex not found`)
 
@@ -191,7 +294,7 @@ export function parseDungeon(src, file, onWarn = console.warn) {
     totalCount: totalCount.normal ?? 0,
     sublevelCount,
     enemies,
-    pois: normalisePois(pois, onWarn),
+    pois: normalisePois(pois, onWarn, strings),
   }
 }
 

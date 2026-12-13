@@ -2473,6 +2473,16 @@
    "x": 724.44479173964,
    "y": -427.48094307747,
    "graveyardDescription": "Unlocks after defeating Grimrail Enforcers",
+   "info": {
+    "text": {
+     "en": {
+      "description": "Unlocks after defeating Grimrail Enforcers"
+     },
+     "fr": {
+      "description": "Se déverrouille après avoir vaincu les Massacreurs du Tristerail"
+     }
+    }
+   },
    "sublevel": 1
   },
   {

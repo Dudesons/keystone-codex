@@ -2675,7 +2675,15 @@
     "size": 10,
     "fontSize": 5,
     "textOffsetX": -1,
-    "textOffsetY": 0
+    "textOffsetY": 0,
+    "text": {
+     "en": {
+      "name": "Snitch %d Interrogated"
+     },
+     "fr": {
+      "name": "Mouchard %d interrogé"
+     }
+    }
    },
    "sublevel": 1
   },
@@ -2692,7 +2700,15 @@
     "size": 10,
     "fontSize": 5,
     "textOffsetX": -1,
-    "textOffsetY": 0
+    "textOffsetY": 0,
+    "text": {
+     "en": {
+      "name": "Snitch %d Interrogated"
+     },
+     "fr": {
+      "name": "Mouchard %d interrogé"
+     }
+    }
    },
    "sublevel": 1
   },
@@ -2720,7 +2736,15 @@
     "size": 10,
     "fontSize": 5,
     "textOffsetX": -1,
-    "textOffsetY": 0
+    "textOffsetY": 0,
+    "text": {
+     "en": {
+      "name": "Snitch %d Interrogated"
+     },
+     "fr": {
+      "name": "Mouchard %d interrogé"
+     }
+    }
    },
    "sublevel": 1
   },
@@ -2807,7 +2831,15 @@
     "size": 10,
     "fontSize": 5,
     "textOffsetX": 1,
-    "textOffsetY": 0
+    "textOffsetY": 0,
+    "text": {
+     "en": {
+      "name": "Snitch %d Interrogated"
+     },
+     "fr": {
+      "name": "Mouchard %d interrogé"
+     }
+    }
    },
    "sublevel": 1
   },

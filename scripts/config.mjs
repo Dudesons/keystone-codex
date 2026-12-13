@@ -124,10 +124,14 @@ export const AFFIX_SPELLS = [
  * The **first** entry is the base language: its pass is what determines the meaning of every
  * tooltip line for all the others (see `parseTooltip` in fetch-assets.mjs). It must match
  * `DEFAULT_LOCALE` in `src/lib/i18n/locales.ts`.
+ *
+ * `client` is the game client's locale for the language, which names MDT's `Locales/<client>.lua`:
+ * the extraction reads the words of a map point that names itself from there (`readMdtStrings` in
+ * mdt-dungeon.mjs). Check a new one against the file names in that folder.
  */
 export const WOWHEAD_LOCALES = [
-  { lang: 'en', wowhead: 0 },
-  { lang: 'fr', wowhead: 2 },
+  { lang: 'en', wowhead: 0, client: 'enUS' },
+  { lang: 'fr', wowhead: 2, client: 'frFR' },
 ]
 
 export const GENERATED_DIR = path.join(ROOT, 'src', 'data', 'generated')
