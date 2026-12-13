@@ -6,6 +6,7 @@ import {
   cloneKey,
   countForces,
   dungeonList,
+  dungeonName,
   getDungeon,
   getLookup,
   mdtRelease,
@@ -47,6 +48,31 @@ describe('Pool index', () => {
 
   it('returns undefined for an unknown dungeon', () => {
     expect(getDungeon('no-such-dungeon')).toBeUndefined()
+  })
+})
+
+describe('dungeonName', () => {
+  it('names a dungeon in the reader’s language', () => {
+    expect(dungeonName('den-of-nalorakk', 'fr')).toBe('Antre de Nalorakk')
+    expect(dungeonName('den-of-nalorakk', 'en')).toBe('Den of Nalorakk')
+  })
+
+  it('shows the name MDT’s menu gives rather than englishName where the two differ', () => {
+    expect(dungeonName('kings-rest', 'en')).toBe("Kings' Rest")
+  })
+
+  it('falls back to English for a language a dungeon has no name in', () => {
+    const englishOnly = dungeonList.map((row) => ({ ...row, text: { en: row.text!.en } }))
+    expect(dungeonName('den-of-nalorakk', 'fr', englishOnly)).toBe('Den of Nalorakk')
+  })
+
+  it('falls back to englishName for a dungeon archived before names were extracted', () => {
+    const frozen = dungeonList.map((row) => ({ ...row, text: undefined }))
+    expect(dungeonName('kings-rest', 'fr', frozen)).toBe("King's Rest")
+  })
+
+  it('names a folder that is no dungeon by its slug', () => {
+    expect(dungeonName('__fixtures__', 'fr')).toBe('__fixtures__')
   })
 })
 
