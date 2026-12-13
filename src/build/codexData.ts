@@ -1,11 +1,12 @@
 // ABOUTME: The Vite plugin serving the codex's data as virtual modules, so a page loads only the dungeon it shows.
-// ABOUTME: Also computes the home cards at build time, by running the app's own functions over every dungeon.
+// ABOUTME: Also computes the home cards and the search index at build time, by running the app's own functions over every dungeon.
 
 import { relative } from 'node:path'
 import type { Plugin, Rollup } from 'vite'
 import { DEFAULT_LOCALE, LOCALES, isLocale } from '../lib/i18n/locales'
 import { homeCards } from '../lib/homeCards'
 import { registerBundle, registerTranslationBundle } from '../lib/register'
+import { buildIndex } from '../lib/search'
 import { listSlugs, readBaseBundle, readLocaleBundle } from './bundles'
 
 const VIRTUAL = 'virtual:codex/'
@@ -21,7 +22,8 @@ function loadersModule(root: string): string {
     const locales = TRANSLATED.map((locale) => `${JSON.stringify(locale)}: ${importOf(`locale/${locale}/${slug}`)}`)
     return `    ${JSON.stringify(slug)}: { base: ${importOf(`base/${slug}`)}, locales: { ${locales.join(', ')} } },`
   })
-  return `export default {\n  dungeons: {\n${rows.join('\n')}\n  },\n}\n`
+  const search = LOCALES.map((locale) => `${JSON.stringify(locale)}: ${importOf(`search/${locale}`)}`)
+  return `export default {\n  dungeons: {\n${rows.join('\n')}\n  },\n  search: { ${search.join(', ')} },\n}\n`
 }
 
 /**
@@ -56,6 +58,10 @@ export function codexData(root: string = process.cwd()): Plugin {
       if (kind === 'base' && rest.length === 1) return asModule(readBaseBundle(root, rest[0]))
       if (kind === 'locale' && rest.length === 2 && isLocale(rest[0])) {
         return asModule(readLocaleBundle(root, rest[1], rest[0]))
+      }
+      if (kind === 'search' && rest.length === 1 && isLocale(rest[0])) {
+        registerEverything(root)
+        return asModule(buildIndex(rest[0]))
       }
       if (kind === 'home-cards') {
         registerEverything(root)

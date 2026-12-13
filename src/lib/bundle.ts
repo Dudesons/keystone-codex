@@ -3,6 +3,7 @@
 
 import type { CardFile } from './cardFile'
 import type { Locale } from './i18n/locales'
+import type { SearchEntry } from './search'
 import type { Dungeon, NpcEntry, SpellEntry } from './types'
 
 /**
@@ -39,4 +40,5 @@ export interface CodexLoaders {
     string,
     { base: CodexModule<BaseBundle>; locales: Partial<Record<Locale, CodexModule<LocaleBundle>>> }
   >
+  search: Partial<Record<Locale, CodexModule<SearchEntry[]>>>
 }

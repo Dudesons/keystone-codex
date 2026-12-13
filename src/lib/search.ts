@@ -8,9 +8,9 @@
  * and a spell has none. A spell match therefore resolves to the mobs that cast it, which is also
  * the question behind searching for one: where do I meet this.
  *
- * The index is built from data the app already holds in memory, so it costs one pass and no
- * network. It is cached per locale, like `getLookup` and `getIndicators`, because a mob's name
- * and its spells' names both change with the language.
+ * The index spans every dungeon, so it is built at build time — the codexData plugin runs
+ * buildIndex over every dungeon — and loaded when the palette opens. It is one per locale,
+ * because a mob's name and its spells' names both change with the language.
  */
 
 import { dungeonList, getLookup, getNpcLabel, getSpell } from './data'
@@ -18,7 +18,7 @@ import { getIndicators } from './indicators'
 import { DEFAULT_LOCALE, type Locale } from './i18n/locales'
 import type { Rank, Threat } from './content'
 import { currentSeason, seasonList, seasonOf } from './seasons'
-import type { Enemy, Season, SeasonStatus } from './types'
+import type { Season, SeasonStatus } from './types'
 
 /** Rows shown at once. The total is reported alongside, so a cap never reads as "that is all". */
 export const SEARCH_LIMIT = 20
@@ -57,16 +57,17 @@ export const foldForSearch = (text: string): string =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '')
 
-interface IndexedSpell {
+export interface IndexedSpell {
   id: number
   name: string
   folded: string
 }
 
-interface Entry {
+export interface SearchEntry {
   slug: string
   dungeonName: string
-  enemy: Enemy
+  npcId: number
+  displayId?: number
   label: string
   /** The localized name and the English one, folded. Often identical, sometimes not. */
   folded: string[]
@@ -75,10 +76,8 @@ interface Entry {
   rank?: Rank
 }
 
-const indexCache = new Map<Locale, Entry[]>()
-
-function buildIndex(locale: Locale): Entry[] {
-  const entries: Entry[] = []
+export function buildIndex(locale: Locale): SearchEntry[] {
+  const entries: SearchEntry[] = []
 
   for (const summary of dungeonList) {
     const lookup = getLookup(summary.slug)
@@ -101,7 +100,8 @@ function buildIndex(locale: Locale): Entry[] {
       entries.push({
         slug: summary.slug,
         dungeonName: summary.englishName,
-        enemy,
+        npcId: enemy.id,
+        displayId: enemy.displayId,
         label,
         folded: [...new Set([foldForSearch(label), foldForSearch(enemy.name)])].filter(Boolean),
         spells,
@@ -114,11 +114,24 @@ function buildIndex(locale: Locale): Entry[] {
   return entries
 }
 
-function getIndex(locale: Locale): Entry[] {
-  const cached = indexCache.get(locale)
-  if (cached) return cached
+const indexes = new Map<Locale, SearchEntry[]>()
+
+/** The palette registers the index the build wrote out for its language. */
+export function registerSearchIndex(locale: Locale, entries: SearchEntry[]): void {
+  indexes.set(locale, entries)
+}
+
+/** Whether the index for `locale` is registered, so the palette can search at once. */
+export const hasSearchIndex = (locale: Locale): boolean => indexes.has(locale)
+
+/** Indexes built here from the stores, for a language no index was registered for. */
+const builtHere = new Map<Locale, SearchEntry[]>()
+
+function getIndex(locale: Locale): SearchEntry[] {
+  const held = indexes.get(locale) ?? builtHere.get(locale)
+  if (held) return held
   const built = buildIndex(locale)
-  indexCache.set(locale, built)
+  builtHere.set(locale, built)
   return built
 }
 
@@ -132,13 +145,13 @@ const CONTAINS = 2
 const VIA_SPELL = 3
 
 interface Scored {
-  entry: Entry
+  entry: SearchEntry
   tier: number
   viaSpell?: string
 }
 
 /** A mob's own name against the folded query. Returns nothing when no name matches. */
-function nameTier(entry: Entry, folded: string): number | undefined {
+function nameTier(entry: SearchEntry, folded: string): number | undefined {
   let best: number | undefined
   for (const name of entry.folded) {
     const tier =
@@ -154,7 +167,7 @@ function nameTier(entry: Entry, folded: string): number | undefined {
   return best
 }
 
-function scoreByName(entries: Entry[], folded: string): Scored[] {
+function scoreByName(entries: SearchEntry[], folded: string): Scored[] {
   const scored: Scored[] = []
   for (const entry of entries) {
     const tier = nameTier(entry, folded)
@@ -169,10 +182,10 @@ function scoreByName(entries: Entry[], folded: string): Scored[] {
 }
 
 /** An id is pasted, not explored, so it matches exactly or not at all. */
-function scoreById(entries: Entry[], id: number): Scored[] {
+function scoreById(entries: SearchEntry[], id: number): Scored[] {
   const scored: Scored[] = []
   for (const entry of entries) {
-    if (entry.enemy.id === id) {
+    if (entry.npcId === id) {
       scored.push({ entry, tier: EXACT })
       continue
     }
@@ -192,9 +205,9 @@ const toHit =
     return {
       slug: entry.slug,
       dungeonName: entry.dungeonName,
-      npcId: entry.enemy.id,
+      npcId: entry.npcId,
       name: entry.label,
-      displayId: entry.enemy.displayId,
+      displayId: entry.displayId,
       threat: entry.threat,
       rank: entry.rank,
       viaSpell,
@@ -237,7 +250,7 @@ export function search(
       Number(b.entry.slug === currentSlug) - Number(a.entry.slug === currentSlug) ||
       Number(current.has(b.entry.slug)) - Number(current.has(a.entry.slug)) ||
       a.entry.label.localeCompare(b.entry.label) ||
-      a.entry.enemy.id - b.entry.enemy.id,
+      a.entry.npcId - b.entry.npcId,
   )
 
   return { hits: scored.slice(0, SEARCH_LIMIT).map(toHit(seasons)), total: scored.length }

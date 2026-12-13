@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import { listSlugs, readBaseBundle, readLocaleBundle } from '../build/bundles'
 import type { CodexLoaders } from './bundle'
-import { CodexLoadError, loadableSlugs, loadDungeon, loadDungeons } from './codex'
+import { CodexLoadError, loadableSlugs, loadDungeon, loadDungeons, loadSearchIndex } from './codex'
 import { getMobContent } from './content'
 
 const ROOT = process.cwd()
@@ -19,6 +19,7 @@ function fixtureTable(): CodexLoaders & { fetched: string[] } {
   const fr = { ...readLocaleBundle(ROOT, '__fixtures__', 'fr'), slug: SLUG }
   return {
     fetched,
+    search: {},
     dungeons: {
       [SLUG]: {
         base: async () => (fetched.push('base'), { default: base }),
@@ -53,6 +54,7 @@ describe('loadDungeon', () => {
 
   it('turns a failed import into a CodexLoadError that keeps the cause', async () => {
     const failing: CodexLoaders = {
+      search: {},
       dungeons: { gone: { base: () => Promise.reject(new TypeError('Failed to fetch dynamically imported module')), locales: {} } },
     }
     const error = await loadDungeon('gone', 'en', failing).catch((e: unknown) => e)
@@ -77,5 +79,17 @@ describe('loadDungeons', () => {
     const slugs = ['kings-rest', 'ruby-life-pools']
     expect(loadDungeons(slugs, 'en')).toBe(loadDungeons(slugs, 'en'))
     await expect(loadDungeons(slugs, 'en')).resolves.toBeUndefined()
+  })
+})
+
+describe('loadSearchIndex', () => {
+  it('loads each language’s index once', async () => {
+    expect(loadSearchIndex('fr')).toBe(loadSearchIndex('fr'))
+    await expect(loadSearchIndex('fr')).resolves.toBeUndefined()
+  })
+
+  it('turns a failed import into a CodexLoadError', async () => {
+    const failing: CodexLoaders = { dungeons: {}, search: { en: () => Promise.reject(new TypeError('offline')) } }
+    await expect(loadSearchIndex('en', failing)).rejects.toBeInstanceOf(CodexLoadError)
   })
 })

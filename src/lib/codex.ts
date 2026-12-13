@@ -7,6 +7,7 @@ import type { CodexLoaders } from './bundle'
 import type { HomeCard, HomeCardTable } from './homeCards'
 import { DEFAULT_LOCALE, type Locale } from './i18n/locales'
 import { registerBundle, registerTranslationBundle } from './register'
+import { registerSearchIndex } from './search'
 
 const loaders = loaderModule as CodexLoaders
 const homeCardTable = homeCardModule as HomeCardTable
@@ -79,5 +80,14 @@ export function loadDungeon(slug: string, locale: Locale, table: CodexLoaders = 
 export function loadDungeons(slugs: string[], locale: Locale, table: CodexLoaders = loaders): Promise<void> {
   return once(table, `dungeons/${slugs.join(',')}/${locale}`, async () => {
     await Promise.all(slugs.map((slug) => loadDungeon(slug, locale, table)))
+  })
+}
+
+/** Loads the search index for a reader of `locale`, once. */
+export function loadSearchIndex(locale: Locale, table: CodexLoaders = loaders): Promise<void> {
+  return once(table, `search/${locale}`, async () => {
+    const load = table.search[locale]
+    if (!load) throw new Error(`No search index for "${locale}" to load.`)
+    registerSearchIndex(locale, (await asLoadError(`the search index (${locale})`, load)).default)
   })
 }

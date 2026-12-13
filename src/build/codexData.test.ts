@@ -4,6 +4,7 @@
 import type { Rollup } from 'vite'
 import { describe, expect, it } from 'vitest'
 import type { CodexLoaders } from '../lib/bundle'
+import { LOCALES } from '../lib/i18n/locales'
 import { listSlugs, readBaseBundle, readLocaleBundle } from './bundles'
 import { chunkFileName } from './codexData'
 
@@ -17,6 +18,7 @@ describe('virtual:codex/loaders', () => {
       expect(typeof entry.base).toBe('function')
       expect(typeof entry.locales.fr).toBe('function')
     }
+    expect(Object.keys(loaders.search).sort()).toEqual([...LOCALES].sort())
   })
 })
 

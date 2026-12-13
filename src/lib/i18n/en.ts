@@ -23,6 +23,9 @@ export const en = {
   'common.packs.other': '{n} packs',
   'common.minutes': '{n} min',
 
+  // Loading
+  'load.loading': 'Loading…',
+
   // Language switcher
   'locale.label': 'Language',
   'locale.en': 'EN',

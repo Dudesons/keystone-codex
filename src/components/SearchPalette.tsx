@@ -25,8 +25,10 @@ import {
 } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { portraitUrl } from '../lib/data'
-import { search, type SearchHit } from '../lib/search'
+import { loadSearchIndex } from '../lib/codex'
+import { hasSearchIndex, search, type SearchHit, type SearchResults } from '../lib/search'
 import { useI18n } from '../lib/i18n/context'
+import type { Locale } from '../lib/i18n/locales'
 import { ThreatBadge } from './codex/Badges'
 
 interface SearchControl {
@@ -86,8 +88,35 @@ export function SearchProvider({ children }: { children: ReactNode }) {
   )
 }
 
+const NO_RESULTS: SearchResults = { hits: [], total: 0 }
+
+/**
+ * Starts loading the search index for `locale`, and says whether it has arrived. A failed load is
+ * thrown at render, so the boundary around the app offers its reload.
+ */
+function useSearchIndex(locale: Locale): boolean {
+  // Only set to re-render once the index arrives; `ready` is read from the store itself.
+  const [, setArrived] = useState<Locale>()
+  const [failure, setFailure] = useState<{ error: unknown }>()
+  const ready = hasSearchIndex(locale)
+  useEffect(() => {
+    if (ready) return
+    let current = true
+    loadSearchIndex(locale).then(
+      () => current && setArrived(locale),
+      (error: unknown) => current && setFailure({ error }),
+    )
+    return () => {
+      current = false
+    }
+  }, [locale, ready])
+  if (failure) throw failure.error
+  return ready
+}
+
 function Palette({ onClose }: { onClose: () => void }) {
   const { t, locale } = useI18n()
+  const ready = useSearchIndex(locale)
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [query, setQuery] = useState('')
@@ -97,7 +126,10 @@ function Palette({ onClose }: { onClose: () => void }) {
   // `/d/<slug>/…`. Absent on the home page, which is why it stays optional downstream.
   const currentSlug = pathname.match(/^\/d\/([^/]+)/)?.[1]
 
-  const results = useMemo(() => search(query, locale, currentSlug), [query, locale, currentSlug])
+  const results = useMemo(
+    () => (ready ? search(query, locale, currentSlug) : NO_RESULTS),
+    [ready, query, locale, currentSlug],
+  )
 
   useEffect(() => {
     inputRef.current?.focus()
@@ -160,7 +192,13 @@ function Palette({ onClose }: { onClose: () => void }) {
           className="w-full border-b border-ink-800 bg-transparent px-4 py-3 text-sm text-ink-100 outline-none placeholder:text-ink-600"
         />
 
-        {query.trim() && results.total === 0 && (
+        {!ready && query.trim() && (
+          <p role="status" className="px-4 py-6 text-center text-xs text-ink-400">
+            {t('load.loading')}
+          </p>
+        )}
+
+        {ready && query.trim() && results.total === 0 && (
           <p className="px-4 py-6 text-center text-xs text-ink-400">
             {t('search.empty', { query: query.trim() })}
           </p>

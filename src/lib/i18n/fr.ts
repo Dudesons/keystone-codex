@@ -24,6 +24,9 @@ export const fr: Dictionary = {
   'common.packs.other': '{n} packs',
   'common.minutes': '{n} min',
 
+  // Loading
+  'load.loading': 'Chargement…',
+
   // Language switcher
   'locale.label': 'Langue',
   'locale.en': 'EN',

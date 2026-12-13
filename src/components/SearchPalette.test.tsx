@@ -59,6 +59,18 @@ const firstMob = () => {
   return { slug, npcId: enemy.id, name: getNpcLabel(enemy, 'en').name }
 }
 
+describe('Loading the index', () => {
+  it('the field takes a query at once, and the results follow the index', async () => {
+    const { name, npcId } = firstMob()
+    mount()
+    openPalette()
+    type(name)
+    expect(screen.getByRole('status').textContent).toBe('Loading…')
+    expect(await screen.findByTestId(`hit-${npcId}`)).toBeDefined()
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+})
+
 describe('Opening and closing', () => {
   it('shows no palette until something opens it', () => {
     mount()
