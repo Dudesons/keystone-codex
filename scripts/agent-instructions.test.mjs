@@ -10,15 +10,17 @@ const root = fileURLToPath(new URL('..', import.meta.url))
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8')
 
 /**
- * OpenAI Codex's default `project_doc_max_bytes`. Past it, Codex truncates AGENTS.md with only a
+ * OpenAI Codex's default `project_doc_max_bytes`. Past it, OpenAI Codex truncates AGENTS.md with only a
  * warning. https://github.com/openai/codex/blob/main/codex-rs/config/defaults.toml
  */
 const CODEX_AGENTS_MD_BUDGET = 32768
 
 describe('agent instructions', () => {
   it('imports AGENTS.md from CLAUDE.md, since Claude Code skips AGENTS.md when CLAUDE.md exists', () => {
-    const lines = read('CLAUDE.md').split('\n').map((line) => line.trim())
-    expect(lines).toContain('@AGENTS.md')
+    const claude = read('CLAUDE.md')
+    expect(claude.split('\n').map((line) => line.trim())).toContain('@AGENTS.md')
+    // Claude Code ignores an import inside a fenced block, and CLAUDE.md needs no fence at all.
+    expect(claude).not.toMatch(/^\s*(```|~~~)/m)
   })
 
   it('keeps AGENTS.md within the bytes OpenAI Codex reads before truncating', () => {
