@@ -2,6 +2,7 @@
 // ABOUTME: Pins that fields we cannot edit survive an import and re-export untouched.
 
 import { describe, expect, it } from 'vitest'
+import { loadDungeon } from '../codex'
 import { cloneKey, getLookup } from '../data'
 import {
   OVERPULL_PERCENT,
@@ -20,6 +21,8 @@ import {
  * route model: colours, pulls, cumulative forces.
  */
 const SLUG = 'altar-of-fangs'
+// Awaited here rather than in a beforeAll: the lookup below is read while the file is collected.
+await loadDungeon(SLUG, 'en')
 const lookup = getLookup(SLUG)!
 const MDT_INDEX = lookup.dungeon.mdtIndex
 

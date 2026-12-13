@@ -13,6 +13,11 @@ import {
   npcIdList,
 } from './content'
 import { dungeonList, getLookup, getNpcLabel, getSpell } from './data'
+import { loadEverything } from '../test/load'
+
+// Awaited here rather than in a beforeAll: the describe blocks below read the stores while the
+// file is collected, before any hook runs.
+await loadEverything()
 
 /**
  * These tests read the real files under `content/`. Two entries serve as landmarks: one is

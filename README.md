@@ -50,7 +50,7 @@ without a `note` falls back to its Wowhead description, and a mob without a file
 displayed with its MDT data alone — the codex fills in gradually without ever breaking the
 app.
 
-The dev server hot-reloads: saving a `.md` updates the card immediately.
+The dev server reloads the page: saving a `.md` updates the card immediately.
 
 **Writing your first card?** [CONTRIBUTING.md](CONTRIBUTING.md) walks through it — in the
 browser or locally, with a recipe per task ([en français](CONTRIBUTING.fr.md)).

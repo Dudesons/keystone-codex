@@ -2,9 +2,13 @@
 // ABOUTME: Anchored on two mobs whose numbers the game itself prints, not on our own output.
 
 import { describe, expect, it } from 'vitest'
+import { loadDungeon } from './codex'
 import { getLookup } from './data'
 import { contribution, scoreColor } from './contribution'
 import type { Enemy } from './types'
+
+// Awaited here rather than in a beforeAll: the lookup below is read while the file is collected.
+await loadDungeon('murder-row', 'en')
 
 const lookup = getLookup('murder-row')!
 const { dungeon } = lookup

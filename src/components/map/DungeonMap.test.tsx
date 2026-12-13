@@ -4,6 +4,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { loadDungeon } from '../../lib/codex'
 import { getMobContent } from '../../lib/content'
 import {
   cloneKey,
@@ -44,6 +45,13 @@ beforeAll(() => {
 })
 
 const SLUG = 'altar-of-fangs'
+// Awaited here rather than in a beforeAll: the lookups below are read while the file is collected.
+await Promise.all(
+  [SLUG, 'temple-of-sethraliss', 'the-blinding-vale', 'murder-row'].flatMap((slug) => [
+    loadDungeon(slug, 'en'),
+    loadDungeon(slug, 'fr'),
+  ]),
+)
 const lookup = getLookup(SLUG)!
 const firstEnemy = lookup.dungeon.enemies[0]
 const firstClone = firstEnemy.clones[0]

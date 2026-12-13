@@ -12,6 +12,7 @@ import * as syncProtocol from 'y-protocols/sync'
 import { Awareness } from 'y-protocols/awareness'
 import { messageSync } from 'y-websocket'
 import * as Y from 'yjs'
+import { loadDungeon } from '../codex'
 import { cloneKey, getLookup } from '../data'
 import type { Peer } from '../collab/presence'
 import type { LuaTable, LuaValue } from './cbor'
@@ -83,6 +84,8 @@ beforeAll(() => {
 })
 
 const SLUG = 'altar-of-fangs'
+// Awaited here rather than in a beforeAll: the lookup below is read while the file is collected.
+await loadDungeon(SLUG, 'en')
 const lookup = getLookup(SLUG)!
 const MDT_INDEX = lookup.dungeon.mdtIndex
 const storageKey = `midnight-codex:route:${SLUG}`

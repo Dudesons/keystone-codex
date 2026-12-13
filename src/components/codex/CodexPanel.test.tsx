@@ -6,6 +6,7 @@ import { cleanup, fireEvent, screen, type RenderOptions } from '@testing-library
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import type { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router-dom'
+import { loadDungeon } from '../../lib/codex'
 import { getLookup } from '../../lib/data'
 import { getIndicators } from '../../lib/indicators'
 import { renderEn as renderEnBare } from '../../test/render'
@@ -25,6 +26,8 @@ beforeAll(() => {
 })
 
 const SLUG = 'altar-of-fangs'
+// Awaited here rather than in a beforeAll: the lookup below is read while the file is collected.
+await Promise.all([loadDungeon(SLUG, 'en'), loadDungeon('den-of-nalorakk', 'en')])
 const lookup = getLookup(SLUG)!
 
 const props = (over: Partial<React.ComponentProps<typeof CodexPanel>> = {}) => ({

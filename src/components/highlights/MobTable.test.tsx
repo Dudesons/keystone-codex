@@ -6,12 +6,15 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import MobTable from './MobTable'
+import { loadDungeon } from '../../lib/codex'
 import { getHighlights } from '../../lib/highlights'
 import { renderEn, renderFr } from '../../test/render'
 
 afterEach(cleanup)
 
 const SLUG = 'altar-of-fangs'
+// Awaited here rather than in a beforeAll: the rows below are read while the file is collected.
+await Promise.all([loadDungeon(SLUG, 'en'), loadDungeon(SLUG, 'fr')])
 const mobs = getHighlights(SLUG).mobs
 
 const mount = () =>

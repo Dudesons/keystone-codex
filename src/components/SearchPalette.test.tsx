@@ -2,7 +2,7 @@
 // ABOUTME: The search palette: what it lists, and where a chosen row goes.
 // ABOUTME: Mounted inside a real router, so a navigation is a real navigation.
 
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { HitWhere, SearchProvider, useSearch } from './SearchPalette'
@@ -10,10 +10,16 @@ import DungeonHeader from './DungeonHeader'
 import { dungeonList, getLookup, getNpcLabel } from '../lib/data'
 import { search } from '../lib/search'
 import { currentSeason } from '../lib/seasons'
-import { renderEn } from '../test/render'
+import { loadDungeon, loadSearchIndex } from '../lib/codex'
+import { FIRST_LOAD, renderEn, renderFr } from '../test/render'
 import { withSeasonAs } from '../test/seasons'
 
 afterEach(cleanup)
+
+// Awaited here rather than in a beforeAll: `Where a hit lives` reads this dungeon while the file is
+// collected. The dungeon only: the index is loaded by the describes that need it ready, so the first
+// test meets it cold.
+await loadDungeon(currentSeason().dungeons[0], 'en')
 
 /**
  * `fireEvent` rather than `user-event`: this repository does not carry that package, and every
@@ -59,7 +65,44 @@ const firstMob = () => {
   return { slug, npcId: enemy.id, name: getNpcLabel(enemy, 'en').name }
 }
 
+describe('Loading the index', () => {
+  // The dungeon the mob searched for comes from, and not the index, which these tests meet loading.
+  beforeAll(() => loadDungeon(dungeonList[0].slug, 'en'))
+
+  it('the field takes a query at once, and the results follow the index', async () => {
+    const { name, npcId } = firstMob()
+    mount()
+    openPalette()
+    type(name)
+    expect(screen.getByRole('status').textContent).toBe('Loading…')
+    expect(await screen.findByTestId(`hit-${npcId}`, undefined, FIRST_LOAD)).toBeDefined()
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('keeps the first result selected when an arrow key is pressed while loading', async () => {
+    // French, because the test above has already loaded the English index.
+    const { slug, npcId } = firstMob()
+    renderFr(
+      <MemoryRouter initialEntries={['/']}>
+        <SearchProvider>
+          <OpenButton />
+          <Address />
+        </SearchProvider>
+      </MemoryRouter>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'open it' }))
+    const box = type(String(npcId))
+    expect(screen.getByRole('status')).toBeDefined()
+    fireEvent.keyDown(box, { key: 'ArrowDown' })
+    await screen.findByTestId(`hit-${npcId}`, undefined, FIRST_LOAD)
+    fireEvent.keyDown(box, { key: 'Enter' })
+    expect(screen.getByTestId('address').textContent).toBe(`/d/${slug}/codex/mob/${npcId}`)
+  })
+})
+
 describe('Opening and closing', () => {
+  beforeAll(() => loadSearchIndex('en'))
+
   it('shows no palette until something opens it', () => {
     mount()
     expect(screen.queryByRole('combobox')).toBeNull()
@@ -94,6 +137,8 @@ describe('Opening and closing', () => {
 })
 
 describe('Listing results', () => {
+  beforeAll(() => Promise.all([loadSearchIndex('en'), loadDungeon(dungeonList[0].slug, 'en')]))
+
   it('lists a mob searched by name, with its dungeon', () => {
     const { name, npcId } = firstMob()
     mount()
@@ -137,6 +182,8 @@ describe('Listing results', () => {
 })
 
 describe('Choosing a result', () => {
+  beforeAll(() => Promise.all([loadSearchIndex('en'), loadDungeon(dungeonList[0].slug, 'en')]))
+
   it('goes to the mob’s card on click', () => {
     const { slug, npcId, name } = firstMob()
     mount()
@@ -205,6 +252,8 @@ describe('Choosing a result', () => {
 })
 
 describe('The trigger button', () => {
+  beforeAll(() => Promise.all([loadSearchIndex('en'), loadDungeon(dungeonList[0].slug, 'en')]))
+
   it('opens the palette from a dungeon header', () => {
     // A shortcut nobody knows about is a feature nobody has, so the header carries a control.
     const slug = dungeonList[0].slug
@@ -221,6 +270,8 @@ describe('The trigger button', () => {
 })
 
 describe('Where a hit lives', () => {
+  beforeAll(() => loadSearchIndex('en'))
+
   const slug = currentSeason().dungeons[0]
   const id = String([...getLookup(slug)!.enemyById.values()][0].id)
 
