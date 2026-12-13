@@ -144,6 +144,18 @@ name in the reader's language.
 extraction writes it as the POI's `info.spellId`, so `collectSpellIds` fetches its label and the
 map draws it like an item. Take a new entry's id from MDT's code, never from a guess.
 
+**A graveyard or a shortcut can say what unlocks it.** MDT's tooltip puts that condition under the
+point's title, read from its string table like a point's own name. A graveyard holds the key in
+`graveyardDescription` — "Unlocks after defeating Grimrail Enforcers" in Iron Docks — and one left
+empty, as in Uldaman, shows nothing. A shortcut's note is named only in MDT's code: `POI_NOTES`
+gives `tuSkip` the key `underrotSkipNote`, from `string.format(L["underrotSkipNote"], "\n")`. That
+note opens on a title line of its own, "Shortcut%s…", which the map already says with an interface
+word, so the extraction keeps only what follows it. Either way the condition is written as
+`info.text.<lang>.description`, and `PoiTooltip` shows it under the landmark's title. Take a new
+`POI_NOTES` entry from MDT's code, as for `POI_SPELLS`. These strings can be newer than the
+installed release — Iron Docks' is on `ptr-12.2` only — which is why the locale files are read from
+the season's own source.
+
 ---
 
 ## 2. The string codec (`src/lib/mdt/`)

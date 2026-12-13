@@ -295,6 +295,11 @@ key into MDT's string table, and MDT ships the translations in its `Locales/<cli
 dungeon's file as `info.text.<lang>`; the `mdt-pipeline` skill has the detail. Nothing about them
 goes through Wowhead or `fetch:assets`, and none of them belongs in `fr.ts`.
 
+The same goes for what unlocks a graveyard or a shortcut — "Unlocks after defeating Grimrail
+Enforcers", "Se déverrouille après avoir vaincu les Massacreurs du Tristerail". MDT translates it,
+the extraction writes it as the point's `info.text.<lang>.description`, and only the landmark's
+title — "Graveyard", "Shortcut" — is an interface word in `en.ts` and `fr.ts`.
+
 ### Wowhead links
 
 `wowheadUrl(spellId, locale)` in [data.ts](../../../src/lib/data.ts). English is served at the

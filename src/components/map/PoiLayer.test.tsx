@@ -182,16 +182,48 @@ describe('PoiTooltip, on the points that name themselves', () => {
 })
 
 describe('PoiTooltip, on the points Season 3 brings', () => {
-  it('names a graveyard alone, with no item line', () => {
+  it('names a graveyard, with no item line', () => {
     renderEn(<PoiTooltip poi={firstOf('iron-docks', 'graveyard')} />)
     expect(screen.getByText('Graveyard')).toBeTruthy()
     expect(screen.queryByText('usable item')).toBeNull()
   })
 
-  it('names a shortcut alone, in French for a French reader', () => {
+  it('names a shortcut in French for a French reader, with no item line', () => {
     renderFr(<PoiTooltip poi={firstOf('the-underrot', 'tuSkip')} />)
     expect(screen.getByText('Raccourci')).toBeTruthy()
     expect(screen.queryByText('objet utilisable')).toBeNull()
+  })
+
+  it('says what unlocks a graveyard, under its name', () => {
+    renderEn(<PoiTooltip poi={firstOf('iron-docks', 'graveyard')} />)
+    expect(screen.getByText('Graveyard')).toBeTruthy()
+    expect(screen.getByText('Unlocks after defeating Grimrail Enforcers')).toBeTruthy()
+  })
+
+  it('says it in MDT’s French for a French reader', () => {
+    renderFr(<PoiTooltip poi={firstOf('iron-docks', 'graveyard')} />)
+    expect(screen.getByText('Cimetière')).toBeTruthy()
+    expect(screen.getByText('Se déverrouille après avoir vaincu les Massacreurs du Tristerail')).toBeTruthy()
+  })
+
+  it('says what unlocks a shortcut, naming it once', () => {
+    // MDT's note opens on "Shortcut" too, which the title already says.
+    const { container } = renderEn(<PoiTooltip poi={firstOf('the-underrot', 'tuSkip')} />)
+    expect(screen.getByText('Shortcut')).toBeTruthy()
+    expect(screen.getByText('Unlocks after killing Sporecaller Zancha')).toBeTruthy()
+    expect(container.textContent!.match(/Shortcut/g)).toHaveLength(1)
+  })
+
+  it('says what unlocks a shortcut in French, naming it once', () => {
+    const { container } = renderFr(<PoiTooltip poi={firstOf('the-underrot', 'tuSkip')} />)
+    expect(screen.getByText('Raccourci')).toBeTruthy()
+    expect(screen.getByText('Se déverrouille après avoir tué Zancha le Mande-spores')).toBeTruthy()
+    expect(container.textContent!.match(/Raccourci/g)).toHaveLength(1)
+  })
+
+  it('names a graveyard MDT says nothing more of alone', () => {
+    const { container } = renderEn(<PoiTooltip poi={firstOf('uldaman-legacy-of-tyr', 'graveyard')} />)
+    expect(container.textContent).toBe('Graveyard')
   })
 
   it('gives an Iron Star its spell’s name and description, as an item', () => {

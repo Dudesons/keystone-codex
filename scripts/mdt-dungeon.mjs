@@ -66,16 +66,42 @@ export function readMdtStrings(files, languages) {
 }
 
 /**
- * The words of a point that names itself rather than a spell, in every language of `strings`.
+ * The note MDT's tooltip shows for a POI type, where MDT names it only in its own code: a shortcut
+ * in The Underrot shows `string.format(L["underrotSkipNote"], "\n")` (`Modules/Pointsofinterest.lua`),
+ * and the dungeon file says nothing of it. The note opens on the point's title, "Shortcut", which the
+ * map gives every shortcut as an interface word, so only what follows that first line is kept.
+ */
+export const POI_NOTES = { tuSkip: 'underrotSkipNote' }
+
+/**
+ * The keys into MDT's string table a point's words are read from, where MDT's tooltip reads them
+ * (`Modules/Pointsofinterest.lua`): a point that names itself holds them in `info`; a graveyard
+ * holds what unlocks it in `graveyardDescription`, which MDT shows only when it is not empty; and a
+ * type in `POI_NOTES` has its note named in MDT's code.
+ */
+function wordKeys(type, poi) {
+  if (type === 'graveyard') return { description: poi.graveyardDescription || undefined }
+  if (POI_NOTES[type]) return { note: POI_NOTES[type] }
+  return { name: poi.info?.name, description: poi.info?.description }
+}
+
+/** A note's lines after its first, which titles the point; the whole note when it has one line. */
+function afterTitle(note) {
+  const at = note.indexOf('%s')
+  return at === -1 ? note : note.slice(at + '%s'.length)
+}
+
+/**
+ * The words of a point, in every language of `strings`, read from the keys `wordKeys` gives.
  *
  * MDT's tooltip looks `info.name` and `info.description` up in its string table, keeps a name it
  * finds no string for as written, and turns each `%s` of a description into a line break
  * (`Modules/Pointsofinterest.lua`). A name's `%d` is left alone: the app fills it with the point's
- * `index`, as it numbers a spell's name. `onMissing` hears of every key no table holds.
+ * `index`, as it numbers a spell's name. A note becomes the point's description, without its title
+ * line. `onMissing` hears of every key no table holds.
  */
-function poiText(info, strings, onMissing) {
-  const keys = { name: info?.name, description: info?.description }
-  if (typeof keys.name !== 'string' && typeof keys.description !== 'string') return undefined
+function poiText({ name, description, note }, strings, onMissing) {
+  if (![name, description, note].some((key) => typeof key === 'string')) return undefined
   const words = (table, key) => {
     if (!table.has(key)) onMissing(key)
     return table.get(key) ?? key
@@ -84,9 +110,12 @@ function poiText(info, strings, onMissing) {
     Object.entries(strings).map(([lang, table]) => [
       lang,
       {
-        ...(typeof keys.name === 'string' && { name: words(table, keys.name) }),
-        ...(typeof keys.description === 'string' && {
-          description: words(table, keys.description).replaceAll('%s', '\n'),
+        ...(typeof name === 'string' && { name: words(table, name) }),
+        ...(typeof description === 'string' && {
+          description: words(table, description).replaceAll('%s', '\n'),
+        }),
+        ...(typeof note === 'string' && {
+          description: afterTitle(words(table, note)).replaceAll('%s', '\n'),
         }),
       },
     ]),
@@ -186,7 +215,8 @@ export function normaliseClones(clones) {
  * flat list — the old shape — silently stored the sublevel's whole table as a single POI.
  *
  * Given MDT's `strings` (`readMdtStrings`), a point that names itself gets its words in every
- * language as `info.text`; a word no string table holds is reported once per dungeon.
+ * language as `info.text`; a word no string table holds is reported once per dungeon. So does a
+ * graveyard or a shortcut MDT says what unlocks, as its description.
  */
 export function normalisePois(mapPOIs, onWarn = console.warn, strings) {
   const reported = new Set()
@@ -200,7 +230,7 @@ export function normalisePois(mapPOIs, onWarn = console.warn, strings) {
       const type = unwrap(poi.type)
       if (!POI_TYPES.includes(type)) onWarn(`  ! unknown POI type, add it to POI_TYPES: ${type}`)
       const spellId = POI_SPELLS[type]
-      const text = strings && poiText(poi.info, strings, onMissing)
+      const text = strings && poiText(wordKeys(type, poi), strings, onMissing)
       const info = spellId ? { spellId } : text ? { ...poi.info, text } : undefined
       return { ...poi, type, ...(info && { info }), sublevel }
     }),
