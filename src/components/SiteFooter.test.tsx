@@ -8,6 +8,7 @@ import { cleanup, screen } from '@testing-library/react'
 import SiteFooter from './SiteFooter'
 import { mdtRelease } from '../lib/data'
 import { renderEn, renderFr } from '../test/render'
+import { currentSeason, seasonList } from '../lib/seasons'
 
 afterEach(cleanup)
 
@@ -68,5 +69,39 @@ describe('Speaking the reader’s language', () => {
     expect(href(/contribu/i)).toBe(
       'https://github.com/Dudesons/keystone-codex/blob/main/CONTRIBUTING.fr.md',
     )
+  })
+})
+
+describe('Crediting a preview', () => {
+  const current = currentSeason()
+  const preview = seasonList.find((s) => s.status === 'preview')!
+  /** The codex with no preview: the real release and season, with the preview taken away. */
+  const noPreview = { release: { ...mdtRelease, preview: undefined }, seasons: [current] }
+
+  it('cites the release and the preview’s development version, each with its season', () => {
+    const { container } = renderEn(<SiteFooter />)
+    expect(container.textContent).toContain(
+      `Mythic Dungeon Tools ${mdtRelease.version} (${current.expansion} · Season ${current.number}) and ` +
+        `${mdtRelease.preview!.version} (${preview.expansion} · Season ${preview.number} — preview).`,
+    )
+  })
+
+  it('cites both in French for a French reader', () => {
+    const { container } = renderFr(<SiteFooter />)
+    expect(container.textContent).toContain(
+      `Mythic Dungeon Tools ${mdtRelease.version} (${current.expansion} · Saison ${current.number}) et ` +
+        `${mdtRelease.preview!.version} (${preview.expansion} · Saison ${preview.number} — aperçu).`,
+    )
+  })
+
+  it('cites the release alone when there is no preview, as it always has', () => {
+    const { container } = renderEn(<SiteFooter {...noPreview} />)
+    expect(container.textContent).toContain(`come from Mythic Dungeon Tools ${mdtRelease.version}.`)
+    expect(container.textContent).not.toContain(mdtRelease.preview!.version)
+  })
+
+  it('cites the release alone in French too', () => {
+    const { container } = renderFr(<SiteFooter {...noPreview} />)
+    expect(container.textContent).toContain(`issues de Mythic Dungeon Tools ${mdtRelease.version}.`)
   })
 })

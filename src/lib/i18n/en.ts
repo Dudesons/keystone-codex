@@ -59,6 +59,8 @@ export const en = {
   // Credits. Sentences and link labels are separate keys on purpose: a translator gets whole
   // sentences to work with, and no anchor has to be interpolated into one.
   'credits.mdt': 'Mob data, packs, forces and maps come from Mythic Dungeon Tools {version}.',
+  'credits.mdtPreview':
+    'Mob data, packs, forces and maps come from Mythic Dungeon Tools {version} ({season}) and {previewVersion} ({preview}).',
   'credits.wowhead': 'Spell and creature names, icons and descriptions come via Wowhead.',
   'credits.cards': 'The cards — threats, traps, spell notes and tips — are written by hand, in content/.',
   'credits.blizzard':

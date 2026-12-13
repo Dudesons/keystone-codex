@@ -59,6 +59,8 @@ export const fr: Dictionary = {
 
   'credits.mdt':
     'Données de mobs, packs, forces et cartes issues de Mythic Dungeon Tools {version}.',
+  'credits.mdtPreview':
+    'Données de mobs, packs, forces et cartes issues de Mythic Dungeon Tools {version} ({season}) et {previewVersion} ({preview}).',
   'credits.wowhead':
     'Noms de sorts et de créatures, icônes et descriptions récupérés via Wowhead.',
   'credits.cards':
