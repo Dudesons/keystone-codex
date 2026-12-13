@@ -39,8 +39,8 @@ describe('PoiLayer', () => {
 
   it('names the marker in the requested locale, not always English', () => {
     const item = pois.find((p) => p.info?.spellId)!
-    const spellEn = getSpell(item.info!.spellId, 'en')!
-    const spellFr = getSpell(item.info!.spellId, 'fr')!
+    const spellEn = getSpell(item.info!.spellId!, 'en')!
+    const spellFr = getSpell(item.info!.spellId!, 'fr')!
     expect(spellFr.name).not.toBe(spellEn.name) // otherwise this proves nothing
 
     const { container } = renderFr(<PoiLayer pois={[item]} onHover={() => {}} />, { wrapper: svg })
@@ -51,7 +51,7 @@ describe('PoiLayer', () => {
 describe('PoiTooltip', () => {
   it('names the spell an item points at', () => {
     const item = pois.find((p) => p.info?.spellId)!
-    const spell = getSpell(item.info!.spellId, 'en')
+    const spell = getSpell(item.info!.spellId!, 'en')
     renderEn(<PoiTooltip poi={item} />)
     // An unresolved spell is rendered with its raw id, by design — assert whichever is true.
     expect(screen.getByText(spell ? spell.name : String(item.info!.spellId))).toBeTruthy()
@@ -96,7 +96,7 @@ describe('PoiLayer, on the points Season 3 brings', () => {
 
   it('draws an Iron Star with the icon and name of the spell it launches', () => {
     const star = firstOf('iron-docks', 'ironDocksIronStar')
-    const spell = getSpell(star.info!.spellId, 'en')!
+    const spell = getSpell(star.info!.spellId!, 'en')!
     const { container } = renderEn(<PoiLayer pois={[star]} onHover={() => {}} />, { wrapper: svg })
     expect(container.querySelector('image')!.getAttribute('href')).toBe(iconUrl(spell.icon))
     expect(container.querySelector('title')!.textContent).toBe(spell.name)
@@ -115,8 +115,69 @@ describe('PoiLayer, on the points Season 3 brings', () => {
   })
 
   it('still draws a type it does not know as a question mark', () => {
-    const { container } = renderEn(<PoiLayer pois={[firstOf('maisara-caverns', 'genericAssignablePOI')]} onHover={() => {}} />, { wrapper: svg })
-    expect(drawn(container).glyph).toBe('?')
+    // Every type the seasons hold is known, so this point is ours: an unknown one has no real sample.
+    const unknown: Poi = { type: 'riftPortal', x: 0, y: -1, sublevel: 1 }
+    const { container } = renderEn(<PoiLayer pois={[unknown]} onHover={() => {}} />, { wrapper: svg })
+    expect(drawn(container)).toEqual({ glyph: '?', name: 'usable item' })
+  })
+})
+
+/** The real point of a dungeon whose own name in MDT's English is `name`, numbered `index` if given. */
+const named = (slug: string, name: string, index?: number) =>
+  poisOf(slug).find((p) => p.info?.name === name && (index === undefined || p.index === index))!
+
+describe('PoiLayer, on the points that name themselves', () => {
+  it('puts a snitch’s number where its name leaves room for it, in English', () => {
+    const { container } = renderEn(<PoiLayer pois={[named('murder-row', 'Snitch %d Interrogated', 3)]} onHover={() => {}} />, { wrapper: svg })
+    expect(drawn(container)).toEqual({ glyph: '◆', name: 'Snitch 3 Interrogated' })
+  })
+
+  it('names a snitch in MDT’s French for a French reader', () => {
+    const { container } = renderFr(<PoiLayer pois={[named('murder-row', 'Snitch %d Interrogated', 3)]} onHover={() => {}} />, { wrapper: svg })
+    expect(drawn(container)).toEqual({ glyph: '◆', name: 'Mouchard 3 interrogé' })
+  })
+
+  it('puts a prisoner’s number after a name that leaves no room for it', () => {
+    const prisoner = named('maisara-caverns', 'Witherbark Prisoner', 7)
+    const en = renderEn(<PoiLayer pois={[prisoner]} onHover={() => {}} />, { wrapper: svg })
+    expect(drawn(en.container)).toEqual({ glyph: '◆', name: 'Witherbark Prisoner 7' })
+    cleanup()
+    const fr = renderFr(<PoiLayer pois={[prisoner]} onHover={() => {}} />, { wrapper: svg })
+    expect(drawn(fr.container)).toEqual({ glyph: '◆', name: 'Prisonnier Fânécorce 7' })
+  })
+
+  it('names an offering, which carries no number', () => {
+    const { container } = renderFr(<PoiLayer pois={[named('den-of-nalorakk', 'Berry Bush')]} onHover={() => {}} />, { wrapper: svg })
+    expect(drawn(container)).toEqual({ glyph: '◆', name: 'Buisson à baies' })
+  })
+
+  it('numbers a spell’s name too, and keeps its icon', () => {
+    const incense = poisOf('den-of-nalorakk').find((p) => p.info?.spellId && p.index === 2)!
+    const spell = getSpell(incense.info!.spellId!, 'fr')!
+    const { container } = renderFr(<PoiLayer pois={[incense]} onHover={() => {}} />, { wrapper: svg })
+    expect(container.querySelector('image')!.getAttribute('href')).toBe(iconUrl(spell.icon))
+    expect(container.querySelector('title')!.textContent).toBe(`${spell.name} 2`)
+  })
+})
+
+describe('PoiTooltip, on the points that name themselves', () => {
+  it('names an offering and gives MDT’s description of it, with no item line', () => {
+    renderEn(<PoiTooltip poi={named('den-of-nalorakk', 'Barrel of Apples')} />)
+    expect(screen.getByText('Barrel of Apples')).toBeTruthy()
+    expect(screen.getByText('Acquire 6 Offerings')).toBeTruthy()
+    expect(screen.queryByText('usable item')).toBeNull()
+  })
+
+  it('gives them in French for a French reader', () => {
+    renderFr(<PoiTooltip poi={named('den-of-nalorakk', 'Barrel of Apples')} />)
+    expect(screen.getByText('Tonneau de pommes')).toBeTruthy()
+    expect(screen.getByText('Obtenez 6 offrandes')).toBeTruthy()
+    expect(screen.queryByText('objet utilisable')).toBeNull()
+  })
+
+  it('names a numbered snitch with its number', () => {
+    renderEn(<PoiTooltip poi={named('murder-row', 'Snitch %d Interrogated', 4)} />)
+    expect(screen.getByText('Snitch 4 Interrogated')).toBeTruthy()
   })
 })
 
@@ -135,7 +196,7 @@ describe('PoiTooltip, on the points Season 3 brings', () => {
 
   it('gives an Iron Star its spell’s name and description, as an item', () => {
     const star = firstOf('iron-docks', 'ironDocksIronStar')
-    const spell = getSpell(star.info!.spellId, 'en')!
+    const spell = getSpell(star.info!.spellId!, 'en')!
     renderEn(<PoiTooltip poi={star} />)
     expect(screen.getByText(spell.name)).toBeTruthy()
     expect(screen.getByText(spell.description!)).toBeTruthy()

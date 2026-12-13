@@ -10,10 +10,10 @@ systems share the load, and **they must not be confused**:
 
 | | UI chrome | Written content | Game terms |
 | --- | --- | --- | --- |
-| What | Buttons, headings, legends, messages | Threats, traps, spell notes, prose | Mob names, spell names and descriptions |
+| What | Buttons, headings, legends, messages | Threats, traps, spell notes, prose | Mob names, spell names and descriptions, named map points |
 | Where | `src/lib/i18n/en.ts` and `fr.ts` | `content/<dungeon>/*.md` and `*.fr.md` | `src/data/generated/` |
 | Who writes it | You, by hand | RwlRwlRwlRwl, by hand | **The pipeline** — MDT and Wowhead |
-| When | At build time | At build time (Vite glob) | `npm run fetch:assets` |
+| When | At build time | At build time (Vite glob) | `npm run fetch:assets`; `npm run extract` for map points |
 
 **The rule that matters: no game term is ever translated by hand.** Writing `'Démembrer'` into
 `fr.ts` is a bug, not a translation — that name comes from Wowhead and updates itself on the
@@ -287,6 +287,14 @@ its two fields fall back to different places: the **name** to MDT's, the **type*
 English and then MDT's `creatureType` — Wowhead files some creatures under no type at all, and
 an English "Totem" in a French card beats an empty space.
 
+### Map points that name themselves come from MDT, not Wowhead
+
+A map point with no spell — "Snitch %d Interrogated", "Witherbark Prisoner" — names itself with a
+key into MDT's string table, and MDT ships the translations in its `Locales/<client>.lua` files.
+`npm run extract` reads them for every `client` in `WOWHEAD_LOCALES` and writes them into the
+dungeon's file as `info.text.<lang>`; the `mdt-pipeline` skill has the detail. Nothing about them
+goes through Wowhead or `fetch:assets`, and none of them belongs in `fr.ts`.
+
 ### Wowhead links
 
 `wowheadUrl(spellId, locale)` in [data.ts](../../../src/lib/data.ts). English is served at the
@@ -311,7 +319,9 @@ integers until the language matches.
 
 **2. Declare it.** One entry in `LOCALES`
 ([locales.ts](../../../src/lib/i18n/locales.ts)) and one in `WOWHEAD_LOCALES`
-([config.mjs](../../../scripts/config.mjs)), with the code you just probed.
+([config.mjs](../../../scripts/config.mjs)), with the code you just probed and the game client's
+locale — `deDE`, say — as `client`. That one is not probed: it is the name of a file in MDT's
+`Locales/` folder, so look there.
 
 **3. Write the dictionary.** Copy `fr.ts` to `<lang>.ts`, translate the values, register it in
 the `DICTIONARIES` map of [context.tsx](../../../src/lib/i18n/context.tsx). Do not chase the

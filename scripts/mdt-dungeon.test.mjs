@@ -4,7 +4,7 @@
 import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { AFFIX_SPELLS } from './config.mjs'
+import { AFFIX_SPELLS, WOWHEAD_LOCALES } from './config.mjs'
 import { readGeneratedDungeons } from './generated-dungeons.mjs'
 import { LuaExpr, parseAssignment, toPlain } from './lua-table.mjs'
 import {
@@ -20,6 +20,7 @@ import {
   POI_SPELLS,
   POI_TYPES,
   readLocalNumber,
+  readMdtStrings,
   summarise,
   unwrap,
 } from './mdt-dungeon.mjs'
@@ -330,6 +331,159 @@ describe('POIs', () => {
   })
 })
 
+/** MDT's own locale files, committed verbatim from 6.3.35 — see __fixtures__/README.md. */
+const LOCALE_FILES = Object.fromEntries(
+  ['enUS', 'frFR'].map((client) => [
+    client,
+    fs.readFileSync(fileURLToPath(new URL(`./__fixtures__/Locales/${client}.lua`, import.meta.url)), 'utf8'),
+  ]),
+)
+const strings = readMdtStrings(LOCALE_FILES, WOWHEAD_LOCALES)
+
+describe('MDT’s strings', () => {
+  it('reads each codex language from the locale file of its client', () => {
+    expect(strings.en.get('Berry Bush')).toBe('Berry Bush')
+    expect(strings.fr.get('Berry Bush')).toBe('Buisson à baies')
+  })
+
+  it('reads a string a language leaves untranslated in English, as MDT shows it in game', () => {
+    // MDT 6.3.35's French file translates every string its English one has, so the gap is ours:
+    // a French file with no strings at all.
+    const french = readMdtStrings({ ...LOCALE_FILES, frFR: '' }, WOWHEAD_LOCALES).fr
+    expect(french.get('Berry Bush')).toBe('Berry Bush')
+  })
+
+  it('names the locale file it was not given', () => {
+    expect(() => readMdtStrings({ enUS: LOCALE_FILES.enUS }, WOWHEAD_LOCALES)).toThrow(/frFR/)
+  })
+})
+
+/**
+ * Two of Den of Nalorakk's points and one of Murder Row's, verbatim from MDT 6.3.35, under their
+ * own indices: a point numbered and pointing at a spell, an offering that names itself and
+ * describes itself, and a snitch whose name leaves a `%d` for its number.
+ */
+const NAMED_POIS_LUA = `MDT.mapPOIs[dungeonIndex] = {
+  [1] = {
+    [3] = {
+      ["type"] = "genericAssignablePOI",
+      ["x"] = 199.9,
+      ["y"] = -431,
+      ["index"] = 2,
+      ["textAnchor"] = "LEFT",
+      ["textAnchorTo"] = "RIGHT",
+      ["info"] = {
+        ["texture"] = 135265,
+        ["spellId"] = 1271545,
+        ["size"] = 15,
+        ["fontSize"] = 6,
+        ["textOffsetX"] = 1,
+        ["textOffsetY"] = 0,
+      },
+    },
+    [5] = {
+      ["type"] = "genericAssignablePOI",
+      ["x"] = 205.51918350488,
+      ["y"] = -317.40444367503,
+      ["textAnchor"] = "TOP",
+      ["textAnchorTo"] = "BOTTOM",
+      ["info"] = {
+        ["name"] = "Barrel of Apples",
+        ["description"] = "Acquire 6 Offerings",
+        ["atlas"] = "ChatBallon",
+        ["size"] = 20,
+        ["fontSize"] = 5,
+        ["textOffsetX"] = 0,
+        ["textOffsetY"] = 3,
+      },
+    },
+    [6] = {
+      ["type"] = "genericAssignablePOI",
+      ["x"] = 643.15357254173,
+      ["y"] = -516.87104180165,
+      ["index"] = 1,
+      ["textAnchor"] = "RIGHT",
+      ["textAnchorTo"] = "LEFT",
+      ["info"] = {
+        ["name"] = "Snitch %d Interrogated",
+        ["texture"] = 2056011,
+        ["size"] = 10,
+        ["fontSize"] = 5,
+        ["textOffsetX"] = -1,
+        ["textOffsetY"] = 0,
+      },
+    },
+  },
+};`
+
+describe('POIs that name themselves', () => {
+  const parsed = toPlain(parseAssignment(NAMED_POIS_LUA, 'mapPOIs'), { arrays: false })
+  const warned = []
+  const [numberedSpell, offering, snitch] = normalisePois(parsed, (w) => warned.push(w), strings)
+
+  it('knows the type, so it warns about none of them', () => {
+    expect(POI_TYPES).toContain('genericAssignablePOI')
+    expect(warned).toEqual([])
+  })
+
+  it('gives a named point its words in every language, from MDT’s locale files', () => {
+    expect(offering.info.text).toEqual({
+      en: { name: 'Barrel of Apples', description: 'Acquire 6 Offerings' },
+      fr: { name: 'Tonneau de pommes', description: 'Obtenez 6 offrandes' },
+    })
+  })
+
+  it('keeps what MDT wrote beside its words', () => {
+    expect(offering).toMatchObject({
+      type: 'genericAssignablePOI',
+      textAnchor: 'TOP',
+      sublevel: 1,
+      info: { name: 'Barrel of Apples', description: 'Acquire 6 Offerings', atlas: 'ChatBallon', size: 20 },
+    })
+  })
+
+  it('leaves a numbered name’s %d to the app, with the number beside it', () => {
+    expect(snitch.index).toBe(1)
+    expect(snitch.info.text).toEqual({
+      en: { name: 'Snitch %d Interrogated' },
+      fr: { name: 'Mouchard %d interrogé' },
+    })
+  })
+
+  it('gives a point that names a spell no words of its own: the spell has them', () => {
+    expect(numberedSpell.index).toBe(2)
+    expect(numberedSpell.info.spellId).toBe(1271545)
+    expect(numberedSpell.info.text).toBeUndefined()
+  })
+
+  it('turns each %s of a description into a line break, as MDT’s tooltip does', () => {
+    // No point's description holds a `%s` yet, so this table is ours; the string is MDT's own.
+    const [point] = normalisePois(
+      { 1: { 1: { type: 'genericAssignablePOI', x: 1, y: -2, info: { description: 'CannonNote' } } } },
+      () => {},
+      strings,
+    )
+    expect(point.info.text.en.description).toBe('Heavy Cannon\nUsable by players\nDamages both enemies and allies')
+  })
+
+  it('keeps a word MDT has no string for as written, and reports it once', () => {
+    // No real point names a missing string, so these are ours: what is under test is the gap.
+    const own = []
+    const point = { type: 'genericAssignablePOI', x: 1, y: -2, info: { name: 'Unheard Of' } }
+    const pois = normalisePois({ 1: { 1: point, 2: point } }, (w) => own.push(w), strings)
+    expect(pois.map((p) => p.info.text)).toEqual([
+      { en: { name: 'Unheard Of' }, fr: { name: 'Unheard Of' } },
+      { en: { name: 'Unheard Of' }, fr: { name: 'Unheard Of' } },
+    ])
+    expect(own).toHaveLength(1)
+    expect(own[0]).toContain('Unheard Of')
+  })
+
+  it('writes no words when it is given no strings to read them from', () => {
+    expect(normalisePois(parsed, () => {})[1].info.text).toBeUndefined()
+  })
+})
+
 /**
  * A dungeon MDT's development branch lists before populating it — Thraegar's Stand on `ptr-12.2`,
  * committed verbatim (see __fixtures__/README.md). A preview season carries dungeons in exactly
@@ -389,11 +543,23 @@ describe('The committed data', () => {
     }
   })
 
-  it('holds only POI types POI_TYPES knows, but for the one #55 tracks', () => {
+  it('holds only POI types POI_TYPES knows', () => {
     const types = new Set(committed.flatMap((d) => (d.pois ?? []).map((p) => p.type)))
-    // `genericAssignablePOI` stays unknown until #55 decides how the codex shows it.
-    types.delete('genericAssignablePOI')
     expect([...types].filter((t) => !POI_TYPES.includes(t))).toEqual([])
+  })
+
+  it('gives every point that names itself its words in every language', () => {
+    const named = committed.flatMap((d) =>
+      (d.pois ?? []).filter((p) => p.info?.name || p.info?.description).map((p) => ({ slug: d.slug, poi: p })),
+    )
+    expect(named.length).toBeGreaterThan(0) // otherwise this proves nothing
+    for (const { slug, poi } of named) {
+      for (const { lang } of WOWHEAD_LOCALES) {
+        const words = poi.info.text?.[lang]
+        if (poi.info.name) expect(words?.name, `${slug}: ${poi.info.name} (${lang})`).toBeTruthy()
+        if (poi.info.description) expect(words?.description, `${slug}: ${poi.info.description} (${lang})`).toBeTruthy()
+      }
+    }
   })
 
   it('points Iron Docks’ three stars at the spell MDT shows in their tooltip', () => {

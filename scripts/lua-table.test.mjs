@@ -1,8 +1,10 @@
 // ABOUTME: Tests the Lua table parser against the syntax MDT actually emits.
 // ABOUTME: Covers sparse integer keys, string concatenation and locale lookups.
 
+import fs from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { LuaExpr, parseAssignment, parseTableAt, toPlain } from './lua-table.mjs'
+import { LuaExpr, parseAssignment, parseKeyedAssignments, parseTableAt, toPlain } from './lua-table.mjs'
 
 /** A backslash, built rather than written, so escape sequences stay readable below. */
 const BS = String.fromCharCode(92)
@@ -316,5 +318,41 @@ describe('A realistic MDT extract', () => {
   it('leaves a lone clone without a pack rather than inventing one', () => {
     expect(mob.clones['4'].g).toBe(5)
     expect(mob.clones['9'].g).toBeUndefined()
+  })
+})
+
+/** MDT's own locale files, committed verbatim — see __fixtures__/README.md. */
+const localeFile = (name) =>
+  fs.readFileSync(fileURLToPath(new URL(`./__fixtures__/Locales/${name}.lua`, import.meta.url)), 'utf8')
+
+describe('parseKeyedAssignments, on MDT’s locale files', () => {
+  const english = localeFile('enUS')
+  const french = localeFile('frFR')
+  /** Every statement the files hold, counted without the parser: one `L[` per line. */
+  const statements = (src) => src.split('\n').filter((line) => line.startsWith('L[')).length
+
+  it('reads every statement, and nothing of the lines around them', () => {
+    expect(parseKeyedAssignments(english, 'L').size).toBe(statements(english))
+    // The French file opens on a locale guard and two `local` lines; none of them is an entry.
+    expect(parseKeyedAssignments(french, 'L').size).toBe(statements(french))
+  })
+
+  it('keys each string by MDT’s English text', () => {
+    expect(parseKeyedAssignments(french, 'L').get('Snitch %d Interrogated')).toBe('Mouchard %d interrogé')
+  })
+
+  it('unescapes a line break and a quote, as Lua does', () => {
+    expect(parseKeyedAssignments(english, 'L').get('insertTextHint')).toContain('to place text.\nClick a text')
+    expect(parseKeyedAssignments(french, 'L').get('MaggotNote')).toContain('le buff "Parasite" tentent')
+  })
+
+  it('reads the CRLF lines the addon ships as it reads LF', () => {
+    // Git stores the fixture with LF (.gitattributes); the installed addon's files end in CRLF.
+    const crlf = french.replaceAll('\n', '\r\n')
+    expect(parseKeyedAssignments(crlf, 'L')).toEqual(parseKeyedAssignments(french, 'L'))
+  })
+
+  it('reads only the table it is asked for', () => {
+    expect(parseKeyedAssignments(english, 'MDT').size).toBe(0)
   })
 })

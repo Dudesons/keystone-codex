@@ -2318,7 +2318,17 @@
     "size": 20,
     "fontSize": 5,
     "textOffsetX": 0,
-    "textOffsetY": 3
+    "textOffsetY": 3,
+    "text": {
+     "en": {
+      "name": "Barrel of Apples",
+      "description": "Acquire 6 Offerings"
+     },
+     "fr": {
+      "name": "Tonneau de pommes",
+      "description": "Obtenez 6 offrandes"
+     }
+    }
    },
    "sublevel": 1
   },
@@ -2335,7 +2345,17 @@
     "size": 20,
     "fontSize": 5,
     "textOffsetX": -3,
-    "textOffsetY": 0
+    "textOffsetY": 0,
+    "text": {
+     "en": {
+      "name": "Barrel of Apples",
+      "description": "Acquire 6 Offerings"
+     },
+     "fr": {
+      "name": "Tonneau de pommes",
+      "description": "Obtenez 6 offrandes"
+     }
+    }
    },
    "sublevel": 1
   },
@@ -2352,7 +2372,17 @@
     "size": 20,
     "fontSize": 5,
     "textOffsetX": 0,
-    "textOffsetY": -3
+    "textOffsetY": -3,
+    "text": {
+     "en": {
+      "name": "Berry Bush",
+      "description": "Acquire 6 Offerings"
+     },
+     "fr": {
+      "name": "Buisson à baies",
+      "description": "Obtenez 6 offrandes"
+     }
+    }
    },
    "sublevel": 1
   },
@@ -2369,7 +2399,17 @@
     "size": 20,
     "fontSize": 5,
     "textOffsetX": -3,
-    "textOffsetY": 0
+    "textOffsetY": 0,
+    "text": {
+     "en": {
+      "name": "Salmon Pool",
+      "description": "Acquire 6 Offerings"
+     },
+     "fr": {
+      "name": "Banc de saumons",
+      "description": "Obtenez 6 offrandes"
+     }
+    }
    },
    "sublevel": 1
   },
@@ -2386,7 +2426,17 @@
     "size": 20,
     "fontSize": 5,
     "textOffsetX": 3,
-    "textOffsetY": 0
+    "textOffsetY": 0,
+    "text": {
+     "en": {
+      "name": "Salmon Pool",
+      "description": "Acquire 6 Offerings"
+     },
+     "fr": {
+      "name": "Banc de saumons",
+      "description": "Obtenez 6 offrandes"
+     }
+    }
    },
    "sublevel": 1
   },
@@ -2403,7 +2453,17 @@
     "size": 20,
     "fontSize": 5,
     "textOffsetX": 0,
-    "textOffsetY": 3
+    "textOffsetY": 3,
+    "text": {
+     "en": {
+      "name": "Berry Bush",
+      "description": "Acquire 6 Offerings"
+     },
+     "fr": {
+      "name": "Buisson à baies",
+      "description": "Obtenez 6 offrandes"
+     }
+    }
    },
    "sublevel": 1
   },
@@ -2420,7 +2480,17 @@
     "size": 20,
     "fontSize": 5,
     "textOffsetX": 3,
-    "textOffsetY": 0
+    "textOffsetY": 0,
+    "text": {
+     "en": {
+      "name": "Barrel of Apples",
+      "description": "Acquire 6 Offerings"
+     },
+     "fr": {
+      "name": "Tonneau de pommes",
+      "description": "Obtenez 6 offrandes"
+     }
+    }
    },
    "sublevel": 1
   },
@@ -2437,7 +2507,17 @@
     "size": 20,
     "fontSize": 5,
     "textOffsetX": -3,
-    "textOffsetY": 0
+    "textOffsetY": 0,
+    "text": {
+     "en": {
+      "name": "Barrel of Apples",
+      "description": "Acquire 6 Offerings"
+     },
+     "fr": {
+      "name": "Tonneau de pommes",
+      "description": "Obtenez 6 offrandes"
+     }
+    }
    },
    "sublevel": 1
   }
