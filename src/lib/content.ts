@@ -26,7 +26,7 @@
 
 import type { CardFile } from './cardFile'
 import { DungeonNotLoadedError, isDungeon } from './data'
-import { renderBlock, renderInline } from './markdown'
+import { holdsWriting, renderBlock, renderInline } from './markdown'
 import { DEFAULT_LOCALE, type Locale } from './i18n/locales'
 import { parseTips, type Tip } from './tips'
 
@@ -187,8 +187,11 @@ export function registerCards(slug: string, locale: Locale, cards: CardFile[]): 
   dungeonCache.clear()
 
   for (const { path, name, data, body } of cards) {
-    // Generated templates only contain HTML help comments: they do not count as writing.
-    const prose = body.replace(/<!--[\s\S]*?-->/g, '').trim()
+    // Generated templates only contain HTML help comments: they do not count as writing. Nor do
+    // the headings the plan template puts over them, so a body holding nothing else is no prose:
+    // the card counts as unwritten, and a translation left so falls back to its base.
+    const stripped = body.replace(/<!--[\s\S]*?-->/g, '').trim()
+    const prose = holdsWriting(stripped) ? stripped : ''
 
     if (name === '_dungeon') {
       slot(dungeonFiles, slug)[locale] = {

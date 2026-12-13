@@ -1,7 +1,9 @@
 // ABOUTME: Tests the loading and merging of content/**.md against the real files.
-// ABOUTME: Covers a written entry, a stub, the bilingual pair, the fallback, and annotated ids.
+// ABOUTME: Covers a written entry, a stub, the bilingual pair, the fallback, annotated ids and empty headings.
 
 import { describe, expect, it } from 'vitest'
+import { buildDungeonStub } from '../../scripts/content-stub.mjs'
+import { parseCardFile } from './cardFile'
 import {
   ROLES,
   contentProgress,
@@ -11,8 +13,11 @@ import {
   isRank,
   isRole,
   npcIdList,
+  registerCards,
 } from './content'
 import { dungeonList, getLookup, getNpcLabel, getSpell } from './data'
+import { LOCALES } from './i18n/locales'
+import { emptyHeadings } from '../test/headings'
 import { loadEverything } from '../test/load'
 
 // Awaited here rather than in a beforeAll: the describe blocks below read the stores while the
@@ -133,10 +138,30 @@ describe('Mob with no file', () => {
 })
 
 describe('Dungeon entry', () => {
-  it('loads `_dungeon.md` and renders its route plan', () => {
-    const dungeon = getDungeonContent(SLUG)
-    expect(dungeon).toBeDefined()
-    expect(dungeon!.html).toContain('Route plan')
+  it('loads `_dungeon.md`', () => {
+    expect(getDungeonContent(SLUG)).toBeDefined()
+  })
+
+  it('renders the section someone has written', () => {
+    const { html } = getDungeonContent(untranslatedPlan)!
+    expect(html).toContain('<h2>Route plan</h2>')
+    expect(html).toContain('Pack order, skips, where to drop bloodlust.')
+  })
+
+  it('leaves out the section that still holds only its help comment', () => {
+    expect(getDungeonContent(untranslatedPlan)!.html).not.toContain('Affixes')
+  })
+
+  it('renders nothing for the plan `npm run scaffold` writes', () => {
+    // The scaffold's own output, read the way the codexData plugin reads a file off disk, under
+    // a slug no dungeon and no other test has.
+    const slug = '__scaffolded__'
+    const file = parseCardFile(
+      `content/${slug}/_dungeon.md`,
+      buildDungeonStub({ slug, englishName: 'Scaffolded Dungeon' }),
+    )!
+    registerCards(file.slug, file.locale, [file.card])
+    expect(getDungeonContent(slug)!.html).toBe('')
   })
 
   it('leaves timer and summary empty until they are filled in', () => {
@@ -197,6 +222,9 @@ describe('Falling back to the base language', () => {
   })
 
   it('serves the base dungeon plan in both languages', () => {
+    // The French file beside it is the template left as it is: headings over help comments are
+    // no translation, and must not stand in for the plan someone wrote.
+    expect(getDungeonContent(untranslatedPlan, 'fr')!.html).toContain('<h2>Route plan</h2>')
     expect(getDungeonContent(untranslatedPlan, 'fr')!.html).toBe(
       getDungeonContent(untranslatedPlan, 'en')!.html,
     )
@@ -204,6 +232,35 @@ describe('Falling back to the base language', () => {
 
   it('fabricates nothing for a mob with no file at all', () => {
     expect(getMobContent(SLUG, NO_ENTRY, 'fr')).toBeUndefined()
+  })
+})
+
+/**
+ * A heading with nothing under it announces a section nobody has written.
+ *
+ * Every plan starts that way: the scaffold writes "Route plan" and "Affixes" over help comments
+ * alone, and each French sibling carries the same two in French. A card can end up there too, by
+ * a heading written ahead of its paragraph. This sweeps every plan and every card the pool carries,
+ * in each language, for one.
+ */
+describe('Headings', () => {
+  // A set: a mob listed several times among the enemies shares one card.
+  const offenders = new Set<string>()
+  for (const summary of dungeonList) {
+    for (const locale of LOCALES) {
+      for (const heading of emptyHeadings(getDungeonContent(summary.slug, locale)?.html ?? '')) {
+        offenders.add(`content/${summary.slug}/_dungeon, in ${locale}: "${heading}"`)
+      }
+      for (const enemy of getLookup(summary.slug)?.dungeon.enemies ?? []) {
+        for (const heading of emptyHeadings(getMobContent(summary.slug, enemy.id, locale)?.html ?? '')) {
+          offenders.add(`content/${summary.slug}/${enemy.id}-*, in ${locale}: "${heading}"`)
+        }
+      }
+    }
+  }
+
+  it('all have something written under them, in every plan and every card', () => {
+    expect([...offenders]).toEqual([])
   })
 })
 
