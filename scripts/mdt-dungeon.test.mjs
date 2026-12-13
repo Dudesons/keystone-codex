@@ -8,6 +8,7 @@ import { AFFIX_SPELLS } from './config.mjs'
 import { LuaExpr, parseAssignment, toPlain } from './lua-table.mjs'
 import {
   CC_ORDER,
+  extractionLine,
   extractTextureFolder,
   intEntries,
   normaliseCharacteristics,
@@ -161,6 +162,18 @@ describe('summarise', () => {
   it('reaches the forces the dungeon requires', () => {
     // Below 100% the extraction missed something; MDT pools always leave slack above it.
     expect(summarise(dungeon).forces).toBeGreaterThanOrEqual(dungeon.totalCount)
+  })
+})
+
+describe('extractionLine', () => {
+  it('prints a populated dungeon’s force coverage', () => {
+    expect(extractionLine(dungeon, 'current')).toMatch(
+      /^Altar of Fangs +idx=164 +mobs= *\d+ clones= 157 packs= 46 boss=3 forces=963\/817 \(118%\)$/,
+    )
+  })
+
+  it('prints a populated preview dungeon exactly as a current one', () => {
+    expect(extractionLine(dungeon, 'preview')).toBe(extractionLine(dungeon, 'current'))
   })
 })
 
@@ -345,5 +358,13 @@ describe('A dungeon MDT has not populated yet', () => {
     expect(empty.textureFolder).toBeNull()
     expect(empty.mapID).toBeUndefined()
     expect(empty.pois).toEqual([])
+  })
+
+  it('reads as no mobs yet in a preview, whose development data has a gap to wait out', () => {
+    expect(extractionLine(empty, 'preview')).toMatch(/^Thraegar's Stand +idx=170 +no mobs yet$/)
+  })
+
+  it('reads as the shortfall it is in the current season, where it means a broken file', () => {
+    expect(extractionLine(empty, 'current')).toMatch(/forces=0\/0 \(0%\) {2}<-- not enough forces$/)
   })
 })

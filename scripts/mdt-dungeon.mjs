@@ -189,3 +189,24 @@ export function summarise(dungeon) {
   const forces = dungeon.enemies.reduce((n, e) => n + e.count * e.clones.length, 0)
   return { clones, packs: packs.size, bosses, forces }
 }
+
+/**
+ * The line the extraction prints for one dungeon.
+ *
+ * The reachable force total must cover the required total, otherwise extraction missed something.
+ * A preview dungeon MDT lists before populating it reads `no mobs yet`: its development data has a
+ * gap to wait out, not a miss. An empty dungeon of the current season gets no such pass — there it
+ * means an MDT format change or a broken file, and it reads as the shortfall it is.
+ */
+export function extractionLine(dungeon, status) {
+  const head = `${dungeon.englishName.padEnd(22)} idx=${String(dungeon.mdtIndex).padEnd(4)} `
+  if (dungeon.enemies.length === 0 && status === 'preview') return `${head}no mobs yet`
+  const stats = summarise(dungeon)
+  const coverage = dungeon.totalCount ? Math.round((stats.forces / dungeon.totalCount) * 100) : 0
+  const flag = coverage < 100 ? '  <-- not enough forces' : ''
+  return (
+    `${head}mobs=${String(dungeon.enemies.length).padStart(3)} clones=${String(stats.clones).padStart(4)} ` +
+    `packs=${String(stats.packs).padStart(3)} boss=${stats.bosses} ` +
+    `forces=${stats.forces}/${dungeon.totalCount} (${coverage}%)${flag}`
+  )
+}

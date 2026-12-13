@@ -21,7 +21,14 @@ import { CONTENT_DIR, GENERATED_DIR, ROOT, WOWHEAD_LOCALES } from './config.mjs'
 import { diffDungeon, diffSpells, labelTableFindings } from './mdt-diff.mjs'
 import { annotatedSpellIds, auditDungeon, readCardFacts } from './card-audit.mjs'
 import { autoFieldFindings, refreshAutoFields } from './card-auto-fields.mjs'
-import { renderReport, reportFileName, summariseFindings } from './mdt-report-md.mjs'
+import {
+  describeVersions,
+  renderReport,
+  reportFileName,
+  reportVersions,
+  staleBaseWarning,
+  summariseFindings,
+} from './mdt-report-md.mjs'
 import { extractedRows } from './season-index.mjs'
 
 const RELEASES_URL = 'https://github.com/Nnoggie/MythicDungeonTools/releases'
@@ -103,17 +110,15 @@ function main() {
     : { version: null }
   const baseMeta = readJsonAtRev(args.base, 'src/data/generated/mdt.json') ?? { version: null }
 
-  if (baseMeta.version && baseMeta.version === currentMeta.version) {
-    console.warn(
-      `  ! ${args.base} and the working tree both report MDT ${currentMeta.version}.\n` +
-        `    Either nothing was updated, or ${args.base} is not a pre-update state.`,
-    )
-  }
+  // Both MDTs the codex is read from: the release players have, and the preview's development branch.
+  const versions = reportVersions(baseMeta, currentMeta)
+  const warning = staleBaseWarning(versions, args.base)
+  if (warning) console.warn(warning)
 
   // Checked before anything on disk is touched: a refusal that fires after --apply has already
   // rewritten cards is not a refusal.
   const date = new Date().toISOString().slice(0, 10)
-  const name = reportFileName({ date, from: baseMeta.version, to: currentMeta.version })
+  const name = reportFileName({ date, ...versions })
   const out = path.join(REPORT_DIR, name)
 
   fs.mkdirSync(REPORT_DIR, { recursive: true })
@@ -188,15 +193,14 @@ function main() {
     renderReport({
       findings,
       base: args.base,
-      from: baseMeta.version,
-      to: currentMeta.version,
+      ...versions,
       date,
       releasesUrl: RELEASES_URL,
     }),
     'utf8',
   )
 
-  console.log(`\nMDT ${baseMeta.version ?? 'unknown'} -> ${currentMeta.version ?? 'unknown'}`)
+  console.log(`\n${describeVersions(versions, '->')}`)
   console.log('dungeon'.padEnd(22) + ' 1   2   3   4   5   6')
   for (const row of summariseFindings(findings)) {
     const c = row.counts

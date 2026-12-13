@@ -1,5 +1,5 @@
-// ABOUTME: Renders findings as the markdown report, and names the file it lands in.
-// ABOUTME: Pure: every rule that produced a finding lives elsewhere, this only formats.
+// ABOUTME: Renders findings as the markdown report, names the file it lands in, and words the versions compared.
+// ABOUTME: Pure: every rule that produced a finding lives elsewhere; this decides only names and wording.
 
 /** What each severity means, in the order the report presents them. */
 const SEVERITIES = [
@@ -11,8 +11,56 @@ const SEVERITIES = [
   [6, 'Informational', 'What moved in the data, with no writing lost, though a few of these still name a follow-up.'],
 ]
 
-export function reportFileName({ date, from, to }) {
+/**
+ * The versions a report compares: the current season's MDT on each side, and the preview's.
+ *
+ * A side with no preview reads `none` — a base from before the preview was declared, or a working
+ * tree after it was promoted — so a preview's first extraction names itself `none-to-<version>`.
+ * A preview whose `.toc` could not be read is `unknown`, as the current season's version is.
+ */
+export function reportVersions(baseMeta, currentMeta) {
+  const previewOf = (meta) => (meta?.preview ? (meta.preview.version ?? 'unknown') : 'none')
+  return {
+    from: baseMeta?.version ?? null,
+    to: currentMeta?.version ?? null,
+    previewFrom: previewOf(baseMeta),
+    previewTo: previewOf(currentMeta),
+  }
+}
+
+/**
+ * The versions in one line: `MDT 6.3.35 → 6.3.35, preview none → 6.4.0-alpha1`. The preview's half
+ * appears only when either side has a preview, so a codex with none reads as it always did.
+ */
+export function describeVersions({ from, to, previewFrom = 'none', previewTo = 'none' }, arrow = '→') {
+  const release = `MDT ${from ?? 'unknown'} ${arrow} ${to ?? 'unknown'}`
+  if (previewFrom === 'none' && previewTo === 'none') return release
+  return `${release}, preview ${previewFrom} ${arrow} ${previewTo}`
+}
+
+/**
+ * The report's file name. A refresh of the preview alone is named after the preview's versions:
+ * the current season's would read `6.3.35-to-6.3.35`, which names nothing that happened.
+ */
+export function reportFileName({ date, from, to, previewFrom = 'none', previewTo = 'none' }) {
+  if (from === to && previewFrom !== previewTo) return `${date}-preview-${previewFrom}-to-${previewTo}.md`
   return `${date}-${from ?? 'unknown'}-to-${to ?? 'unknown'}.md`
+}
+
+/**
+ * The warning that the base does not look like a pre-update state, or null.
+ *
+ * It fires only when neither the current season's MDT nor the preview's moved: a preview refresh
+ * leaves the current version where it was, and that is an update. A base whose version is unknown
+ * cannot be judged either way.
+ */
+export function staleBaseWarning({ from, to, previewFrom = 'none', previewTo = 'none' }, base) {
+  if (!from || from !== to || previewFrom !== previewTo) return null
+  const what = previewTo === 'none' ? `MDT ${to}` : `MDT ${to} and preview ${previewTo}`
+  return (
+    `  ! ${base} and the working tree both report ${what}.\n` +
+    `    Either nothing was updated, or ${base} is not a pre-update state.`
+  )
 }
 
 export function summariseFindings(findings) {
@@ -66,9 +114,9 @@ function renderFinding(f) {
   return lines.join('\n')
 }
 
-export function renderReport({ findings, base, from, to, date, releasesUrl }) {
+export function renderReport({ findings, base, from, to, previewFrom, previewTo, date, releasesUrl }) {
   const out = [
-    `# MDT ${from ?? 'unknown'} → ${to ?? 'unknown'}`,
+    `# ${describeVersions({ from, to, previewFrom, previewTo })}`,
     '',
     `Generated on ${date}, comparing \`${base}\` against the working tree.`,
     '',

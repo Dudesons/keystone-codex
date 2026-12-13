@@ -177,3 +177,21 @@ export function extractedRows(index, seasonRows) {
   const extracted = new Set(seasonRows.filter((s) => s.status !== 'archived').flatMap((s) => s.dungeons))
   return index.filter((row) => extracted.has(row.slug))
 }
+
+/**
+ * The preview's MDT release, for `mdt.json`, or null when no preview is declared.
+ *
+ * Read from the preview's own dungeon files — their `mdtVersion` — rather than from the checkout,
+ * so an extraction run without `MDT_PREVIEW_PATH`, which rebuilds the preview from its committed
+ * files, keeps it. A file the current season also lists was read from `MDT_PATH` and says nothing
+ * about the preview; a preview with no file of its own has no development version to name.
+ *
+ * `byFile` maps an MDT file name to its dungeon, extracted or read back, as `buildSeasonIndex`
+ * takes it.
+ */
+export function previewRelease(seasons, currentId, previewId, byFile) {
+  if (!previewId) return null
+  const current = new Set(seasons.find((s) => s.id === currentId).dungeons)
+  const own = seasons.find((s) => s.id === previewId).dungeons.find((file) => !current.has(file))
+  return own === undefined ? null : { version: byFile.get(own).mdtVersion }
+}

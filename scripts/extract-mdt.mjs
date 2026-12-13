@@ -31,9 +31,15 @@ import {
   SEASONS,
 } from './config.mjs'
 import { readGeneratedDungeons } from './generated-dungeons.mjs'
-import { parseDungeon, summarise } from './mdt-dungeon.mjs'
+import { extractionLine, parseDungeon } from './mdt-dungeon.mjs'
 import { parseTocVersion } from './mdt-version.mjs'
-import { buildSeasonIndex, findOrphans, seasonSources, validateSeasons } from './season-index.mjs'
+import {
+  buildSeasonIndex,
+  findOrphans,
+  previewRelease,
+  seasonSources,
+  validateSeasons,
+} from './season-index.mjs'
 
 /** Where each MDT source sits on this machine, and what to check when a file is not there. */
 const MDT_SOURCES = {
@@ -75,27 +81,6 @@ function readAddonVersion(root) {
   return version
 }
 
-/**
- * One line per extracted dungeon. The reachable force total must cover the required total,
- * otherwise extraction missed something — unless MDT lists no mob at all yet, which a preview's
- * development data does: a gap to wait out, not a miss.
- */
-function logDungeon(dungeon) {
-  const head = `${dungeon.englishName.padEnd(22)} idx=${String(dungeon.mdtIndex).padEnd(4)} `
-  if (dungeon.enemies.length === 0) {
-    console.log(`${head}no mobs yet`)
-    return
-  }
-  const stats = summarise(dungeon)
-  const coverage = dungeon.totalCount ? Math.round((stats.forces / dungeon.totalCount) * 100) : 0
-  const flag = coverage < 100 ? '  <-- not enough forces' : ''
-  console.log(
-    `${head}mobs=${String(dungeon.enemies.length).padStart(3)} clones=${String(stats.clones).padStart(4)} ` +
-      `packs=${String(stats.packs).padStart(3)} boss=${stats.bosses} ` +
-      `forces=${stats.forces}/${dungeon.totalCount} (${coverage}%)${flag}`,
-  )
-}
-
 function main() {
   // Before anything is written: a malformed season list must not leave half an extraction.
   validateSeasons(SEASONS, CURRENT_SEASON, PREVIEW_SEASON)
@@ -127,7 +112,7 @@ function main() {
       const { slug, file: name, ...rest } = parseDungeon(readDungeonSource(from, file), file)
       // Beside the identity rather than after a thousand lines of enemies, where nobody would look.
       const dungeon = { slug, file: name, mdtVersion: version, ...rest }
-      logDungeon(dungeon)
+      console.log(extractionLine(dungeon, id === PREVIEW_SEASON ? 'preview' : 'current'))
       byFile.set(file, dungeon)
     }
   }
@@ -142,6 +127,7 @@ function main() {
   }
 
   const { index, seasons } = buildSeasonIndex(SEASONS, CURRENT_SEASON, PREVIEW_SEASON, byFile)
+  const preview = previewRelease(SEASONS, CURRENT_SEASON, PREVIEW_SEASON, byFile)
 
   for (const dungeon of extracted.values()) {
     fs.writeFileSync(
@@ -156,11 +142,12 @@ function main() {
     `${JSON.stringify(seasons, null, 2)}\n`,
     'utf8',
   )
-  // The current season's extraction only: the site footer cites it, and a preview's development
-  // version is not the release anyone plays.
+  // `version` is the current season's extraction: the release players have, which the site footer
+  // cites first. A preview's development version sits apart under `preview`, read from its dungeon
+  // files so that an extraction without MDT_PREVIEW_PATH keeps it.
   fs.writeFileSync(
     path.join(GENERATED_DIR, 'mdt.json'),
-    `${JSON.stringify({ version: versions.MDT_PATH, expansion: MDT_FOLDER }, null, 2)}\n`,
+    `${JSON.stringify({ version: versions.MDT_PATH, expansion: MDT_FOLDER, ...(preview && { preview }) }, null, 2)}\n`,
     'utf8',
   )
   console.log(
