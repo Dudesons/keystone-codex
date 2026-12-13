@@ -91,7 +91,8 @@ describe('Header', () => {
 
   it('speaks French when the reader does', async () => {
     const { container } = await openFr(at(`/d/${SLUG}`))
-    expect(await screen.findByRole('heading', { name: lookup.dungeon.englishName })).toBeDefined()
+    // French is not loaded up front, for the switch above: run alone, this test meets it cold.
+    expect(await screen.findByRole('heading', { name: lookup.dungeon.englishName }, FIRST_LOAD)).toBeDefined()
     expect(container.querySelector('header')!.textContent).toContain('Résumé')
   })
 })

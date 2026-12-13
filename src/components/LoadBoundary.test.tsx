@@ -26,60 +26,78 @@ class Above extends Component<{ children: ReactNode }, { caught?: Error }> {
   }
 }
 
+/**
+ * Runs `body` with `console.error` silenced, and checks that React reported `error` there: it
+ * logs every error a boundary catches, so that line is expected. Restored even when the body
+ * fails, so a later test's errors are never hidden.
+ */
+function reporting(error: Error, body: () => void) {
+  const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+  try {
+    body()
+    expect(logged.mock.calls.flat()).toContain(error)
+  } finally {
+    logged.mockRestore()
+  }
+}
+
 describe('LoadBoundary', () => {
   it('offers a reload when a page would not load', () => {
-    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
-    let reloads = 0
-    renderEn(
-      <LoadBoundary resetKey="/d/kings-rest" onReload={() => reloads++}>
-        <Throws error={new CodexLoadError('kings-rest')} />
-      </LoadBoundary>,
-    )
-    expect(screen.getByRole('alert').textContent).toContain('A new version may have been published')
-    fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
-    expect(reloads).toBe(1)
-    expect(logged).toHaveBeenCalled()
-    logged.mockRestore()
+    const error = new CodexLoadError('kings-rest')
+    reporting(error, () => {
+      let reloads = 0
+      renderEn(
+        <LoadBoundary resetKey="/d/kings-rest" onReload={() => reloads++}>
+          <Throws error={error} />
+        </LoadBoundary>,
+      )
+      expect(screen.getByRole('alert').textContent).toContain('A new version may have been published')
+      fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
+      expect(reloads).toBe(1)
+    })
   })
 
   it('says so in French', () => {
-    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
-    renderFr(
-      <LoadBoundary resetKey="/" onReload={() => {}}>
-        <Throws error={new CodexLoadError('kings-rest')} />
-      </LoadBoundary>,
-    )
-    expect(screen.getByRole('button', { name: 'Recharger' })).toBeTruthy()
-    logged.mockRestore()
+    const error = new CodexLoadError('kings-rest')
+    reporting(error, () => {
+      renderFr(
+        <LoadBoundary resetKey="/" onReload={() => {}}>
+          <Throws error={error} />
+        </LoadBoundary>,
+      )
+      expect(screen.getByRole('button', { name: 'Recharger' })).toBeTruthy()
+    })
   })
 
   it('lets any other error through, to whatever is above it', () => {
-    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
-    renderEn(
-      <Above>
-        <LoadBoundary resetKey="/">
-          <Throws error={new Error('a bug')} />
-        </LoadBoundary>
-      </Above>,
-    )
-    expect(screen.getByText('above: a bug')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Reload' })).toBeNull()
-    logged.mockRestore()
+    const error = new Error('a bug')
+    reporting(error, () => {
+      renderEn(
+        <Above>
+          <LoadBoundary resetKey="/">
+            <Throws error={error} />
+          </LoadBoundary>
+        </Above>,
+      )
+      expect(screen.getByText('above: a bug')).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Reload' })).toBeNull()
+    })
   })
 
   it('clears a failure when the address changes', () => {
-    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const { rerender } = renderEn(
-      <LoadBoundary resetKey="/d/kings-rest" onReload={() => {}}>
-        <Throws error={new CodexLoadError('kings-rest')} />
-      </LoadBoundary>,
-    )
-    rerender(
-      <LoadBoundary resetKey="/" onReload={() => {}}>
-        <p>the next page</p>
-      </LoadBoundary>,
-    )
-    expect(screen.getByText('the next page')).toBeTruthy()
-    logged.mockRestore()
+    const error = new CodexLoadError('kings-rest')
+    reporting(error, () => {
+      const { rerender } = renderEn(
+        <LoadBoundary resetKey="/d/kings-rest" onReload={() => {}}>
+          <Throws error={error} />
+        </LoadBoundary>,
+      )
+      rerender(
+        <LoadBoundary resetKey="/" onReload={() => {}}>
+          <p>the next page</p>
+        </LoadBoundary>,
+      )
+      expect(screen.getByText('the next page')).toBeTruthy()
+    })
   })
 })
