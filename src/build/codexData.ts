@@ -1,9 +1,11 @@
 // ABOUTME: The Vite plugin serving the codex's data as virtual modules, so a page loads only the dungeon it shows.
-// ABOUTME: One base module per dungeon, one per translated language, and the table of imports that reaches them.
+// ABOUTME: Also computes the home cards at build time, by running the app's own functions over every dungeon.
 
 import { relative } from 'node:path'
 import type { Plugin, Rollup } from 'vite'
 import { DEFAULT_LOCALE, LOCALES, isLocale } from '../lib/i18n/locales'
+import { homeCards } from '../lib/homeCards'
+import { registerBundle, registerTranslationBundle } from '../lib/register'
 import { listSlugs, readBaseBundle, readLocaleBundle } from './bundles'
 
 const VIRTUAL = 'virtual:codex/'
@@ -20,6 +22,18 @@ function loadersModule(root: string): string {
     return `    ${JSON.stringify(slug)}: { base: ${importOf(`base/${slug}`)}, locales: { ${locales.join(', ')} } },`
   })
   return `export default {\n  dungeons: {\n${rows.join('\n')}\n  },\n}\n`
+}
+
+/**
+ * Registers every dungeon, in every language, with the build's own copy of the stores, for the
+ * functions that span dungeons. Read afresh each time, so a development server never serves a
+ * card as it was before an edit.
+ */
+function registerEverything(root: string): void {
+  for (const slug of listSlugs(root)) {
+    registerBundle(readBaseBundle(root, slug))
+    for (const locale of TRANSLATED) registerTranslationBundle(readLocaleBundle(root, slug, locale))
+  }
 }
 
 /** A codex chunk is named after what it holds, so the network panel and the end-to-end tests can tell them apart. */
@@ -42,6 +56,10 @@ export function codexData(root: string = process.cwd()): Plugin {
       if (kind === 'base' && rest.length === 1) return asModule(readBaseBundle(root, rest[0]))
       if (kind === 'locale' && rest.length === 2 && isLocale(rest[0])) {
         return asModule(readLocaleBundle(root, rest[1], rest[0]))
+      }
+      if (kind === 'home-cards') {
+        registerEverything(root)
+        return asModule(homeCards())
       }
       this.error(`No codex module is called "${id.slice(1)}".`)
     },

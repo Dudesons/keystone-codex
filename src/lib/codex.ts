@@ -1,12 +1,18 @@
 // ABOUTME: The browser's side of the codexData plugin: loads a dungeon's bundles and registers them with the stores.
 // ABOUTME: Every load is kept per key, so React's use() receives the same promise on every render.
 
+import homeCardModule from 'virtual:codex/home-cards'
 import loaderModule from 'virtual:codex/loaders'
 import type { CodexLoaders } from './bundle'
+import type { HomeCard, HomeCardTable } from './homeCards'
 import { DEFAULT_LOCALE, type Locale } from './i18n/locales'
 import { registerBundle, registerTranslationBundle } from './register'
 
 const loaders = loaderModule as CodexLoaders
+const homeCardTable = homeCardModule as HomeCardTable
+
+/** A dungeon's home card in the reader's language, computed at build time. */
+export const getHomeCard = (slug: string, locale: Locale): HomeCard | undefined => homeCardTable[slug]?.[locale]
 
 /**
  * A chunk that would not load. After a deploy, the old content-hashed files are gone; offline,

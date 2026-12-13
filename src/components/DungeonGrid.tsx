@@ -2,42 +2,33 @@
 // ABOUTME: The home page draws the season it shows with it, one card per dungeon that season lists.
 
 import { Link } from 'react-router-dom'
-import { dungeonList, getDungeon } from '../lib/data'
-import { contentProgress, getDungeonContent } from '../lib/content'
-import { getHighlights } from '../lib/highlights'
+import { getHomeCard } from '../lib/codex'
+import { dungeonList } from '../lib/data'
+import type { HomeCard } from '../lib/homeCards'
 import { useI18n } from '../lib/i18n/context'
-import type { Dungeon, DungeonSummary } from '../lib/types'
+import type { DungeonSummary } from '../lib/types'
 import MapImage from './MapImage'
 
 export default function DungeonGrid({ slugs }: { slugs: string[] }) {
+  const { locale } = useI18n()
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {slugs.map((slug) => {
         const summary = dungeonList.find((d) => d.slug === slug)
-        if (!summary) return null
-        return <DungeonCard key={summary.slug} summary={summary} dungeon={getDungeon(summary.slug)} />
+        const card = getHomeCard(slug, locale)
+        if (!summary || !card) return null
+        return <DungeonCard key={summary.slug} summary={summary} card={card} />
       })}
     </div>
   )
 }
 
 /**
- * One dungeon's card. The dungeon is handed in rather than looked up here so that a test can give
- * it a real dungeon with its enemies emptied — what MDT's development branch carries for a dungeon
- * it lists before populating it.
+ * One dungeon's card. Its figures are handed in rather than looked up here so that a test can give
+ * it a dungeon MDT has not populated yet.
  */
-export function DungeonCard({ summary, dungeon }: { summary: DungeonSummary; dungeon: Dungeon | undefined }) {
-  const { t, plural, locale } = useI18n()
-  const content = getDungeonContent(summary.slug, locale)
-  const progress = dungeon
-    ? contentProgress(summary.slug, [...new Set(dungeon.enemies.map((e) => e.id))], locale)
-    : { written: 0, total: 0 }
-  // Not `summary.bosses`: that is written by the extraction out of MDT's `isBoss`, which
-  // flags every unit appearing in an encounter and cannot see a card demoting one. This
-  // is the same list the briefing shows, so the two pages cannot drift apart.
-  const bosses = getHighlights(summary.slug, locale).bosses.length
-  // Zero bosses, zero packs and zero forces would read as data: a dungeon with no mob has none yet.
-  const hasMobs = (dungeon?.enemies.length ?? summary.mobCount) > 0
+export function DungeonCard({ summary, card }: { summary: DungeonSummary; card: HomeCard }) {
+  const { t, plural } = useI18n()
 
   return (
     <Link
@@ -59,30 +50,28 @@ export function DungeonCard({ summary, dungeon }: { summary: DungeonSummary; dun
           {summary.englishName}
         </h2>
         <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-ink-400">
-          {hasMobs ? (
+          {card.hasMobs ? (
             <>
-              <span>{plural('home.bosses', bosses)}</span>
+              <span>{plural('home.bosses', card.bossCount)}</span>
               <span>{plural('common.packs', summary.packCount)}</span>
               <span>{plural('common.forces', summary.totalCount)}</span>
             </>
           ) : (
             <span>{t('home.dataComing')}</span>
           )}
-          {content?.timer && (
-            <span className="text-gold-500">{t('common.minutes', { n: content.timer })}</span>
-          )}
+          {card.timer && <span className="text-gold-500">{t('common.minutes', { n: card.timer })}</span>}
         </div>
-        {content?.summary && <p className="mt-2 text-xs text-ink-400">{content.summary}</p>}
+        {card.summary && <p className="mt-2 text-xs text-ink-400">{card.summary}</p>}
 
         <div className="mt-3 flex items-center gap-2">
           <div className="h-1 flex-1 overflow-hidden rounded-full bg-ink-800">
             <div
               className="h-full rounded-full bg-gold-500"
-              style={{ width: `${progress.total ? (progress.written / progress.total) * 100 : 0}%` }}
+              style={{ width: `${card.total ? (card.written / card.total) * 100 : 0}%` }}
             />
           </div>
           <span className="text-[10px] text-ink-600 tabular-nums">
-            {t('home.cards', { written: progress.written, total: progress.total })}
+            {t('home.cards', { written: card.written, total: card.total })}
           </span>
         </div>
       </div>
