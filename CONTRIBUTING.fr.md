@@ -77,6 +77,16 @@ Rien de tout cela ne demande d'avoir World of Warcraft ni MDT. Les scripts d'ext
 une installation locale du jeu, mais leur résultat est versionné — l'application ne lit jamais
 que les fichiers versionnés.
 
+#### Avec un agent de code
+
+Claude Code et OpenAI Codex fonctionnent tous deux sur ce dépôt. Les règles qu'ils suivent sont
+dans [AGENTS.md](AGENTS.md) : OpenAI Codex le lit directement, Claude Code le lit à travers
+`CLAUDE.md`, qui l'importe. La façon de travailler que décrivent ces règles s'appuie sur deux
+plugins, [superpowers](https://github.com/obra/superpowers) et
+[mattpocock-skills](https://github.com/mattpocock/skills). Aucun des deux agents ne les installe
+pour vous, même si `.claude/settings.json` les active pour Claude Code : suivez le README de
+chaque plugin, qui donne la marche à suivre pour les deux agents.
+
 ## Anatomie d'une fiche
 
 Un fichier par mob, à `content/<slug-du-donjon>/<npcId>-<slug-du-nom>.md`. Le frontmatter YAML

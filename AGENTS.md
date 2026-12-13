@@ -279,5 +279,6 @@ agent, OpenAI Codex included, finds them only through this table:
 | [`testing`](.claude/skills/testing/SKILL.md) | writing, running or debugging a test, adding a test fixture, or touching `e2e/`, `playwright.config.ts` or the test projects in `vite.config.ts` |
 
 Everything else — TDD, plans, code review, brainstorming — comes from plugins; see
-`superpowers:*` and `mattpocock-skills`. Only add a repo skill when an area is both specific
+`superpowers:*` and `mattpocock-skills`, which [CONTRIBUTING.md](CONTRIBUTING.md#with-a-coding-agent)
+says how to install for either agent. Only add a repo skill when an area is both specific
 to keystone-codex and too long to fit in AGENTS.md.

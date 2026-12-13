@@ -71,6 +71,16 @@ npm run typecheck
 You need neither World of Warcraft nor MDT for any of this. The extraction scripts read a local
 WoW installation, but their output is committed — the app only ever reads the committed files.
 
+#### With a coding agent
+
+Claude Code and OpenAI Codex both work on this repository. The rules they follow live in
+[AGENTS.md](AGENTS.md): OpenAI Codex reads it directly, and Claude Code reads it through
+`CLAUDE.md`, which imports it. The workflow those rules describe relies on two plugins,
+[superpowers](https://github.com/obra/superpowers) and
+[mattpocock-skills](https://github.com/mattpocock/skills). Neither agent installs them for you,
+even though `.claude/settings.json` turns them on for Claude Code: follow each plugin's README,
+which gives the steps for both agents.
+
 ## Anatomy of a card
 
 One file per mob, at `content/<dungeon-slug>/<npcId>-<name-slug>.md`. YAML frontmatter between
