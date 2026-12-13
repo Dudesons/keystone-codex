@@ -1,5 +1,5 @@
 // ABOUTME: Tests the stores' registration — labels merging a language at a time, cards replaced per dungeon and language —
-// ABOUTME: and what a dungeon or index read before its load answers. Registers only under ids and a slug no real dungeon uses.
+// ABOUTME: and what a dungeon or index read before its load answers. Hand-built data uses only ids and a slug no real dungeon has.
 
 import { describe, expect, it, vi } from 'vitest'
 import type { CardFile } from './cardFile'
@@ -42,9 +42,13 @@ describe('registerCards', () => {
 
   it('warns about a card with no npcId and skips it', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    registerCards(SLUG, 'en', [card('stray', {})])
-    expect(warn).toHaveBeenCalledWith(`content/${SLUG}/stray.md: missing npcId field, file ignored`)
-    warn.mockRestore()
+    // Restored even when the assertion fails, so a later test's warnings are never hidden.
+    try {
+      registerCards(SLUG, 'en', [card('stray', {})])
+      expect(warn).toHaveBeenCalledWith(`content/${SLUG}/stray.md: missing npcId field, file ignored`)
+    } finally {
+      warn.mockRestore()
+    }
   })
 })
 
