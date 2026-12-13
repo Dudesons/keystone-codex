@@ -248,6 +248,9 @@ TDD throughout, against the real data, with no mocks.
 - The main chunk's hash still changes whenever any dungeon changes, since `loaders` embeds the
   hashed file names. A returning reader downloads ~120 kB gzipped of code plus the changed dungeon
   after a deploy, instead of 681 kB.
+- A map point's own words travel with the MDT file in every language (`info.text` on the dungeon's
+  points), so each base chunk carries all of them and every reader loads them: at most ~0.7 kB per
+  dungeon (Maisara Caverns), and each added language adds its share.
 - A development server restart, rather than a reload, when `src/lib/` changes (decision 5).
 - In development, editing a card reloads the page instead of updating it in place.
 
