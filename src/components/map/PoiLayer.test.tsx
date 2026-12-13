@@ -16,7 +16,7 @@ afterEach(cleanup)
 // Awaited here rather than in a beforeAll: Murder Row's points below are read while the file is
 // collected.
 await Promise.all(
-  ['murder-row', 'iron-docks', 'uldaman-legacy-of-tyr', 'the-underrot', 'magisters-terrace', 'maisara-caverns'].flatMap(
+  ['murder-row', 'iron-docks', 'uldaman-legacy-of-tyr', 'the-underrot', 'magisters-terrace', 'maisara-caverns', 'den-of-nalorakk'].flatMap(
     (slug) => [loadDungeon(slug, 'en'), loadDungeon(slug, 'fr')],
   ),
 )
