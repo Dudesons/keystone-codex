@@ -277,6 +277,7 @@ export const en = {
   'search.placeholder': 'A mob, a spell, or an id',
   'search.viaSpell': 'casts {spell}',
   'search.empty': 'Nothing matches “{query}”',
+  'search.failed': 'Search could not load. A new version may have been published, or the connection dropped.',
   'search.showing': 'Showing {shown} of {total}',
   'search.hint': '↑↓ to move · Enter to open · Esc to close',
 

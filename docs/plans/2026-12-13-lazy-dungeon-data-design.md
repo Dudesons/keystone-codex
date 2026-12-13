@@ -178,6 +178,10 @@ The plugin's modules run in Node, so the parts of `src/lib/` it imports must not
 - The boundary renders, for a `CodexLoadError`, a message saying a new version may have been
   published or the connection dropped, and a **Reload** button. Any other error is re-thrown as is:
   a bug is not dressed up as a network problem.
+- The search palette keeps its own failure. When its index will not load, the same message, worded
+  for search, and a **Reload** button take the place of its results, and the page behind it stays
+  mounted: thrown to the boundary, the failure would replace that page and end the collaborative
+  route session it may hold. Any other error is thrown as is.
 - `vite:preloadError` is left alone: by default Vite rejects the import, which reaches the boundary.
 
 ### Consumers

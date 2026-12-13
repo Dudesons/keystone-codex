@@ -1,4 +1,4 @@
-// ABOUTME: Loading in a real browser: the home page fetches no dungeon, a dungeon fetches its own bundles, a lost chunk offers a reload.
+// ABOUTME: Loading in a real browser: the home page fetches no dungeon, a dungeon its own bundles; a lost chunk offers a reload, the search's in its palette.
 // ABOUTME: Runs on the production build under the deployed sub-path, where chunk names and relative paths are real.
 
 import { expect, test, type Page } from '@playwright/test'
@@ -84,4 +84,31 @@ test('the dungeon page’s own code gone after a deploy offers a reload, and the
   await page.unroute(gone)
   await page.getByRole('button', { name: 'Reload' }).click()
   await expect(page.getByRole('heading', { name: NAME, level: 1 })).toBeVisible()
+})
+
+test('a search index gone after a deploy offers a reload inside the palette, and leaves the page behind it', async ({ page }) => {
+  const gone = '**/assets/codex-search-en-*.js'
+  await page.route(gone, (route) => route.fulfill({ status: 404, body: 'Not Found' }))
+  // The codex page, which holds the route and any collaborative session: a search that fails must
+  // not take it down with it.
+  await page.goto(`./#/d/${SLUG}/codex`)
+  const heading = page.getByRole('heading', { name: NAME, level: 1 })
+  // Also the proof React is up: a shortcut pressed before its listener exists is lost.
+  await expect(heading).toBeVisible()
+
+  await page.keyboard.press('Control+k')
+  const box = page.getByRole('combobox', { name: 'Search mobs and spells' })
+  await box.fill(String(RAVI))
+  const alert = page.getByRole('alert')
+  await expect(alert).toContainText('Search could not load')
+  await expect(box).toBeVisible()
+  // Still mounted behind the palette, rather than replaced by a page-wide failure.
+  await expect(heading).toBeVisible()
+
+  await page.unroute(gone)
+  await Promise.all([page.waitForEvent('load'), alert.getByRole('button', { name: 'Reload' }).click()])
+  await expect(heading).toBeVisible()
+  await page.keyboard.press('Control+k')
+  await box.fill(String(RAVI))
+  await expect(page.getByTestId(`hit-${RAVI}`)).toBeVisible()
 })

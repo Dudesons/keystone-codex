@@ -4,6 +4,7 @@
 import { Component, type ReactNode } from 'react'
 import { CodexLoadError } from '../lib/codex'
 import { useI18n } from '../lib/i18n/context'
+import ReloadButton from './ReloadButton'
 
 interface Props {
   /** The page's address: a new one clears a failure, so the reader can leave the page that failed. */
@@ -34,21 +35,16 @@ export default class LoadBoundary extends Component<Props, State> {
   render() {
     if (!this.state.failed) return this.props.children
     if (!(this.state.error instanceof CodexLoadError)) throw this.state.error
-    return <LoadFailed onReload={this.props.onReload ?? (() => window.location.reload())} />
+    return <LoadFailed onReload={this.props.onReload} />
   }
 }
 
-function LoadFailed({ onReload }: { onReload: () => void }) {
+function LoadFailed({ onReload }: { onReload?: () => void }) {
   const { t } = useI18n()
   return (
     <div role="alert" className="mx-auto max-w-md px-6 py-16 text-center">
       <p className="text-sm text-ink-300">{t('load.failed')}</p>
-      <button
-        onClick={onReload}
-        className="mt-4 rounded border border-gold-500/60 bg-gold-500/10 px-3 py-1.5 text-xs font-semibold text-gold-400 hover:bg-gold-500/20"
-      >
-        {t('load.reload')}
-      </button>
+      <ReloadButton onReload={onReload} />
     </div>
   )
 }

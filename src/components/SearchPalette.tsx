@@ -25,11 +25,12 @@ import {
 } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { portraitUrl } from '../lib/data'
-import { loadSearchIndex } from '../lib/codex'
+import { CodexLoadError, loadSearchIndex } from '../lib/codex'
 import { hasSearchIndex, search, type SearchHit, type SearchResults } from '../lib/search'
 import { useI18n } from '../lib/i18n/context'
 import type { Locale } from '../lib/i18n/locales'
 import { ThreatBadge } from './codex/Badges'
+import ReloadButton from './ReloadButton'
 
 interface SearchControl {
   open: () => void
@@ -91,10 +92,12 @@ export function SearchProvider({ children }: { children: ReactNode }) {
 const NO_RESULTS: SearchResults = { hits: [], total: 0 }
 
 /**
- * Starts loading the search index for `locale`, and says whether it has arrived. A failed load is
- * thrown at render, so the boundary around the app offers its reload.
+ * Starts loading the search index for `locale`, and says where it stands. An index that would not
+ * load is the palette's own failure, shown inside it: thrown at render, it would reach the boundary
+ * around the app, which replaces the page behind the palette and ends any session that page holds.
+ * Any other error is a bug, and is thrown as it is.
  */
-function useSearchIndex(locale: Locale): boolean {
+function useSearchIndex(locale: Locale): 'loading' | 'ready' | 'failed' {
   // Only set to re-render once the index arrives; `ready` is read from the store itself.
   const [, setArrived] = useState<Locale>()
   const [failure, setFailure] = useState<{ error: unknown }>()
@@ -110,13 +113,17 @@ function useSearchIndex(locale: Locale): boolean {
       current = false
     }
   }, [locale, ready])
-  if (failure) throw failure.error
-  return ready
+  if (failure) {
+    if (!(failure.error instanceof CodexLoadError)) throw failure.error
+    return 'failed'
+  }
+  return ready ? 'ready' : 'loading'
 }
 
 function Palette({ onClose }: { onClose: () => void }) {
   const { t, locale } = useI18n()
-  const ready = useSearchIndex(locale)
+  const index = useSearchIndex(locale)
+  const ready = index === 'ready'
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [query, setQuery] = useState('')
@@ -192,7 +199,14 @@ function Palette({ onClose }: { onClose: () => void }) {
           className="w-full border-b border-ink-800 bg-transparent px-4 py-3 text-sm text-ink-100 outline-none placeholder:text-ink-600"
         />
 
-        {!ready && query.trim() && (
+        {index === 'failed' && (
+          <div role="alert" className="px-4 py-6 text-center text-xs text-ink-400">
+            <p>{t('search.failed')}</p>
+            <ReloadButton />
+          </div>
+        )}
+
+        {index === 'loading' && query.trim() && (
           <p role="status" className="px-4 py-6 text-center text-xs text-ink-400">
             {t('load.loading')}
           </p>
