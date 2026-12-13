@@ -1,5 +1,5 @@
 // ABOUTME: Builds dungeons.json and seasons.json from the season list and the extracted dungeons.
-// ABOUTME: Pure: extract-mdt.mjs reads and writes, this decides where each season is read from and what the indexes hold.
+// ABOUTME: Pure: extract-mdt.mjs reads and writes; this decides each season's source, the indexes, and the preview's release for mdt.json.
 
 import { summarise } from './mdt-dungeon.mjs'
 

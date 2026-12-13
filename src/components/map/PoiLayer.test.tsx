@@ -1,4 +1,4 @@
-// ABOUTME: Tests the map's item markers: one per POI, the entrance apart, the tooltip's text.
+// ABOUTME: Tests the map's markers: items, the entrance and the other landmarks, the door left off the map, the tooltip's text.
 // ABOUTME: jsdom lays out at zero, so this asserts structure and labels rather than geometry.
 
 // @vitest-environment jsdom
@@ -12,7 +12,10 @@ import PoiLayer, { PoiTooltip } from './PoiLayer'
 
 afterEach(cleanup)
 
-/** Murder Row is the one season dungeon with POIs; its data is the real thing. */
+/**
+ * Murder Row's points are real and cover both kinds of item: ones that point at a spell and ones
+ * that point at none, beside its entrance. It has no door to another floor, so every point is drawn.
+ */
 const pois = getLookup('murder-row')!.dungeon.pois
 
 /** These layers are `<g>` elements: mounted bare, their children would not be in an svg tree. */

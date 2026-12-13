@@ -78,6 +78,12 @@ The **only** file to edit when changing season or machine.
     `season-index.mjs`, tested) so that a run without `MDT_PREVIEW_PATH` keeps it. The footer
     cites both, and `mdt:report` compares both: a refresh of the preview alone is named
     `<date>-preview-<from>-to-<to>.md` (`reportFileName`, `mdt-report-md.mjs`, tested).
+- `CC_ORDER` (`mdt-dungeon.mjs`) — the crowd-control names MDT lists in `characteristics`, in
+  display order; a name MDT sets that is missing from it is kept, after the known ones, with a
+  warning to add it. **Insert-only:** a name can be added anywhere, but the names already there
+  must keep their relative order. The "committed data" test in `mdt-dungeon.test.mjs` checks every
+  season's generated file, archived ones included, and an archived season is never re-extracted,
+  so a reordering fails it on a frozen season's data.
 - `MDT_GEOMETRY` — MDT's coordinate space (840×560, from `MainFrame.lua`) and the tile grid.
   If a map renders offset, the cause is here, not in the React component.
 - `WOWHEAD_LOCALES` — the languages spell and creature labels are fetched in. See the `i18n`

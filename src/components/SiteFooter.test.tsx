@@ -97,7 +97,7 @@ describe('Crediting a preview', () => {
   it('cites the release alone when there is no preview, as it always has', () => {
     const { container } = renderEn(<SiteFooter {...noPreview} />)
     expect(container.textContent).toContain(`come from Mythic Dungeon Tools ${mdtRelease.version}.`)
-    expect(container.textContent).not.toContain(mdtRelease.preview!.version)
+    expect(container.textContent).not.toContain('preview')
   })
 
   it('cites the release alone in French too', () => {

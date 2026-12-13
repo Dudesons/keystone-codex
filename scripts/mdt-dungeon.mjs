@@ -12,7 +12,11 @@
 import { LuaExpr, parseAssignment, toPlain } from './lua-table.mjs'
 import { AFFIX_SPELLS, slugify } from './config.mjs'
 
-/** The crowd control MDT lists in `characteristics`, in the codex display order. */
+/**
+ * The crowd control MDT lists in `characteristics`, in the codex display order. Insert-only: a name
+ * may be added anywhere, but the names already here keep their relative order, since an archived
+ * season's committed data is never re-extracted and the committed-data test checks its order.
+ */
 export const CC_ORDER = [
   'Stun', 'Incapacitate', 'Silence', 'Fear', 'Root', 'Slow', 'Knock', 'Grip',
   'Disorient', 'Polymorph', 'Sap', 'Banish', 'Imprison', 'Hibernate', 'Scare Beast', 'Repentance',

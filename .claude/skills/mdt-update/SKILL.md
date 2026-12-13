@@ -114,7 +114,9 @@ the installed addon:
 5. Work the report as above. A preview's severity-4 findings can wait: its mobs may still move
    before the release, and its cards are written from the release's data.
 6. `npm test && npm run typecheck`, then `npm run test:e2e`: `e2e/seasons.spec.ts` reads the
-   preview.
+   preview's season and dungeon files, so it follows the refresh. Its no-mobs test opens the
+   first preview dungeon whose file has no enemies, and skips itself once MDT has mobs for
+   every one — the jsdom tests keep that sentence covered.
 7. Commit the generated files, the maps with `public/maps/source-digests.json`, any new stubs and
    the report in one commit, then deploy (`Actions → Deploy`).
 
@@ -130,6 +132,18 @@ between steps 2 and 3:
   `"status": "current"`, the season it replaced with `"status": "archived"`, and no
   `"preview"`; and every dungeon file of the promoted season carries the release's `mdtVersion`,
   not the development branch's.
+- Then retarget what describes the **live** preview, which promotion leaves with nothing to
+  describe. `src/components/SiteFooter.test.tsx`, describe "Crediting a preview": its two tests
+  that cite the preview read `seasonList`'s preview season and `mdtRelease.preview`, and fail.
+  `e2e/seasons.spec.ts`: every test selects or opens `midnight-3` as a preview, and the current
+  season has no `?season=`, no note and no preview banner. Retarget both at the next preview
+  when there is one, or retire them, with the reason in the commit. `src/routes/Home.test.tsx`
+  pins `Midnight · Season 2` / `Midnight · Saison 2` as the selected option: change the literal
+  to the promoted season's name. `README.md`'s opening paragraph names Season 3 as the preview:
+  rewrite it. `src/lib/data.test.ts`'s preview-version provenance test passes vacuously with no
+  preview (`[]` equals `[]`): intended, nothing to do.
+  → verify: `npm test` and `npm run test:e2e` green, and `grep -n "preview" README.md` names
+  no season that is no longer one.
 
 The season it replaces freezes on its committed files, like any archived season. Step 5's report
 then measures the release against the development data the preview was published from: what

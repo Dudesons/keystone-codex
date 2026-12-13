@@ -1,5 +1,5 @@
 // ABOUTME: Tests which season is current, which one a dungeon belongs to and which one an address shows.
-// ABOUTME: Preview and archive cases run on withSeasonAs(), since no real preview or archive exists before Season 3.
+// ABOUTME: Preview and archive cases run on withSeasonAs(), so they stay true whichever seasons the data carries.
 
 import { describe, expect, it } from 'vitest'
 import { dungeonList, getDungeon } from './data'

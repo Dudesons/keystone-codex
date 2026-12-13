@@ -1,5 +1,5 @@
-// ABOUTME: Tests the MDT dungeon parsing against a committed, real .lua fixture.
-// ABOUTME: A real file, not a sample: a sample would only hold the cases we already thought of.
+// ABOUTME: Tests the MDT dungeon parsing against committed, real .lua fixtures and the committed generated files.
+// ABOUTME: Real files, not samples: a sample would only hold the cases we already thought of.
 
 import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
