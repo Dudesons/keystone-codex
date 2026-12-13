@@ -40,7 +40,13 @@ before you compare, and never conclude a dungeon changed from its size alone.
 3. `npm run data`
    → verify: every dungeon of the current season logs 100% force coverage, and the run prints no
    `unknown characteristics, add them to CC_ORDER: …` warning. If it does, add the named value
-   to `CC_ORDER` in `scripts/mdt-dungeon.mjs` before continuing.
+   to `CC_ORDER` in `scripts/mdt-dungeon.mjs` before continuing. A preview's dungeon may read
+   `no mobs yet` instead of a coverage: MDT's development branch lists dungeons before populating
+   them. An empty dungeon of the **current** season reads `forces=0/… (0%)  <-- not enough
+   forces`, and that is a broken extraction. An `unknown POI type, add it to POI_TYPES: …`
+   warning loses nothing — the POI is kept — but name the type in `POI_TYPES` once
+   `src/components/map/PoiLayer.tsx` knows how to show it; `genericAssignablePOI` is the one
+   known and left open (#55).
 
    **This step does not refresh a single tooltip you already have.** `npm run data` ends in
    `npm run fetch:assets`, which fetches only spells missing from `src/data/generated/spells.json`
@@ -86,6 +92,31 @@ before you compare, and never conclude a dungeon changed from its size alone.
    → verify: both green, and the fixture tests in `codec.test.ts` not reported as skipped — a
    skip there means `real-export.txt` went missing, not that the update is done.
 8. Commit, at the granularity below.
+
+## Refreshing a preview
+
+A preview is read from a clone of MDT's development branch, named by `MDT_PREVIEW_PATH`, and it
+moves whenever that branch does. Refreshing it is the procedure above, with the clone in place of
+the installed addon:
+
+1. Update the clone (`git -C "$MDT_PREVIEW_PATH" pull`), then read `## Version:` from its
+   `MythicDungeonTools.toc`.
+2. `git status --short src/data/generated/`
+   → verify: empty, as in step 2 above.
+3. `MDT_PREVIEW_PATH=<clone> npm run data`
+   → verify: as in step 3 above; the line `Preview: MDT <version>, from <clone>` closes the
+   `extract` output, and `fetch:assets`' `Unresolved spells` line names nothing new.
+4. `npm run mdt:report`
+   → verify: the report is named `<date>-preview-<from>-to-<to>.md` and titled `MDT <release> →
+   <release>, preview <from> → <to>`. **If the branch moved without changing its `## Version:`**,
+   the report cannot tell: it warns that nothing was updated, and is named after the release's
+   versions. The diff of `src/data/generated/` is then the judge of what moved.
+5. Work the report as above. A preview's severity-4 findings can wait: its mobs may still move
+   before the release, and its cards are written from the release's data.
+6. `npm test && npm run typecheck`, then `npm run test:e2e`: `e2e/seasons.spec.ts` reads the
+   preview.
+7. Commit the generated files, the maps with `public/maps/source-digests.json`, any new stubs and
+   the report in one commit, then deploy (`Actions → Deploy`).
 
 ## Promoting a preview at release
 

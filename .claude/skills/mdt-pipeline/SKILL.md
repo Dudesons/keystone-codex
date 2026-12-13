@@ -72,6 +72,12 @@ The **only** file to edit when changing season or machine.
   - **No tiles:** a `textureFolder` of `null`, or a folder the checkout lacks, makes `build:maps`
     skip the dungeon with a warning (`missingTiles` in `map-cache.mjs`, tested), and the app
     shows "Map coming". For the current season, missing tiles stay an error.
+  - **Its own MDT version:** `extract` writes `src/data/generated/mdt.json` with `version`, the
+    current season's MDT, which the footer cites first, and, while a preview is declared,
+    `preview.version`, read from the preview's own dungeon files (`previewRelease`,
+    `season-index.mjs`, tested) so that a run without `MDT_PREVIEW_PATH` keeps it. The footer
+    cites both, and `mdt:report` compares both: a refresh of the preview alone is named
+    `<date>-preview-<from>-to-<to>.md` (`reportFileName`, `mdt-report-md.mjs`, tested).
 - `MDT_GEOMETRY` — MDT's coordinate space (840×560, from `MainFrame.lua`) and the tile grid.
   If a map renders offset, the cause is here, not in the React component.
 - `WOWHEAD_LOCALES` — the languages spell and creature labels are fetched in. See the `i18n`
@@ -101,6 +107,20 @@ without discussing it: the existing file is calibrated on what MDT actually writ
 `readDungeonSource()` throws an explicit error when a `.lua` file is missing, with the full
 path and a reminder of the environment variables. Keep that level of diagnostic: this script
 runs on someone's machine without the code in front of them.
+
+### Map points
+
+`normalisePois` keeps every POI as MDT wrote it, flattened by floor. `POI_TYPES` lists the types
+the codex knows — `genericItem`, `dungeonEntrance`, `graveyard`, `tuSkip`, `ironDocksIronStar`,
+`mapLink` — and an unfamiliar one is kept and warned about, never dropped. Which of them the map
+draws is the app's call, in `src/components/map/PoiLayer.tsx`: an item with its spell's icon, a
+landmark (entrance, graveyard, shortcut) with a glyph and an interface word, and `mapLink`, MDT's
+door to another floor, not at all, since the codex flattens floors (#19).
+
+`POI_SPELLS` gives a type the spell MDT names only in its own code: `ironDocksIronStar` is spell
+167299, from `MDTTooltip:SetSpellByID(167299)` in MDT's `Modules/Pointsofinterest.lua`. The
+extraction writes it as the POI's `info.spellId`, so `collectSpellIds` fetches its label and the
+map draws it like an item. Take a new entry's id from MDT's code, never from a guess.
 
 ---
 
