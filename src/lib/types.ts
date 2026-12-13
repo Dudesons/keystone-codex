@@ -58,12 +58,25 @@ export interface Poi {
   sublevel: number
   /** Entrances draw larger than their nominal size. */
   sizeMult?: number
+  /** A numbered point's number, which MDT puts in its title: in place of a `%d`, or after it. */
+  index?: number
   /**
    * The spell a point stands for: an item's own, or the one `POI_SPELLS` gives a type MDT names
    * only in its code, such as Iron Docks' stars, which carry no `texture` and no `size`. `texture`
    * is a Blizzard file id, useless to us; `spellId` is not.
+   *
+   * A point that names itself instead, such as Murder Row's snitches, carries MDT's English key in
+   * `name` and `description`, and in `text` each language's words for them, read from MDT's own
+   * locale files. A dungeon extracted before the codex read those has no `text`.
    */
-  info?: { texture?: number; spellId: number; size?: number }
+  info?: {
+    texture?: number
+    spellId?: number
+    size?: number
+    name?: string
+    description?: string
+    text?: Partial<Record<Locale, { name?: string; description?: string }>>
+  }
 }
 
 export interface Dungeon {

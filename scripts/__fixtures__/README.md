@@ -89,3 +89,25 @@ gh api "repos/Nnoggie/MythicDungeonTools/contents/Midnight/ThraegarsStand.lua?re
 
 Do not refresh it when the branch fills the dungeon in: its whole value is being empty. The
 populated file belongs to Season 3's own data, not here.
+
+## Locales/enUS.lua / Locales/frFR.lua
+
+MDT's own English and French locale files, copied from a local WoW install running the addon's
+`6.3.35` release — GPL-2.0 like the rest of the addon. Their content is untouched; only their line
+endings differ, since the addon ships them with CRLF and `.gitattributes` stores every text file
+with LF. That is why `lua-table.test.mjs` also reads one with its CRLF put back.
+
+They feed `parseKeyedAssignments` (`lua-table.mjs`) and `readMdtStrings` (`mdt-dungeon.mjs`), which
+give a map point that names itself — "Snitch %d Interrogated" — its words in each language. Whole
+files, for the same reason as `AltarOfFangs.lua`: the French one opens on a locale guard and two
+`local` lines, and both hold escaped quotes and line breaks — exactly what a sample of the lines we
+needed would have left out.
+
+To refresh them after an MDT update:
+
+```
+cp "<MDT_PATH>/Locales/enUS.lua" "<MDT_PATH>/Locales/frFR.lua" scripts/__fixtures__/Locales/
+```
+
+The tests assert real strings read from them — `Mouchard %d interrogé`, `Buisson à baies` — so a
+translation MDT changes fails them, and you update the expectation deliberately.
