@@ -45,15 +45,17 @@ export function codexData(root: string = process.cwd()): Plugin {
       }
       this.error(`No codex module is called "${id.slice(1)}".`)
     },
-    // A card or a generated file changed. Any codex module may hold it, so all of them are dropped
-    // and the page reloads, rather than tracing which ones read that file.
-    handleHotUpdate({ file, server }) {
+    // A card or a generated file was added, edited or deleted. Any codex module may hold it, so all of
+    // them are dropped and the page reloads, rather than tracing which ones read that file.
+    hotUpdate({ file }) {
+      if (this.environment.name !== 'client') return
       const path = relative(root, file).replace(/\\/g, '/')
       if (!path.startsWith('content/') && !path.startsWith('src/data/generated/')) return
-      for (const [id, module] of server.moduleGraph.idToModuleMap) {
-        if (id.startsWith(RESOLVED)) server.moduleGraph.invalidateModule(module)
+      const { moduleGraph, hot } = this.environment
+      for (const [id, module] of moduleGraph.idToModuleMap) {
+        if (id.startsWith(RESOLVED)) moduleGraph.invalidateModule(module)
       }
-      server.ws.send({ type: 'full-reload' })
+      hot.send({ type: 'full-reload' })
       return []
     },
   }

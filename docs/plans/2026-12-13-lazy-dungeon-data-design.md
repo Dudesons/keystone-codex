@@ -137,7 +137,7 @@ extraction pipeline nor any committed file. It serves virtual modules:
   home card, `buildIndex` from `search.ts` for the search. One implementation.
 - `splitFrontmatter` moves to a small module the plugin and `content.integrity.test.ts` share.
   Nothing the browser loads imports `yaml`.
-- Editing a card or a generated file drops every codex module and reloads the page, rather than
+- Adding, editing or deleting a card or a generated file drops every codex module and reloads the page, rather than
   tracing which modules read that file. The comment in `content.ts` says so.
 
 The plugin's modules run in Node, so the parts of `src/lib/` it imports must not use
