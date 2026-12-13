@@ -10,10 +10,10 @@ systems share the load, and **they must not be confused**:
 
 | | UI chrome | Written content | Game terms |
 | --- | --- | --- | --- |
-| What | Buttons, headings, legends, messages | Threats, traps, spell notes, prose | Mob names, spell names and descriptions, named map points |
+| What | Buttons, headings, legends, messages | Threats, traps, spell notes, prose | Dungeon names, mob names, spell names and descriptions, named map points |
 | Where | `src/lib/i18n/en.ts` and `fr.ts` | `content/<dungeon>/*.md` and `*.fr.md` | `src/data/generated/` |
 | Who writes it | You, by hand | RwlRwlRwlRwl, by hand | **The pipeline** — MDT and Wowhead |
-| When | At build time | At build time (`codexData` plugin) | `npm run fetch:assets`; `npm run extract` for map points |
+| When | At build time | At build time (`codexData` plugin) | `npm run fetch:assets`; `npm run extract` for dungeon names and map points |
 
 **The rule that matters: no game term is ever translated by hand.** Writing `'Démembrer'` into
 `fr.ts` is a bug, not a translation — that name comes from Wowhead and updates itself on the
@@ -299,6 +299,23 @@ The same goes for what unlocks a graveyard or a shortcut — "Unlocks after defe
 Enforcers", "Se déverrouille après avoir vaincu les Massacreurs du Tristerail". MDT translates it,
 the extraction writes it as the point's `info.text.<lang>.description`, and only the landmark's
 title — "Graveyard", "Shortcut" — is an interface word in `en.ts` and `fr.ts`.
+
+### Dungeon names come from MDT too
+
+A dungeon names itself with a key into the same string table — `L["DenOfNalorakk"]`, "Antre de
+Nalorakk" — and `npm run extract` writes its names as `text.<lang>.name`, in the dungeon's file and
+in its row of `dungeons.json`. `dungeonName(slug, locale)` in [data.ts](../../../src/lib/data.ts)
+is what every view calls: it reads `dungeons.json`, which the main chunk holds, so a name never
+waits for its dungeon to load, and it falls back to English, then to `englishName`.
+
+**`englishName` is the dungeon's identity, not a name to show.** Its slug is made from it — and so
+are URLs, `content/` folders and storage keys, which must not move — but it can differ from what
+the game calls the dungeon in English: MDT's `mapInfo` says "King's Rest" where its string table
+says "Kings' Rest". The app shows the string table's.
+
+**The English name stays in sight on the dungeon's own page.** Guides and groups name dungeons in
+English, so `DungeonHeader` sets it beside a translated title, marked `lang="en"`, whenever it
+differs. The home grid, the search rows and `/tips` show the reader's language alone.
 
 ### Wowhead links
 
