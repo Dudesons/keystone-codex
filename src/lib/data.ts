@@ -1,11 +1,12 @@
-// ABOUTME: Access to the MDT data extracted into src/data/generated/, all loaded up front.
+// ABOUTME: Access to the MDT data extracted into src/data/generated/, held in stores that loading fills.
 // ABOUTME: Resolves dungeons, lookups, spells per language, and the asset and Wowhead URLs.
 
 /**
  * Access to the data extracted from MDT.
  *
- * The whole set weighs about a megabyte of JSON, so everything is loaded up front: it avoids
- * loading states in the UI for a negligible cost.
+ * The stores below start empty: a dungeon's file and its labels are registered when it is loaded
+ * (`register.ts`), and the getters read whatever has been registered. `dungeonList` and
+ * `mdtRelease` are the exception — small, and needed by every page, they are imported outright.
  */
 
 import type {
@@ -23,21 +24,7 @@ import type {
 import { convexHull, expandPolygon, toPixels } from './geometry'
 import { DEFAULT_LOCALE, type Locale } from './i18n/locales'
 import dungeonIndex from '../data/generated/dungeons.json'
-import npcData from '../data/generated/npcs.json'
-import spellData from '../data/generated/spells.json'
 import mdtMeta from '../data/generated/mdt.json'
-
-const modules = import.meta.glob<Dungeon>('../data/generated/*.json', {
-  eager: true,
-  import: 'default',
-})
-
-/** Dungeon files are the ones carrying an `enemies` list (excludes dungeons/spells). */
-const dungeons = new Map<string, Dungeon>(
-  Object.values(modules)
-    .filter((m): m is Dungeon => Array.isArray((m as Dungeon)?.enemies))
-    .map((d) => [d.slug, d]),
-)
 
 /**
  * Which MDT release this data came out of.
@@ -52,8 +39,31 @@ const dungeons = new Map<string, Dungeon>(
 export const mdtRelease = mdtMeta as { version: string; expansion: string; preview?: { version: string } }
 
 export const dungeonList = dungeonIndex as DungeonSummary[]
-const spells = spellData as unknown as Record<string, SpellEntry>
-const npcs = npcData as unknown as Record<string, NpcEntry>
+
+const dungeons = new Map<string, Dungeon>()
+const spells = new Map<string, SpellEntry>()
+const npcs = new Map<string, NpcEntry>()
+const lookupCache = new Map<string, DungeonLookup>()
+
+/** A dungeon's MDT data. Replaces whatever was registered under its slug, lookup included. */
+export function registerDungeon(dungeon: Dungeon): void {
+  dungeons.set(dungeon.slug, dungeon)
+  lookupCache.delete(dungeon.slug)
+}
+
+/**
+ * Labels arrive a language at a time — the default with a dungeon's base, a translation with its
+ * own bundle — so an entry already held keeps the languages it has and gains the new one.
+ */
+function mergeText<T extends { text: object }>(store: Map<string, T>, entries: Record<string, T>): void {
+  for (const [id, entry] of Object.entries(entries)) {
+    const held = store.get(id)
+    store.set(id, held ? { ...held, ...entry, text: { ...held.text, ...entry.text } } : entry)
+  }
+}
+
+export const registerSpells = (entries: Record<string, SpellEntry>): void => mergeText(spells, entries)
+export const registerNpcs = (entries: Record<string, NpcEntry>): void => mergeText(npcs, entries)
 
 export function getDungeon(slug: string): Dungeon | undefined {
   return dungeons.get(slug)
@@ -66,7 +76,7 @@ export function getDungeon(slug: string): Dungeon | undefined {
  * fresh spell shows up in English first — so the fallback is the normal path, not an error.
  */
 export function getSpell(id: number, locale: Locale = DEFAULT_LOCALE): Spell | undefined {
-  const entry = spells[String(id)]
+  const entry = spells.get(String(id))
   if (!entry) return undefined
   const text = entry.text[locale] ?? entry.text[DEFAULT_LOCALE]
   if (!text) return undefined
@@ -90,7 +100,7 @@ const MDT_NO_TYPE = 'Not specified'
  * an English "Totem" in a French card beats an empty space.
  */
 export function getNpcLabel(enemy: Enemy, locale: Locale = DEFAULT_LOCALE): NpcText {
-  const text = npcs[String(enemy.id)]?.text
+  const text = npcs.get(String(enemy.id))?.text
   const mdtType = enemy.creatureType === MDT_NO_TYPE ? undefined : enemy.creatureType
   return {
     name: text?.[locale]?.name ?? enemy.name,
@@ -125,8 +135,6 @@ export interface DungeonLookup {
    */
   hasCcData: boolean
 }
-
-const lookupCache = new Map<string, DungeonLookup>()
 
 export function getLookup(slug: string): DungeonLookup | undefined {
   const cached = lookupCache.get(slug)

@@ -20,7 +20,7 @@
  * left out falls back to the base.
  */
 
-import { parseCardFile } from './cardFile'
+import type { CardFile } from './cardFile'
 import { renderBlock, renderInline } from './markdown'
 import { DEFAULT_LOCALE, type Locale } from './i18n/locales'
 import { parseTips, type Tip } from './tips'
@@ -130,13 +130,6 @@ const render = renderBlock
  */
 export const inlineMarkdown = (text?: string) => (text ? renderInline(text) : '')
 
-/** `../../content/<slug>/<file>.md`, with an optional `.<locale>` before the extension. */
-const files = import.meta.glob<string>('../../content/**/*.md', {
-  eager: true,
-  query: '?raw',
-  import: 'default',
-})
-
 /** One parsed file, before any merging. */
 interface RawMob {
   npcId: number
@@ -161,6 +154,11 @@ type ByLocale<T> = Partial<Record<Locale, T>>
 const mobFiles = new Map<string, ByLocale<RawMob>>()
 const dungeonFiles = new Map<string, ByLocale<RawDungeon>>()
 
+// Merging and rendering markdown on every call would be wasteful: the codex panel asks for
+// the same cards on each render. Keyed by locale, since the result depends on it.
+const mobCache = new Map<string, MobContent | undefined>()
+const dungeonCache = new Map<string, DungeonContent | undefined>()
+
 function slot<T>(store: Map<string, ByLocale<T>>, key: string): ByLocale<T> {
   const hit = store.get(key)
   if (hit) return hit
@@ -169,40 +167,48 @@ function slot<T>(store: Map<string, ByLocale<T>>, key: string): ByLocale<T> {
   return fresh
 }
 
-for (const [filePath, raw] of Object.entries(files)) {
-  const parsed = parseCardFile(filePath, raw)
-  if (!parsed) continue
-  const { slug, locale, card } = parsed
-  const { name, data, body } = card
+/**
+ * Registers one dungeon's cards in one language, replacing any registered before for that pair:
+ * a dungeon's cards arrive as a set, so a card deleted since the last registration goes with it.
+ */
+export function registerCards(slug: string, locale: Locale, cards: CardFile[]): void {
+  for (const [key, byLocale] of mobFiles) if (key.startsWith(`${slug}/`)) delete byLocale[locale]
+  const plan = dungeonFiles.get(slug)
+  if (plan) delete plan[locale]
+  // A merged entry depends on every language registered for it, so none can be kept.
+  mobCache.clear()
+  dungeonCache.clear()
 
-  // Generated templates only contain HTML help comments: they do not count as writing.
-  const prose = body.replace(/<!--[\s\S]*?-->/g, '').trim()
+  for (const { path, name, data, body } of cards) {
+    // Generated templates only contain HTML help comments: they do not count as writing.
+    const prose = body.replace(/<!--[\s\S]*?-->/g, '').trim()
 
-  if (name === '_dungeon') {
-    slot(dungeonFiles, slug)[locale] = {
-      timer: data.timer as string | undefined,
-      summary: data.summary as string | undefined,
-      bosses: npcIdList(data.bosses),
+    if (name === '_dungeon') {
+      slot(dungeonFiles, slug)[locale] = {
+        timer: data.timer as string | undefined,
+        summary: data.summary as string | undefined,
+        bosses: npcIdList(data.bosses),
+        prose,
+      }
+      continue
+    }
+
+    const npcId = Number(data.npcId)
+    if (!npcId) {
+      console.warn(`${path}: missing npcId field, file ignored`)
+      continue
+    }
+
+    slot(mobFiles, `${slug}/${npcId}`)[locale] = {
+      npcId,
+      threat: data.threat as Threat | undefined,
+      role: data.role as string | undefined,
+      rank: isRank(data.rank) ? data.rank : undefined,
+      trap: data.trap as string | undefined,
+      spells: (data.spells as SpellNote[] | undefined)?.filter((s) => s && Number(s.id)),
+      tips: parseTips(data.tips, path),
       prose,
     }
-    continue
-  }
-
-  const npcId = Number(data.npcId)
-  if (!npcId) {
-    console.warn(`${filePath}: missing npcId field, file ignored`)
-    continue
-  }
-
-  slot(mobFiles, `${slug}/${npcId}`)[locale] = {
-    npcId,
-    threat: data.threat as Threat | undefined,
-    role: data.role as string | undefined,
-    rank: isRank(data.rank) ? data.rank : undefined,
-    trap: data.trap as string | undefined,
-    spells: (data.spells as SpellNote[] | undefined)?.filter((s) => s && Number(s.id)),
-    tips: parseTips(data.tips, filePath),
-    prose,
   }
 }
 
@@ -302,11 +308,6 @@ function mergeDungeon(base?: RawDungeon, translation?: RawDungeon): DungeonConte
     html: render(translation?.prose || base?.prose || ''),
   }
 }
-
-// Merging and rendering markdown on every call would be wasteful: the codex panel asks for
-// the same cards on each render. Keyed by locale, since the result depends on it.
-const mobCache = new Map<string, MobContent | undefined>()
-const dungeonCache = new Map<string, DungeonContent | undefined>()
 
 export function getMobContent(
   slug: string,
