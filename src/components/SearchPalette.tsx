@@ -147,7 +147,7 @@ function Palette({ onClose }: { onClose: () => void }) {
     }
     if (e.key === 'ArrowDown') {
       e.preventDefault()
-      setSelected((i) => Math.min(i + 1, results.hits.length - 1))
+      setSelected((i) => Math.max(0, Math.min(i + 1, results.hits.length - 1)))
       return
     }
     if (e.key === 'ArrowUp') {

@@ -2,7 +2,7 @@
 // ABOUTME: The search palette: what it lists, and where a chosen row goes.
 // ABOUTME: Mounted inside a real router, so a navigation is a real navigation.
 
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { HitWhere, SearchProvider, useSearch } from './SearchPalette'
@@ -10,7 +10,8 @@ import DungeonHeader from './DungeonHeader'
 import { dungeonList, getLookup, getNpcLabel } from '../lib/data'
 import { search } from '../lib/search'
 import { currentSeason } from '../lib/seasons'
-import { renderEn } from '../test/render'
+import { loadSearchIndex } from '../lib/codex'
+import { renderEn, renderFr } from '../test/render'
 import { withSeasonAs } from '../test/seasons'
 
 afterEach(cleanup)
@@ -69,9 +70,31 @@ describe('Loading the index', () => {
     expect(await screen.findByTestId(`hit-${npcId}`)).toBeDefined()
     expect(screen.queryByRole('status')).toBeNull()
   })
+
+  it('keeps the first result selected when an arrow key is pressed while loading', async () => {
+    // French, because the test above has already loaded the English index.
+    const { slug, npcId } = firstMob()
+    renderFr(
+      <MemoryRouter initialEntries={['/']}>
+        <SearchProvider>
+          <OpenButton />
+          <Address />
+        </SearchProvider>
+      </MemoryRouter>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'open it' }))
+    const box = type(String(npcId))
+    expect(screen.getByRole('status')).toBeDefined()
+    fireEvent.keyDown(box, { key: 'ArrowDown' })
+    await screen.findByTestId(`hit-${npcId}`)
+    fireEvent.keyDown(box, { key: 'Enter' })
+    expect(screen.getByTestId('address').textContent).toBe(`/d/${slug}/codex/mob/${npcId}`)
+  })
 })
 
 describe('Opening and closing', () => {
+  beforeAll(() => loadSearchIndex('en'))
+
   it('shows no palette until something opens it', () => {
     mount()
     expect(screen.queryByRole('combobox')).toBeNull()
@@ -106,6 +129,8 @@ describe('Opening and closing', () => {
 })
 
 describe('Listing results', () => {
+  beforeAll(() => loadSearchIndex('en'))
+
   it('lists a mob searched by name, with its dungeon', () => {
     const { name, npcId } = firstMob()
     mount()
@@ -149,6 +174,8 @@ describe('Listing results', () => {
 })
 
 describe('Choosing a result', () => {
+  beforeAll(() => loadSearchIndex('en'))
+
   it('goes to the mob’s card on click', () => {
     const { slug, npcId, name } = firstMob()
     mount()
@@ -217,6 +244,8 @@ describe('Choosing a result', () => {
 })
 
 describe('The trigger button', () => {
+  beforeAll(() => loadSearchIndex('en'))
+
   it('opens the palette from a dungeon header', () => {
     // A shortcut nobody knows about is a feature nobody has, so the header carries a control.
     const slug = dungeonList[0].slug
