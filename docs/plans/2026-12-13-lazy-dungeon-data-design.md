@@ -121,9 +121,9 @@ extraction pipeline nor any committed file. It serves virtual modules:
 
 | Module | Holds | Loaded |
 | --- | --- | --- |
-| `virtual:codex/dungeon/<slug>` | the MDT file, the base cards with their frontmatter parsed, the English labels of the dungeon's spells and creatures | when a page needs the dungeon |
-| `virtual:codex/dungeon/<slug>/<locale>` | that language's cards, parsed, and its labels | with the base, for a reader of that language |
-| `virtual:codex/loaders` | per dungeon, the `import()` of the two above | main chunk |
+| `virtual:codex/base/<slug>` | the MDT file, the base cards with their frontmatter parsed, the English labels of the dungeon's spells and creatures | when a page needs the dungeon |
+| `virtual:codex/locale/<locale>/<slug>` | that language's cards, parsed, and its labels | with the base, for a reader of that language |
+| `virtual:codex/loaders` | `{ dungeons, search }`: per dungeon, the `import()` of the two above; per language, the `import()` of its search index | main chunk |
 | `virtual:codex/home-cards` | per dungeon and language: written and total cards, timer, summary, boss count, whether it has mobs | main chunk, a few kB |
 | `virtual:codex/search/<locale>` | the search palette's index | when the palette opens |
 
@@ -137,9 +137,8 @@ extraction pipeline nor any committed file. It serves virtual modules:
   home card, `buildIndex` from `search.ts` for the search. One implementation.
 - `splitFrontmatter` moves to a small module the plugin and `content.integrity.test.ts` share.
   Nothing the browser loads imports `yaml`.
-- Editing a card invalidates its dungeon's modules, `home-cards` and `search`. Whether Vite applies
-  that as a hot update or a full reload is checked during implementation, and the comment in
-  `content.ts` says what it observed.
+- Editing a card or a generated file drops every codex module and reloads the page, rather than
+  tracing which modules read that file. The comment in `content.ts` says so.
 
 The plugin's modules run in Node, so the parts of `src/lib/` it imports must not use
 `import.meta.glob` or `import.meta.env` at module scope. A violation fails `npm run build` and
@@ -211,8 +210,10 @@ TDD throughout, against the real data, with no mocks.
 - Every test file that reads the getters directly loads the dungeons it uses in a `beforeAll`. About
   29 files, one or two lines each; no assertion changes.
 - `DungeonPage`, `HighlightsPage`, `TipsIndex` and `App` render their content once loaded.
-- The home page renders from `home-cards`. Its "Data coming" case uses Thraegar's Stand, a real
-  preview dungeon with no mobs, instead of a dungeon with its enemies emptied.
+- The home page renders from `home-cards`. Its "Data coming" case keeps a real dungeon's card with
+  `hasMobs` turned off, as it keeps a real dungeon with its enemies emptied today: the end-to-end
+  scenario on a preview dungeon with no mobs skips once MDT populates them all, and leaves that
+  sentence to this test. `home-cards` itself is checked on Thraegar's Stand while it is empty.
 - The palette shows "Loading…", then results. Switching language keeps the page, then shows French.
 - The boundary shows the message and the Reload button for a `CodexLoadError`, and lets any other
   error through.
@@ -244,6 +245,7 @@ TDD throughout, against the real data, with no mocks.
   hashed file names. A returning reader downloads ~120 kB gzipped of code plus the changed dungeon
   after a deploy, instead of 681 kB.
 - A development server restart, rather than a reload, when `src/lib/` changes (decision 5).
+- In development, editing a card reloads the page instead of updating it in place.
 
 ## Out of scope
 
