@@ -4,6 +4,14 @@
  "mdtVersion": "6.4.0-alpha1",
  "mdtIndex": 51,
  "englishName": "Uldaman: Legacy of Tyr",
+ "text": {
+  "en": {
+   "name": "Uldaman: Legacy of Tyr"
+  },
+  "fr": {
+   "name": "Uldaman : l’héritage de Tyr"
+  }
+ },
  "mapID": 403,
  "teleportId": 393222,
  "textureFolder": "Uldaman",

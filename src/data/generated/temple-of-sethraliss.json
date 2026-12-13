@@ -4,6 +4,14 @@
  "mdtVersion": "6.3.35",
  "mdtIndex": 20,
  "englishName": "Temple of Sethraliss",
+ "text": {
+  "en": {
+   "name": "Temple of Sethraliss"
+  },
+  "fr": {
+   "name": "Temple de Sephraliss"
+  }
+ },
  "mapID": 250,
  "teleportId": 1286828,
  "textureFolder": "TempleOfSethraliss",

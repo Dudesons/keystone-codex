@@ -4,6 +4,14 @@
  "mdtVersion": "6.4.0-alpha1",
  "mdtIndex": 153,
  "englishName": "Magisters Terrace",
+ "text": {
+  "en": {
+   "name": "Magisters' Terrace"
+  },
+  "fr": {
+   "name": "Terrasse des Magistères"
+  }
+ },
  "mapID": 558,
  "teleportId": 1254572,
  "textureFolder": "MagistersTerrace",

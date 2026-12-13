@@ -4,6 +4,14 @@
  "mdtVersion": "6.3.35",
  "mdtIndex": 42,
  "englishName": "Ruby Life Pools",
+ "text": {
+  "en": {
+   "name": "Ruby Life Pools"
+  },
+  "fr": {
+   "name": "Bassins de l'Essence rubis"
+  }
+ },
  "mapID": 399,
  "teleportId": 393256,
  "textureFolder": "RubyLifePools",

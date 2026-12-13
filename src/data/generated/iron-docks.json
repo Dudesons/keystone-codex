@@ -4,6 +4,14 @@
  "mdtVersion": "6.4.0-alpha1",
  "mdtIndex": 41,
  "englishName": "Iron Docks",
+ "text": {
+  "en": {
+   "name": "Iron Docks"
+  },
+  "fr": {
+   "name": "Quais de Fer"
+  }
+ },
  "mapID": 169,
  "teleportId": 159896,
  "textureFolder": null,

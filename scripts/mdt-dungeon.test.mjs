@@ -4,7 +4,7 @@
 import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { AFFIX_SPELLS, WOWHEAD_LOCALES } from './config.mjs'
+import { AFFIX_SPELLS, CURRENT_SEASON, PREVIEW_SEASON, SEASONS, WOWHEAD_LOCALES } from './config.mjs'
 import { readGeneratedDungeons } from './generated-dungeons.mjs'
 import { LuaExpr, parseAssignment, toPlain } from './lua-table.mjs'
 import {
@@ -669,6 +669,25 @@ describe('A dungeon MDT has not populated yet', () => {
  */
 describe('The committed data', () => {
   const committed = readGeneratedDungeons()
+  /** The dungeons MDT is read for: an archived season's files are frozen and may predate names. */
+  const read = new Set(
+    SEASONS.filter((s) => s.id === CURRENT_SEASON || s.id === PREVIEW_SEASON).flatMap((s) => s.dungeons),
+  )
+
+  it('names every dungeon MDT is read for in every language', () => {
+    const live = committed.filter((d) => read.has(d.file))
+    expect(live.length).toBeGreaterThan(0)
+    for (const d of live) {
+      for (const { lang } of WOWHEAD_LOCALES) expect(d.text?.[lang]?.name, `${d.slug} (${lang})`).toBeTruthy()
+    }
+  })
+
+  it('shows the name MDT’s menu gives, which can differ from englishName in English too', () => {
+    const kings = committed.find((d) => d.slug === 'kings-rest')
+    expect(kings.englishName).toBe("King's Rest")
+    expect(kings.text?.en?.name).toBe("Kings' Rest")
+    expect(kings.text?.fr?.name).toBe('Repos des rois')
+  })
 
   it('lists only crowd control CC_ORDER knows, in its order', () => {
     for (const d of committed) {
