@@ -92,6 +92,8 @@ export function summaryRow(dungeon) {
   return {
     slug: dungeon.slug,
     englishName: dungeon.englishName,
+    // An archived dungeon frozen before names were read from MDT's locale files has none.
+    ...(dungeon.text && { text: dungeon.text }),
     mdtIndex: dungeon.mdtIndex,
     mapID: dungeon.mapID,
     totalCount: dungeon.totalCount,

@@ -142,8 +142,12 @@ describe('seasonSources', () => {
 })
 
 describe('summaryRow', () => {
+  /** A dungeon as an archived season froze it, before names were read from MDT's locale files. */
+  const frozen = { ...dungeons[0], text: undefined }
+  const named = { ...dungeons[0], text: { en: { name: 'Named' }, fr: { name: 'Nommé' } } }
+
   it('summarises a dungeon in the shape dungeons.json has always had', () => {
-    const row = summaryRow(dungeons[0])
+    const row = summaryRow(frozen)
     expect(Object.keys(row)).toEqual([
       'slug',
       'englishName',
@@ -156,6 +160,12 @@ describe('summaryRow', () => {
       'textureFolder',
     ])
     expect(row.mobCount).toBe(dungeons[0].enemies.length)
+  })
+
+  it('carries the dungeon’s name in every language beside englishName', () => {
+    const row = summaryRow(named)
+    expect(Object.keys(row).slice(0, 3)).toEqual(['slug', 'englishName', 'text'])
+    expect(row.text).toEqual(named.text)
   })
 })
 

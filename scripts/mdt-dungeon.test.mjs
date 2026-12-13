@@ -358,6 +358,39 @@ describe('MDT’s strings', () => {
   })
 })
 
+describe('The dungeon’s own name', () => {
+  const named = parseDungeon(source, 'AltarOfFangs', () => {}, strings)
+
+  it('reads it in every language from the key MDT’s dungeon menu names it by', () => {
+    // MDT.dungeonList[dungeonIndex] = L["AltarOfFangs"]
+    expect(named.text).toEqual({ en: { name: 'Altar of Fangs' }, fr: { name: 'Autel des crochets' } })
+  })
+
+  it('writes it beside englishName, which stays the dungeon’s identity', () => {
+    expect(Object.keys(named).slice(0, 5)).toEqual(['slug', 'file', 'mdtIndex', 'englishName', 'text'])
+    expect(named.englishName).toBe('Altar of Fangs')
+  })
+
+  it('writes no name when it is given no strings to read it from', () => {
+    expect(dungeon.text).toBeUndefined()
+  })
+
+  it('keeps englishName in every language for a key no locale file holds, and reports it', () => {
+    // Thraegar's Stand reached ptr-12.2 after 6.3.35, whose locale files these are.
+    const warned = []
+    const thraegar = parseDungeon(
+      fs.readFileSync(fileURLToPath(new URL('./__fixtures__/ThraegarsStand.lua', import.meta.url)), 'utf8'),
+      'ThraegarsStand',
+      (w) => warned.push(w),
+      strings,
+    )
+    expect(thraegar.text).toEqual({ en: { name: "Thraegar's Stand" }, fr: { name: "Thraegar's Stand" } })
+    expect(warned).toEqual([
+      `  ! MDT's locale files have no string for "ThraegarsStand": Thraegar's Stand keeps its English name`,
+    ])
+  })
+})
+
 /**
  * Two of Den of Nalorakk's points and one of Murder Row's, verbatim from MDT 6.3.35, under their
  * own indices: a point numbered and pointing at a spell, an offering that names itself and
