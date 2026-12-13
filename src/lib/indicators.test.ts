@@ -6,10 +6,16 @@ import type { Enemy } from './types'
 import { dungeonList, getDungeon, getLookup } from './data'
 import { getMobContent } from './content'
 import { frontalList, getIndicators, kickList, tippedPacks } from './indicators'
+import { loadEverything } from '../test/load'
+
+// Awaited here rather than in a beforeAll: the describe blocks below read the stores while the
+// file is collected, before any hook runs.
+await loadEverything()
 
 /**
- * `getIndicators` memoizes under the key `<locale>/<slug>/<enemy.id>`, with no invalidation.
- * Every case therefore uses an `id` of its own, otherwise the tests contaminate each other.
+ * `getIndicators` memoizes under the key `<locale>/<slug>/<enemy.id>`, and only registering a
+ * bundle (`clearIndicators`, called by `register.ts`) invalidates that cache. Every case here
+ * uses an `id` of its own, otherwise the tests contaminate each other.
  */
 const SLUG = 'test-dungeon' // no file under content/: only the MDT path is exercised
 

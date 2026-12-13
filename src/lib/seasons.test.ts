@@ -1,7 +1,7 @@
 // ABOUTME: Tests which season is current, which one a dungeon belongs to and which one an address shows.
 // ABOUTME: Preview and archive cases run on withSeasonAs(), so they stay true whichever seasons the data carries.
 
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { dungeonList, getDungeon } from './data'
 import {
   currentSeason,
@@ -10,7 +10,10 @@ import {
   seasonOf,
   seasonSearch,
 } from './seasons'
+import { loadEverything } from '../test/load'
 import { withSeasonAs } from '../test/seasons'
+
+beforeAll(loadEverything)
 
 describe('The real season list', () => {
   it('has exactly one current season, and leads with it', () => {

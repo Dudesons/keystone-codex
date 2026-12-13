@@ -16,8 +16,12 @@ import { dungeonList, getDungeon, getLookup } from '../../lib/data'
 import { en } from '../../lib/i18n/en'
 import { DEFAULT_LOCALE } from '../../lib/i18n/locales'
 import { tipsSectionId } from '../../lib/tips'
+import { loadEverything } from '../../test/load'
 import { renderEn as renderEnBare, renderFr as renderFrBare } from '../../test/render'
 import MobCard from './MobCard'
+
+// Awaited here rather than in a beforeAll: the pool below is read while the file is collected.
+await loadEverything()
 
 // MobCard mounts MobTips, whose pack chip is now a `Link`: every render in this file needs a
 // router around it. Every call site keeps calling `renderEn` / `renderFr` unchanged; only the

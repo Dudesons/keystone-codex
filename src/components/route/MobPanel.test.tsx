@@ -6,6 +6,7 @@ import { cleanup, fireEvent, screen, type RenderOptions } from '@testing-library
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import type { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router-dom'
+import { loadDungeon } from '../../lib/codex'
 import { getLookup } from '../../lib/data'
 import { renderEn as renderEnBare } from '../../test/render'
 import MobPanel from './MobPanel'
@@ -23,6 +24,9 @@ const renderEn = (ui: ReactElement, options?: RenderOptions) =>
 beforeAll(() => {
   Element.prototype.scrollIntoView = () => {}
 })
+
+// Awaited here rather than in a beforeAll: the lookups below are read while the file is collected.
+await Promise.all(['murder-row', 'altar-of-fangs', '__fixtures__'].map((slug) => loadDungeon(slug, 'en')))
 
 const { dungeon } = getLookup('murder-row')!
 const byName = (name: string): Enemy => dungeon.enemies.find((e) => e.name === name)!

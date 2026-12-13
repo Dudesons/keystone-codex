@@ -4,6 +4,7 @@
 // @vitest-environment jsdom
 import { cleanup, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
+import { loadDungeon } from '../../lib/codex'
 import { getLookup } from '../../lib/data'
 import { contribution, scoreColor } from '../../lib/contribution'
 import { renderEn, renderFr } from '../../test/render'
@@ -11,6 +12,9 @@ import MobStats from './MobStats'
 import type { Enemy } from '../../lib/types'
 
 afterEach(cleanup)
+
+// Awaited here rather than in a beforeAll: the lookup below is read while the file is collected.
+await loadDungeon('murder-row', 'en')
 
 const { dungeon } = getLookup('murder-row')!
 const byName = (name: string): Enemy => dungeon.enemies.find((e) => e.name === name)!

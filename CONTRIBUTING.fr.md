@@ -65,8 +65,8 @@ npm install
 npm run dev
 ```
 
-Ouvrez le donjon, trouvez le mob, éditez son `.md`. Le serveur de dev recharge `content/` à
-chaud : la fiche se met à jour sans rebuild. Avant de pousser :
+Ouvrez le donjon, trouvez le mob, éditez son `.md`. Le serveur de dev recharge la page quand `content/`
+change : la fiche se met à jour sans rebuild. Avant de pousser :
 
 ```bash
 npm test

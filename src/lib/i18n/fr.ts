@@ -24,6 +24,11 @@ export const fr: Dictionary = {
   'common.packs.other': '{n} packs',
   'common.minutes': '{n} min',
 
+  // Loading
+  'load.loading': 'Chargement…',
+  'load.failed': 'Le codex n’a pas pu charger cette page. Une nouvelle version a peut-être été publiée, ou la connexion a été coupée.',
+  'load.reload': 'Recharger',
+
   // Language switcher
   'locale.label': 'Langue',
   'locale.en': 'EN',
@@ -274,6 +279,7 @@ export const fr: Dictionary = {
   'search.placeholder': 'Un mob, un sort, ou un identifiant',
   'search.viaSpell': 'lance {spell}',
   'search.empty': 'Rien ne correspond à « {query} »',
+  'search.failed': 'La recherche n’a pas pu se charger. Une nouvelle version a peut-être été publiée, ou la connexion a été coupée.',
   'search.showing': '{shown} sur {total}',
   'search.hint': '↑↓ pour naviguer · Entrée pour ouvrir · Échap pour fermer',
 

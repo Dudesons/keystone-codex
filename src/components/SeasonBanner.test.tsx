@@ -4,7 +4,8 @@
 // @vitest-environment jsdom
 import { cleanup, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { loadDungeon } from '../lib/codex'
 import { getDungeon, getLookup, mdtRelease, type DungeonLookup } from '../lib/data'
 import { currentSeason, seasonList } from '../lib/seasons'
 import type { Season } from '../lib/types'
@@ -23,6 +24,8 @@ const currentSlug = currentSeason().dungeons[0]
 // season, later a past one — so these tests keep a season that has dungeons.
 const real = seasonList.find((s) => s.dungeons.length > 0)!
 const slug = real.dungeons[0]
+
+beforeAll(() => Promise.all([loadDungeon(currentSlug, 'en'), loadDungeon(slug, 'en')]))
 
 // Every dungeon carries the release installed today, so a banner reading the global release
 // instead of its own dungeon's would still pass. An archived dungeon froze at an older one; a

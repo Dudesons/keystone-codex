@@ -5,12 +5,21 @@
 import type { ReactNode } from 'react'
 import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { loadDungeon } from '../../lib/codex'
 import { getLookup, getSpell, iconUrl } from '../../lib/data'
 import type { Poi } from '../../lib/types'
 import { renderEn, renderFr } from '../../test/render'
 import PoiLayer, { PoiTooltip } from './PoiLayer'
 
 afterEach(cleanup)
+
+// Awaited here rather than in a beforeAll: Murder Row's points below are read while the file is
+// collected.
+await Promise.all(
+  ['murder-row', 'iron-docks', 'uldaman-legacy-of-tyr', 'the-underrot', 'magisters-terrace', 'maisara-caverns', 'den-of-nalorakk'].flatMap(
+    (slug) => [loadDungeon(slug, 'en'), loadDungeon(slug, 'fr')],
+  ),
+)
 
 /**
  * Murder Row's points are real and cover both kinds of item: ones that point at a spell and ones

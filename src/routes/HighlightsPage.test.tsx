@@ -3,26 +3,44 @@
 
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { Suspense, useLayoutEffect, type ReactNode } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import HighlightsPage from './HighlightsPage'
-import { getLookup } from '../lib/data'
+import { loadDungeon } from '../lib/codex'
+import { getDungeonContent } from '../lib/content'
+import { DungeonNotLoadedError, getLookup } from '../lib/data'
 import { getHighlights } from '../lib/highlights'
 import { SearchProvider } from '../components/SearchPalette'
-import { renderEn, renderFr } from '../test/render'
+import { FIRST_LOAD, openEn, openFr } from '../test/render'
 
 afterEach(cleanup)
 
 const SLUG = 'altar-of-fangs'
+
+// The dungeons these tests open in English, loaded once up front: a first load can outlast a
+// `findBy`'s one second while the whole suite runs at once. The page still waits for each through
+// its own `use()`. French is left to the tests that switch to it, so the switch meets a load.
+// Awaited here rather than in a beforeAll: the lookup below is read while the file is collected.
+await Promise.all([SLUG, 'murder-row', 'the-blinding-vale'].map((slug) => loadDungeon(slug, 'en')))
+
 const lookup = getLookup(SLUG)!
 
-const at = (path: string) => (
+/** The page waits for its dungeon behind `fallback`, as it waits behind the loading line in `App`. */
+const at = (path: string, fallback: ReactNode = null) => (
   <MemoryRouter initialEntries={[path]}>
     {/* `DungeonHeader` carries the search button, and `useSearch` throws outside a provider.
         `App` supplies this in the running app. */}
     <SearchProvider>
       <Routes>
-        <Route path="/d/:slug" element={<HighlightsPage />} />
+        <Route
+          path="/d/:slug"
+          element={
+            <Suspense fallback={fallback}>
+              <HighlightsPage />
+            </Suspense>
+          }
+        />
         <Route path="/" element={<p>home</p>} />
       </Routes>
     </SearchProvider>
@@ -30,55 +48,85 @@ const at = (path: string) => (
 )
 
 describe('Unknown dungeon', () => {
-  it('says so instead of crashing, and offers a way home', () => {
-    renderEn(at('/d/no-such-dungeon'))
-    expect(screen.getByText('Unknown dungeon.')).toBeDefined()
+  it('says so instead of crashing, and offers a way home', async () => {
+    await openEn(at('/d/no-such-dungeon'))
+    expect(await screen.findByText('Unknown dungeon.')).toBeDefined()
     expect(screen.getByText('Back to home')).toBeDefined()
   })
 })
 
 describe('Header', () => {
-  it('names the dungeon and sums up its forces and packs', () => {
-    const { container } = renderEn(at(`/d/${SLUG}`))
+  it('names the dungeon and sums up its forces and packs', async () => {
+    const { container } = await openEn(at(`/d/${SLUG}`))
+    expect(await screen.findByRole('heading', { name: lookup.dungeon.englishName })).toBeDefined()
     const header = container.querySelector('header')!
     expect(within(header).getByText(lookup.dungeon.englishName)).toBeDefined()
     expect(header.textContent).toContain(`${lookup.dungeon.totalCount} forces`)
   })
 
-  it('offers the codex and the route, each at its own address', () => {
-    const { container } = renderEn(at(`/d/${SLUG}`))
+  it('offers the codex and the route, each at its own address', async () => {
+    const { container } = await openEn(at(`/d/${SLUG}`))
+    expect(await screen.findByRole('heading', { name: lookup.dungeon.englishName })).toBeDefined()
     expect(container.querySelector(`a[href="/d/${SLUG}/codex"]`)).not.toBeNull()
     expect(container.querySelector(`a[href="/d/${SLUG}/route"]`)).not.toBeNull()
   })
 
-  it('speaks French when the reader does', () => {
-    const { container } = renderFr(at(`/d/${SLUG}`))
+  it('keeps the briefing on screen while French loads, then shows it in French', async () => {
+    // Counts each time the loading fallback reaches the screen: a layout effect runs on a commit.
+    let fallbacks = 0
+    function Counted() {
+      useLayoutEffect(() => {
+        fallbacks++
+      }, [])
+      return null
+    }
+    await openEn(at(`/d/${SLUG}`, <Counted />))
+    expect(await screen.findByText('MOBS TO KNOW')).toBeTruthy()
+    const before = fallbacks
+    // French still unloaded, so the switch below meets a load rather than passing for want of one.
+    expect(() => getDungeonContent(SLUG, 'fr')).toThrow(DungeonNotLoadedError)
+
+    // Awaited for the reason `openIn` gives: the switch suspends on the French load, which the
+    // page only starts as it renders in French, so the switch is always tried while it is pending.
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'FR' })))
+    expect(await screen.findByText('MOBS À CONNAÎTRE', undefined, FIRST_LOAD)).toBeTruthy()
+    // The briefing stayed up until French arrived: the loading fallback never took its place.
+    expect(fallbacks).toBe(before)
+  })
+
+  it('speaks French when the reader does', async () => {
+    const { container } = await openFr(at(`/d/${SLUG}`))
+    // French is not loaded up front, for the switch above: run alone, this test meets it cold.
+    expect(await screen.findByRole('heading', { name: lookup.dungeon.englishName }, FIRST_LOAD)).toBeDefined()
     expect(container.querySelector('header')!.textContent).toContain('Résumé')
   })
 })
 
 describe('The three blocks', () => {
-  it('assembles the headings the dungeon has content for', () => {
+  it('assembles the headings the dungeon has content for', async () => {
     // Altar of Fangs itself has no heading left to assert on here: every one of its non-boss
     // traps now sits on a mob's row instead of the trap list (0 leftovers, matching the
     // measured table), so its own page never renders "OTHER TRAPS" at all. Murder Row still
     // has 16 leftovers and proves the heading renders where content warrants it.
-    renderEn(at('/d/murder-row'))
-    expect(screen.getByText('MOBS TO KNOW')).toBeDefined()
+    await openEn(at('/d/murder-row'))
+    expect(await screen.findByText('MOBS TO KNOW')).toBeDefined()
     expect(screen.getByText('OTHER TRAPS')).toBeDefined()
     expect(screen.getByText('BOSSES')).toBeDefined()
   })
 
-  it("shows no trap heading for a dungeon whose shortlist claims every trap", () => {
-    renderEn(at(`/d/${SLUG}`))
+  it("shows no trap heading for a dungeon whose shortlist claims every trap", async () => {
+    await openEn(at(`/d/${SLUG}`))
+    // The page first, so the absence below is the page's and not that of a page still loading.
+    expect(await screen.findByText('MOBS TO KNOW')).toBeDefined()
     expect(screen.queryByText('OTHER TRAPS')).toBeNull()
   })
 })
 
 describe('A dungeon with mobs', () => {
   // A guard: the empty case is NoMobsYet's own test, since this page reads its lookup itself.
-  it('says nothing about mobs to come', () => {
-    renderEn(at(`/d/${SLUG}`))
+  it('says nothing about mobs to come', async () => {
+    await openEn(at(`/d/${SLUG}`))
+    expect(await screen.findByText('MOBS TO KNOW')).toBeDefined()
     expect(screen.queryByText('MDT’s development version has no mobs for this dungeon yet.')).toBeNull()
   })
 })
@@ -89,14 +137,14 @@ describe('Tips section', () => {
   // it. the-blinding-vale's Sporeblight Belcher does.
   const VALE = 'the-blinding-vale'
 
-  it('renders for a dungeon with a written tip, and links to the mob’s card', () => {
+  it('renders for a dungeon with a written tip, and links to the mob’s card', async () => {
     const tips = getHighlights(VALE).tips
     expect(tips.length).toBeGreaterThan(0)
 
-    const { container } = renderEn(at(`/d/${VALE}`))
+    const { container } = await openEn(at(`/d/${VALE}`))
     // The outer page-section heading ('MOB TIPS') and MobTips's own inner label ('TIPS') no
     // longer collide now that they read differently, so this is unambiguous.
-    expect(screen.getByText('MOB TIPS')).toBeDefined()
+    expect(await screen.findByText('MOB TIPS')).toBeDefined()
 
     // Scoped to the tips entry itself: Sporeblight Belcher also earns a row in the mobs table
     // above, whose own link carries the same accessible name, so an unscoped `getByRole` here
@@ -109,9 +157,9 @@ describe('Tips section', () => {
 })
 
 describe('Credits', () => {
-  it('credits the sources on the briefing too, not only on the home page', () => {
-    renderEn(at(`/d/${SLUG}`))
-    expect(screen.getByRole('link', { name: 'Mythic Dungeon Tools' })).toBeDefined()
+  it('credits the sources on the briefing too, not only on the home page', async () => {
+    await openEn(at(`/d/${SLUG}`))
+    expect(await screen.findByRole('link', { name: 'Mythic Dungeon Tools' })).toBeDefined()
     expect(screen.getByText(/neither affiliated with nor endorsed by/i)).toBeDefined()
   })
 })

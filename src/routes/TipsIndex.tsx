@@ -1,7 +1,9 @@
 // ABOUTME: The tips index: one season's written tips, grouped under their dungeon — the current season unless the address picks another.
 // ABOUTME: A dungeon's name opens its map; a tip's chip opens the map on the pull it names.
 
+import { use } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { loadDungeons } from '../lib/codex'
 import { getSeasonTips, type DungeonTips } from '../lib/tipIndex'
 import { seasonFromParam, seasonList, seasonSearch } from '../lib/seasons'
 import type { Season } from '../lib/types'
@@ -17,6 +19,7 @@ export default function TipsIndex({ seasons = seasonList }: { seasons?: Season[]
   const { t, locale } = useI18n()
   const [params] = useSearchParams()
   const season = seasonFromParam(params.get('season'), seasons)
+  use(loadDungeons(season.dungeons, locale))
   const groups = getSeasonTips(locale, season)
 
   return (

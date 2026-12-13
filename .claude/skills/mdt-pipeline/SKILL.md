@@ -32,6 +32,8 @@ they run at different times and are held to different constraints.
 `fetch:assets` and `scaffold` consume what `extract` produced. Re-running them alone after
 changing the extraction is legitimate; the reverse is not.
 
+The app never ships `spells.json` or `npcs.json` whole. The `codexData` plugin (`src/build/`) hands each dungeon the labels of its own spells (the `collectSpellIds` rule) and creatures; a label no dungeon lists stays in the file, as `mergeLabels` intends, and ships nowhere.
+
 ### Configuration: [scripts/config.mjs](../../../scripts/config.mjs)
 
 The **only** file to edit when changing season or machine.

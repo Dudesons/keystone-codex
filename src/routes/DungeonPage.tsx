@@ -1,7 +1,7 @@
 // ABOUTME: A dungeon's page: the map beside either the codex panel or the route panel.
 // ABOUTME: Holds the selection and hover state that ties the two halves together.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import DungeonHeader from '../components/DungeonHeader'
 import UnknownDungeon from '../components/UnknownDungeon'
@@ -13,7 +13,8 @@ import MobPanel from '../components/route/MobPanel'
 import ObjectToolbar, { type Tool } from '../components/route/ObjectToolbar'
 import ObjectEditor from '../components/route/ObjectEditor'
 import { DEFAULT_COLOUR, DEFAULT_SIZE } from '../components/route/BrushControls'
-import { cloneKey, getLookup } from '../lib/data'
+import { loadDungeon } from '../lib/codex'
+import { cloneKey, getLookup, isDungeon } from '../lib/data'
 import { MDT_ARROW_DEFAULTS, MDT_STROKE_DEFAULTS } from '../lib/mdt/objects'
 import { toCssColor } from '../lib/mdt/route'
 import { useRouteDoc } from '../lib/mdt/useRouteDoc'
@@ -26,9 +27,10 @@ type Mode = 'codex' | 'route'
 
 export default function DungeonPage({ mode }: { mode: Mode }) {
   const { slug = '', npcId } = useParams()
-  const lookup = getLookup(slug)
+  const { locale } = useI18n()
 
-  if (!lookup) return <UnknownDungeon />
+  if (!isDungeon(slug)) return <UnknownDungeon />
+  use(loadDungeon(slug, locale))
 
   // The key forces a full remount when the dungeon changes: the route document and the
   // selections start from scratch, with no state left over from one dungeon to the next.

@@ -213,6 +213,7 @@ exports Mythic Dungeon Tools (MDT) strings — collaboratively, over Y.js throug
 | `scripts/*.mjs` | Extraction chain (`npm run data`): reads the local WoW install, writes the versioned files. | By hand |
 | `src/lib/mdt/` | MDT string codec (CBOR + raw deflate) and the route's Y.js document. | By hand |
 | `src/lib/i18n/` | Interface strings, language detection, formatting. | By hand |
+| `src/build/` | The `codexData` Vite plugin: serves each dungeon's data as lazily loaded modules, and computes the home cards and the search index at build time. | By hand |
 | `src/components/`, `src/routes/` | React UI. | By hand |
 | `relay/` | The Cloudflare Worker a session meets on: one durable object per room, storing nothing. | By hand |
 
@@ -242,6 +243,8 @@ exports Mythic Dungeon Tools (MDT) strings — collaboratively, over Y.js throug
 - **Deployment is manual** (`Actions → Deploy → Run workflow`), never automatic.
 - **Nothing under `content/` ever reaches an MDT string.** The codec serialises the route
   document only; tips, traps and prose are ours and stay ours. A share string carries a route.
+- **A page loads only the dungeons it shows.** The main chunk holds code, `seasons.json`, `dungeons.json` and the home cards. A dungeon's data, cards and labels arrive through `loadDungeon` (`src/lib/codex.ts`): one base chunk per dungeon and one per translated language, served by the `codexData` plugin. A getter read before its dungeon is loaded throws rather than answering `undefined`.
+- **What the `codexData` plugin imports from `src/lib/` runs in Node.** No `import.meta.glob`, and no `import.meta.env` at module scope, in anything it reaches: Vite loads it with its config, so a violation breaks `npm run build` and `npm test`. Editing those files restarts the development server, since they are config dependencies.
 - **Vitest stays on 4.x, and `@cloudflare/vitest-pool-workers` on 0.13.0 or later.** Vitest 3
   arms a hardcoded 60-second timeout on every worker-to-main RPC call, with no setting to raise
   it; once the suite grew past a minute on a CI runner it began failing jobs with every test

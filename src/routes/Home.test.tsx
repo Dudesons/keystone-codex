@@ -4,10 +4,11 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { contentProgress, getDungeonContent } from '../lib/content'
 import { dungeonList, getDungeon } from '../lib/data'
 import { getHighlights } from '../lib/highlights'
+import { loadEverything } from '../test/load'
 import { renderEn } from '../test/render'
 import Home from './Home'
 import { SearchProvider } from '../components/SearchPalette'
@@ -17,6 +18,9 @@ import type { Season } from '../lib/types'
 import { withSeasonAs } from '../test/seasons'
 
 afterEach(cleanup)
+
+// The page itself reads no dungeon: these tests load them all to compare its cards with the stores.
+beforeAll(loadEverything)
 
 /** Shows the current search string, so a pick is observable without a real browser. */
 function Address() {

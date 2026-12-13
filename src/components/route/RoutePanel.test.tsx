@@ -4,6 +4,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { loadDungeon } from '../../lib/codex'
 import { getLookup, getNpcLabel } from '../../lib/data'
 import { emptyRoute, luaToRoute, nextColor, routeToLua, type Route } from '../../lib/mdt/route'
 import { decodeMdtString, encodeMdtString } from '../../lib/mdt/string'
@@ -16,6 +17,8 @@ import RoutePanel, { LINK_LIMIT, routeLink, sessionLink } from './RoutePanel'
 afterEach(cleanup)
 
 const SLUG = 'altar-of-fangs'
+// Awaited here rather than in a beforeAll: the lookup below is read while the file is collected.
+await Promise.all([loadDungeon(SLUG, 'en'), loadDungeon(SLUG, 'fr')])
 const lookup = getLookup(SLUG)!
 const MDT_INDEX = lookup.dungeon.mdtIndex
 const packs = [...lookup.packs.values()]

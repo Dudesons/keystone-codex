@@ -6,6 +6,11 @@ import { getSeasonTips } from './tipIndex'
 import { dungeonList } from './data'
 import { getHighlights } from './highlights'
 import { seasonList } from './seasons'
+import { loadEverything } from '../test/load'
+
+// Awaited here rather than in a beforeAll: finding the season below reads every season's
+// dungeons while the file is collected.
+await loadEverything()
 
 // The season the written tips live in: today the current one, later an archived one.
 const tipped = seasonList.find((s) => getSeasonTips('en', s).length > 0)!

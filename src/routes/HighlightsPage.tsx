@@ -1,6 +1,7 @@
 // ABOUTME: A dungeon's briefing page: the shared header, the dungeon's written summary if it
 // ABOUTME: has one, its mobs table, its trap list, and its boss cards.
 
+import { use } from 'react'
 import { useParams } from 'react-router-dom'
 import DungeonHeader from '../components/DungeonHeader'
 import UnknownDungeon from '../components/UnknownDungeon'
@@ -10,7 +11,8 @@ import TrapList from '../components/highlights/TrapList'
 import TipList from '../components/highlights/TipList'
 import BossStrip from '../components/highlights/BossStrip'
 import SiteFooter from '../components/SiteFooter'
-import { getLookup } from '../lib/data'
+import { loadDungeon } from '../lib/codex'
+import { getLookup, isDungeon } from '../lib/data'
 import { getDungeonContent } from '../lib/content'
 import { getHighlights } from '../lib/highlights'
 import { useI18n } from '../lib/i18n/context'
@@ -18,9 +20,9 @@ import { useI18n } from '../lib/i18n/context'
 export default function HighlightsPage() {
   const { slug = '' } = useParams()
   const { t, locale } = useI18n()
-  const lookup = getLookup(slug)
-
-  if (!lookup) return <UnknownDungeon />
+  if (!isDungeon(slug)) return <UnknownDungeon />
+  use(loadDungeon(slug, locale))
+  const lookup = getLookup(slug)!
 
   const content = getDungeonContent(slug, locale)
   const highlights = getHighlights(slug, locale)

@@ -1,15 +1,19 @@
-// ABOUTME: Loads the written entries from content/**.md and merges a translation over its base.
+// ABOUTME: Holds the written entries from content/**.md as each dungeon is loaded, and merges a translation over its base.
 // ABOUTME: A mob with no entry, or no translation, still renders — the codex fills in gradually.
 
 /**
- * Loading the written content (`content/**.md`).
+ * The written content (`content/**.md`).
  *
  * Everything mechanical (name, forces, CC, spells) comes from MDT; these files carry only
  * what a human brings: threat level, what to interrupt, the trap of the pack, the prose. A
  * mob without a file is still displayed with its MDT data alone, so the codex can fill in
  * gradually without ever breaking the app.
  *
- * Vite hot-reloads these modules: editing a .md updates the card without a rebuild.
+ * Cards are registered per dungeon and language by `registerCards`, when the dungeon is loaded.
+ * Reading a dungeon's cards before that throws `DungeonNotLoadedError`.
+ *
+ * In development, editing a .md reloads the page: the codexData plugin drops its modules and
+ * asks for a full reload.
  *
  * ## Languages
  *
@@ -20,9 +24,10 @@
  * left out falls back to the base.
  */
 
-import { parse as parseYaml } from 'yaml'
+import type { CardFile } from './cardFile'
+import { DungeonNotLoadedError, isDungeon } from './data'
 import { renderBlock, renderInline } from './markdown'
-import { DEFAULT_LOCALE, isLocale, type Locale } from './i18n/locales'
+import { DEFAULT_LOCALE, type Locale } from './i18n/locales'
 import { parseTips, type Tip } from './tips'
 
 export type Threat = 'low' | 'medium' | 'high' | 'lethal'
@@ -115,20 +120,6 @@ export interface DungeonContent {
   html: string
 }
 
-const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/
-
-/** Exported for the integrity test, which reads the same frontmatter straight off disk. */
-export function splitFrontmatter(raw: string): { data: Record<string, unknown>; body: string } {
-  const m = FRONTMATTER.exec(raw)
-  if (!m) return { data: {}, body: raw }
-  try {
-    return { data: (parseYaml(m[1]) as Record<string, unknown>) ?? {}, body: m[2] }
-  } catch (err) {
-    console.error('Invalid YAML frontmatter:', err)
-    return { data: {}, body: m[2] }
-  }
-}
-
 const render = renderBlock
 
 /**
@@ -143,29 +134,6 @@ const render = renderBlock
  * module is where raw HTML and an unservable link scheme are refused.
  */
 export const inlineMarkdown = (text?: string) => (text ? renderInline(text) : '')
-
-/** `../../content/<slug>/<file>.md`, with an optional `.<locale>` before the extension. */
-const files = import.meta.glob<string>('../../content/**/*.md', {
-  eager: true,
-  query: '?raw',
-  import: 'default',
-})
-
-/**
- * Splits `134251-seneschal-mbara.fr` into a name and a locale.
- *
- * The locale is matched against the known list rather than "any two letters": a mob slug can
- * legitimately end in a two-letter segment, and `_dungeon.md` must not be read as a file
- * named `_dungeon` in some language called `md`.
- */
-function splitLocale(name: string): { name: string; locale: Locale } {
-  const cut = name.lastIndexOf('.')
-  if (cut > 0) {
-    const suffix = name.slice(cut + 1)
-    if (isLocale(suffix)) return { name: name.slice(0, cut), locale: suffix }
-  }
-  return { name, locale: DEFAULT_LOCALE }
-}
 
 /** One parsed file, before any merging. */
 interface RawMob {
@@ -190,6 +158,13 @@ type ByLocale<T> = Partial<Record<Locale, T>>
 
 const mobFiles = new Map<string, ByLocale<RawMob>>()
 const dungeonFiles = new Map<string, ByLocale<RawDungeon>>()
+/** `<slug>/<locale>` for every pair `registerCards` has received, an empty set of cards included. */
+const registered = new Set<string>()
+
+// Merging and rendering markdown on every call would be wasteful: the codex panel asks for
+// the same cards on each render. Keyed by locale, since the result depends on it.
+const mobCache = new Map<string, MobContent | undefined>()
+const dungeonCache = new Map<string, DungeonContent | undefined>()
 
 function slot<T>(store: Map<string, ByLocale<T>>, key: string): ByLocale<T> {
   const hit = store.get(key)
@@ -199,42 +174,57 @@ function slot<T>(store: Map<string, ByLocale<T>>, key: string): ByLocale<T> {
   return fresh
 }
 
-for (const [filePath, raw] of Object.entries(files)) {
-  const m = /content\/([^/]+)\/(.+)\.md$/.exec(filePath)
-  if (!m) continue
-  const [, slug, rawName] = m
-  const { name, locale } = splitLocale(rawName)
-  const { data, body } = splitFrontmatter(raw)
+/**
+ * Registers one dungeon's cards in one language, replacing any registered before for that pair:
+ * a dungeon's cards arrive as a set, so a card deleted since the last registration goes with it.
+ */
+export function registerCards(slug: string, locale: Locale, cards: CardFile[]): void {
+  for (const [key, byLocale] of mobFiles) if (key.startsWith(`${slug}/`)) delete byLocale[locale]
+  const plan = dungeonFiles.get(slug)
+  if (plan) delete plan[locale]
+  // A merged entry depends on every language registered for it, so none can be kept.
+  mobCache.clear()
+  dungeonCache.clear()
 
-  // Generated templates only contain HTML help comments: they do not count as writing.
-  const prose = body.replace(/<!--[\s\S]*?-->/g, '').trim()
+  for (const { path, name, data, body } of cards) {
+    // Generated templates only contain HTML help comments: they do not count as writing.
+    const prose = body.replace(/<!--[\s\S]*?-->/g, '').trim()
 
-  if (name === '_dungeon') {
-    slot(dungeonFiles, slug)[locale] = {
-      timer: data.timer as string | undefined,
-      summary: data.summary as string | undefined,
-      bosses: npcIdList(data.bosses),
+    if (name === '_dungeon') {
+      slot(dungeonFiles, slug)[locale] = {
+        timer: data.timer as string | undefined,
+        summary: data.summary as string | undefined,
+        bosses: npcIdList(data.bosses),
+        prose,
+      }
+      continue
+    }
+
+    const npcId = Number(data.npcId)
+    if (!npcId) {
+      console.warn(`${path}: missing npcId field, file ignored`)
+      continue
+    }
+
+    slot(mobFiles, `${slug}/${npcId}`)[locale] = {
+      npcId,
+      threat: data.threat as Threat | undefined,
+      role: data.role as string | undefined,
+      rank: isRank(data.rank) ? data.rank : undefined,
+      trap: data.trap as string | undefined,
+      spells: (data.spells as SpellNote[] | undefined)?.filter((s) => s && Number(s.id)),
+      tips: parseTips(data.tips, path),
       prose,
     }
-    continue
   }
+  registered.add(`${slug}/${locale}`)
+}
 
-  const npcId = Number(data.npcId)
-  if (!npcId) {
-    console.warn(`${filePath}: missing npcId field, file ignored`)
-    continue
-  }
-
-  slot(mobFiles, `${slug}/${npcId}`)[locale] = {
-    npcId,
-    threat: data.threat as Threat | undefined,
-    role: data.role as string | undefined,
-    rank: isRank(data.rank) ? data.rank : undefined,
-    trap: data.trap as string | undefined,
-    spells: (data.spells as SpellNote[] | undefined)?.filter((s) => s && Number(s.id)),
-    tips: parseTips(data.tips, filePath),
-    prose,
-  }
+/** A dungeon's cards read before they were loaded in that language — see `DungeonNotLoadedError`. */
+function assertLoaded(slug: string, locale: Locale): void {
+  if (!isDungeon(slug)) return
+  if (!registered.has(`${slug}/${DEFAULT_LOCALE}`)) throw new DungeonNotLoadedError(slug)
+  if (locale !== DEFAULT_LOCALE && !registered.has(`${slug}/${locale}`)) throw new DungeonNotLoadedError(slug, locale)
 }
 
 /** Spell notes merge by id: a translation can rewrite a note without restating the others. */
@@ -334,16 +324,12 @@ function mergeDungeon(base?: RawDungeon, translation?: RawDungeon): DungeonConte
   }
 }
 
-// Merging and rendering markdown on every call would be wasteful: the codex panel asks for
-// the same cards on each render. Keyed by locale, since the result depends on it.
-const mobCache = new Map<string, MobContent | undefined>()
-const dungeonCache = new Map<string, DungeonContent | undefined>()
-
 export function getMobContent(
   slug: string,
   npcId: number,
   locale: Locale = DEFAULT_LOCALE,
 ): MobContent | undefined {
+  assertLoaded(slug, locale)
   const key = `${locale}/${slug}/${npcId}`
   if (mobCache.has(key)) return mobCache.get(key)
 
@@ -364,6 +350,7 @@ export function getDungeonContent(
   slug: string,
   locale: Locale = DEFAULT_LOCALE,
 ): DungeonContent | undefined {
+  assertLoaded(slug, locale)
   const key = `${locale}/${slug}`
   if (dungeonCache.has(key)) return dungeonCache.get(key)
 
