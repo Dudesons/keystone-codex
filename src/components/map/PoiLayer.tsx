@@ -46,7 +46,8 @@ const numbered = (name: string, index?: number) =>
 /**
  * The words of a point that names itself, in the reader's language: the extraction's `text` for
  * it, in English when the language has none, and MDT's English key in a dungeon extracted before
- * `text` existed. Empty for a point that does not name itself.
+ * `text` existed. A graveyard or a shortcut MDT says what unlocks has that condition alone, as its
+ * description. Empty for any other point.
  */
 function ownWords(poi: Poi, locale: Locale) {
   const words = poi.info?.text?.[locale] ?? poi.info?.text?.[DEFAULT_LOCALE]

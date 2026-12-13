@@ -485,6 +485,110 @@ describe('POIs that name themselves', () => {
 })
 
 /**
+ * MDT's lines for Iron Docks' unlock condition, verbatim from `ptr-12.2`'s `Locales/enUS.lua` (line
+ * 419) and `Locales/frFR.lua` (line 423). The string arrived after 6.3.35, so the committed locale
+ * files lack it: it is laid over them here, rather than committing the development branch's files.
+ */
+const GRIMRAIL = {
+  enUS: 'L["Unlocks after defeating Grimrail Enforcers"] = "Unlocks after defeating Grimrail Enforcers"',
+  frFR: 'L["Unlocks after defeating Grimrail Enforcers"] = "Se déverrouille après avoir vaincu les Massacreurs du Tristerail"',
+}
+const previewStrings = readMdtStrings(
+  { enUS: `${LOCALE_FILES.enUS}\n${GRIMRAIL.enUS}\n`, frFR: `${LOCALE_FILES.frFR}\n${GRIMRAIL.frFR}\n` },
+  WOWHEAD_LOCALES,
+)
+
+/** The one point of a `mapPOIs` table, read with `words` as the extraction reads it. */
+const onlyPoint = (lua, onWarn, words = previewStrings) =>
+  normalisePois(toPlain(parseAssignment(lua, 'mapPOIs'), { arrays: false }), onWarn, words)[0]
+
+/**
+ * Iron Docks' and Uldaman's graveyards and The Underrot's shortcut, verbatim from MDT's `ptr-12.2`
+ * (`Midnight/IronDocks.lua`, `UldamanLegacyOfTyr.lua` and `TheUnderrot.lua`), under their own indices.
+ */
+const IRON_DOCKS_GRAVEYARD_LUA = `MDT.mapPOIs[dungeonIndex] = {
+  [1] = {
+    [2] = {
+      ["template"] = "DeathReleasePinTemplate",
+      ["type"] = "graveyard",
+      ["x"] = 724.44479173964,
+      ["y"] = -427.48094307747,
+      ["graveyardDescription"] = "Unlocks after defeating Grimrail Enforcers",
+    },
+  },
+};`
+const ULDAMAN_GRAVEYARD_LUA = `MDT.mapPOIs[dungeonIndex] = {
+  [1] = {
+    [1] = {
+      ["template"] = "DeathReleasePinTemplate",
+      ["type"] = "graveyard",
+      ["x"] = 658.24367640427,
+      ["y"] = -228.09070486075,
+      ["graveyardDescription"] = "",
+    },
+  },
+};`
+const UNDERROT_SHORTCUT_LUA = `MDT.mapPOIs[dungeonIndex] = {
+  [1] = {
+    [1] = {
+      ["template"] = "MapLinkPinTemplate",
+      ["type"] = "tuSkip",
+      ["x"] = 467.89305691257,
+      ["y"] = -289.02272233371,
+    },
+  },
+};`
+
+describe('Graveyards and shortcuts, and what unlocks them', () => {
+  const warned = []
+  const ironDocks = onlyPoint(IRON_DOCKS_GRAVEYARD_LUA, (w) => warned.push(w))
+  const uldaman = onlyPoint(ULDAMAN_GRAVEYARD_LUA, (w) => warned.push(w))
+  const underrot = onlyPoint(UNDERROT_SHORTCUT_LUA, (w) => warned.push(w))
+
+  it('gives a graveyard the condition MDT unlocks it on, in every language', () => {
+    expect(ironDocks.info.text).toEqual({
+      en: { description: 'Unlocks after defeating Grimrail Enforcers' },
+      fr: { description: 'Se déverrouille après avoir vaincu les Massacreurs du Tristerail' },
+    })
+  })
+
+  it('keeps the graveyard as MDT wrote it beside its words', () => {
+    expect(ironDocks).toMatchObject({
+      template: 'DeathReleasePinTemplate',
+      type: 'graveyard',
+      graveyardDescription: 'Unlocks after defeating Grimrail Enforcers',
+      sublevel: 1,
+    })
+  })
+
+  it('gives a graveyard MDT leaves undescribed no words, as its tooltip shows none', () => {
+    expect(uldaman.info).toBeUndefined()
+    expect(uldaman.graveyardDescription).toBe('')
+  })
+
+  it('gives a shortcut the condition of the note MDT’s code shows for it, without the note’s title line', () => {
+    // The note reads "Shortcut%sUnlocks after…": its first line is the title the map's interface
+    // word already gives every shortcut.
+    expect(underrot.info.text).toEqual({
+      en: { description: 'Unlocks after killing Sporecaller Zancha' },
+      fr: { description: 'Se déverrouille après avoir tué Zancha le Mande-spores' },
+    })
+  })
+
+  it('warns of none of them', () => {
+    expect(warned).toEqual([])
+  })
+
+  it('keeps a whole note that has no title line to leave out', () => {
+    // MDT's notes all hold a `%s` today, so this table is ours: what is under test is the gap.
+    const untitled = { en: new Map([['underrotSkipNote', 'Unlocks after killing Sporecaller Zancha']]) }
+    expect(onlyPoint(UNDERROT_SHORTCUT_LUA, () => {}, untitled).info.text).toEqual({
+      en: { description: 'Unlocks after killing Sporecaller Zancha' },
+    })
+  })
+})
+
+/**
  * A dungeon MDT's development branch lists before populating it — Thraegar's Stand on `ptr-12.2`,
  * committed verbatim (see __fixtures__/README.md). A preview season carries dungeons in exactly
  * this state, and the extraction has to write them rather than stop on them.
@@ -560,6 +664,32 @@ describe('The committed data', () => {
         if (poi.info.description) expect(words?.description, `${slug}: ${poi.info.description} (${lang})`).toBeTruthy()
       }
     }
+  })
+
+  it('gives every graveyard MDT describes, and every shortcut, its condition in every language', () => {
+    const landmarks = committed.flatMap((d) =>
+      (d.pois ?? [])
+        .filter((p) => (p.type === 'graveyard' && p.graveyardDescription) || p.type === 'tuSkip')
+        .map((p) => ({ slug: d.slug, poi: p })),
+    )
+    expect(landmarks.length).toBeGreaterThan(0) // otherwise this proves nothing
+    for (const { slug, poi } of landmarks) {
+      for (const { lang } of WOWHEAD_LOCALES) {
+        expect(poi.info?.text?.[lang]?.description, `${slug}: ${poi.type} (${lang})`).toBeTruthy()
+      }
+    }
+  })
+
+  it('reads Iron Docks’ graveyard and The Underrot’s shortcut in MDT’s own words', () => {
+    const first = (slug, type) => committed.find((d) => d.slug === slug).pois.find((p) => p.type === type)
+    expect(first('iron-docks', 'graveyard').info.text).toEqual({
+      en: { description: 'Unlocks after defeating Grimrail Enforcers' },
+      fr: { description: 'Se déverrouille après avoir vaincu les Massacreurs du Tristerail' },
+    })
+    expect(first('the-underrot', 'tuSkip').info.text).toEqual({
+      en: { description: 'Unlocks after killing Sporecaller Zancha' },
+      fr: { description: 'Se déverrouille après avoir tué Zancha le Mande-spores' },
+    })
   })
 
   it('points Iron Docks’ three stars at the spell MDT shows in their tooltip', () => {

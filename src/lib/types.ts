@@ -68,6 +68,10 @@ export interface Poi {
    * A point that names itself instead, such as Murder Row's snitches, carries MDT's English key in
    * `name` and `description`, and in `text` each language's words for them, read from MDT's own
    * locale files. A dungeon extracted before the codex read those has no `text`.
+   *
+   * A graveyard or a shortcut MDT says what unlocks carries `text` alone, that condition being its
+   * `description`: MDT keeps the key in a graveyard's `graveyardDescription`, and in its own code
+   * for a shortcut (`POI_NOTES`).
    */
   info?: {
     texture?: number
