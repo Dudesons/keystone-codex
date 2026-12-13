@@ -7,7 +7,8 @@ import { Suspense } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { loadEverything } from '../test/load'
-import { openEn } from '../test/render'
+import { openEn, openFr } from '../test/render'
+import { dungeonName } from '../lib/data'
 import { getSeasonTips } from '../lib/tipIndex'
 import { currentSeason, seasonList } from '../lib/seasons'
 import type { Season } from '../lib/types'
@@ -56,6 +57,21 @@ describe('TipsIndex', () => {
       const link = document.querySelector(`h2 a[href="/d/${group.slug}/codex"]`)
       expect(link, group.slug).not.toBeNull()
       expect(link?.textContent).toBe(group.name)
+    }
+  })
+
+  it('heads each group with the dungeon’s name in the reader’s language', async () => {
+    await openFr(
+      <MemoryRouter initialEntries={[onTipped]}>
+        <Suspense fallback={null}>
+          <TipsIndex />
+        </Suspense>
+      </MemoryRouter>,
+    )
+    await loaded()
+    for (const group of getSeasonTips('fr', tipped)) {
+      const link = document.querySelector(`h2 a[href="/d/${group.slug}/codex"]`)
+      expect(link?.textContent, group.slug).toBe(dungeonName(group.slug, 'fr'))
     }
   })
 

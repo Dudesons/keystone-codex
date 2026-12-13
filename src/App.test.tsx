@@ -7,7 +7,7 @@ import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import App from './App'
 import { loadDungeon } from './lib/codex'
-import { dungeonList } from './lib/data'
+import { dungeonList, dungeonName } from './lib/data'
 import { openEn } from './test/render'
 
 afterEach(cleanup)
@@ -76,7 +76,7 @@ describe('Reaching search from the keyboard', () => {
   it('is reachable from inside a dungeon too', async () => {
     await mountAt(`/d/${dungeonList[0].slug}`)
     // The briefing first, so the key reaches a dungeon's page and not its loading line.
-    expect(await screen.findByRole('heading', { name: dungeonList[0].englishName })).toBeDefined()
+    expect(await screen.findByRole('heading', { name: dungeonName(dungeonList[0].slug, 'en') })).toBeDefined()
     press('k', { ctrlKey: true })
     expect(screen.getByRole('combobox', { name: 'Search mobs and spells' })).toBeDefined()
   })

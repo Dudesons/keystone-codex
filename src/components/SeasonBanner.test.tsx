@@ -6,7 +6,7 @@ import { cleanup, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { loadDungeon } from '../lib/codex'
-import { getDungeon, getLookup, mdtRelease, type DungeonLookup } from '../lib/data'
+import { dungeonName, getLookup, mdtRelease, type DungeonLookup } from '../lib/data'
 import { currentSeason, seasonList } from '../lib/seasons'
 import type { Season } from '../lib/types'
 import { renderEn, renderFr } from '../test/render'
@@ -95,7 +95,7 @@ describe('DungeonHeader', () => {
   it('wears the banner on every tab of an archived dungeon', () => {
     header(slug, withSeasonAs('archived', real))
     expect(screen.getByRole('note')).toBeDefined()
-    expect(screen.getByRole('heading', { name: getDungeon(slug)!.englishName })).toBeDefined()
+    expect(screen.getByRole('heading', { name: dungeonName(slug, 'en') })).toBeDefined()
   })
 
   it('leads an archived dungeon back to its own season', () => {

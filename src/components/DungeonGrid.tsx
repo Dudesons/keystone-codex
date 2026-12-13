@@ -3,7 +3,7 @@
 
 import { Link } from 'react-router-dom'
 import { getHomeCard, loadDungeon } from '../lib/codex'
-import { dungeonList } from '../lib/data'
+import { dungeonList, dungeonName } from '../lib/data'
 import type { HomeCard } from '../lib/homeCards'
 import { useI18n } from '../lib/i18n/context'
 import type { DungeonSummary } from '../lib/types'
@@ -55,7 +55,7 @@ export function DungeonCard({ summary, card }: { summary: DungeonSummary; card: 
 
       <div className="p-3">
         <h2 className="font-semibold text-ink-100 group-hover:text-gold-400">
-          {summary.englishName}
+          {dungeonName(summary.slug, locale)}
         </h2>
         <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-ink-400">
           {card.hasMobs ? (

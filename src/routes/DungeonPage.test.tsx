@@ -8,7 +8,7 @@ import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Awareness } from 'y-protocols/awareness'
 import { loadDungeon } from '../lib/codex'
-import { getLookup } from '../lib/data'
+import { dungeonName, getLookup } from '../lib/data'
 import { MAP_SCALE } from '../lib/geometry'
 import { useRouteDoc } from '../lib/mdt/useRouteDoc'
 import { emptyRoute, nextColor, routeToLua } from '../lib/mdt/route'
@@ -140,7 +140,7 @@ describe('Header', () => {
     const { container } = await openEn(at(`/d/${SLUG}/codex`))
     await loaded()
     const header = container.querySelector('header')!
-    expect(within(header).getByText(lookup.dungeon.englishName)).toBeDefined()
+    expect(within(header).getByText(dungeonName(SLUG, 'en'))).toBeDefined()
     expect(header.textContent).toContain(`${lookup.dungeon.totalCount} forces`)
     expect(header.textContent).toContain(`${lookup.packs.size} packs`)
   })
@@ -170,11 +170,23 @@ describe('Header', () => {
     expect(screen.getByRole('button', { name: 'FR' })).toBeDefined()
   })
 
-  it('translates the chrome without touching the dungeon name', async () => {
-    await openFr(at(`/d/${SLUG}/codex`))
-    // englishName comes from MDT, not from the dictionary: it stays as extracted.
-    expect(await screen.findByText(lookup.dungeon.englishName)).toBeDefined()
+  it('names the dungeon in French, with its English name beside it', async () => {
+    const { container } = await openFr(at(`/d/${SLUG}/codex`))
+    // Both from MDT's string table, not from the dictionary.
+    expect(await screen.findByRole('heading', { level: 1, name: 'Autel des crochets' })).toBeDefined()
+    expect(container.querySelector('header [lang="en"]')!.textContent).toBe('Altar of Fangs')
     expect(screen.getByRole('link', { name: 'Codex' })).toBeDefined()
+  })
+
+  it('shows one name to an English reader', async () => {
+    const { container } = await openEn(at(`/d/${SLUG}/codex`))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Altar of Fangs' })).toBeDefined()
+    expect(container.querySelector('header [lang="en"]')).toBeNull()
+  })
+
+  it('names a dungeon as MDT’s menu does, not by its englishName', async () => {
+    await openEn(at('/d/kings-rest/codex'))
+    expect(await screen.findByRole('heading', { level: 1, name: "Kings' Rest" })).toBeDefined()
   })
 })
 
@@ -1176,12 +1188,12 @@ describe('Remounting per dungeon', () => {
     const other = lookup.dungeon.slug === 'altar-of-fangs' ? 'kings-rest' : 'altar-of-fangs'
     const { container: first } = await openEn(at(`/d/${SLUG}/codex`))
     await loaded()
-    expect(first.querySelector('h1')!.textContent).toBe(lookup.dungeon.englishName)
+    expect(first.querySelector('h1')!.textContent).toBe(dungeonName(SLUG, 'en'))
 
     cleanup()
     const { container: second } = await openEn(at(`/d/${other}/codex`))
     await loaded()
-    expect(second.querySelector('h1')!.textContent).toBe(getLookup(other)!.dungeon.englishName)
+    expect(second.querySelector('h1')!.textContent).toBe(dungeonName(other, 'en'))
   })
 })
 

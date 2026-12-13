@@ -7,7 +7,7 @@ import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { HitWhere, SearchProvider, useSearch } from './SearchPalette'
 import DungeonHeader from './DungeonHeader'
-import { dungeonList, getLookup, getNpcLabel } from '../lib/data'
+import { dungeonList, dungeonName, getLookup, getNpcLabel } from '../lib/data'
 import { search } from '../lib/search'
 import { currentSeason } from '../lib/seasons'
 import { loadDungeon, loadSearchIndex } from '../lib/codex'
@@ -146,7 +146,7 @@ describe('Listing results', () => {
     type(name)
     const row = screen.getByTestId(`hit-${npcId}`)
     expect(within(row).getByText(name)).toBeDefined()
-    expect(within(row).getByText(dungeonList[0].englishName)).toBeDefined()
+    expect(within(row).getByText(dungeonName(dungeonList[0].slug, 'en'))).toBeDefined()
   })
 
   it('says which spell put a mob in the list', () => {

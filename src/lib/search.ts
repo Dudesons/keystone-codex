@@ -10,10 +10,10 @@
  *
  * The index spans every dungeon, so it is built at build time — the codexData plugin runs
  * buildIndex over every dungeon — and loaded when the palette opens. It is one per locale,
- * because a mob's name and its spells' names both change with the language.
+ * because a mob's name, its spells' names and its dungeon's name all change with the language.
  */
 
-import { dungeonList, getLookup, getNpcLabel, getSpell } from './data'
+import { dungeonList, dungeonName, getLookup, getNpcLabel, getSpell } from './data'
 import { getIndicators } from './indicators'
 import { DEFAULT_LOCALE, type Locale } from './i18n/locales'
 import type { Rank, Threat } from './content'
@@ -99,7 +99,7 @@ export function buildIndex(locale: Locale): SearchEntry[] {
 
       entries.push({
         slug: summary.slug,
-        dungeonName: summary.englishName,
+        dungeonName: dungeonName(summary.slug, locale),
         npcId: enemy.id,
         displayId: enemy.displayId,
         label,

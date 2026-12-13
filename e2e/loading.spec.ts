@@ -5,6 +5,8 @@ import { expect, test, type Page } from '@playwright/test'
 
 const SLUG = 'altar-of-fangs'
 const NAME = 'Altar of Fangs'
+/** The same dungeon, as MDT's French string table names it. */
+const FRENCH_NAME = 'Autel des crochets'
 const BASE_CHUNK = `/assets/codex-base-${SLUG}-`
 const FRENCH_CHUNK = `/assets/codex-locale-fr-${SLUG}-`
 /** Rav'i, the first boss. Its French card opens with this sentence (`content/altar-of-fangs/259445-ravi.fr.md`). */
@@ -41,7 +43,7 @@ test.describe('a French reader', () => {
   test('fetches the dungeon’s base and its French bundle', async ({ page }) => {
     const urls = requests(page)
     await page.goto(`./#/d/${SLUG}`)
-    await expect(page.getByRole('heading', { name: NAME, level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: FRENCH_NAME, level: 1 })).toBeVisible()
     expect(urls.some((url) => url.includes(BASE_CHUNK))).toBe(true)
     expect(urls.some((url) => url.includes(FRENCH_CHUNK))).toBe(true)
   })

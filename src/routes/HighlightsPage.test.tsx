@@ -9,7 +9,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import HighlightsPage from './HighlightsPage'
 import { loadDungeon } from '../lib/codex'
 import { getDungeonContent } from '../lib/content'
-import { DungeonNotLoadedError, getLookup } from '../lib/data'
+import { DungeonNotLoadedError, dungeonName, getLookup } from '../lib/data'
 import { getHighlights } from '../lib/highlights'
 import { SearchProvider } from '../components/SearchPalette'
 import { FIRST_LOAD, openEn, openFr } from '../test/render'
@@ -58,15 +58,15 @@ describe('Unknown dungeon', () => {
 describe('Header', () => {
   it('names the dungeon and sums up its forces and packs', async () => {
     const { container } = await openEn(at(`/d/${SLUG}`))
-    expect(await screen.findByRole('heading', { name: lookup.dungeon.englishName })).toBeDefined()
+    expect(await screen.findByRole('heading', { name: dungeonName(SLUG, 'en') })).toBeDefined()
     const header = container.querySelector('header')!
-    expect(within(header).getByText(lookup.dungeon.englishName)).toBeDefined()
+    expect(within(header).getByText(dungeonName(SLUG, 'en'))).toBeDefined()
     expect(header.textContent).toContain(`${lookup.dungeon.totalCount} forces`)
   })
 
   it('offers the codex and the route, each at its own address', async () => {
     const { container } = await openEn(at(`/d/${SLUG}`))
-    expect(await screen.findByRole('heading', { name: lookup.dungeon.englishName })).toBeDefined()
+    expect(await screen.findByRole('heading', { name: dungeonName(SLUG, 'en') })).toBeDefined()
     expect(container.querySelector(`a[href="/d/${SLUG}/codex"]`)).not.toBeNull()
     expect(container.querySelector(`a[href="/d/${SLUG}/route"]`)).not.toBeNull()
   })
@@ -97,7 +97,7 @@ describe('Header', () => {
   it('speaks French when the reader does', async () => {
     const { container } = await openFr(at(`/d/${SLUG}`))
     // French is not loaded up front, for the switch above: run alone, this test meets it cold.
-    expect(await screen.findByRole('heading', { name: lookup.dungeon.englishName }, FIRST_LOAD)).toBeDefined()
+    expect(await screen.findByRole('heading', { name: dungeonName(SLUG, 'fr') }, FIRST_LOAD)).toBeDefined()
     expect(container.querySelector('header')!.textContent).toContain('Résumé')
   })
 })

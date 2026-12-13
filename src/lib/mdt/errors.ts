@@ -13,6 +13,7 @@
  * `notInPool` means the string names a dungeon this app does not carry at all, and no page
  * would accept it. `wrongDungeon` means the string is for a dungeon we do have, just not the
  * one you are looking at — so it is fixable by going to that dungeon, and the message says which.
+ * It carries that dungeon's `slug`, which the route panel names in the reader's language.
  */
 
 export type MdtErrorCode =
