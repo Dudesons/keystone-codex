@@ -125,6 +125,11 @@ describe('Unwritten stub', () => {
     expect(entry!.isStub).toBe(true)
     expect(entry!.spells?.every((s) => s.tag === 'todo')).toBe(true)
   })
+
+  it('is marked as a stub when its body is headings over help comments', () => {
+    // 888040 has no frontmatter judgement, and two headings with nothing under either.
+    expect(getMobContent('__fixtures__', 888_040)!.isStub).toBe(true)
+  })
 })
 
 describe('Mob with no file', () => {

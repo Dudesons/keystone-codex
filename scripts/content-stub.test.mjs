@@ -4,6 +4,7 @@
 import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { readCardFacts } from './card-audit.mjs'
 import { parseDungeon } from './mdt-dungeon.mjs'
 import {
   buildDungeonStub,
@@ -148,9 +149,9 @@ describe('buildMobStub', () => {
   })
 
   it('counts as a stub, not as a written card', () => {
-    // Mirrors the isStub rule in lib/content.ts: no prose, no trap, no threat, no real tag.
-    const body = stub.split(/^---$/m)[2].replace(/<!--[\s\S]*?-->/g, '').trim()
-    expect(body).toBe('')
+    // Through the rule the codex and mdt:report share: no prose, no trap, no threat, no tip, no
+    // real tag.
+    expect(readCardFacts(stub, 'x.md').written).toBe(false)
   })
 })
 

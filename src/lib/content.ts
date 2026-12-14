@@ -26,9 +26,10 @@
 
 import type { CardFile } from './cardFile'
 import { DungeonNotLoadedError, isDungeon } from './data'
-import { holdsWriting, renderBlock, renderInline } from './markdown'
+import { renderBlock, renderInline } from './markdown'
 import { DEFAULT_LOCALE, type Locale } from './i18n/locales'
 import { parseTips, type Tip } from './tips'
+import { isWritten, proseOf } from './written'
 
 export type Threat = 'low' | 'medium' | 'high' | 'lethal'
 
@@ -190,8 +191,7 @@ export function registerCards(slug: string, locale: Locale, cards: CardFile[]): 
     // Generated templates only contain HTML help comments: they do not count as writing. Nor do
     // the headings the plan template puts over them, so a body holding nothing else is no prose:
     // the card counts as unwritten, and a translation left so falls back to its base.
-    const stripped = body.replace(/<!--[\s\S]*?-->/g, '').trim()
-    const prose = holdsWriting(stripped) ? stripped : ''
+    const prose = proseOf(body)
 
     if (name === '_dungeon') {
       slot(dungeonFiles, slug)[locale] = {
@@ -306,13 +306,8 @@ function mergeMob(base: RawMob | undefined, translation: RawMob | undefined, loc
     tips,
     html: render(prose),
     // A card counts as written as soon as a human has put a judgement in it: threat, trap,
-    // prose, a tip, or at least one annotated spell.
-    isStub:
-      !prose &&
-      !trap &&
-      !threat &&
-      !tips?.length &&
-      !spells?.some((s) => s.note || (s.tag && s.tag !== 'todo')),
+    // prose, a tip, or at least one annotated spell. mdt:report grades cards by the same rule.
+    isStub: !isWritten({ prose, trap, threat, tips, spells }),
     fallback: fallbackOf(locale, base, translation),
   }
 }
