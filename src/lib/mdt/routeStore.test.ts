@@ -1,11 +1,11 @@
-// ABOUTME: Tests the route list's storage: ids, free names, the index and its repair, the migration, and
-// ABOUTME: importing routes across dungeons, matched by uid. Real localStorage, under jsdom.
+// ABOUTME: Tests the route list's storage: ids, free names, the index and its repair, the migration,
+// ABOUTME: imports matched by uid, and the routes worth sharing. Real localStorage, under jsdom.
 
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadDungeon } from '../codex'
 import { dungeonList, getLookup } from '../data'
-import { emptyRoute, routeToLua } from './route'
+import { emptyRoute, nextColor, routeToLua } from './route'
 import { decodeRoutes, type CoveredRoute } from './routeBatch'
 import { decodeMdtString, encodeMdtString } from './string'
 import {
@@ -23,6 +23,7 @@ import {
   routeInfo,
   routeKey,
   saveRoute,
+  shareableRoutes,
   uniqueName,
   writeIndex,
   writeRouteString,
@@ -398,5 +399,75 @@ describe('Importing routes', () => {
     expect(outcome.replaced).toBe('Saved before')
     expect(localStorage.getItem(legacyKey(SLUG))).toBeNull()
     expect(stored(SLUG)).toEqual([['New', 'U']])
+  })
+})
+
+describe('shareableRoutes', () => {
+  const firstPack = [...getLookup(SLUG)!.packs.values()][0]
+  /** A route as the app stores it, with the dungeon's first pack in its one pull. */
+  const pulled = (name: string) =>
+    encodeMdtString(
+      routeToLua({ ...emptyRoute(SLUG, MDT_INDEX, name), pulls: [{ color: nextColor(0), clones: firstPack.members }] }),
+    )
+  const drawn = (name: string) =>
+    encodeMdtString(
+      routeToLua({
+        ...emptyRoute(SLUG, MDT_INDEX, name),
+        objects: [
+          {
+            kind: 'stroke',
+            points: [{ x: 10, y: 10 }, { x: 20, y: 20 }],
+            sublevel: 1,
+            color: 'ff0000',
+            size: 3,
+            smooth: false,
+            layer: 0,
+            isArrow: false,
+          },
+        ],
+      }),
+    )
+
+  it('lists the routes worth sharing in list order, each with its stored string', () => {
+    writeRouteString(SLUG, 'zzzzzzzz', pulled('First'))
+    writeRouteString(SLUG, 'aaaaaaaa', pulled('Second'))
+    writeIndex(SLUG, { current: 'aaaaaaaa', order: ['zzzzzzzz', 'aaaaaaaa'] })
+    expect(shareableRoutes(SLUG)).toEqual([
+      { id: 'zzzzzzzz', name: 'First', pulls: 1, mdt: pulled('First') },
+      { id: 'aaaaaaaa', name: 'Second', pulls: 1, mdt: pulled('Second') },
+    ])
+  })
+
+  it('leaves out a route with nothing pulled and nothing drawn', () => {
+    writeRouteString(SLUG, 'aaaaaaaa', routeNamed('Empty'))
+    writeRouteString(SLUG, 'bbbbbbbb', pulled('Full'))
+    writeIndex(SLUG, { current: 'aaaaaaaa', order: ['aaaaaaaa', 'bbbbbbbb'] })
+    expect(shareableRoutes(SLUG).map((r) => r.name)).toEqual(['Full'])
+  })
+
+  it('keeps a route that only draws', () => {
+    writeRouteString(SLUG, 'aaaaaaaa', drawn('Sketch'))
+    writeIndex(SLUG, { current: 'aaaaaaaa', order: ['aaaaaaaa'] })
+    expect(shareableRoutes(SLUG).map((r) => r.name)).toEqual(['Sketch'])
+  })
+
+  it('lists a route stored before the list existed, migrating it as a visit would', () => {
+    localStorage.setItem(legacyKey(SLUG), pulled('Before the list'))
+    const [route] = shareableRoutes(SLUG)
+    expect(route).toMatchObject({ name: 'Before the list', pulls: 1 })
+    expect(localStorage.getItem(legacyKey(SLUG))).toBeNull()
+    expect(readRouteString(SLUG, route.id)).toBe(route.mdt)
+  })
+
+  it('skips a key that does not decode', () => {
+    writeRouteString(SLUG, 'aaaaaaaa', 'not an MDT string')
+    writeRouteString(SLUG, 'bbbbbbbb', pulled('Readable'))
+    writeIndex(SLUG, { current: 'bbbbbbbb', order: ['aaaaaaaa', 'bbbbbbbb'] })
+    expect(shareableRoutes(SLUG).map((r) => r.name)).toEqual(['Readable'])
+  })
+
+  it('gives nothing, and writes nothing, for a dungeon with nothing stored', () => {
+    expect(shareableRoutes(SLUG)).toEqual([])
+    expect(localStorage.length).toBe(0)
   })
 })

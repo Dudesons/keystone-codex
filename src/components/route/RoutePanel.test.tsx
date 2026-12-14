@@ -3,13 +3,14 @@
 
 // @vitest-environment jsdom
 import { cleanup, createEvent, fireEvent, screen, within } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadDungeon } from '../../lib/codex'
 import { dungeonList, getLookup, getNpcLabel } from '../../lib/data'
 import { emptyRoute, luaToRoute, nextColor, routeToLua, type Route } from '../../lib/mdt/route'
 import { decodeMdtString, encodeMdtString } from '../../lib/mdt/string'
 import { MdtUserError } from '../../lib/mdt/errors'
-import { writeIndex, writeRouteString } from '../../lib/mdt/routeStore'
+import { readRouteString, writeIndex, writeRouteString } from '../../lib/mdt/routeStore'
+import { decodeRoutes } from '../../lib/mdt/routeBatch'
 import type { LuaValue } from '../../lib/mdt/cbor'
 import type { Peer } from '../../lib/collab/presence'
 import type { CollabState, ImportResult, RouteActions, RouteList, RouteListActions } from '../../lib/mdt/useRouteDoc'
@@ -684,6 +685,99 @@ describe('Export', () => {
   })
 })
 
+describe('Copying several routes', () => {
+  const OTHER = 'murder-row'
+  const OTHER_INDEX = dungeonList.find((d) => d.slug === OTHER)!.mdtIndex
+  beforeAll(() => loadDungeon(OTHER, 'en'))
+
+  /** A route as the app stores it, with a pack of its dungeon in its one pull, so it is worth sharing. */
+  const storedRoute = (slug: string, mdtIndex: number, name: string) => {
+    const pack = [...getLookup(slug)!.packs.values()][0]
+    return encodeMdtString(
+      routeToLua({ ...emptyRoute(slug, mdtIndex, name), pulls: [{ color: nextColor(0), clones: pack.members }] }),
+    )
+  }
+  const mine: RouteList = { entries: [{ id: 'aaaaaaaa', name: 'Mine' }], current: 'aaaaaaaa', locked: false }
+  const dialog = () => screen.getByRole('dialog', { name: 'Copy several routes' })
+  const box = (name: RegExp) => within(dialog()).getByRole('checkbox', { name }) as HTMLInputElement
+
+  beforeEach(() => {
+    localStorage.clear()
+    writeRouteString(SLUG, 'aaaaaaaa', storedRoute(SLUG, MDT_INDEX, 'Mine'))
+    writeRouteString(SLUG, 'bbbbbbbb', encodeMdtString(routeToLua(emptyRoute(SLUG, MDT_INDEX, 'Untouched'))))
+    writeIndex(SLUG, { current: 'aaaaaaaa', order: ['aaaaaaaa', 'bbbbbbbb'] })
+    writeRouteString(OTHER, 'cccccccc', storedRoute(OTHER, OTHER_INDEX, 'Theirs'))
+    writeIndex(OTHER, { current: 'cccccccc', order: ['cccccccc'] })
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('lists the season’s routes worth sharing from storage, the open one ticked', () => {
+    mount({ routeList: mine })
+    fireEvent.click(screen.getByRole('button', { name: 'Copy several…' }))
+    expect(box(/^Mine ·/).checked).toBe(true)
+    expect(box(/^Theirs ·/).checked).toBe(false)
+    expect(within(dialog()).queryByRole('checkbox', { name: /^Untouched/ })).toBeNull()
+    expect(box(/^Murder Row \(0\/1\)$/)).toBeDefined()
+  })
+
+  it('copies the ticked routes as one string the import reads back, and says so', async () => {
+    const written = clipboard()
+    mount({ routeList: mine })
+    fireEvent.click(screen.getByRole('button', { name: 'Copy several…' }))
+    fireEvent.click(box(/^Theirs ·/))
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Copy (2)' }))
+    await screen.findByText('2 routes copied as one MDT string. Paste it into MDT in game (Import).')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(written).toHaveLength(1)
+    const read = decodeRoutes(written[0])
+    expect(read.batch).toBe(true)
+    expect(read.routes.map((r) => [r.slug, r.name])).toEqual([
+      [SLUG, 'Mine'],
+      [OTHER, 'Theirs'],
+    ])
+  })
+
+  it('copies a lone route as a single-route MDT2 string, the stored one, with the single copy’s message', async () => {
+    const written = clipboard()
+    mount({ routeList: mine })
+    fireEvent.click(screen.getByRole('button', { name: 'Copy several…' }))
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Copy (1)' }))
+    await screen.findByText(/MDT string copied/)
+    expect(written).toEqual([readRouteString(SLUG, 'aaaaaaaa')])
+  })
+
+  it('starts a guest with nothing ticked: the route on screen is the room’s', () => {
+    const guest: CollabState = { ...offline, status: 'connected', room: 'ABC123', peers: peersOf(2), synced: true, mode: 'guest' }
+    mount({ routeList: { ...mine, locked: true }, collab: guest })
+    fireEvent.click(screen.getByRole('button', { name: 'Copy several…' }))
+    expect(box(/^Mine ·/).checked).toBe(false)
+    expect((within(dialog()).getByRole('button', { name: 'Copy (0)' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('closes on Cancel, copying nothing', () => {
+    const written = clipboard()
+    mount({ routeList: mine })
+    fireEvent.click(screen.getByRole('button', { name: 'Copy several…' }))
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(written).toEqual([])
+  })
+
+  it('reports a refused clipboard write', async () => {
+    vi.stubGlobal('navigator', {
+      clipboard: {
+        writeText: async () => {
+          throw new Error('denied')
+        },
+      },
+    })
+    mount({ routeList: mine })
+    fireEvent.click(screen.getByRole('button', { name: 'Copy several…' }))
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Copy (1)' }))
+    await screen.findByText('denied')
+  })
+})
+
 describe('Collaborative session', () => {
   it('offers to open or join one while offline', () => {
     mount()
@@ -970,14 +1064,14 @@ describe('routeLink', () => {
   })
 })
 
-describe('Copying a link to the route', () => {
-  /** Records what the panel put on the clipboard, which is the only observable of a copy. */
-  const clipboard = () => {
-    const written: string[] = []
-    vi.stubGlobal('navigator', { clipboard: { writeText: async (s: string) => void written.push(s) } })
-    return written
-  }
+/** Records what the panel put on the clipboard, which is the only observable of a copy. */
+const clipboard = () => {
+  const written: string[] = []
+  vi.stubGlobal('navigator', { clipboard: { writeText: async (s: string) => void written.push(s) } })
+  return written
+}
 
+describe('Copying a link to the route', () => {
   it('writes a link carrying this route to the clipboard', async () => {
     const written = clipboard()
     mount()

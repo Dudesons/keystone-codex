@@ -244,6 +244,7 @@ export const en = {
   'routes.deleteQuestion': 'Delete “{name}”?',
   'route.forces': 'Forces',
   'route.copy': 'Copy MDT string',
+  'route.copySeveral': 'Copy several…',
   'route.addPull': '+ Pull',
   'route.pulls': 'PULLS · {n}',
   'route.emptyPull': 'empty — click a pack on the map',
@@ -357,6 +358,14 @@ export const en = {
   'routeImport.unticked.other': '{n} unticked',
   'routeImport.uncovered.one': '{n} for a dungeon this codex does not cover',
   'routeImport.uncovered.other': '{n} for dungeons this codex does not cover',
+  'routeExport.title': 'Copy several routes',
+  'routeExport.summary': 'Tick the routes to put in one MDT string. MDT imports them all at once.',
+  'routeExport.group': '{dungeon} ({n}/{total})',
+  'routeExport.copy': 'Copy ({n})',
+  'routeExport.cancel': 'Cancel',
+  'routeExport.none': 'You have no route to share in this season yet: a route needs an enemy in a pull, or a drawing.',
+  'routeExport.copied.one': '{n} route copied as an MDT string. Paste it into MDT in game (Import).',
+  'routeExport.copied.other': '{n} routes copied as one MDT string. Paste it into MDT in game (Import).',
 } as const
 
 export type TranslationKey = keyof typeof en

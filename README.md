@@ -220,7 +220,10 @@ A dungeon's **Route** tab lets you:
 - hover a mob on the map to read its entry and its worth in a column beside the map, without
   leaving the tab; right-click a mob to hold that entry in place while you compare another;
 - **draw on the map**, and read back what an imported route drew;
-- copy an MDT string that reimports in game.
+- copy an MDT string that reimports in game, for the route open, or with *Copy several…* for
+  several of your routes at once, ticked across the dungeons of the page's season: one string,
+  written as MDT's *Multiple Routes* export writes it, which MDT imports through its own list.
+  Only routes with an enemy in a pull or a drawing are listed, as in MDT.
 
 When a route exists, the codex cards carry a pip with the pull number, and hovering a pull
 highlights its mobs on the map.
