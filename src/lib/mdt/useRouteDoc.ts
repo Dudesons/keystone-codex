@@ -22,6 +22,7 @@ import { decodeMdtString, encodeMdtString } from './string'
 import { DEFAULT_ROUTE_NAME, luaToRoute, nextColor, routeToLua, type Pull, type Route } from './route'
 import type { LuaTable } from './cbor'
 import { luaToObjects, type MdtObject } from './objects'
+import { luaToMarkers } from './markers'
 import { readPeers, type Peer } from '../collab/presence'
 
 /**
@@ -199,6 +200,7 @@ function readRoute(root: Y.Map<unknown>, slug: string, mdtIndex: number): Route 
     pulls: pulls.length ? pulls : [{ color: nextColor(0), clones: [] }],
     source,
     objects,
+    markers: source ? luaToMarkers(source) : {},
   }
 }
 
@@ -312,6 +314,7 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
     mdtIndex,
     pulls: [{ color: nextColor(0), clones: [] }],
     objects: [],
+    markers: {},
   }))
 
   /**

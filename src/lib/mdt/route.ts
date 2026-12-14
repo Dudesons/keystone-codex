@@ -5,7 +5,7 @@
  * The route model, and the bridge to MDT presets.
  *
  * An MDT preset carries far more than pulls: drawings, notes, rift offsets, assignments. We keep
- * the original Lua table and rewrite only `value.pulls` and `objects`; everything else rides
+ * the original Lua table and rewrite only `value.pulls`, `objects` and, where a marker changed, `value.enemyAssignments`; everything else rides
  * through untouched. An object this app did not edit is re-emitted from its source entry byte for
  * byte rather than passed through wholesale — see
  * `docs/plans/2026-08-18-mdt-object-editing-design.md`, "The invariant this changes, and what
@@ -17,6 +17,7 @@ import { cloneKey, dungeonList, type DungeonLookup } from '../data'
 import type { LuaTable, LuaValue } from './cbor'
 import { MdtUserError } from './errors'
 import { luaToObjects, objectsToLua, type MdtObject } from './objects'
+import { luaToMarkers, markersToLua, type Markers } from './markers'
 
 /** MDT's default palette (colorPaletteIdx 4), reused so pulls look the same as in game. */
 export const PULL_COLORS = [
@@ -49,6 +50,12 @@ export interface Route {
    * replaces it".
    */
   objects: MdtObject[]
+  /**
+   * The raid target marker on each clone that carries one, by `cloneKey`. Read out of `source` on
+   * import; exported by patching the source's own table, so an untouched marker leaves byte for
+   * byte. See `markers.ts`.
+   */
+  markers: Markers
 }
 
 const asTable = (v: LuaValue | undefined): LuaTable | undefined => (v instanceof Map ? v : undefined)
@@ -113,6 +120,7 @@ export function luaToRoute(table: LuaTable): Route {
     mdtIndex,
     pulls,
     objects: luaToObjects(table),
+    markers: luaToMarkers(table),
     uid: typeof uid === 'string' ? uid : undefined,
     difficulty: typeof difficulty === 'number' ? difficulty : undefined,
     source: table,
@@ -162,7 +170,9 @@ export function routeToLua(route: Route): LuaTable {
   value.set('currentSublevel', value.get('currentSublevel') ?? 1)
   value.set('currentPull', 1)
   value.set('pulls', pullsToLua(route.pulls))
-  if (!value.has('enemyAssignments')) value.set('enemyAssignments', new Map())
+  // Patched rather than rebuilt: an untouched table goes back out as the very one that came in,
+  // and a preset that never carried one still gets the empty table MDT itself would create.
+  value.set('enemyAssignments', markersToLua(route.source, route.markers))
 
   table.set('text', route.name)
   table.set('value', value)
@@ -210,7 +220,7 @@ export function routeToLua(route: Route): LuaTable {
 export const DEFAULT_ROUTE_NAME = 'New route'
 
 export function emptyRoute(slug: string, mdtIndex: number, name = DEFAULT_ROUTE_NAME): Route {
-  return { name, slug, mdtIndex, pulls: [{ color: nextColor(0), clones: [] }], objects: [] }
+  return { name, slug, mdtIndex, pulls: [{ color: nextColor(0), clones: [] }], objects: [], markers: {} }
 }
 
 /** Clone keys already assigned, with the pull they belong to. */

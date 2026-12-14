@@ -265,6 +265,26 @@ describe('MDT route', () => {
     expect(routeToLua(luaToRoute(preset)).has('objects')).toBe(false)
   })
 
+  it('reads the markers a preset sets', () => {
+    const withMarkers = new Map(preset)
+    const value = new Map(asTable(preset.get('value'))!)
+    value.set('enemyAssignments', lua([2, lua([5, 8])]))
+    withMarkers.set('value', value)
+    expect(luaToRoute(withMarkers).markers).toEqual({ '2:5': 8 })
+  })
+
+  it('still writes an empty enemyAssignments for a preset that never carried one', () => {
+    // What `routeToLua` has always done, which reading markers must not change.
+    const out = asTable(routeToLua(luaToRoute(preset)).get('value'))!
+    expect(out.get('enemyAssignments')).toEqual(new Map())
+  })
+
+  it('exports a marker set on the route', () => {
+    const route = { ...luaToRoute(preset), markers: { '2:5': 3 } as const }
+    const out = asTable(routeToLua(route).get('value'))!
+    expect(out.get('enemyAssignments')).toEqual(lua([2, lua([5, 3])]))
+  })
+
   // The guard that mattered before objects were editable, and still has to hold: importing and
   // re-exporting without touching anything must not rewrite a single object.
   runDrawn('still hands back an objects table it was not asked to change', () => {
@@ -404,5 +424,13 @@ describe('In-game compatibility, with raid markers', () => {
       Uint8Array.from(atob(raw.slice('!~MDT2~'.length)), (c) => c.charCodeAt(0)),
     )
     expect(toHex(encodeCbor(decodeMdtString(raw).table))).toBe(toHex(original))
+  })
+
+  run('hands back the enemyAssignments table it was not asked to change', () => {
+    const table = decodeMdtString(raw).table
+    const before = asTable(table.get('value'))!.get('enemyAssignments')
+    const out = asTable(routeToLua(luaToRoute(table)).get('value'))!
+    // The same table, not an equal one: that is what "byte for byte" means here, as for objects.
+    expect(out.get('enemyAssignments')).toBe(before)
   })
 })
