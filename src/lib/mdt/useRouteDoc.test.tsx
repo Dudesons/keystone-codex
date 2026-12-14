@@ -17,7 +17,7 @@ import { cloneKey, getLookup } from '../data'
 import type { Peer } from '../collab/presence'
 import type { LuaTable, LuaValue } from './cbor'
 import { luaToMarkers } from './markers'
-import { luaToObjects, type MdtNote } from './objects'
+import { luaToObjects, type MdtNote, type MdtObject } from './objects'
 import { MdtUserError } from './errors'
 import { decodeMdtString, encodeMdtString } from './string'
 import { emptyRoute, luaToRoute, nextColor, routeToLua, type Route } from './route'
@@ -1470,22 +1470,34 @@ describe('Undoing my own object edits', () => {
     expect(result.current.route.objects.some((o) => o.kind === 'note' && o.text === 'oops')).toBe(false)
   })
 
-  runBothFixtures('undoing the very first edit gives back the derived state', () => {
+  /** The objects as they are drawn: everything but the `id` the document gives each one. */
+  const drawnObjects = (objects: MdtObject[]) =>
+    objects.map((o) => {
+      const copy = { ...o }
+      delete copy.id
+      return copy
+    })
+
+  runBothFixtures('undoing the very first edit takes back the edit and keeps the adoption', () => {
     const { result } = mount()
     act(() => void result.current.actions.importRoute(drawnHere))
-    const derived = result.current.route.objects.length
+    const derived = result.current.route.objects
+    const exported = encodeMdtString(routeToLua(result.current.route))
 
     act(() =>
       result.current.actions.addObject({ kind: 'note', at: { x: 1, y: 1 }, sublevel: 1, text: 'x' }),
     )
     act(() => result.current.actions.undo())
 
-    // The adoption went with it: every object is derived from `source` again, and a derived
-    // object never carries an id — the same signal `runBothFixtures('does not touch the document
-    // until something is edited', …)` above uses, since the hook exposes no `doc` to inspect
-    // the key directly.
-    expect(result.current.route.objects.every((o) => o.id == null)).toBe(true)
-    expect(result.current.route.objects.length).toBe(derived)
+    // What is drawn, and what *Copy MDT string* hands MDT, are the import's own again.
+    expect(drawnObjects(result.current.route.objects)).toEqual(derived)
+    expect(encodeMdtString(routeToLua(result.current.route))).toBe(exported)
+    // The adoption stays, so that a peer's object added inside it since would stay too (#97). A
+    // derived object never carries an id — the signal `'does not touch the document until something
+    // is edited'` above uses, since the hook exposes no `doc` — so every object keeping the id
+    // adoption gave it says the key is still there. It is also what keeps the imported objects
+    // selectable after the undo, as they were after the edit.
+    expect(result.current.route.objects.every((o) => o.id != null)).toBe(true)
   })
 
   it('redoes what it undid', () => {
@@ -1550,6 +1562,38 @@ describe('Undoing my own object edits', () => {
     expect(host.result.current.route.objects.some((o) => o.kind === 'note' && o.text === 'theirs')).toBe(
       true,
     )
+
+    host.unmount()
+    guest.unmount()
+  })
+
+  /**
+   * The host's first object edit adopts the `objects` key, and the guest's object then lands inside
+   * the adopted array. Undoing the host's edit takes back that edit alone. Taking the key with it
+   * would take the guest's object too, on both peers, and the guest could not redo what was never on
+   * their stack (#97). Connected as `'does not undo a peer’s object'` is, under a room code of its
+   * own.
+   */
+  it('leaves a peer’s later object in place when undoing the edit that adopted the key', async () => {
+    const host = mount()
+    act(() => host.result.current.joinRoom('UNDOADOPT', 'host'))
+    const guest = mount()
+    act(() => guest.result.current.joinRoom('UNDOADOPT', 'guest'))
+    const texts = (route: Route) => route.objects.map((o) => (o as MdtNote).text)
+
+    act(() =>
+      void host.result.current.actions.addObject({ kind: 'note', at: { x: 1, y: 1 }, sublevel: 1, text: 'mine' }),
+    )
+    await waitFor(() => expect(texts(guest.result.current.route)).toEqual(['mine']))
+    act(() =>
+      void guest.result.current.actions.addObject({ kind: 'note', at: { x: 2, y: 2 }, sublevel: 1, text: 'theirs' }),
+    )
+    await waitFor(() => expect(texts(host.result.current.route)).toEqual(['mine', 'theirs']))
+
+    act(() => host.result.current.actions.undo())
+
+    expect(texts(host.result.current.route)).toEqual(['theirs'])
+    await waitFor(() => expect(texts(guest.result.current.route)).toEqual(['theirs']))
 
     host.unmount()
     guest.unmount()
@@ -1664,13 +1708,17 @@ describe('Undoing my own marker edits', () => {
     expect(result.current.route.objects).toHaveLength(0)
   })
 
-  runMarked('undoing the first marker edit gives back the imported markers', () => {
+  runMarked('undoing the first marker edit gives back the imported markers, and their export', () => {
     const { result } = mountMarked()
     act(() => void result.current.actions.importRoute(marked))
+    const exported = encodeMdtString(routeToLua(result.current.route))
     act(() => result.current.actions.clearMarkers())
     expect(result.current.route.markers).toEqual({})
     act(() => result.current.actions.undo())
     expect(result.current.route.markers).toEqual(markedRoute!.markers)
+    // The undo puts back the adopted markers it cleared rather than the reading of `source` it
+    // started from, so *Copy MDT string* is what proves they are the same.
+    expect(encodeMdtString(routeToLua(result.current.route))).toBe(exported)
   })
 
   /** Two peers over `BroadcastChannel`, as `'does not undo a peer’s object'` connects them. */
@@ -1685,6 +1733,27 @@ describe('Undoing my own marker edits', () => {
 
     // The peer's edit arrives with the provider as its origin, never `MARKER_EDIT`.
     expect(host.result.current.canUndo).toBe(false)
+
+    host.unmount()
+    guest.unmount()
+  })
+
+  /** `'leaves a peer’s later object in place…'`, for the `markers` key (#97). */
+  it('leaves a peer’s later marker in place when undoing the edit that adopted the key', async () => {
+    const host = mount()
+    act(() => host.result.current.joinRoom('MARKADOPT', 'host'))
+    const guest = mount()
+    act(() => guest.result.current.joinRoom('MARKADOPT', 'guest'))
+
+    act(() => host.result.current.actions.setMarker(ref, 8))
+    await waitFor(() => expect(guest.result.current.route.markers).toEqual({ [key]: 8 }))
+    act(() => guest.result.current.actions.setMarker(other, 3))
+    await waitFor(() => expect(host.result.current.route.markers).toEqual({ [key]: 8, [otherKey]: 3 }))
+
+    act(() => host.result.current.actions.undo())
+
+    expect(host.result.current.route.markers).toEqual({ [otherKey]: 3 })
+    await waitFor(() => expect(guest.result.current.route.markers).toEqual({ [otherKey]: 3 }))
 
     host.unmount()
     guest.unmount()

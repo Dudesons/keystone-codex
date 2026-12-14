@@ -87,9 +87,9 @@ and #90 (the key level per route) may reuse.
   can hold several routes, each with its own markers.
 - **Absent until the first edit, then adopted**, exactly as `objects` is
   (`src/lib/mdt/useRouteDoc.ts:478-495`). While the key is absent, `readRoute` derives
-  `route.markers` from `source`. The first marker edit runs one transaction. It creates the map,
-  fills it with `luaToMarkers(source)`, then applies the edit. From then on the map is
-  authoritative. A session that never touches a marker leaves the document as it was.
+  `route.markers` from `source`. The first marker edit creates the map and fills it with
+  `luaToMarkers(source)`, then applies the edit. From then on the map is authoritative. A session
+  that never touches a marker leaves the document as it was.
 - **`importRoute` and `reset` delete the key** in their own transaction, as they delete `objects`,
   for the same reason: an adopted map is a reading of the previous `source`, and must not outlive
   it.
@@ -100,8 +100,9 @@ and #90 (the key level per route) may reuse.
   disappears. The object design records the same cost, with the same reasoning, in its decision 1
   (`docs/plans/2026-08-18-mdt-object-editing-design.md`).
 - **One helper adopts for both.** `withObjects` and the new `withMarkers` share
-  `withAdopted(key, origin, create, fn)`. In one transaction under `origin`, it creates the key from
-  `source` on first use, then runs `fn` against it. Extracting it is a refactor of `withObjects`,
+  `withAdopted(key, origin, create, fn)`. On first use, it creates the key from `source` in a
+  transaction with no origin, then runs `fn` against it in a transaction under `origin` (decision 4
+  says why they are two). Extracting it is a refactor of `withObjects`,
   guarded by the adoption tests already in `useRouteDoc.test.tsx`. A later feature that edits
   something the preset carries (#90's key level, say) calls the same helper.
 - **The actions.** `setMarker(ref, marker | null)` sets or removes one clone's marker.
@@ -113,10 +114,15 @@ and #90 (the key level per route) may reuse.
 
 Marker edits pass a new origin, `MARKER_EDIT`, which joins `OBJECT_EDIT` in the `UndoManager`'s
 `trackedOrigins`. One stack serves both, in the order the edits were made. As for objects, it holds
-only this session's own edits, never a peer's or a pull's. Undoing the first edit removes the
-adoption with it, as it already does for objects. That makes one exception to *never a peer's*, the
-same one objects have, tracked in #97: a marker a peer has set since the adoption lives inside the
-adopted key, and goes with it.
+only this session's own edits, never a peer's or a pull's.
+
+**The adoption stays outside undo** (amended on 2026-12-14, #97, as for objects in decision 9 of
+`docs/plans/2026-08-18-mdt-object-editing-design.md`). `withAdopted` adopts in a transaction with
+no origin, then applies the edit under `MARKER_EDIT`, so undoing the first edit takes back that
+edit alone and leaves the map. This decision first had undo remove the adoption with the first
+edit. That made one exception to *never a peer's*: a marker a peer had set since lived inside the
+adopted map, and went with it, on both peers. A session that sets a marker and undoes it now
+leaves the adopted map behind. It shows the same markers and exports the same string.
 
 *Clear all* therefore needs no confirmation, since `Ctrl+Z` takes it back. MDT offers neither.
 
@@ -235,8 +241,8 @@ fixtures. `__fixtures__/README.md` says what it holds and why.
   - Set, change, remove and clear all work.
   - A marker replicates to a peer.
   - `importRoute` and `reset` delete the key.
-  - Undo and redo reach a marker edit and *Clear all*, and the first undo removes the adoption.
-    A peer's marker is never undone.
+  - Undo and redo reach a marker edit and *Clear all*, and the first undo leaves the adoption in
+    place. A peer's marker is never undone, one set inside the adopted map since included.
   - The adoption tests already in the file keep passing through the `withAdopted` refactor.
 - **Components, jsdom.**
   - `ObjectToolbar` shows the palette under the marker tool only.

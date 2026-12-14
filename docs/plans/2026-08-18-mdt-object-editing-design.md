@@ -60,9 +60,10 @@ nowhere to put an object the app created.
 
 The document gains a top-level `objects` key, a `Y.Array<Y.Map>`, and it is **absent until the
 first edit**. While absent, `Route.objects` stays derived from `source` exactly as today: a session
-that never draws behaves identically, and the export path does not change. The first edit runs one
-transaction that **adopts** — materialises everything `luaToObjects(source)` produced into the
-array — and then applies the edit. From then on the array is authoritative for rendering.
+that never draws behaves identically, and the export path does not change. The first edit
+**adopts** — materialises everything `luaToObjects(source)` produced into the array — and then
+applies the edit, in two transactions (decision 9 says why). From then on the array is
+authoritative for rendering.
 
 Rejected: keeping `source` pristine and storing a separate overlay of additions and deletions. It
 avoids duplication, but moving or retexting an imported object becomes a per-field override, and
@@ -191,15 +192,31 @@ origin the new object actions pass to `doc.transact`.
 
 Scoping to the root rather than to the objects array is deliberate and is what makes decision 1
 work: the array does not exist until the first edit, so there is nothing to scope to at
-construction, and the transaction that *creates* the key has to be undoable like any other. The
-existing pull actions pass no origin (`useRouteDoc.ts:370-384`), which means `trackedOrigins` must
-name our origin **explicitly** rather than rely on the default `new Set([null])` — that default
-would capture every pull change, since a bare `doc.transact(fn)` has a null origin. Naming our
-origin excludes them by construction.
+construction. The existing pull actions pass no origin (`useRouteDoc.ts:370-384`), which means
+`trackedOrigins` must name our origin **explicitly** rather than rely on the default
+`new Set([null])` — that default would capture every pull change, since a bare `doc.transact(fn)`
+has a null origin. Naming our origin excludes them by construction.
 
-Undoing the first edit therefore removes the adoption with it: the array disappears and rendering
-falls back to `objects` derived from `source` — exactly the prior state, with nothing written to
-make that so.
+**The adoption stays outside undo** (amended on 2026-12-14, #97). The first edit runs two
+transactions: the adoption, with no origin, as the pull actions do, then the edit under our origin.
+Undoing the first edit takes back the edit alone, and the array stays, holding what
+`luaToObjects(source)` produced.
+
+This decision first put both in one transaction under our origin, so that undoing the first edit
+removed the adoption with it and left the document exactly as it was. In a session, that undo
+deleted the whole array, with every object a peer had added inside it since. Both peers lost them,
+and the peer could not redo what was never on their own stack.
+
+What the amendment costs:
+
+- Peers receive two updates for a first edit instead of one. Between the two they hold the adopted
+  array, which renders exactly as the derived objects did.
+- A session that edits, then undoes, leaves the array in the document. It draws the same objects
+  and exports the same string. The imported objects keep the ids adoption gave them, so they stay
+  selectable, as they were after the edit. Decision 1's promise still holds for a session that
+  never draws.
+- An import that races a peer's first edit can keep the previous preset's array (#102). Both the
+  one-transaction design and this one have that race.
 
 `Ctrl+Z` / `Cmd+Z` on a document listener, active in Route mode only and inert while a note's text
 field has focus.
@@ -233,7 +250,7 @@ deterministic, testable without a stub, and does not depend on what jsdom expose
 | --- | --- |
 | Unit | `objectsToLua`: each of the four fidelity cases re-emitted identically; deletion omits; creation appends; modification synthesises. The arrow convention against both real arrows. Strings at one decimal in `l`. |
 | Unit, codec | **The existing byte-identical guard, extended**: an unedited preset still round-trips identically with `objectsToLua` in the path. |
-| Y.js | Adoption on the first edit and not before; each new action; undo confined to local edits; undoing the adoption restoring the derived state. |
+| Y.js | Adoption on the first edit and not before; each new action; undo confined to local edits; undoing the first edit leaving the adoption, and a peer's objects added inside it, in place. |
 | Integration, jsdom | The toolbar; the column's two states; a full `pointerdown`/`move`/`up` gesture; selection; deletion; the note's text field swallowing `Ctrl+Z`. |
 | End-to-end | Two real browsers on the real relay: one draws, the other sees the stroke during the gesture and then fixed. This is the only level that can prove awareness carries it. |
 | Browser, by hand | With no tool active, `elementFromPoint` at a blip's centre still reaches the blip, and clicking a mob still moves the forces total. |
