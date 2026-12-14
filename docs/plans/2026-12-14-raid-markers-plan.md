@@ -1433,8 +1433,8 @@ draws its own.
 
 - [ ] **Step 1: Add the strings**
 
-The French marker names below are meant to be the game client's own, and the design has Damien
-confirm them. If he has corrected any by the time this task runs, use his.
+Damien confirmed the French marker names against the game client's menu. The clear action takes
+the wording of MDT's own menu, *Clear all Markers* / *Effacer les marqueurs*.
 
 In `src/lib/i18n/en.ts`, after `'map.toolErase': 'Erase',`:
 
@@ -1446,7 +1446,7 @@ and after `'map.notePlaceHint': 'Click the map to place a note.',`:
 
 ```ts
   'map.markerNone': 'None',
-  'map.markersClear': 'Clear all',
+  'map.markersClear': 'Clear all markers',
   'map.markerNote': 'A planning note: nothing marks the mob in game.',
   // Interface words, not pipeline labels: MDT reads these names from the game client's globals
   // (`RAID_TARGET_<n>`), which no MDT locale file or Wowhead label carries. See the raid markers
@@ -1469,7 +1469,7 @@ In `src/lib/i18n/fr.ts`, at the same two places:
 
 ```ts
   'map.markerNone': 'Aucun',
-  'map.markersClear': 'Tout effacer',
+  'map.markersClear': 'Effacer les marqueurs',
   'map.markerNote': 'Une note de plan : rien ne marque le mob en jeu.',
   'marker.star': 'Étoile',
   'marker.circle': 'Cercle',
@@ -1509,7 +1509,7 @@ const mount = (over: Partial<React.ComponentProps<typeof MarkerPalette>> = {}) =
 describe('MarkerPalette', () => {
   it('offers the eight markers by name, None and Clear all', () => {
     mount()
-    for (const name of [...NAMES, 'None', 'Clear all']) {
+    for (const name of [...NAMES, 'None', 'Clear all markers']) {
       expect(screen.getByRole('button', { name })).toBeDefined()
     }
   })
@@ -1536,13 +1536,13 @@ describe('MarkerPalette', () => {
 
   it('disables Clear all while there is nothing to clear', () => {
     mount({ canClear: false })
-    expect(screen.getByRole('button', { name: 'Clear all' }).hasAttribute('disabled')).toBe(true)
+    expect(screen.getByRole('button', { name: 'Clear all markers' }).hasAttribute('disabled')).toBe(true)
   })
 
   it('clears when there is something to clear', () => {
     let cleared = 0
     mount({ canClear: true, onClear: () => (cleared += 1) })
-    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all markers' }))
     expect(cleared).toBe(1)
   })
 
@@ -1554,7 +1554,7 @@ describe('MarkerPalette', () => {
   it('names the markers in French for a French reader', () => {
     renderFr(<MarkerPalette marker={8} onMarker={() => {}} canClear={false} onClear={() => {}} />)
     expect(screen.getByRole('button', { name: 'Crâne' }).getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByRole('button', { name: 'Tout effacer' })).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Effacer les marqueurs' })).toBeDefined()
   })
 })
 ```
@@ -1685,7 +1685,7 @@ In `src/components/route/ObjectToolbar.test.tsx`:
     let cleared = 0
     mount({ tool: 'marker', canClearMarkers: true, onMarker: (m) => picked.push(m), onClearMarkers: () => (cleared += 1) })
     fireEvent.click(screen.getByRole('button', { name: 'Cross' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all markers' }))
     expect(picked).toEqual([7])
     expect(cleared).toBe(1)
   })
@@ -1852,7 +1852,7 @@ describe('Raid markers', () => {
     const { container } = await openWithTool()
     fireEvent.click(blipsOf(container)[0])
     fireEvent.click(blipsOf(container)[1])
-    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all markers' }))
     expect(markersOn(container)).toHaveLength(0)
     fireEvent.keyDown(document, { key: 'z', ctrlKey: true })
     expect(markersOn(container)).toHaveLength(2)
@@ -1933,7 +1933,7 @@ paragraph after it:
 ```markdown
 *Raid marker* puts one of the game's eight markers on a single mob, as MDT's own right-click menu
 does. Pick a marker, then tap a mob to set it and tap again to take it off; *None* takes off
-whatever is there, and *Clear all* takes off every one, which `Ctrl+Z` brings back. A marker is a
+whatever is there, and *Clear all markers* takes off every one, which `Ctrl+Z` brings back. A marker is a
 planning note: nothing marks the mob in game. Markers show for everyone in a session as they are
 set, and a route imported from MDT shows the ones it carries.
 ```

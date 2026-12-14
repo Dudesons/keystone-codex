@@ -171,10 +171,11 @@ They become interface words in `en.ts` and `fr.ts`, as *Graveyard* and *Shortcut
 | `marker.star` … `marker.skull` | Star, Circle, Diamond, Triangle, Moon, Square, Cross, Skull | Étoile, Cercle, Losange, Triangle, Lune, Carré, Croix, Crâne |
 | `map.toolMarker` | Raid marker | Marqueur de raid |
 | `map.markerNone` | None | Aucun |
-| `map.markersClear` | Clear all | Tout effacer |
+| `map.markersClear` | Clear all markers | Effacer les marqueurs |
 | `map.markerNote` | A planning note: nothing marks the mob in game. | Une note de plan : rien ne marque le mob en jeu. |
 
-The French names are the client's own, as Damien confirms before the plan is written.
+Damien confirmed the French names against the client's menu. The clear action follows the wording
+of MDT's own menu, *Clear all Markers*, which the French client shows as *Effacer les marqueurs*.
 
 ### 8. Floors
 
