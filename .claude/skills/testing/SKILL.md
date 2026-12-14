@@ -41,9 +41,10 @@ exactly as it would in production.
 **Not covered directly:** `lib/i18n/context.tsx`, `lib/keyLevel.tsx`, `components/LocaleSwitcher.tsx`,
 `App.tsx` and `main.tsx`. `context.tsx` and `LocaleSwitcher` are exercised by every component test
 through `renderEn` / `renderFr`, and `keyLevel.tsx` through its consumers (`MobCard`, `MobStats`,
-`RoutePanel`) and through `DungeonPage`, which provides it; the last two are wiring. What remains in the scripts after their logic moved out
-is reading and writing — plus `fetchRetry`, `pool` and `downloadTo`, generic plumbing whose
-testing would need a local server for less than it proves.
+`RoutePanel`) and through `DungeonPage`, which provides it; `App.tsx` and `main.tsx` are wiring.
+What remains in the scripts after their logic moved out is reading and writing — plus
+`fetchRetry`, `pool` and `downloadTo`, generic plumbing whose testing would need a local server for
+less than it proves.
 
 `showAtRev` (`scripts/git-rev.mjs`), which reads a file as it stood at a git revision for
 `mdt:report`, is tested against the repository's own `HEAD`, which every checkout has, CI's
