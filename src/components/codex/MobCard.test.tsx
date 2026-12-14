@@ -15,6 +15,7 @@ import { getMobContent, inlineMarkdown } from '../../lib/content'
 import { dungeonList, getDungeon, getLookup } from '../../lib/data'
 import { en } from '../../lib/i18n/en'
 import { DEFAULT_LOCALE } from '../../lib/i18n/locales'
+import { KeyLevelProvider } from '../../lib/keyLevel'
 import { tipsSectionId } from '../../lib/tips'
 import { loadEverything } from '../../test/load'
 import { renderEn as renderEnBare, renderFr as renderFrBare } from '../../test/render'
@@ -584,5 +585,28 @@ describe('Rank in the header', () => {
     renderEn(<MobCard slug="__fixtures__" enemy={{ ...ranked, isBoss: true }} />)
     expect(screen.getByText('MINIBOSS')).toBeTruthy()
     expect(screen.queryByText('BOSS')).toBeNull()
+  })
+})
+
+describe('Health', () => {
+  it('shows one unit’s health at +10 when the page provides no level', () => {
+    renderEn(<MobCard slug={SLUG} enemy={chieftain} />)
+    // 5,189,208 × 2.21 (+10, Fortified) = 11,468,149.68 → 11,468,150
+    expect(screen.getByTestId('mob-health').textContent).toBe('11.47M HP')
+  })
+
+  it('follows the level the page provides', () => {
+    renderEn(
+      <KeyLevelProvider level={12}>
+        <MobCard slug={SLUG} enemy={chieftain} />
+      </KeyLevelProvider>,
+    )
+    // 1.2 × 1.07^9 × 1.1^2 = 2.669443 → 2.67; 5,189,208 × 2.67 = 13,855,185.36 → 13,855,185
+    expect(screen.getByTestId('mob-health').textContent).toBe('13.86M HP')
+  })
+
+  it('writes it in the reader’s language', () => {
+    renderFr(<MobCard slug={SLUG} enemy={chieftain} />)
+    expect(screen.getByTestId('mob-health').textContent).toMatch(/^11,47\sM PV$/)
   })
 })

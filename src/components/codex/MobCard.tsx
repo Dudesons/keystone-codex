@@ -5,8 +5,10 @@ import { useState } from 'react'
 import type { Enemy } from '../../lib/types'
 import { getLookup, getNpcLabel, getSpell, iconUrl, portraitUrl, wowheadUrl } from '../../lib/data'
 import { getMobContent, inlineMarkdown, isRole, type SpellNote, type SpellTag } from '../../lib/content'
+import { enemyHealth } from '../../lib/health'
 import { getIndicators } from '../../lib/indicators'
 import { useI18n } from '../../lib/i18n/context'
+import { useKeyLevel } from '../../lib/keyLevel'
 import { BaseLanguageMark, CcBadges, DispelBadges, TagBadge, ThreatBadge, TipsJumpBadge } from './Badges'
 import MobTips from './MobTips'
 
@@ -39,7 +41,8 @@ export default function MobCard({
   onHover,
   onSelect,
 }: Props) {
-  const { t, plural, locale } = useI18n()
+  const { t, plural, locale, formatHealth } = useI18n()
+  const level = useKeyLevel()
   // The card owns this because it owns both ends of the jump: the badge in the header and the
   // section at the bottom. A counter, not a flag — a second jump has to wash again.
   const [flashToken, setFlashToken] = useState(0)
@@ -121,6 +124,10 @@ export default function MobCard({
           <div className="mt-0.5 text-xs text-ink-400">
             {enemy.count > 0 ? plural('common.forces', enemy.count) : t('common.noForce')} ·{' '}
             {plural('common.units', enemy.clones.length)}
+            {' · '}
+            <span data-testid="mob-health" className="tabular-nums">
+              {t('common.health', { n: formatHealth(enemyHealth(enemy, level)) })}
+            </span>
             {label.type ? ` · ${label.type}` : ''}
             {/* A role outside the known vocabulary is shown as written: a hand-typed entry
                 must never surface a raw translation key. */}
