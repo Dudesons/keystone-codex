@@ -1,7 +1,7 @@
 // ABOUTME: Which of a dungeon page's side panels dock beside the map at the window's width, and
 // ABOUTME: which view is in front once the narrow ones have folded into drawers over it.
 
-import { useCallback, useSyncExternalStore } from 'react'
+import { useMinWidth } from './media'
 
 /** The page a dungeon is shown on: its codex, or its route editor. */
 export type PageMode = 'codex' | 'route'
@@ -24,19 +24,6 @@ export interface Docked {
  * widths the map keeps 624 px beside the right panel, and 520 px between both.
  */
 export const DOCK_FROM = { panel: 1024, tools: 1280 } as const
-
-function useMinWidth(px: number): boolean {
-  const query = `(min-width: ${px}px)`
-  const subscribe = useCallback(
-    (onChange: () => void) => {
-      const list = window.matchMedia(query)
-      list.addEventListener('change', onChange)
-      return () => list.removeEventListener('change', onChange)
-    },
-    [query],
-  )
-  return useSyncExternalStore(subscribe, () => window.matchMedia(query).matches)
-}
 
 /** Which panels dock at the window's current width, kept current as the width changes. */
 export function useDocked(): Docked {
