@@ -235,6 +235,35 @@ describe('useObjectDrag', () => {
     expect(moves).toEqual([])
   })
 
+  it('swallows the click a release fires after the way to move went mid-drag, and only that one', () => {
+    // Escape drops the tool mid-gesture, yet the hand is still down and its release still clicks.
+    const clicks: string[] = []
+    const { rerender } = render(<Harness onMove={() => {}} onClick={(id) => clicks.push(id)} />)
+    const a = screen.getByTestId('a')
+    fireEvent.pointerDown(a, { clientX: 100, clientY: 200, pointerId: 1 })
+    fireEvent.pointerMove(a, { clientX: 140, clientY: 220, pointerId: 1, buttons: 1 })
+
+    rerender(<Harness onClick={(id) => clicks.push(id)} />)
+    fireEvent.pointerUp(a, { clientX: 140, clientY: 220, pointerId: 1 })
+    fireEvent.click(a)
+    expect(clicks).toEqual([])
+    fireEvent.click(a)
+    expect(clicks).toEqual(['a'])
+  })
+
+  it('lets the click through when the way to move went before the press crossed the threshold', () => {
+    const clicks: string[] = []
+    const { rerender } = render(<Harness onMove={() => {}} onClick={(id) => clicks.push(id)} />)
+    const a = screen.getByTestId('a')
+    fireEvent.pointerDown(a, { clientX: 100, clientY: 200, pointerId: 1 })
+    fireEvent.pointerMove(a, { clientX: 102, clientY: 201, pointerId: 1, buttons: 1 })
+
+    rerender(<Harness onClick={(id) => clicks.push(id)} />)
+    fireEvent.pointerUp(a, { clientX: 102, clientY: 201, pointerId: 1 })
+    fireEvent.click(a)
+    expect(clicks).toEqual(['a'])
+  })
+
   it('starts nothing when there is no way to move', () => {
     render(<Harness />)
     const a = screen.getByTestId('a')

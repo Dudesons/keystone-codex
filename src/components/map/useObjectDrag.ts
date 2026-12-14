@@ -46,9 +46,12 @@ export function useObjectDrag(scale: number, onMove: ((id: string, by: Point) =>
 
   // The tool going while a hand is down (Escape, say) removes `onMove`, and the band under the hand
   // unmounts with it: no release or cancel will ever arrive. Left alone, `dragging` would keep the
-  // object drawn where the hand took it, on this screen only, until the next press.
+  // object drawn where the hand took it, on this screen only, until the next press. A drag that
+  // had begun still ends in a release the hand makes over the pin, and that release fires a click
+  // `release` will never see: the flag is set here so it is swallowed like any drag's.
   useEffect(() => {
     if (onMove) return
+    if (gesture.current?.moved) justDragged.current = true
     gesture.current = null
     setDragging(null)
   }, [onMove])

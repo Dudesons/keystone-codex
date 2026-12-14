@@ -94,6 +94,12 @@ export default function NoteLayer({
             onMouseEnter={() => setHovered(index)}
             onMouseLeave={() => setHovered(null)}
             onPointerDown={(e) => {
+              // The press reaches the hook before anything can return, and without `onMove` it
+              // starts no gesture: it only clears what the last drag left for its click to
+              // swallow, which a touch drag never gets to clear itself, and which under no tool
+              // would otherwise eat the tap that opens this note. A note with no id was never
+              // dragged, so it has nothing to clear.
+              if (note.id) drag.press(note.id, e)
               // With no tool able to act on this pin, there is nothing here that needs the press
               // — letting it fall through is what lets the map's own pan start for no reason
               // other than "the hand happened to land on a pin".
@@ -104,13 +110,6 @@ export default function NoteLayer({
               // pin it was aimed at. The tool that removes things would remove nothing.
               if (!onSelect && !onMove && !drawingActive) return
               e.stopPropagation()
-              // Only the select tool can actually move this note, and only once it carries an id
-              // (see the note on `selected` above) — a drawing tool still needed the stop above,
-              // but has nothing to start a drag with. The press still reaches the hook without
-              // `onMove`, which starts no gesture then but clears what the last drag left for its
-              // click to swallow.
-              if (!note.id) return
-              drag.press(note.id, e)
             }}
             onPointerMove={(e) => note.id && drag.move(note.id, e)}
             onPointerUp={(e) => note.id && drag.release(note.id, e)}

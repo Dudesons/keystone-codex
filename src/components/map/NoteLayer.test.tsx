@@ -239,6 +239,53 @@ describe('Selecting and moving a note', () => {
     expect(picked).toEqual(['note-0'])
   })
 
+  it('does not open a note whose drag the tool going ended, when the release clicks', () => {
+    // Escape mid-drag drops the tool, but the hand is still down on the pin: its release fires a
+    // click, which under no tool would otherwise pin the note open.
+    const { rerender } = renderEn(
+      <NoteLayer notes={notesWithIds} transform={transform} onSelect={() => {}} onMove={() => {}} />,
+    )
+    const pin = screen.getByTestId('note-pin-0')
+    fireEvent.pointerDown(pin, { clientX: 100, clientY: 200, pointerId: 1 })
+    fireEvent.pointerMove(pin, { clientX: 140, clientY: 220, pointerId: 1, buttons: 1 })
+
+    rerender(<NoteLayer notes={notesWithIds} transform={transform} />)
+    fireEvent.pointerUp(pin, { clientX: 140, clientY: 220, pointerId: 1 })
+    fireEvent.click(pin)
+
+    expect(screen.queryByText('Lust, a lot of kicks to do')).toBeNull()
+  })
+
+  it('opens on the first tap under no tool after a drag that fired no click', () => {
+    // A touch drag fires no click, so the flag its release left would eat the next tap, and under
+    // no tool that tap is the one that opens the note.
+    const { rerender } = renderEn(
+      <NoteLayer notes={notesWithIds} transform={transform} onSelect={() => {}} onMove={() => {}} />,
+    )
+    const pin = screen.getByTestId('note-pin-0')
+    fireEvent.pointerDown(pin, { clientX: 100, clientY: 200, pointerId: 1 })
+    fireEvent.pointerMove(pin, { clientX: 140, clientY: 220, pointerId: 1, buttons: 1 })
+    fireEvent.pointerUp(pin, { clientX: 140, clientY: 220, pointerId: 1 })
+
+    rerender(<NoteLayer notes={notesWithIds} transform={transform} drawingActive={false} />)
+    fireEvent.pointerDown(pin, { clientX: 100, clientY: 200, pointerId: 2 })
+    fireEvent.click(pin)
+
+    expect(screen.getByText('Lust, a lot of kicks to do')).toBeTruthy()
+  })
+
+  it('still lets that press through to the map under no tool', () => {
+    // The hook hears the press, the map must hear it too: its pan starts from it.
+    const heard: string[] = []
+    renderEn(
+      <div onPointerDown={() => heard.push('map')}>
+        <NoteLayer notes={notesWithIds} transform={transform} drawingActive={false} />
+      </div>,
+    )
+    fireEvent.pointerDown(screen.getByTestId('note-pin-0'), { clientX: 100, clientY: 200, pointerId: 1 })
+    expect(heard).toEqual(['map'])
+  })
+
   it('keeps the press to itself whenever a tool can act on the pin', () => {
     // The map starts a pan from any press it hears and takes pointer capture a few pixels later,
     // which retargets the click away from the pin. The eraser supplies `onSelect` and nothing
