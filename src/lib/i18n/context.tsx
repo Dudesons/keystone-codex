@@ -15,7 +15,7 @@ import type { PluralKey, TranslationKey } from './en'
 import { en } from './en'
 import { fr } from './fr'
 import { resolveLocale } from './detect'
-import { formatNumber, formatPercent, pluralize, translate, type Params } from './format'
+import { formatHealth, formatNumber, formatPercent, pluralize, translate, type Params } from './format'
 import { STORAGE_KEY, type Locale } from './locales'
 
 const DICTIONARIES = { en, fr } as const
@@ -28,6 +28,8 @@ export interface I18n {
   formatNumber: (value: number) => string
   /** `value` is a percentage, 0–100. */
   formatPercent: (value: number, digits?: number) => string
+  /** A health, with MDT's digits and the reader's separator. */
+  formatHealth: (value: number) => string
 }
 
 const I18nContext = createContext<I18n | null>(null)
@@ -77,6 +79,7 @@ export function LocaleProvider({
       plural: (key, n, params) => pluralize(dict, locale, key, n, params),
       formatNumber: (v) => formatNumber(locale, v),
       formatPercent: (v, digits) => formatPercent(locale, v, digits),
+      formatHealth: (v) => formatHealth(locale, v),
     }
   }, [locale, setLocale])
 

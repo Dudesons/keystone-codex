@@ -20,6 +20,7 @@ export const fr: Dictionary = {
   'common.noForce': 'aucune force',
   'common.units.one': '{n} unité',
   'common.units.other': '{n} unités',
+  'common.health': '{n} PV',
   'common.packs.one': '{n} pack',
   'common.packs.other': '{n} packs',
   'common.minutes': '{n} min',

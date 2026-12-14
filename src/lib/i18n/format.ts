@@ -62,3 +62,18 @@ export const formatPercent = (locale: Locale, value: number, digits = 0): string
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   }).format(value / 100)
+
+/**
+ * A health, with MDT's digits (`FormatEnemyHealth`, `MythicDungeonTools.lua:172-183`): none
+ * below a thousand, one decimal in thousands, two in millions, three from a billion. The
+ * separator and the suffix are the reader's language's: `17.20M`, `17,20 M`. One edge differs
+ * from MDT: between 999,950 and 999,999, `Intl` reads `1.0M` where MDT writes `1000.0k`.
+ */
+export const formatHealth = (locale: Locale, value: number): string => {
+  const digits = value >= 1e9 ? 3 : value >= 1e6 ? 2 : value >= 1e3 ? 1 : 0
+  return new Intl.NumberFormat(locale, {
+    notation: 'compact',
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(value)
+}

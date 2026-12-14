@@ -19,6 +19,7 @@ export const en = {
   'common.noForce': 'no forces',
   'common.units.one': '{n} unit',
   'common.units.other': '{n} units',
+  'common.health': '{n} HP',
   'common.packs.one': '{n} pack',
   'common.packs.other': '{n} packs',
   'common.minutes': '{n} min',

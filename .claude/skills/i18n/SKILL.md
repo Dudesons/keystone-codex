@@ -29,7 +29,7 @@ next patch.
 | [en.ts](../../../src/lib/i18n/en.ts) | The reference dictionary |
 | [fr.ts](../../../src/lib/i18n/fr.ts) | The translation, typed against English |
 | [detect.ts](../../../src/lib/i18n/detect.ts) | `resolveLocale` — a pure function |
-| [format.ts](../../../src/lib/i18n/format.ts) | `translate`, `pluralize`, `formatNumber`, `formatPercent` |
+| [format.ts](../../../src/lib/i18n/format.ts) | `translate`, `pluralize`, `formatNumber`, `formatPercent`, `formatHealth` |
 | [context.tsx](../../../src/lib/i18n/context.tsx) | `LocaleProvider`, `useI18n` |
 
 ### Completeness is a compile-time invariant, not a test
