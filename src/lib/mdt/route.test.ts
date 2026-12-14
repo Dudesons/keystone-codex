@@ -9,6 +9,7 @@ import {
   PULL_COLORS,
   emptyRoute,
   forcesStanding,
+  insertColor,
   nextColor,
   pullIndexByClone,
   routeStats,
@@ -40,6 +41,47 @@ describe('Pull colours', () => {
   it('adds the hash MDT does not store, without doubling it', () => {
     expect(toCssColor('ff3eff')).toBe('#ff3eff')
     expect(toCssColor('#ff3eff')).toBe('#ff3eff')
+  })
+})
+
+describe('insertColor', () => {
+  /** A route coloured by position, as MDT colours one and as adding a pull always has. */
+  const positional = (n: number) => Array.from({ length: n }, (_, i) => nextColor(i))
+
+  it('gives a pull added at the end the next colour, as adding one always has', () => {
+    expect(insertColor(positional(3), 3)).toBe(nextColor(3))
+  })
+
+  it('never gives an insert the colour of the pull it pushes down', () => {
+    // `nextColor(1)` is the second pull's own colour, and the pull before has `nextColor(0)`.
+    expect(insertColor(positional(3), 1)).toBe(nextColor(2))
+  })
+
+  it('never gives an insert at the top the colour of the first pull', () => {
+    expect(insertColor(positional(2), 0)).toBe(nextColor(1))
+  })
+
+  it('skips the colour of the pull before as well', () => {
+    // The last pull happens to carry the colour the end of the route would get.
+    expect(insertColor([nextColor(0), nextColor(2)], 2)).toBe(nextColor(3))
+  })
+
+  it('skips both neighbours when they hold consecutive colours of the palette', () => {
+    expect(insertColor([nextColor(1), nextColor(2)], 1)).toBe(nextColor(3))
+  })
+
+  it('wraps past the end of the palette', () => {
+    // Between the palette's last two colours, both taken: the search wraps to the first.
+    expect(insertColor(PULL_COLORS, PULL_COLORS.length - 1)).toBe(PULL_COLORS[0])
+  })
+
+  it('never repeats either neighbour, wherever the pull goes', () => {
+    const colors = positional(20)
+    for (let at = 0; at <= colors.length; at++) {
+      const color = insertColor(colors, at)
+      expect(color).not.toBe(colors[at - 1])
+      expect(color).not.toBe(colors[at])
+    }
   })
 })
 

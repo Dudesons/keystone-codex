@@ -66,6 +66,23 @@ export function nextColor(index: number): string {
   return PULL_COLORS[index % PULL_COLORS.length]
 }
 
+/**
+ * The colour of a pull inserted at `at`, given the colours of the pulls already there, in order.
+ *
+ * The palette's colour from `nextColor(at)` on, skipping any that the pull before (`colors[at - 1]`)
+ * or the pull it pushes down (`colors[at]`) already has. `nextColor(at)` alone would give an insert
+ * into a route coloured by position the very colour of the pull it pushes down, and the map would
+ * draw two neighbouring outlines alike. At the end of such a route the answer is `nextColor(at)`,
+ * the colour adding a pull has always given. The palette holds 15 colours and a pull 2 neighbours,
+ * so the search always ends.
+ */
+export function insertColor(colors: string[], at: number): string {
+  const neighbours = new Set([colors[at - 1], colors[at]])
+  let step = 0
+  while (neighbours.has(nextColor(at + step))) step++
+  return nextColor(at + step)
+}
+
 /** `#ff3eff` <-> `ff3eff`: MDT stores it without the hash, SVG needs one. */
 export const toCssColor = (c: string) => (c.startsWith('#') ? c : `#${c.replace(/^#/, '')}`)
 
