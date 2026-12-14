@@ -334,6 +334,7 @@ export default function DungeonMap({
       >
         <MapImage
           slug={slug}
+          size="full"
           width={MAP_WIDTH}
           height={MAP_HEIGHT}
           draggable={false}

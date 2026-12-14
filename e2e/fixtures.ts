@@ -31,6 +31,13 @@ let counter = 0
 export const roomCode = () =>
   `E${(++counter).toString().padStart(2, '0')}${Math.random().toString(36).slice(2, 5).toUpperCase().padEnd(3, 'X')}`
 
+/** Every URL the page requests from here on. */
+export function requests(page: Page): string[] {
+  const urls: string[] = []
+  page.on('request', (request) => urls.push(request.url()))
+  return urls
+}
+
 /** The slug of the first dungeon in the pool, so no test hardcodes a season's data. */
 export async function firstDungeonSlug(page: Page): Promise<string> {
   await page.goto('./')

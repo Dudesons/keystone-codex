@@ -46,6 +46,7 @@ export function DungeonCard({ summary, card }: { summary: DungeonSummary; card: 
       <div className="relative h-32 overflow-hidden bg-ink-950">
         <MapImage
           slug={summary.slug}
+          size="card"
           loading="lazy"
           className="h-full w-full object-cover opacity-60 transition group-hover:opacity-80"
           comingClassName="flex h-full w-full items-center justify-center text-xs font-semibold tracking-[0.2em] text-ink-600"
