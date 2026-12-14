@@ -41,7 +41,7 @@ export default function NoteLayer({
   onSelect?: (id: string) => void
   /** Dragging a pin, by how far in map pixels. Fires once, on release. */
   onMove?: (id: string, by: Point) => void
-  /** Whether a note/arrow/freehand tool wants the map's own drawing surface right now — the
+  /** Whether a note, arrow, line or freehand tool wants the map's own drawing surface right now — the
       surface sits under this layer, so a press that lands on a pin instead would otherwise
       fall through to the map container and start a pan in the middle of a gesture. Select is
       not one of these: it already gets its own protection from `onMove` below. */

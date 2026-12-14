@@ -179,6 +179,7 @@ export const en = {
   'map.score': 'efficiency',
   'map.toolNote': 'Note',
   'map.toolArrow': 'Arrow',
+  'map.toolLine': 'Line',
   'map.toolFreehand': 'Draw',
   'map.toolSelect': 'Select',
   'map.toolErase': 'Erase',

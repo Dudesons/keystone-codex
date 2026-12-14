@@ -180,6 +180,7 @@ export const fr: Dictionary = {
   'map.score': 'efficacité',
   'map.toolNote': 'Note',
   'map.toolArrow': 'Flèche',
+  'map.toolLine': 'Ligne',
   'map.toolFreehand': 'Dessiner',
   'map.toolSelect': 'Sélectionner',
   'map.toolErase': 'Effacer',

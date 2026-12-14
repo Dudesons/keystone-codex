@@ -815,6 +815,35 @@ describe('The drawing tools', () => {
     expect(container.querySelector('[data-testid="stroke-0"]')).toBeNull()
   })
 
+  it('draws a straight line on a drag: its two ends, and no head', async () => {
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
+    sizeMap(container)
+    fireEvent.click(screen.getByRole('button', { name: 'Line' }))
+
+    const surface = container.querySelector('[data-testid="draw-surface"]')!
+    fireEvent.pointerDown(surface, { clientX: 20, clientY: 20, pointerId: 1 })
+    fireEvent.pointerMove(surface, { clientX: 70, clientY: 50, pointerId: 1 })
+    fireEvent.pointerMove(surface, { clientX: 120, clientY: 80, pointerId: 1 })
+    fireEvent.pointerUp(surface, { clientX: 120, clientY: 80, pointerId: 1 })
+
+    const stroke = container.querySelector('[data-testid="stroke-0"]')!
+    const points = pointsOf(stroke)
+    expect(points).toHaveLength(2)
+    expect(points.flat().every(Number.isFinite)).toBe(true)
+    expect(stroke.querySelector('polygon')).toBeNull()
+  })
+
+  it('draws no line when the tool is pressed and released without moving', async () => {
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Line' }))
+    const surface = container.querySelector('[data-testid="draw-surface"]')!
+    fireEvent.pointerDown(surface, { clientX: 20, clientY: 20, pointerId: 1 })
+    fireEvent.pointerUp(surface, { clientX: 20, clientY: 20, pointerId: 1 })
+    expect(container.querySelector('[data-testid="stroke-0"]')).toBeNull()
+  })
+
   it('draws a freehand stroke from a dragged gesture', async () => {
     const { container } = await openEn(at('/d/murder-row/codex'))
     fireEvent.click(await screen.findByRole('link', { name: 'Route' }))

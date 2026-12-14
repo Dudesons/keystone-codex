@@ -33,7 +33,7 @@ const mount = (over: Partial<React.ComponentProps<typeof ObjectToolbar>> = {}) =
 describe('ObjectToolbar', () => {
   it('offers every tool', () => {
     mount()
-    for (const name of ['Note', 'Arrow', 'Draw', 'Raid marker', 'Select', 'Erase']) {
+    for (const name of ['Note', 'Arrow', 'Line', 'Draw', 'Raid marker', 'Select', 'Erase']) {
       expect(screen.getByRole('button', { name })).toBeDefined()
     }
   })
@@ -50,6 +50,10 @@ describe('ObjectToolbar', () => {
 
     cleanup()
     mount({ tool: 'arrow' })
+    expect(screen.getByTestId('colour-ff365c')).toBeTruthy()
+
+    cleanup()
+    mount({ tool: 'line' })
     expect(screen.getByTestId('colour-ff365c')).toBeTruthy()
   })
 

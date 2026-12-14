@@ -7,19 +7,20 @@ import type { RaidMarker } from '../../lib/mdt/markers'
 import BrushControls from './BrushControls'
 import MarkerPalette from './MarkerPalette'
 
-export type Tool = 'note' | 'arrow' | 'freehand' | 'select' | 'erase' | 'marker'
+export type Tool = 'note' | 'arrow' | 'line' | 'freehand' | 'select' | 'erase' | 'marker'
 
 const TOOLS: { tool: Tool; key: TranslationKey; glyph: string }[] = [
   { tool: 'select', key: 'map.toolSelect', glyph: '✥' },
   { tool: 'note', key: 'map.toolNote', glyph: '!' },
   { tool: 'arrow', key: 'map.toolArrow', glyph: '↗' },
+  { tool: 'line', key: 'map.toolLine', glyph: '╱' },
   { tool: 'freehand', key: 'map.toolFreehand', glyph: '✎' },
   { tool: 'marker', key: 'map.toolMarker', glyph: '☠' },
   { tool: 'erase', key: 'map.toolErase', glyph: '⌫' },
 ]
 
 /** The tools that draw, and so the ones the brush below the strip has anything to say about. */
-const DRAWS = new Set<Tool>(['arrow', 'freehand'])
+const DRAWS = new Set<Tool>(['arrow', 'line', 'freehand'])
 
 export default function ObjectToolbar({
   tool,
