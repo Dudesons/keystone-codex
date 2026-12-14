@@ -694,6 +694,23 @@ describe('The pull briefing and the mob panel', () => {
 })
 
 describe('The drawing tools', () => {
+  /**
+   * jsdom lays the map out at zero, so its fit has scale zero and every point a gesture reports is
+   * `NaN`. The size the session test below gives the map, then a fit to it.
+   */
+  const sizeMap = (container: HTMLElement) => {
+    const surface = container.querySelector('.map-surface')!
+    Object.defineProperty(surface, 'clientWidth', { configurable: true, value: 2000 })
+    Object.defineProperty(surface, 'clientHeight', { configurable: true, value: 1000 })
+    fireEvent.click(screen.getByTitle('Fit'))
+  }
+
+  /** Where a pin sits, read off its transform. */
+  const pinAt = (pin: Element) => {
+    const [, x, y] = /translate\(([-\d.e]+)px, ([-\d.e]+)px\)/.exec((pin as HTMLElement).style.transform)!
+    return { x: Number(x), y: Number(y) }
+  }
+
   it('are absent from the codex tab', async () => {
     await openEn(at('/d/murder-row/codex'))
     await loaded()
@@ -783,6 +800,9 @@ describe('The drawing tools', () => {
     // A plain stroke is a `<polyline>` alone; the `<polygon>` head is what an arrow adds, and
     // what would disappear if `isArrow: true` were ever dropped from the committed object.
     expect(stroke!.querySelector('polygon')).toBeTruthy()
+    // MDT's arrow carries no `smooth`: its shaft has butt caps, where a line's are round.
+    const drawn = stroke!.querySelectorAll('polyline')
+    expect(drawn[drawn.length - 1].getAttribute('stroke-linecap')).toBe('butt')
   })
 
   it('draws no arrow when the tool is pressed and released without moving', async () => {
@@ -795,6 +815,39 @@ describe('The drawing tools', () => {
     fireEvent.pointerUp(surface, { clientX: 20, clientY: 20, pointerId: 1 })
 
     // A single point has no direction, so no stroke should have reached the map at all.
+    expect(container.querySelector('[data-testid="stroke-0"]')).toBeNull()
+  })
+
+  it('draws a straight line on a drag: its two ends, and no head', async () => {
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
+    sizeMap(container)
+    fireEvent.click(screen.getByRole('button', { name: 'Line' }))
+
+    const surface = container.querySelector('[data-testid="draw-surface"]')!
+    fireEvent.pointerDown(surface, { clientX: 20, clientY: 20, pointerId: 1 })
+    fireEvent.pointerMove(surface, { clientX: 70, clientY: 50, pointerId: 1 })
+    fireEvent.pointerMove(surface, { clientX: 120, clientY: 80, pointerId: 1 })
+    fireEvent.pointerUp(surface, { clientX: 120, clientY: 80, pointerId: 1 })
+
+    const stroke = container.querySelector('[data-testid="stroke-0"]')!
+    const points = pointsOf(stroke)
+    expect(points).toHaveLength(2)
+    expect(points.flat().every(Number.isFinite)).toBe(true)
+    expect(stroke.querySelector('polygon')).toBeNull()
+    // A line is smoothed as MDT's pencil stroke is; an arrow's own defaults (see the arrow test)
+    // leave `smooth` off, and the layer draws that as butt caps. Read off the page's own commit.
+    const drawn = stroke.querySelectorAll('polyline')
+    expect(drawn[drawn.length - 1].getAttribute('stroke-linecap')).toBe('round')
+  })
+
+  it('draws no line when the tool is pressed and released without moving', async () => {
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Line' }))
+    const surface = container.querySelector('[data-testid="draw-surface"]')!
+    fireEvent.pointerDown(surface, { clientX: 20, clientY: 20, pointerId: 1 })
+    fireEvent.pointerUp(surface, { clientX: 20, clientY: 20, pointerId: 1 })
     expect(container.querySelector('[data-testid="stroke-0"]')).toBeNull()
   })
 
@@ -1036,25 +1089,67 @@ describe('The drawing tools', () => {
     expect(container.querySelector('[data-testid="note-pin-0"]')).toBeTruthy()
   })
 
-  it('moves a note by dragging its pin with the select tool active', async () => {
+  it('moves a note as far as the hand carried it, wherever on the pin the hand pressed', async () => {
     const { container } = await openEn(at('/d/murder-row/codex'))
     fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
+    sizeMap(container)
     fireEvent.click(screen.getByRole('button', { name: 'Note' }))
     const surface = container.querySelector('[data-testid="draw-surface"]')!
     fireEvent.pointerDown(surface, { clientX: 20, clientY: 20, pointerId: 1 })
     fireEvent.pointerUp(surface, { clientX: 20, clientY: 20, pointerId: 1 })
 
     fireEvent.click(screen.getByRole('button', { name: 'Select' }))
-    const pin = container.querySelector('[data-testid="note-pin-0"]') as HTMLElement
-    const before = pin.style.transform
+    const pin = () => container.querySelector('[data-testid="note-pin-0"]')!
+    const before = pinAt(pin())
 
-    fireEvent.pointerDown(pin, { clientX: 20, clientY: 20, pointerId: 2 })
-    fireEvent.pointerMove(pin, { clientX: 90, clientY: 20, pointerId: 2 })
-    fireEvent.pointerUp(pin, { clientX: 90, clientY: 20, pointerId: 2 })
+    // Five pixels inside the pin, not on its corner: the pin's corner must land seventy pixels on,
+    // not under the release point.
+    fireEvent.pointerDown(pin(), { clientX: 25, clientY: 25, pointerId: 2 })
+    fireEvent.pointerMove(pin(), { clientX: 95, clientY: 25, pointerId: 2, buttons: 1 })
+    fireEvent.pointerUp(pin(), { clientX: 95, clientY: 25, pointerId: 2 })
 
-    expect(container.querySelector('[data-testid="note-pin-0"]')!.getAttribute('style')).not.toBe(
-      `transform: ${before};`,
-    )
+    const after = pinAt(pin())
+    expect(after.x - before.x).toBeCloseTo(70, 6)
+    expect(after.y - before.y).toBeCloseTo(0, 6)
+  })
+
+  /** A stroke's points, read off its own polyline: the last one in its group. */
+  const pointsOf = (stroke: Element) =>
+    stroke
+      .querySelector('polyline:last-of-type')!
+      .getAttribute('points')!
+      .trim()
+      .split(/\s+/)
+      .map((pair) => pair.split(',').map(Number))
+
+  it('moves a stroke dragged under Select, and Ctrl+Z puts it back', async () => {
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
+    sizeMap(container)
+    fireEvent.click(screen.getByRole('button', { name: 'Draw' }))
+    const surface = container.querySelector('[data-testid="draw-surface"]')!
+    fireEvent.pointerDown(surface, { clientX: 100, clientY: 100, pointerId: 1 })
+    for (const x of [120, 140, 160]) fireEvent.pointerMove(surface, { clientX: x, clientY: 100, pointerId: 1 })
+    fireEvent.pointerUp(surface, { clientX: 160, clientY: 100, pointerId: 1 })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Select' }))
+    const stroke = () => container.querySelector('[data-testid="stroke-0"]')!
+    const before = pointsOf(stroke())
+    const band = stroke().querySelector('[data-hit]')!
+    fireEvent.pointerDown(band, { clientX: 130, clientY: 100, pointerId: 2 })
+    fireEvent.pointerMove(band, { clientX: 190, clientY: 100, pointerId: 2, buttons: 1 })
+    fireEvent.pointerUp(band, { clientX: 190, clientY: 100, pointerId: 2 })
+
+    const after = pointsOf(stroke())
+    const dx = after[0][0] - before[0][0]
+    expect(dx).toBeGreaterThan(0)
+    after.forEach(([x, y], i) => {
+      expect(x - before[i][0]).toBeCloseTo(dx, 6)
+      expect(y - before[i][1]).toBeCloseTo(0, 6)
+    })
+
+    fireEvent.keyDown(document, { key: 'z', ctrlKey: true })
+    expect(pointsOf(stroke())).toEqual(before)
   })
 
   it('has no object selectable outside the select tool', async () => {
@@ -1098,6 +1193,36 @@ describe('The drawing tools', () => {
     fireEvent.keyDown(document, { key: 'z', ctrlKey: true, shiftKey: true })
 
     expect(container.querySelector('[data-testid="note-pin-0"]')).toBeTruthy()
+  })
+
+  it('deletes every drawing at once, and Ctrl+Z brings them all back', async () => {
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
+    sizeMap(container)
+    const surface = () => container.querySelector('[data-testid="draw-surface"]')!
+    fireEvent.click(screen.getByRole('button', { name: 'Draw' }))
+    fireEvent.pointerDown(surface(), { clientX: 0, clientY: 0, pointerId: 1 })
+    for (const x of [20, 40, 60]) fireEvent.pointerMove(surface(), { clientX: x, clientY: x / 2, pointerId: 1 })
+    fireEvent.pointerUp(surface(), { clientX: 60, clientY: 30, pointerId: 1 })
+    // Placed last, so it is still selected and open in the editor when everything goes.
+    fireEvent.click(screen.getByRole('button', { name: 'Note' }))
+    fireEvent.pointerDown(surface(), { clientX: 120, clientY: 120, pointerId: 2 })
+    fireEvent.pointerUp(surface(), { clientX: 120, clientY: 120, pointerId: 2 })
+    expect(screen.getByLabelText('Note text')).toBeDefined()
+    const counts = () => [
+      container.querySelectorAll('[data-testid^="note-pin-"]').length,
+      container.querySelectorAll('[data-testid^="stroke-"]').length,
+    ]
+    expect(counts()).toEqual([1, 1])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete all drawings' }))
+    expect(counts()).toEqual([0, 0])
+    expect(screen.getByRole('button', { name: 'Delete all drawings' }).hasAttribute('disabled')).toBe(true)
+    // The selection went with the note: the column no longer edits an object that is not there.
+    expect(screen.queryByLabelText('Note text')).toBeNull()
+
+    fireEvent.keyDown(document, { key: 'z', ctrlKey: true })
+    expect(counts()).toEqual([1, 1])
   })
 })
 

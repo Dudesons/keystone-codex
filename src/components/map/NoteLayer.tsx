@@ -5,12 +5,8 @@ import { useEffect, useRef, useState } from 'react'
 import type { Point } from '../../lib/geometry'
 import type { MdtNote } from '../../lib/mdt/objects'
 import { useI18n } from '../../lib/i18n/context'
-import { toContainerPoint, toMapPoint, type Transform } from './viewport'
-
-/** How far a press must travel, in container pixels, before it reads as a drag rather than a
-    click. Matches `DungeonMap`'s own pan threshold, for the same reason: below it, a hand is not
-    yet steady enough to mean "move this", and a plain click must still land as one. */
-const DRAG_THRESHOLD = 4
+import { useObjectDrag } from './useObjectDrag'
+import { toContainerPoint, type Transform } from './viewport'
 
 /**
  * A route's notes.
@@ -43,9 +39,9 @@ export default function NoteLayer({
   selectedId?: string | null
   /** Clicking a pin. Supplied only while the select tool is active. */
   onSelect?: (id: string) => void
-  /** Dragging a pin to a new position, in map pixels. Fires once, on release. */
-  onMove?: (id: string, at: Point) => void
-  /** Whether a note/arrow/freehand tool wants the map's own drawing surface right now — the
+  /** Dragging a pin, by how far in map pixels. Fires once, on release. */
+  onMove?: (id: string, by: Point) => void
+  /** Whether a note, arrow, line or freehand tool wants the map's own drawing surface right now — the
       surface sits under this layer, so a press that lands on a pin instead would otherwise
       fall through to the map container and start a pan in the middle of a gesture. Select is
       not one of these: it already gets its own protection from `onMove` below. */
@@ -56,15 +52,7 @@ export default function NoteLayer({
   const [pinned, setPinned] = useState<number | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
 
-  // The gesture in flight on a pin, if any. A single ref serves every pin: only one gesture can
-  // be in progress at a time, and `id` is what a stray event from a different pin is checked
-  // against below.
-  const drag = useRef<{ id: string; x: number; y: number; moved: boolean } | null>(null)
-  // A drag's own release also fires a `click` — the browser's own sequencing, not something a
-  // handler can opt out of. Left unguarded, that click would reopen or close the very note the
-  // drag just moved. Set once a drag actually moved, and cleared by the click it is there to
-  // catch.
-  const justDragged = useRef(false)
+  const drag = useObjectDrag(transform.scale, onMove)
 
   // A click outside the layer closes whatever note is pinned open (the design's "a click
   // elsewhere closes it"). Attached only while something is pinned, and detached the moment
@@ -86,7 +74,9 @@ export default function NoteLayer({
   return (
     <div ref={rootRef} className="pointer-events-none absolute inset-0 overflow-hidden">
       {notes.map((note, index) => {
-        const at = toContainerPoint(transform, note.at)
+        // Carried by the hand while it is dragged, back to `note.at` once the page writes the move.
+        const by = note.id != null && drag.dragging?.id === note.id ? drag.dragging.by : null
+        const at = toContainerPoint(transform, by ? { x: note.at.x + by.x, y: note.at.y + by.y } : note.at)
         const open = pinned === index || (pinned == null && hovered === index)
         // `undefined === undefined` would otherwise read as a match: a preset's untouched notes
         // carry no id at all until the document adopts them, so comparing against `selectedId`
@@ -104,6 +94,12 @@ export default function NoteLayer({
             onMouseEnter={() => setHovered(index)}
             onMouseLeave={() => setHovered(null)}
             onPointerDown={(e) => {
+              // The press reaches the hook before anything can return, and without `onMove` it
+              // starts no gesture: it only clears what the last drag left for its click to
+              // swallow, which a touch drag never gets to clear itself, and which under no tool
+              // would otherwise eat the tap that opens this note. A note with no id was never
+              // dragged, so it has nothing to clear.
+              if (note.id) drag.press(note.id, e)
               // With no tool able to act on this pin, there is nothing here that needs the press
               // — letting it fall through is what lets the map's own pan start for no reason
               // other than "the hand happened to land on a pin".
@@ -114,46 +110,14 @@ export default function NoteLayer({
               // pin it was aimed at. The tool that removes things would remove nothing.
               if (!onSelect && !onMove && !drawingActive) return
               e.stopPropagation()
-              // Only the select tool can actually move this note, and only once it carries an id
-              // (see the note on `selected` above) — a drawing tool still needed the stop above,
-              // but has nothing to start a drag with.
-              if (!onMove || !note.id) return
-              drag.current = { id: note.id, x: e.clientX, y: e.clientY, moved: false }
             }}
-            onPointerMove={(e) => {
-              const d = drag.current
-              if (!d || d.id !== note.id) return
-              const dx = e.clientX - d.x
-              const dy = e.clientY - d.y
-              if (!d.moved && Math.hypot(dx, dy) > DRAG_THRESHOLD) {
-                d.moved = true
-                // Captured only once a drag is confirmed, exactly as `DungeonMap`'s own pan
-                // does: capturing any earlier would not change whether a plain click still
-                // lands, but there is no reason to hold the pointer before there is a gesture
-                // to hold it for.
-                ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
-              }
-            }}
-            onPointerUp={(e) => {
-              const d = drag.current
-              if (!d || d.id !== note.id) return
-              drag.current = null
-              if (!d.moved) return
-              ;(e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId)
-              justDragged.current = true
-              const root = rootRef.current
-              if (!root) return
-              const rect = root.getBoundingClientRect()
-              const container = { x: e.clientX - rect.left, y: e.clientY - rect.top }
-              onMove!(d.id, toMapPoint(transform, container))
-            }}
+            onPointerMove={(e) => note.id && drag.move(note.id, e)}
+            onPointerUp={(e) => note.id && drag.release(note.id, e)}
+            onPointerCancel={(e) => note.id && drag.cancel(note.id, e)}
             onClick={() => {
-              if (justDragged.current) {
-                // The click a drag's own release fires: it moved the note already, and must not
-                // also toggle it open or closed.
-                justDragged.current = false
-                return
-              }
+              // The click a drag's own release fires: it moved the note already, and must not also
+              // toggle it open or closed.
+              if (drag.swallowClick()) return
               // While something can select this note, a plain click selects it rather than
               // opening it — the two are different tasks, and the pin's hover already shows the
               // text without needing to pin it open.

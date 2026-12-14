@@ -133,7 +133,7 @@ describe('Selecting and moving a note', () => {
         notes={notesWithIds}
         transform={transform}
         onSelect={(id) => picked.push(id)}
-        onMove={(id, at) => moved.push([id, at])}
+        onMove={(id, by) => moved.push([id, by])}
       />,
     )
     const pin = screen.getByTestId('note-pin-0')
@@ -151,33 +151,52 @@ describe('Selecting and moving a note', () => {
     expect(screen.getByTestId('note-pin-1').dataset.selected).toBe('true')
   })
 
-  it('reports a drag as one move, in map pixels', () => {
+  it('reports a drag as one move, by the hand’s travel in map pixels', () => {
     const moved: [string, { x: number; y: number }][] = []
     renderEn(
-      <NoteLayer notes={notesWithIds} transform={transform} onMove={(id, at) => moved.push([id, at])} />,
+      <NoteLayer notes={notesWithIds} transform={transform} onMove={(id, by) => moved.push([id, by])} />,
     )
-    // `getBoundingClientRect` on the layer's own root: jsdom lays everything out at zero, so
-    // the container point the drag ends at equals the drag's own client coordinates.
     const pin = screen.getByTestId('note-pin-0')
     fireEvent.pointerDown(pin, { clientX: 100, clientY: 200, pointerId: 1 })
-    fireEvent.pointerMove(pin, { clientX: 140, clientY: 220, pointerId: 1 })
+    fireEvent.pointerMove(pin, { clientX: 140, clientY: 220, pointerId: 1, buttons: 1 })
     fireEvent.pointerUp(pin, { clientX: 140, clientY: 220, pointerId: 1 })
 
-    expect(moved).toHaveLength(1)
-    const [id, at] = moved[0]
-    expect(id).toBe('note-0')
-    // toMapPoint: (140 - 10) / 0.5 = 260, (220 - 20) / 0.5 = 400
-    expect(at).toEqual({ x: 260, y: 400 })
+    // (140 − 100) / 0.5 = 80, (220 − 200) / 0.5 = 40: the note goes as far as the hand did, from
+    // wherever on the pin the hand pressed.
+    expect(moved).toEqual([['note-0', { x: 80, y: 40 }]])
+  })
+
+  it('carries the pin with the hand while it is dragged', () => {
+    renderEn(<NoteLayer notes={notesWithIds} transform={transform} onMove={() => {}} />)
+    const pin = screen.getByTestId('note-pin-0')
+    fireEvent.pointerDown(pin, { clientX: 100, clientY: 200, pointerId: 1 })
+    fireEvent.pointerMove(pin, { clientX: 140, clientY: 220, pointerId: 1, buttons: 1 })
+    // toContainerPoint of (100 + 80, 200 + 40): 180 * 0.5 + 10 = 100, 240 * 0.5 + 20 = 140
+    expect(pin.style.transform).toBe('translate(100px, 140px)')
+    fireEvent.pointerUp(pin, { clientX: 140, clientY: 220, pointerId: 1 })
+    // Back where the note is: moving it is the page's business, which this test leaves undone.
+    expect(pin.style.transform).toBe('translate(60px, 120px)')
+  })
+
+  it('moves nothing when the browser cancels a drag', () => {
+    const moved: unknown[] = []
+    renderEn(<NoteLayer notes={notesWithIds} transform={transform} onMove={(id, by) => moved.push([id, by])} />)
+    const pin = screen.getByTestId('note-pin-0')
+    fireEvent.pointerDown(pin, { clientX: 100, clientY: 200, pointerId: 1 })
+    fireEvent.pointerMove(pin, { clientX: 140, clientY: 220, pointerId: 1, buttons: 1 })
+    fireEvent.pointerCancel(pin, { pointerId: 1 })
+    expect(moved).toEqual([])
+    expect(pin.style.transform).toBe('translate(60px, 120px)')
   })
 
   it('does not move a note that has no id yet', () => {
     const moved: unknown[] = []
     renderEn(
-      <NoteLayer notes={notes} transform={transform} onMove={(id, at) => moved.push([id, at])} />,
+      <NoteLayer notes={notes} transform={transform} onMove={(id, by) => moved.push([id, by])} />,
     )
     const pin = screen.getByTestId('note-pin-0')
     fireEvent.pointerDown(pin, { clientX: 100, clientY: 200, pointerId: 1 })
-    fireEvent.pointerMove(pin, { clientX: 140, clientY: 220, pointerId: 1 })
+    fireEvent.pointerMove(pin, { clientX: 140, clientY: 220, pointerId: 1, buttons: 1 })
     fireEvent.pointerUp(pin, { clientX: 140, clientY: 220, pointerId: 1 })
     fireEvent.click(pin)
     expect(moved).toHaveLength(0)
@@ -197,11 +216,74 @@ describe('Selecting and moving a note', () => {
     )
     const pin = screen.getByTestId('note-pin-0')
     fireEvent.pointerDown(pin, { clientX: 100, clientY: 200, pointerId: 1 })
-    fireEvent.pointerMove(pin, { clientX: 140, clientY: 220, pointerId: 1 })
+    fireEvent.pointerMove(pin, { clientX: 140, clientY: 220, pointerId: 1, buttons: 1 })
     fireEvent.pointerUp(pin, { clientX: 140, clientY: 220, pointerId: 1 })
     fireEvent.click(pin)
 
     expect(screen.queryByText('Lust, a lot of kicks to do')).toBeNull()
+  })
+
+  it('selects on the first click under Erase after a drag that fired none', () => {
+    // A touch drag fires no click, so the flag its release left would eat Erase's first tap.
+    const picked: string[] = []
+    const { rerender } = renderEn(<NoteLayer notes={notesWithIds} transform={transform} onSelect={() => {}} onMove={() => {}} />)
+    const pin = screen.getByTestId('note-pin-0')
+    fireEvent.pointerDown(pin, { clientX: 100, clientY: 200, pointerId: 1 })
+    fireEvent.pointerMove(pin, { clientX: 140, clientY: 220, pointerId: 1, buttons: 1 })
+    fireEvent.pointerUp(pin, { clientX: 140, clientY: 220, pointerId: 1 })
+
+    rerender(<NoteLayer notes={notesWithIds} transform={transform} onSelect={(id) => picked.push(id)} />)
+    fireEvent.pointerDown(screen.getByTestId('note-pin-0'), { clientX: 100, clientY: 200, pointerId: 2 })
+    fireEvent.click(screen.getByTestId('note-pin-0'))
+
+    expect(picked).toEqual(['note-0'])
+  })
+
+  it('does not open a note whose drag the tool going ended, when the release clicks', () => {
+    // Escape mid-drag drops the tool, but the hand is still down on the pin: its release fires a
+    // click, which under no tool would otherwise pin the note open.
+    const { rerender } = renderEn(
+      <NoteLayer notes={notesWithIds} transform={transform} onSelect={() => {}} onMove={() => {}} />,
+    )
+    const pin = screen.getByTestId('note-pin-0')
+    fireEvent.pointerDown(pin, { clientX: 100, clientY: 200, pointerId: 1 })
+    fireEvent.pointerMove(pin, { clientX: 140, clientY: 220, pointerId: 1, buttons: 1 })
+
+    rerender(<NoteLayer notes={notesWithIds} transform={transform} />)
+    fireEvent.pointerUp(pin, { clientX: 140, clientY: 220, pointerId: 1 })
+    fireEvent.click(pin)
+
+    expect(screen.queryByText('Lust, a lot of kicks to do')).toBeNull()
+  })
+
+  it('opens on the first tap under no tool after a drag that fired no click', () => {
+    // A touch drag fires no click, so the flag its release left would eat the next tap, and under
+    // no tool that tap is the one that opens the note.
+    const { rerender } = renderEn(
+      <NoteLayer notes={notesWithIds} transform={transform} onSelect={() => {}} onMove={() => {}} />,
+    )
+    const pin = screen.getByTestId('note-pin-0')
+    fireEvent.pointerDown(pin, { clientX: 100, clientY: 200, pointerId: 1 })
+    fireEvent.pointerMove(pin, { clientX: 140, clientY: 220, pointerId: 1, buttons: 1 })
+    fireEvent.pointerUp(pin, { clientX: 140, clientY: 220, pointerId: 1 })
+
+    rerender(<NoteLayer notes={notesWithIds} transform={transform} drawingActive={false} />)
+    fireEvent.pointerDown(pin, { clientX: 100, clientY: 200, pointerId: 2 })
+    fireEvent.click(pin)
+
+    expect(screen.getByText('Lust, a lot of kicks to do')).toBeTruthy()
+  })
+
+  it('still lets that press through to the map under no tool', () => {
+    // The hook hears the press, the map must hear it too: its pan starts from it.
+    const heard: string[] = []
+    renderEn(
+      <div onPointerDown={() => heard.push('map')}>
+        <NoteLayer notes={notesWithIds} transform={transform} drawingActive={false} />
+      </div>,
+    )
+    fireEvent.pointerDown(screen.getByTestId('note-pin-0'), { clientX: 100, clientY: 200, pointerId: 1 })
+    expect(heard).toEqual(['map'])
   })
 
   it('keeps the press to itself whenever a tool can act on the pin', () => {

@@ -17,7 +17,8 @@ import { cloneKey, dungeonList, getLookup } from '../data'
 import type { Peer } from '../collab/presence'
 import type { LuaTable, LuaValue } from './cbor'
 import { luaToMarkers } from './markers'
-import { luaToObjects, type MdtNote, type MdtObject } from './objects'
+import { luaToObjects, type MdtNote, type MdtObject, type MdtStroke } from './objects'
+import { toPixels } from '../geometry'
 import { MdtUserError } from './errors'
 import { decodeMdtString, encodeMdtString } from './string'
 import { emptyRoute, luaToRoute, nextColor, routeToLua, type Route } from './route'
@@ -125,6 +126,12 @@ async function twoPeers(room: string, setUp: (actions: RouteActions) => void) {
   return { host, guest }
 }
 
+/** The Y.js client ids of the two peers of `editAtOnce`. */
+interface PeerIds {
+  host: number
+  guest: number
+}
+
 /**
  * Has two peers in one room each make an edit before seeing the other's, then reconnects them and
  * hands both routes to `check`.
@@ -133,14 +140,16 @@ async function twoPeers(room: string, setUp: (actions: RouteActions) => void) {
  * 'leaves one object, not two, when two peers edit the same one at once'), so two edits written back
  * to back are sequential, however close. Pausing both sessions takes them off that channel, and
  * resuming has each publish its whole state to the other: that makes the two edits concurrent in
- * Y.js's sense. The host builds its route with `setUp` once both are in the room. A test that
- * needs to act on the converged document gives `afterwards`, which runs once both have resumed.
+ * Y.js's sense. The host builds its route with `setUp` once both are in the room. Each edit is
+ * handed its own peer's route as it stands, for the ids it needs. A test that
+ * needs to act on the converged document gives `afterwards`, which runs once both have resumed. An
+ * edit that must know which peer Y.js will favour reads the client ids from `ids`.
  */
 function editAtOnce(
   room: string,
   setUp: (actions: RouteActions) => void,
-  hostEdit: (actions: RouteActions) => void,
-  guestEdit: (actions: RouteActions) => void,
+  hostEdit: (actions: RouteActions, route: Route, ids: PeerIds) => void,
+  guestEdit: (actions: RouteActions, route: Route, ids: PeerIds) => void,
   check: (host: Route, guest: Route) => void,
   afterwards?: (host: RouteActions, guest: RouteActions, converged: { host: Route; guest: Route }) => void,
 ) {
@@ -153,13 +162,16 @@ function editAtOnce(
     act(() => setUp(host.result.current.actions))
     expect(guest.result.current.route.pulls).toEqual(host.result.current.route.pulls)
 
+    const idOf = (peer: typeof host) => self(peer.result.current.collab.peers).clientId
+    const ids = { host: idOf(host), guest: idOf(guest) }
+
     act(() => setVisibility('hidden'))
     act(() => void vi.advanceTimersByTime(5 * 60_000))
     expect(host.result.current.collab.status).toBe('paused')
     expect(guest.result.current.collab.status).toBe('paused')
 
-    act(() => hostEdit(host.result.current.actions))
-    act(() => guestEdit(guest.result.current.actions))
+    act(() => hostEdit(host.result.current.actions, host.result.current.route, ids))
+    act(() => guestEdit(guest.result.current.actions, guest.result.current.route, ids))
 
     act(() => host.result.current.resumeRoom())
     act(() => guest.result.current.resumeRoom())
@@ -237,6 +249,37 @@ const drawnHere = (() => {
   table.set('objects', objects)
   return encodeMdtString(table)
 })()
+
+/** A line as the Line tool draws one: two points, MDT's stroke defaults. */
+const aLine = (): MdtStroke => ({
+  kind: 'stroke',
+  points: [
+    { x: 10, y: 20 },
+    { x: 30, y: 40 },
+  ],
+  sublevel: 1,
+  color: 'ff365c',
+  size: 7,
+  smooth: true,
+  layer: -8,
+  isArrow: false,
+})
+
+const aNote = (text = 'here'): MdtNote => ({ kind: 'note', at: { x: 5, y: 6 }, sublevel: 1, text })
+
+const objectById = (route: Route, id: string) => route.objects.find((o) => o.id === id)
+
+/**
+ * Imports `drawnHere` and adopts its objects, so that each carries an id, with this session's undo
+ * stack left empty: the note added to adopt them is undone at once. Where a test's undo must reach
+ * one edit and nothing before it, a stack holding the edit that made the object would let an undo
+ * that changes nothing pass on to that edit and delete the object (`UndoManager.js:63-111`).
+ */
+function adoptDrawn(actions: RouteActions) {
+  actions.importRoute(drawnHere)
+  actions.addObject(aNote('adopt'))
+  actions.undo()
+}
 
 /**
  * A real MDT export carrying raid target markers: see `__fixtures__/README.md`. It is mounted on
@@ -1830,6 +1873,253 @@ describe('Objects in the document', () => {
   })
 })
 
+describe('Moving an object', () => {
+  it('moves a stroke’s points, and nothing else', () => {
+    const { result } = mount()
+    let id = ''
+    act(() => void (id = result.current.actions.addObject(aLine())))
+    act(() => result.current.actions.moveObject(id, { x: 3, y: -4 }))
+    expect(objectById(result.current.route, id)).toEqual({
+      ...aLine(),
+      id,
+      points: [
+        { x: 13, y: 16 },
+        { x: 33, y: 36 },
+      ],
+    })
+  })
+
+  it('moves a note’s position, and nothing else', () => {
+    const { result } = mount()
+    let id = ''
+    act(() => void (id = result.current.actions.addObject(aNote())))
+    act(() => result.current.actions.moveObject(id, { x: -5, y: 10 }))
+    expect(objectById(result.current.route, id)).toEqual({ ...aNote(), id, at: { x: 0, y: 16 } })
+  })
+
+  it('takes a move back in one undo, and puts it back in one redo', () => {
+    const { result } = mount()
+    let id = ''
+    act(() => void (id = result.current.actions.addObject(aLine())))
+    act(() => result.current.actions.moveObject(id, { x: 3, y: -4 }))
+    act(() => result.current.actions.undo())
+    expect((objectById(result.current.route, id) as MdtStroke).points).toEqual(aLine().points)
+    act(() => result.current.actions.redo())
+    expect((objectById(result.current.route, id) as MdtStroke).points).toEqual([
+      { x: 13, y: 16 },
+      { x: 33, y: 36 },
+    ])
+  })
+
+  it('writes nothing for a move that went nowhere', () => {
+    const { result } = mount()
+    let id = ''
+    act(() => void (id = result.current.actions.addObject(aLine())))
+    act(() => result.current.actions.moveObject(id, { x: 0, y: 0 }))
+    // One undo reaches the add: the move left no step of its own.
+    act(() => result.current.actions.undo())
+    expect(result.current.route.objects).toEqual([])
+  })
+
+  it('does nothing for an object that is not there', () => {
+    const { result } = mount()
+    act(() => void result.current.actions.addObject(aLine()))
+    const before = result.current.route.objects
+    act(() => result.current.actions.moveObject('nobody:0', { x: 1, y: 1 }))
+    expect(result.current.route.objects).toEqual(before)
+    act(() => result.current.actions.undo())
+    expect(result.current.route.objects).toEqual([])
+  })
+
+  runBothFixtures('exports a moved preset stroke where the move put it', () => {
+    const { result } = mount()
+    act(() => adoptDrawn(result.current.actions))
+    const stroke = result.current.route.objects.find((o): o is MdtStroke => o.kind === 'stroke' && !o.isArrow)!
+    // Whole MDT units, so the reread lands on the moved points to six places.
+    act(() => result.current.actions.moveObject(stroke.id!, toPixels(10, -5)))
+
+    const out = routeToLua(result.current.route)
+    const original = asTable(result.current.route.source!.get('objects'))!
+    expect([...asTable(out.get('objects'))!.values()]).not.toContain(original.get(stroke.from!))
+    const moved = (objectById(result.current.route, stroke.id!) as MdtStroke).points
+    const reread = luaToObjects(out).find(
+      (o): o is MdtStroke => o.kind === 'stroke' && Math.abs(o.points[0].x - moved[0].x) < 1e-6,
+    )!
+    reread.points.forEach((p, i) => {
+      expect(p.x).toBeCloseTo(moved[i].x, 6)
+      expect(p.y).toBeCloseTo(moved[i].y, 6)
+    })
+  })
+
+  it('moves an object for a peer in the session', async () => {
+    let id = ''
+    const { host, guest } = await twoPeers('MOVESYNC', (actions) => void (id = actions.addObject(aLine())))
+    await waitFor(() => expect(guest.result.current.route.objects).toHaveLength(1))
+
+    act(() => host.result.current.actions.moveObject(id, { x: 3, y: -4 }))
+
+    await waitFor(() =>
+      expect((objectById(guest.result.current.route, id) as MdtStroke).points).toEqual([
+        { x: 13, y: 16 },
+        { x: 33, y: 36 },
+      ]),
+    )
+    host.unmount()
+    guest.unmount()
+  })
+
+  it('leaves a peer’s later move alone when I undo mine', async () => {
+    // The guest draws the line, so the host's stack holds the host's move and nothing else.
+    const { host, guest } = await twoPeers('MOVEOVER', () => {})
+    let id = ''
+    act(() => void (id = guest.result.current.actions.addObject(aLine())))
+    await waitFor(() => expect(host.result.current.route.objects).toHaveLength(1))
+    const pointsOf = (route: Route) => (objectById(route, id) as MdtStroke).points
+
+    act(() => host.result.current.actions.moveObject(id, { x: 100, y: 0 }))
+    await waitFor(() => expect(pointsOf(guest.result.current.route)[0]).toEqual({ x: 110, y: 20 }))
+    act(() => guest.result.current.actions.moveObject(id, { x: 0, y: 50 }))
+    const theirs = [
+      { x: 110, y: 70 },
+      { x: 130, y: 90 },
+    ]
+    await waitFor(() => expect(pointsOf(host.result.current.route)).toEqual(theirs))
+
+    act(() => host.result.current.actions.undo())
+
+    expect(pointsOf(host.result.current.route)).toEqual(theirs)
+    // The undo popped my step and changed nothing, so it fired no event: the button must still know.
+    expect(host.result.current.canUndo).toBe(false)
+    await waitFor(() => expect(pointsOf(guest.result.current.route)).toEqual(theirs))
+    host.unmount()
+    guest.unmount()
+  })
+})
+
+describe('Clearing every object', () => {
+  /** What the route shows, one word per object, in no particular order. */
+  const shown = (route: Route) =>
+    route.objects.map((o) => (o.kind === 'note' ? o.text : `stroke ${o.color}`)).sort()
+  const theirLine = (): MdtStroke => ({ ...aLine(), color: '4ade80' })
+
+  it('deletes every object, and one undo brings them all back', () => {
+    const { result } = mount()
+    act(() => void result.current.actions.addObject(aNote('mine')))
+    act(() => void result.current.actions.addObject(aLine()))
+    act(() => result.current.actions.clearObjects())
+    expect(result.current.route.objects).toEqual([])
+    act(() => result.current.actions.undo())
+    expect(shown(result.current.route)).toEqual(['mine', 'stroke ff365c'])
+  })
+
+  it('writes nothing on a route with no object', () => {
+    const { result } = mount()
+    // Every change to the document saves the route, so a spy on the save sees a write that undo
+    // cannot: an adoption of nothing leaves no undo step behind.
+    const save = vi.spyOn(Storage.prototype, 'setItem')
+    try {
+      act(() => result.current.actions.clearObjects())
+      expect(save).not.toHaveBeenCalled()
+    } finally {
+      save.mockRestore()
+    }
+    expect(result.current.canUndo).toBe(false)
+  })
+
+  runBothFixtures('takes an imported route’s drawings out of its export', () => {
+    const { result } = mount()
+    act(() => void result.current.actions.importRoute(drawnHere))
+    act(() => result.current.actions.clearObjects())
+    expect(result.current.route.objects).toEqual([])
+    expect(luaToObjects(routeToLua(result.current.route))).toEqual([])
+  })
+
+  runBothFixtures('brings an imported route back as it was, export and all, in one undo', () => {
+    const { result } = mount()
+    act(() => void result.current.actions.importRoute(drawnHere))
+    const exported = encodeMdtString(routeToLua(result.current.route))
+    act(() => result.current.actions.clearObjects())
+    act(() => result.current.actions.undo())
+    expect(encodeMdtString(routeToLua(result.current.route))).toBe(exported)
+  })
+
+  runBothFixtures('keeps a preset entry it cannot read', () => {
+    // MDT writes `shown: false` for a stroke its author undid; we skip it, so we do not delete it.
+    const table = decodeMdtString(drawnHere).table
+    const raw = asTable(table.get('objects'))!
+    const hiddenKey = [...raw.keys()].find((k): k is number => typeof k === 'number')!
+    asTable(asTable(raw.get(hiddenKey))!.get('d'))!.set(4, false)
+    const { result } = mount()
+    act(() => void result.current.actions.importRoute(encodeMdtString(table)))
+
+    act(() => result.current.actions.clearObjects())
+
+    const objects = asTable(routeToLua(result.current.route).get('objects'))!
+    expect(objects.size).toBe(1)
+    expect(asTable(asTable(objects.get(1))!.get('d'))!.get(4)).toBe(false)
+  })
+
+  it('clears for a peer in the session', async () => {
+    const { host, guest } = await twoPeers('CLEARSYNC', (actions) => {
+      actions.addObject(aNote('mine'))
+      actions.addObject(aLine())
+    })
+    await waitFor(() => expect(guest.result.current.route.objects).toHaveLength(2))
+    act(() => host.result.current.actions.clearObjects())
+    await waitFor(() => expect(guest.result.current.route.objects).toEqual([]))
+    host.unmount()
+    guest.unmount()
+  })
+
+  it('keeps a stroke a peer drew while I cleared, through my undo', () => {
+    editAtOnce(
+      'CLEARBOTH',
+      (actions) => void actions.addObject(aNote('mine')),
+      (actions) => actions.clearObjects(),
+      (actions) => void actions.addObject(theirLine()),
+      (host, guest) => {
+        expect(shown(host)).toEqual(['mine', 'stroke 4ade80'])
+        expect(shown(guest)).toEqual(['mine', 'stroke 4ade80'])
+      },
+      (host) => host.undo(),
+    )
+  })
+
+  it('keeps a stroke a peer drew while I cleared, through my undo and my redo', () => {
+    editAtOnce(
+      'CLEARREDO',
+      (actions) => void actions.addObject(aNote('mine')),
+      (actions) => actions.clearObjects(),
+      (actions) => void actions.addObject(theirLine()),
+      (host, guest) => {
+        expect(shown(host)).toEqual(['stroke 4ade80'])
+        expect(shown(guest)).toEqual(['stroke 4ade80'])
+      },
+      (host) => {
+        host.undo()
+        host.redo()
+      },
+    )
+  })
+
+  it('keeps a stroke a peer drew after I cleared, through my undo and my redo', async () => {
+    const { host, guest } = await twoPeers('CLEARAFTER', (actions) => void actions.addObject(aNote('mine')))
+    await waitFor(() => expect(guest.result.current.route.objects).toHaveLength(1))
+    act(() => host.result.current.actions.clearObjects())
+    await waitFor(() => expect(guest.result.current.route.objects).toEqual([]))
+    act(() => void guest.result.current.actions.addObject(theirLine()))
+    await waitFor(() => expect(host.result.current.route.objects).toHaveLength(1))
+
+    act(() => host.result.current.actions.undo())
+    await waitFor(() => expect(shown(guest.result.current.route)).toEqual(['mine', 'stroke 4ade80']))
+    act(() => host.result.current.actions.redo())
+    await waitFor(() => expect(shown(guest.result.current.route)).toEqual(['stroke 4ade80']))
+    expect(shown(host.result.current.route)).toEqual(['stroke 4ade80'])
+    host.unmount()
+    guest.unmount()
+  })
+})
+
 describe('Raid markers in the document', () => {
   const ref = packA[0]
   const key = cloneKey(ref.enemyIdx, ref.cloneIdx)
@@ -2186,6 +2476,137 @@ describe('Undoing my own object edits', () => {
     // `reset` leaves no source, so there is nothing objects could be derived from — and redo must
     // not put back an array adopted from the preset reset just discarded.
     expect(result.current.route.objects).toEqual([])
+  })
+})
+
+describe('Undoing an edit a peer made at the same instant', () => {
+  /** Every object still drawable: a stroke with its points, a note with its place and its text. */
+  const whole = (route: Route) =>
+    route.objects.every((o) =>
+      o.kind === 'stroke'
+        ? Array.isArray(o.points) && o.points.length >= 2
+        : o.kind === 'note' && o.at != null && typeof o.text === 'string',
+    )
+  const firstStroke = (route: Route) => route.objects.find((o): o is MdtStroke => o.kind === 'stroke')!
+  const firstNote = (route: Route) => route.objects.find((o): o is MdtNote => o.kind === 'note')!
+
+  runBothFixtures('keeps a stroke drawable when whoever won two moves at once undoes', () => {
+    const hostBy = { x: 100, y: 0 }
+    const guestBy = { x: 0, y: 100 }
+    let original: MdtStroke | undefined
+    let kept: MdtStroke['points'] = []
+    editAtOnce(
+      'MOVEBOTH',
+      adoptDrawn,
+      (actions, route) => {
+        original = firstStroke(route)
+        actions.moveObject(original.id!, hostBy)
+      },
+      (actions, route) => actions.moveObject(firstStroke(route).id!, guestBy),
+      (host, guest) => {
+        expect(whole(host)).toBe(true)
+        expect(whole(guest)).toBe(true)
+        expect((objectById(host, original!.id!) as MdtStroke).points).toEqual(kept)
+        expect(guest.objects).toEqual(host.objects)
+      },
+      (host, guest, converged) => {
+        // Y.js picks the winner by client id, which is random: read it off the merged document.
+        const merged = (objectById(converged.host, original!.id!) as MdtStroke).points
+        const hostWon = merged[0].x === original!.points[0].x + hostBy.x
+        kept = merged
+        ;(hostWon ? host : guest).undo()
+      },
+    )
+  })
+
+  runBothFixtures('keeps a note readable when whoever won two edits at once undoes', () => {
+    let id = ''
+    let kept = ''
+    editAtOnce(
+      'NOTEBOTH',
+      adoptDrawn,
+      (actions, route) => {
+        const note = firstNote(route)
+        id = note.id!
+        actions.updateObject(id, { ...note, text: 'mine' })
+      },
+      (actions, route) => {
+        const note = firstNote(route)
+        actions.updateObject(note.id!, { ...note, text: 'theirs' })
+      },
+      (host, guest) => {
+        expect(whole(host)).toBe(true)
+        expect(whole(guest)).toBe(true)
+        expect((objectById(host, id) as MdtNote).text).toBe(kept)
+        expect(guest.objects).toEqual(host.objects)
+      },
+      (host, guest, converged) => {
+        kept = (objectById(converged.host, id) as MdtNote).text
+        ;(kept === 'mine' ? host : guest).undo()
+      },
+    )
+  })
+
+  runBothFixtures('keeps a peer’s colour change made while I moved the stroke', () => {
+    // For two concurrent sets of one key, Y.js puts the item of the higher client id to the right
+    // (`yjs/src/structs/Item.js:466-470`), and the rightmost item is the key's value (`:508-511`).
+    // The peer with the higher id therefore wins every field both wrote. Making it the mover means a
+    // move that wrote the whole object would overwrite the colour every time, where a move that writes
+    // `points` alone leaves it be.
+    const by = { x: 50, y: 0 }
+    let id = ''
+    let original: MdtStroke['points'] = []
+    const move = (actions: RouteActions, route: Route) => {
+      const stroke = firstStroke(route)
+      id = stroke.id!
+      original = stroke.points
+      actions.moveObject(id, by)
+    }
+    const recolour = (actions: RouteActions, route: Route) => {
+      const stroke = firstStroke(route)
+      actions.updateObject(stroke.id!, { ...stroke, color: '4ade80' })
+    }
+    editAtOnce(
+      'MOVECOLR',
+      adoptDrawn,
+      (actions, route, ids) => (ids.host > ids.guest ? move : recolour)(actions, route),
+      (actions, route, ids) => (ids.host > ids.guest ? recolour : move)(actions, route),
+      (host, guest) => {
+        const stroke = objectById(host, id) as MdtStroke
+        // The mover won the draw: if Y.js's rule ever changes, this fails rather than pass emptily.
+        expect(stroke.points).toEqual(original.map((p) => ({ x: p.x + by.x, y: p.y + by.y })))
+        expect(stroke.color).toBe('4ade80')
+        expect(guest.objects).toEqual(host.objects)
+      },
+    )
+  })
+
+  it('still takes back, in one undo, a key an edit added to an object', () => {
+    // The filter's first line lets undo delete a key that overwrote nothing. Undoing the add would
+    // delete the whole object, which says nothing of that: this edit has to be the one undone.
+    const { result } = mount()
+    let id = ''
+    act(() => void (id = result.current.actions.addObject(aLine())))
+    act(() => result.current.actions.updateObject(id, { ...aLine(), id, from: 7 }))
+    expect(objectById(result.current.route, id)).toHaveProperty('from', 7)
+
+    act(() => result.current.actions.undo())
+
+    const object = objectById(result.current.route, id)
+    expect(object).not.toHaveProperty('from')
+    expect(object).toEqual({ ...aLine(), id })
+  })
+
+  it('still takes back, in one undo, a marker set again after None', () => {
+    // The filter is scoped to objects: applied to every key, it would keep this marker, whose key
+    // had a value before None deleted it.
+    const ref = packA[0]
+    const { result } = mount()
+    act(() => result.current.actions.setMarker(ref, 8))
+    act(() => result.current.actions.setMarker(ref, null))
+    act(() => result.current.actions.setMarker(ref, 3))
+    act(() => result.current.actions.undo())
+    expect(result.current.route.markers).toEqual({})
   })
 })
 
