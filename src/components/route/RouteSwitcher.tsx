@@ -44,13 +44,18 @@ export default function RouteSwitcher({
   const toggle = useRef<HTMLButtonElement>(null)
   const firstEntry = useRef<HTMLButtonElement>(null)
   const cancel = useRef<HTMLButtonElement>(null)
-  // A session that starts with the list open closes it: nothing in it may be chosen then.
+  // `shown` hides the list for the render a session starts in; the effect below closes it for good,
+  // so it does not come back, and take focus, when the session ends.
   const shown = open && !locked
 
   const close = () => {
     setOpen(false)
     setConfirming(false)
   }
+
+  useEffect(() => {
+    if (locked) close()
+  }, [locked])
 
   // On opening only: a peer's edit re-renders the panel, and must not pull focus back to the top.
   useEffect(() => {

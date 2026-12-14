@@ -1679,3 +1679,13 @@ describe('On the route page, what brings the mob column forward', () => {
     })
   })
 })
+
+describe('The route list', () => {
+  it('makes a new route from the route panel and opens it', async () => {
+    await openEn(at(`/d/${SLUG}/route`))
+    await loaded()
+    fireEvent.click(screen.getByRole('button', { name: 'Routes' }))
+    fireEvent.click(screen.getByRole('button', { name: '+ New route' }))
+    expect(screen.getByDisplayValue('New route 2')).toBeDefined()
+  })
+})

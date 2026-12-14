@@ -159,6 +159,8 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
   const {
     route,
     actions,
+    routeList,
+    listActions,
     collab,
     joinRoom,
     leaveRoom,
@@ -741,6 +743,8 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
                 lookup={lookup}
                 route={route}
                 actions={actions}
+                routeList={routeList}
+                listActions={listActions}
                 currentPull={currentPull}
                 onCurrentPullChange={setCurrentPull}
                 hoveredPull={hoveredPull}

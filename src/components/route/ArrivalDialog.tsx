@@ -131,7 +131,7 @@ export default function ArrivalDialog({
           </>
         ) : (
           <>
-            <p className="mt-2 text-xs text-ink-300">{t('route.routeOffer')}</p>
+            <p className="mt-2 text-xs text-ink-300">{t(collab.status === 'off' ? 'route.routeOffer' : 'route.routeOfferInSession')}</p>
             <div className="mt-3 flex gap-2">
               <button
                 ref={primaryRef}

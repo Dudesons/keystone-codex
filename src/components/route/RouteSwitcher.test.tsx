@@ -142,6 +142,29 @@ describe('Deleting', () => {
   })
 })
 
+describe('A session', () => {
+  const switcher = (locked: boolean) => (
+    <RouteSwitcher
+      entries={entries}
+      current="b"
+      locked={locked}
+      onOpenRoute={() => {}}
+      onCreate={() => {}}
+      onDuplicate={() => {}}
+      onRemove={() => {}}
+    />
+  )
+
+  it('closes the list it finds open, and does not bring it back when it ends', () => {
+    const { rerender } = renderEn(switcher(false))
+    openList()
+    rerender(switcher(true))
+    expect(screen.queryByTestId('route-list')).toBeNull()
+    rerender(switcher(false))
+    expect(screen.queryByTestId('route-list')).toBeNull()
+  })
+})
+
 describe('In French', () => {
   it('speaks French, the route names left as they are', () => {
     mount({}, renderFr)

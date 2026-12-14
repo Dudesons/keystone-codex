@@ -18,7 +18,7 @@ import {
   type ForcesStanding,
   type Route,
 } from '../../lib/mdt/route'
-import type { CollabState, RouteActions } from '../../lib/mdt/useRouteDoc'
+import type { CollabState, RouteActions, RouteList, RouteListActions } from '../../lib/mdt/useRouteDoc'
 import { randomRoomCode } from '../../lib/mdt/useRouteDoc'
 import { useI18n } from '../../lib/i18n/context'
 import type { I18n } from '../../lib/i18n/context'
@@ -27,6 +27,7 @@ import type { Enemy } from '../../lib/types'
 import ArrivalDialog from './ArrivalDialog'
 import NameField from './NameField'
 import PullMenu, { type PullMenuAction } from './PullMenu'
+import RouteSwitcher from './RouteSwitcher'
 
 /**
  * The forces readout is three elements deep — the running total, the percentage and the bar —
@@ -54,6 +55,9 @@ interface Props {
   lookup: DungeonLookup
   route: Route
   actions: RouteActions
+  /** The dungeon's routes, and what can be done to the list. */
+  routeList: RouteList
+  listActions: RouteListActions
   currentPull: number
   onCurrentPullChange: (index: number) => void
   hoveredPull: number | null
@@ -135,6 +139,8 @@ export default function RoutePanel({
   lookup,
   route,
   actions,
+  routeList,
+  listActions,
   currentPull,
   onCurrentPullChange,
   hoveredPull,
@@ -226,13 +232,30 @@ export default function RoutePanel({
     })
   }, [route.pulls, lookup])
 
+  /**
+   * Where an import goes. Outside a session it joins the list and opens, as MDT's does
+   * (`Modules/Presets.lua:466-482`). In one, it replaces the shared route, for everyone, as it always
+   * has: the list is frozen while the room holds the screen.
+   */
+  const load = (mdt: string) => (collab.status === 'off' ? listActions.add(mdt) : actions.importRoute(mdt))
+
+  /** A list action, then the opened route's last pull current, as after an import. */
+  const runListAction = (act: () => Route) => {
+    try {
+      const opened = act()
+      onCurrentPullChange(Math.max(0, opened.pulls.length - 1))
+    } catch (err) {
+      setMessage({ kind: 'error', text: errorText(err, t, locale) })
+    }
+  }
+
   const handleImport = () => {
     try {
-      // A route for another dungeon is refused by `importRoute` itself and arrives here as an
+      // A route for another dungeon is refused by `add` and `importRoute` themselves and arrives here as an
       // `MdtUserError`, translated below like any other. It used to be caught on this line
       // instead — after the import had already replaced the document — so the reader got an
       // error message *and* a route rebuilt out of references to different mobs.
-      const imported = actions.importRoute(importText)
+      const imported = load(importText)
       onCurrentPullChange(Math.max(0, imported.pulls.length - 1))
       setImportText('')
       setMessage({
@@ -255,7 +278,7 @@ export default function RoutePanel({
   const handleAcceptRoute = () => {
     if (!pendingRoute) return
     try {
-      const imported = actions.importRoute(pendingRoute)
+      const imported = load(pendingRoute)
       onCurrentPullChange(Math.max(0, imported.pulls.length - 1))
       setMessage({
         kind: 'ok',
@@ -314,12 +337,24 @@ export default function RoutePanel({
       />
 
       <section className="rounded-lg border border-ink-700 bg-ink-850 p-3">
-        <input
-          value={route.name}
-          onChange={(e) => actions.setName(e.target.value)}
-          className="w-full rounded border border-ink-700 bg-ink-900 px-2 py-1.5 text-sm text-ink-100 focus:border-gold-500 focus:outline-none"
-          placeholder={t('route.namePlaceholder')}
-        />
+        {/* `relative`: the route list beside the name drops down across this whole row. */}
+        <div className="relative flex gap-2">
+          <input
+            value={route.name}
+            onChange={(e) => actions.setName(e.target.value)}
+            className="min-w-0 flex-1 rounded border border-ink-700 bg-ink-900 px-2 py-1.5 text-sm text-ink-100 focus:border-gold-500 focus:outline-none"
+            placeholder={t('route.namePlaceholder')}
+          />
+          <RouteSwitcher
+            entries={routeList.entries}
+            current={routeList.current}
+            locked={routeList.locked}
+            onOpenRoute={(id) => runListAction(() => listActions.open(id))}
+            onCreate={() => runListAction(listActions.create)}
+            onDuplicate={() => runListAction(listActions.duplicate)}
+            onRemove={() => runListAction(listActions.remove)}
+          />
+        </div>
 
         <div className="mt-3 flex items-baseline justify-between text-sm">
           <span className="text-ink-400">{t('route.forces')}</span>
@@ -524,6 +559,17 @@ export default function RoutePanel({
         onLeaveRoom={onLeaveRoom}
         onResumeRoom={onResumeRoom}
         onSetIdentity={onSetIdentity}
+        onKeepCopy={
+          collab.mode === 'guest'
+            ? () => {
+                try {
+                  setMessage({ kind: 'ok', text: t('collab.copyKept', { name: listActions.keepCopy() }) })
+                } catch (err) {
+                  setMessage({ kind: 'error', text: errorText(err, t, locale) })
+                }
+              }
+            : undefined
+        }
         onMessage={setMessage}
       />
 
@@ -629,6 +675,7 @@ function CollabSection({
   onLeaveRoom,
   onResumeRoom,
   onSetIdentity,
+  onKeepCopy,
   onMessage,
 }: {
   slug: string
@@ -637,6 +684,8 @@ function CollabSection({
   onLeaveRoom: () => void
   onResumeRoom: () => void
   onSetIdentity: (name: string) => void
+  /** A guest's way to keep the room's route among its own; a host's route already is. */
+  onKeepCopy?: () => void
   onMessage: (m: { kind: 'ok' | 'error'; text: string }) => void
 }) {
   const { t, plural, locale } = useI18n()
@@ -705,6 +754,14 @@ function CollabSection({
             {t('collab.leave')}
           </button>
         </div>
+        {onKeepCopy && (
+          <button
+            onClick={onKeepCopy}
+            className="mt-2 w-full rounded border border-ink-700 px-2 py-1 text-xs text-ink-300 hover:border-gold-500 hover:text-gold-400"
+          >
+            {t('collab.keepCopy')}
+          </button>
+        )}
       </section>
     )
   }

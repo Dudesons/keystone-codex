@@ -94,6 +94,16 @@ describe('A route carried by a link', () => {
     mount({ pendingRoute: 'PAYLOAD', collab: connected })
     expect(screen.getByRole('dialog')).toBeDefined()
   })
+
+  it('says a route loaded outside a session joins the reader’s routes', () => {
+    mount({ pendingRoute: 'PAYLOAD' })
+    expect(screen.getByRole('dialog').textContent).toMatch(/adds it to your routes/)
+  })
+
+  it('says a route loaded during a session replaces the shared one, for everyone', () => {
+    mount({ pendingRoute: 'PAYLOAD', collab: connected })
+    expect(screen.getByRole('dialog').textContent).toMatch(/replaces the session’s route, for everyone/)
+  })
 })
 
 describe('An invitation carried by a link', () => {

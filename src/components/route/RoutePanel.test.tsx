@@ -10,7 +10,7 @@ import { emptyRoute, luaToRoute, nextColor, routeToLua, type Route } from '../..
 import { decodeMdtString, encodeMdtString } from '../../lib/mdt/string'
 import { MdtUserError } from '../../lib/mdt/errors'
 import type { Peer } from '../../lib/collab/presence'
-import type { CollabState, RouteActions } from '../../lib/mdt/useRouteDoc'
+import type { CollabState, RouteActions, RouteList, RouteListActions } from '../../lib/mdt/useRouteDoc'
 import { renderEn, renderFr } from '../../test/render'
 import { DEFAULT_KEY_LEVEL, pullHealth } from '../../lib/health'
 import { formatHealth } from '../../lib/i18n/format'
@@ -49,8 +49,26 @@ function recorder() {
     importRoute: log('importRoute'),
     reset: log('reset'),
   } as unknown as RouteActions
-  return { calls, actions }
+  // A list action answers with the route it leaves on screen: an empty one here.
+  const answer = (name: string) => (...args: unknown[]) => {
+    log(name)(...args)
+    return emptyRoute(SLUG, MDT_INDEX)
+  }
+  const listActions: RouteListActions = {
+    open: answer('open'),
+    create: answer('create'),
+    duplicate: answer('duplicate'),
+    remove: answer('remove'),
+    add: answer('add'),
+    keepCopy: (...args: unknown[]) => {
+      log('keepCopy')(...args)
+      return 'Kept route'
+    },
+  }
+  return { calls, actions, listActions }
 }
+
+const oneRoute: RouteList = { entries: [{ id: 'a', name: 'Test route' }], current: 'a', locked: false }
 
 /** Stand-ins for connected participants: only the count is under test here, not who they are. */
 const peersOf = (n: number): Peer[] =>
@@ -115,13 +133,15 @@ const mount = (
   over: Partial<React.ComponentProps<typeof RoutePanel>> = {},
   render: typeof renderEn = renderEn,
 ) => {
-  const { calls, actions } = recorder()
+  const { calls, actions, listActions } = recorder()
   const result = render(
     <RoutePanel
       slug={SLUG}
       lookup={lookup}
       route={routeWith(2)}
       actions={actions}
+      routeList={oneRoute}
+      listActions={listActions}
       currentPull={0}
       onCurrentPullChange={() => {}}
       hoveredPull={null}
@@ -423,13 +443,15 @@ describe('Pull menu', () => {
   // outside (a keyboard click on its Delete fires none) or by a peer must not leave the menu to open
   // on whichever row next takes that place, and take focus from wherever the reader is typing.
   it('does not reopen on a new row once the list has changed under it', () => {
-    const { actions } = recorder()
+    const { actions, listActions } = recorder()
     const panel = (pulls: number) => (
       <RoutePanel
         slug={SLUG}
         lookup={lookup}
         route={routeWith(pulls)}
         actions={actions}
+        routeList={oneRoute}
+        listActions={listActions}
         currentPull={0}
         onCurrentPullChange={() => {}}
         hoveredPull={null}
@@ -531,24 +553,35 @@ describe('Import', () => {
     expect(screen.getByText('Import').closest('button')!.disabled).toBe(true)
   })
 
-  it('passes the pasted string to the actions', () => {
+  it('adds a pasted route to the list', () => {
     const { calls } = mount()
     const text = mdt(routeWith(1))
     fireEvent.change(screen.getByPlaceholderText(/Paste an MDT string/), { target: { value: text } })
     fireEvent.click(screen.getByText('Import'))
+    expect(calls.some((c) => c.startsWith('add('))).toBe(true)
+    expect(calls.some((c) => c.startsWith('importRoute('))).toBe(false)
+  })
+
+  it('replaces the shared route with a pasted one during a session, for everyone', () => {
+    const { calls } = mount({ collab: { ...offline, status: 'connected', room: 'ABC123', mode: 'host', synced: true } })
+    fireEvent.change(screen.getByPlaceholderText(/Paste an MDT string/), { target: { value: mdt(routeWith(1)) } })
+    fireEvent.click(screen.getByText('Import'))
     expect(calls.some((c) => c.startsWith('importRoute('))).toBe(true)
+    expect(calls.some((c) => c.startsWith('add('))).toBe(false)
   })
 
   it('translates a codec error into a sentence instead of leaking it raw', () => {
-    const { actions } = recorder()
+    const { actions, listActions } = recorder()
     renderEn(
       <RoutePanel
         slug={SLUG}
         lookup={lookup}
         route={routeWith(1)}
-        actions={{
-          ...actions,
-          importRoute: () => {
+        actions={actions}
+        routeList={oneRoute}
+        listActions={{
+          ...listActions,
+          add: () => {
             throw new (class extends Error {})('boom')
           },
         }}
@@ -578,15 +611,17 @@ describe('Import', () => {
    * over the dungeon's slug, and the panel names it in the reader's language.
    */
   const importForeign = (render: typeof renderEn, placeholder: RegExp, button: string) => {
-    const { actions } = recorder()
+    const { actions, listActions } = recorder()
     render(
       <RoutePanel
         slug={SLUG}
         lookup={lookup}
         route={routeWith(1)}
-        actions={{
-          ...actions,
-          importRoute: () => {
+        actions={actions}
+        routeList={oneRoute}
+        listActions={{
+          ...listActions,
+          add: () => {
             throw new MdtUserError('wrongDungeon', { slug: 'murder-row' })
           },
         }}
@@ -647,6 +682,11 @@ describe('Collaborative session', () => {
     mount()
     expect(screen.getByText('EDIT TOGETHER')).toBeDefined()
     expect(screen.getByText('Open a session with this route')).toBeDefined()
+  })
+
+  it('says that joining leaves the reader’s own routes as they are', () => {
+    mount()
+    expect(screen.getByText(/leaves your own routes as they are/)).toBeDefined()
   })
 
   it('opens a session with a six-character code, as host', () => {
@@ -846,12 +886,15 @@ describe('Choosing a name', () => {
       identity = name.trim()
       rerender(renderPanel())
     }
+    const { actions, listActions } = recorder()
     const renderPanel = () => (
       <RoutePanel
         slug={SLUG}
         lookup={lookup}
         route={routeWith(2)}
-        actions={recorder().actions}
+        actions={actions}
+        routeList={oneRoute}
+        listActions={listActions}
         currentPull={0}
         onCurrentPullChange={() => {}}
         hoveredPull={null}
@@ -1033,5 +1076,94 @@ describe('An invitation carried by a link', () => {
     } finally {
       vi.unstubAllGlobals()
     }
+  })
+})
+
+describe('The route list', () => {
+  const twoRoutes: RouteList = {
+    entries: [
+      { id: 'a', name: 'Test route' },
+      { id: 'b', name: 'Other route' },
+    ],
+    current: 'a',
+    locked: false,
+  }
+  const openList = () => fireEvent.click(screen.getByRole('button', { name: 'Routes' }))
+
+  it('sits beside the name, counting the routes', () => {
+    mount({ routeList: twoRoutes })
+    expect(screen.getByRole('button', { name: 'Routes' }).textContent).toContain('2')
+  })
+
+  it('opens a route chosen from it, on that route’s last pull', () => {
+    const { calls, actions, listActions } = recorder()
+    const pulls: number[] = []
+    mount({
+      routeList: twoRoutes,
+      actions,
+      listActions: { ...listActions, open: (id) => (calls.push(`open("${id}")`), routeWith(3)) },
+      onCurrentPullChange: (i) => pulls.push(i),
+    })
+    openList()
+    fireEvent.click(within(screen.getByTestId('route-list')).getByRole('button', { name: 'Other route' }))
+    expect(calls).toContain('open("b")')
+    expect(pulls).toEqual([2])
+  })
+
+  // Scoped to the list: every pull row carries a *Delete* button of its own.
+  const inList = (name: string) => within(screen.getByTestId('route-list')).getByRole('button', { name })
+
+  it('creates, duplicates and deletes through the list’s actions', () => {
+    const { calls } = mount({ routeList: twoRoutes })
+    openList()
+    fireEvent.click(inList('+ New route'))
+    openList()
+    fireEvent.click(inList('Duplicate'))
+    openList()
+    fireEvent.click(inList('Delete…'))
+    fireEvent.click(inList('Delete'))
+    expect(calls).toEqual(expect.arrayContaining(['create()', 'duplicate()', 'remove()']))
+  })
+
+  it('is frozen during a session', () => {
+    mount({ routeList: { ...twoRoutes, locked: true } })
+    expect((screen.getByRole('button', { name: 'Routes' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+})
+
+describe('Keeping a copy of the room’s route', () => {
+  const asGuest: CollabState = { ...offline, status: 'connected', room: 'ABC123', mode: 'guest', synced: true }
+
+  it('is offered to a guest, and says what it kept', async () => {
+    const { calls } = mount({ collab: asGuest })
+    fireEvent.click(screen.getByRole('button', { name: 'Keep a copy' }))
+    expect(calls).toContain('keepCopy()')
+    expect(await screen.findByText('“Kept route” added to your routes.')).toBeDefined()
+  })
+
+  it('is not offered to a host, whose route is already its own', () => {
+    mount({ collab: { ...asGuest, mode: 'host' } })
+    expect(screen.queryByRole('button', { name: 'Keep a copy' })).toBeNull()
+  })
+})
+
+describe('A route carried by a link', () => {
+  const link = encodeMdtString(routeToLua(routeWith(1)))
+
+  it('joins the list outside a session', () => {
+    const { calls } = mount({ pendingRoute: link })
+    fireEvent.click(screen.getByRole('button', { name: 'Load this route' }))
+    expect(calls.some((c) => c.startsWith('add('))).toBe(true)
+    expect(calls.some((c) => c.startsWith('importRoute('))).toBe(false)
+  })
+
+  it('replaces the shared route during a session, for everyone', () => {
+    const { calls } = mount({
+      pendingRoute: link,
+      collab: { ...offline, status: 'connected', room: 'ABC123', mode: 'host', synced: true },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Load this route' }))
+    expect(calls.some((c) => c.startsWith('importRoute('))).toBe(true)
+    expect(calls.some((c) => c.startsWith('add('))).toBe(false)
   })
 })
