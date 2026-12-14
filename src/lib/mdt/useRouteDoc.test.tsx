@@ -1987,6 +1987,8 @@ describe('Moving an object', () => {
     act(() => host.result.current.actions.undo())
 
     expect(pointsOf(host.result.current.route)).toEqual(theirs)
+    // The undo popped my step and changed nothing, so it fired no event: the button must still know.
+    expect(host.result.current.canUndo).toBe(false)
     await waitFor(() => expect(pointsOf(guest.result.current.route)).toEqual(theirs))
     host.unmount()
     guest.unmount()

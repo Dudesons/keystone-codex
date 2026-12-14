@@ -782,12 +782,15 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
   )
 
   const [undoState, setUndoState] = useState({ canUndo: false, canRedo: false })
-  useEffect(() => {
-    const sync = () =>
+  const sync = useCallback(
+    () =>
       setUndoState({
         canUndo: undoManager.undoStack.length > 0,
         canRedo: undoManager.redoStack.length > 0,
-      })
+      }),
+    [undoManager],
+  )
+  useEffect(() => {
     undoManager.on('stack-item-added', sync)
     undoManager.on('stack-item-popped', sync)
     // `clear()` — which `importRoute` and `reset` call — empties the stacks without popping
@@ -811,7 +814,7 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
       // on `doc`, this memo is keyed on `doc`, and a superseded doc is abandoned rather than
       // destroyed by the policy above — so the two become garbage together.
     }
-  }, [undoManager])
+  }, [undoManager, sync])
 
   const actions = useMemo<RouteActions>(
     () => ({
@@ -1048,10 +1051,18 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
         withMarkers((markers) => markers.clear())
       },
 
-      undo: () => undoManager.undo(),
-      redo: () => undoManager.redo(),
+      // An undo or a redo that a peer's edit made impossible pops its step and changes nothing, so
+      // it fires none of the events `sync` listens to: the stacks are read again after it.
+      undo: () => {
+        undoManager.undo()
+        sync()
+      },
+      redo: () => {
+        undoManager.redo()
+        sync()
+      },
     }),
-    [doc, withPulls, withObjects, withMarkers, currentMarkers, currentObjects, nextObjectId, undoManager],
+    [doc, withPulls, withObjects, withMarkers, currentMarkers, currentObjects, nextObjectId, undoManager, sync],
   )
 
   const joinRoom = useCallback(
