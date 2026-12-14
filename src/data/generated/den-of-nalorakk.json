@@ -4,6 +4,14 @@
  "mdtVersion": "6.3.35",
  "mdtIndex": 161,
  "englishName": "Den of Nalorakk",
+ "text": {
+  "en": {
+   "name": "Den of Nalorakk"
+  },
+  "fr": {
+   "name": "Antre de Nalorakk"
+  }
+ },
  "mapID": 586,
  "teleportId": 1286807,
  "textureFolder": "DenOfNalorakk",

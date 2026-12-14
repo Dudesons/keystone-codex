@@ -238,11 +238,28 @@ export function normalisePois(mapPOIs, onWarn = console.warn, strings) {
 }
 
 /**
+ * A dungeon's name in every language of `strings`, read from the key MDT's own dungeon menu names it
+ * by: `MDT.dungeonList[dungeonIndex] = L["DenOfNalorakk"]`. That name can differ from `englishName`
+ * in English too — "Kings' Rest" against "King's Rest" — and it is the one the game shows. A key no
+ * string table holds is reported, and the dungeon keeps `englishName` in every language.
+ */
+function dungeonText(key, englishName, strings, onWarn) {
+  if (typeof key !== 'string') return undefined
+  if (Object.values(strings).some((table) => !table.has(key))) {
+    onWarn(`  ! MDT's locale files have no string for "${key}": ${englishName} keeps its English name`)
+  }
+  return Object.fromEntries(
+    Object.entries(strings).map(([lang, table]) => [lang, { name: table.get(key) ?? englishName }]),
+  )
+}
+
+/**
  * Parses one dungeon out of its `.lua` source.
  *
  * `file` is the MDT filename: it names the dungeon when `mapInfo.englishName` is missing, and
  * is kept in the output so the origin of every record stays traceable. `strings`, MDT's strings
- * from `readMdtStrings`, give the map points that name themselves their words.
+ * from `readMdtStrings`, give the dungeon its name in every language, and the map points that
+ * name themselves their words.
  */
 export function parseDungeon(src, file, onWarn = console.warn, strings) {
   const dungeonIndex = readLocalNumber(src, 'dungeonIndex')
@@ -257,6 +274,7 @@ export function parseDungeon(src, file, onWarn = console.warn, strings) {
 
   const englishName = unwrap(mapInfo.englishName) ?? file
   const slug = slugify(englishName)
+  const text = strings && dungeonText(unwrap(parseAssignment(src, 'dungeonList')), englishName, strings, onWarn)
 
   const enemies = intEntries(rawEnemies).map(([mdtIdx, enemy]) => ({
     mdtIdx,
@@ -288,6 +306,7 @@ export function parseDungeon(src, file, onWarn = console.warn, strings) {
     file,
     mdtIndex: dungeonIndex,
     englishName,
+    ...(text && { text }),
     mapID: mapInfo.mapID,
     teleportId: mapInfo.teleportId,
     textureFolder: extractTextureFolder(dungeonMaps),

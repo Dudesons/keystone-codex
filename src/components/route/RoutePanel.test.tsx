@@ -436,12 +436,15 @@ describe('Import', () => {
     expect(screen.getByText('boom')).toBeDefined()
   })
 
-  it('names the dungeon when the string is for a different one', () => {
-    // The user-facing half of the guard in `importRoute`. Pasting another dungeon's string used
-    // to be accepted, filling pulls with references that land on entirely different mobs; the
-    // panel now has to say which dungeon it was for, or the refusal is a dead end.
+  /**
+   * The user-facing half of the guard in `importRoute`. Pasting another dungeon's string used
+   * to be accepted, filling pulls with references that land on entirely different mobs; the
+   * panel now has to say which dungeon it was for, or the refusal is a dead end. The guard hands
+   * over the dungeon's slug, and the panel names it in the reader's language.
+   */
+  const importForeign = (render: typeof renderEn, placeholder: RegExp, button: string) => {
     const { actions } = recorder()
-    renderEn(
+    render(
       <RoutePanel
         slug={SLUG}
         lookup={lookup}
@@ -449,7 +452,7 @@ describe('Import', () => {
         actions={{
           ...actions,
           importRoute: () => {
-            throw new MdtUserError('wrongDungeon', { dungeon: 'Murder Row' })
+            throw new MdtUserError('wrongDungeon', { slug: 'murder-row' })
           },
         }}
         currentPull={0}
@@ -466,9 +469,18 @@ describe('Import', () => {
         pendingRoom={null}
       />,
     )
-    fireEvent.change(screen.getByPlaceholderText(/Paste an MDT string/), { target: { value: 'x' } })
-    fireEvent.click(screen.getByText('Import'))
-    expect(screen.getByText(/Murder Row/)).toBeDefined()
+    fireEvent.change(screen.getByPlaceholderText(placeholder), { target: { value: 'x' } })
+    fireEvent.click(screen.getByText(button))
+  }
+
+  it('names the dungeon when the string is for a different one', () => {
+    importForeign(renderEn, /Paste an MDT string/, 'Import')
+    expect(screen.getByText(/This route is for Murder Row\./)).toBeDefined()
+  })
+
+  it('names that dungeon in the reader’s language', () => {
+    importForeign(renderFr, /Colle ici une string MDT/, 'Importer')
+    expect(screen.getByText(/Cette route concerne Allée du meurtre\./)).toBeDefined()
   })
 
   it('clears the route', () => {

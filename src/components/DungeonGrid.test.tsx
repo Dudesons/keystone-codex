@@ -7,7 +7,7 @@ import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it } from 'vitest'
 import { getHomeCard } from '../lib/codex'
-import { DungeonNotLoadedError, dungeonList, getLookup } from '../lib/data'
+import { DungeonNotLoadedError, dungeonList, dungeonName, getLookup } from '../lib/data'
 import { FIRST_LOAD, renderEn, renderFr } from '../test/render'
 import DungeonGrid, { DungeonCard } from './DungeonGrid'
 
@@ -30,7 +30,7 @@ describe('A card whose map has not shipped', () => {
     fireEvent.error(container.querySelector('img')!)
     const card = container.querySelector(`a[href="/d/${summary.slug}"]`) as HTMLElement
     expect(within(card).getByText('Map coming')).toBeDefined()
-    expect(within(card).getByText(summary.englishName)).toBeDefined()
+    expect(within(card).getByText(dungeonName(summary.slug, 'en'))).toBeDefined()
   })
 })
 

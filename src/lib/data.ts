@@ -44,6 +44,23 @@ export const dungeonList = dungeonIndex as DungeonSummary[]
 /** Whether a slug names a dungeon of the index — a page's test before it loads anything. */
 export const isDungeon = (slug: string): boolean => dungeonList.some((d) => d.slug === slug)
 
+/**
+ * A dungeon's name in the reader's language, as MDT's own dungeon menu shows it.
+ *
+ * Read from `dungeons.json`, which the main chunk holds, so a name never waits for its dungeon to
+ * load. Falls back to English, then to `englishName` for a dungeon archived before names were
+ * extracted, then to the slug for a folder that is no dungeon. `list` is the real index everywhere
+ * but in tests.
+ */
+export function dungeonName(
+  slug: string,
+  locale: Locale = DEFAULT_LOCALE,
+  list: DungeonSummary[] = dungeonList,
+): string {
+  const summary = list.find((d) => d.slug === slug)
+  return summary?.text?.[locale]?.name ?? summary?.text?.[DEFAULT_LOCALE]?.name ?? summary?.englishName ?? slug
+}
+
 const dungeons = new Map<string, Dungeon>()
 const spells = new Map<string, SpellEntry>()
 const npcs = new Map<string, NpcEntry>()

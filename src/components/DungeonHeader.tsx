@@ -3,9 +3,10 @@
 
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import type { DungeonLookup } from '../lib/data'
+import { dungeonName, type DungeonLookup } from '../lib/data'
 import { getDungeonContent } from '../lib/content'
 import { useI18n } from '../lib/i18n/context'
+import { DEFAULT_LOCALE } from '../lib/i18n/locales'
 import { seasonOf, seasonSearch } from '../lib/seasons'
 import type { Season } from '../lib/types'
 import LocaleSwitcher from './LocaleSwitcher'
@@ -36,6 +37,9 @@ export default function DungeonHeader({
   const content = getDungeonContent(slug, locale)
   // The way back leads to the dungeon's own season: a bare "/" shows the current one.
   const season = seasonOf(slug, seasons)
+  const name = dungeonName(slug, locale)
+  // Guides and groups name dungeons in English, so a reader in another language keeps that name in sight.
+  const english = dungeonName(slug, DEFAULT_LOCALE)
 
   // Reused by every tab: the active one carries the gold treatment, the rest stay dim until
   // hovered. Real links, not buttons — a tab is an address, so it has to be one.
@@ -60,7 +64,14 @@ export default function DungeonHeader({
           ←
         </Link>
         <div className="min-w-0">
-          <h1 className="truncate font-semibold text-ink-100">{lookup.dungeon.englishName}</h1>
+          <div className="flex min-w-0 items-baseline gap-2">
+            <h1 className="truncate font-semibold text-ink-100">{name}</h1>
+            {english !== name && (
+              <span lang="en" className="truncate text-xs text-ink-400">
+                {english}
+              </span>
+            )}
+          </div>
           <p className="text-[11px] text-ink-400">
             {plural('common.forces', lookup.dungeon.totalCount)} ·{' '}
             {plural('common.packs', lookup.packs.size)}

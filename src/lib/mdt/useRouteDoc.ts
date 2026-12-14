@@ -15,7 +15,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as Y from 'yjs'
 import { WebsocketProvider } from 'y-websocket'
 import type { CloneRef } from '../types'
-import { cloneKey, dungeonList } from '../data'
+import { cloneKey } from '../data'
 import { MdtUserError } from './errors'
 import type { Point } from '../geometry'
 import { decodeMdtString, encodeMdtString } from './string'
@@ -618,10 +618,9 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
         // Every way a route enters the app comes through this function, so refusing here is what
         // makes the answer the same however it arrived.
         if (imported.slug !== slug) {
-          throw new MdtUserError('wrongDungeon', {
-            dungeon:
-              dungeonList.find((d) => d.slug === imported.slug)?.englishName ?? imported.slug,
-          })
+          // The slug rather than a name: the panel that shows the refusal names it in the
+          // reader's language, which this document does not know.
+          throw new MdtUserError('wrongDungeon', { slug: imported.slug })
         }
 
         const root = doc.getMap('route')

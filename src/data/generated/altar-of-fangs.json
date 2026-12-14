@@ -4,6 +4,14 @@
  "mdtVersion": "6.3.35",
  "mdtIndex": 164,
  "englishName": "Altar of Fangs",
+ "text": {
+  "en": {
+   "name": "Altar of Fangs"
+  },
+  "fr": {
+   "name": "Autel des crochets"
+  }
+ },
  "mapID": 588,
  "teleportId": 1286812,
  "textureFolder": "AltarOfFangs",

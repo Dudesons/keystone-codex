@@ -6,10 +6,10 @@ import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { contentProgress, getDungeonContent } from '../lib/content'
-import { dungeonList, getDungeon } from '../lib/data'
+import { dungeonList, dungeonName, getDungeon } from '../lib/data'
 import { getHighlights } from '../lib/highlights'
 import { loadEverything } from '../test/load'
-import { renderEn } from '../test/render'
+import { renderEn, renderFr } from '../test/render'
 import Home from './Home'
 import { SearchProvider } from '../components/SearchPalette'
 import { mdtRelease } from '../lib/data'
@@ -70,8 +70,22 @@ describe('Dungeon list', () => {
   it('names every dungeon', () => {
     mount()
     for (const d of shown) {
-      expect(screen.getByText(d.englishName)).toBeDefined()
+      expect(screen.getByText(dungeonName(d.slug, 'en'))).toBeDefined()
     }
+  })
+
+  it('names every dungeon in French for a French reader', () => {
+    renderFr(
+      <MemoryRouter>
+        <SearchProvider>
+          <Home />
+        </SearchProvider>
+      </MemoryRouter>,
+    )
+    for (const d of shown) {
+      expect(screen.getByRole('heading', { level: 2, name: dungeonName(d.slug, 'fr') }), d.slug).toBeDefined()
+    }
+    expect(screen.getByRole('heading', { level: 2, name: 'Antre de Nalorakk' })).toBeDefined()
   })
 
   it('summarizes bosses, packs and forces', () => {

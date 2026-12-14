@@ -12,7 +12,7 @@
  * out: a fixture belongs to no season.
  */
 
-import { dungeonList } from './data'
+import { dungeonName } from './data'
 import { getHighlights, type HighlightTip } from './highlights'
 import { DEFAULT_LOCALE, type Locale } from './i18n/locales'
 import { currentSeason } from './seasons'
@@ -20,7 +20,7 @@ import type { Season } from './types'
 
 export interface DungeonTips {
   slug: string
-  /** English, as every other view names a dungeon — MDT has no other. */
+  /** In the reader's language, as every other view names a dungeon. */
   name: string
   tips: HighlightTip[]
 }
@@ -36,7 +36,7 @@ export function getSeasonTips(
   return season.dungeons
     .map((slug) => ({
       slug,
-      name: dungeonList.find((d) => d.slug === slug)?.englishName ?? slug,
+      name: dungeonName(slug, locale),
       tips: getHighlights(slug, locale).tips,
     }))
     .filter((group) => group.tips.length > 0)

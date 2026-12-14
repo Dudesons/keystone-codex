@@ -4,7 +4,7 @@
 import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { AFFIX_SPELLS, WOWHEAD_LOCALES } from './config.mjs'
+import { AFFIX_SPELLS, CURRENT_SEASON, PREVIEW_SEASON, SEASONS, WOWHEAD_LOCALES } from './config.mjs'
 import { readGeneratedDungeons } from './generated-dungeons.mjs'
 import { LuaExpr, parseAssignment, toPlain } from './lua-table.mjs'
 import {
@@ -358,6 +358,39 @@ describe('MDT’s strings', () => {
   })
 })
 
+describe('The dungeon’s own name', () => {
+  const named = parseDungeon(source, 'AltarOfFangs', () => {}, strings)
+
+  it('reads it in every language from the key MDT’s dungeon menu names it by', () => {
+    // MDT.dungeonList[dungeonIndex] = L["AltarOfFangs"]
+    expect(named.text).toEqual({ en: { name: 'Altar of Fangs' }, fr: { name: 'Autel des crochets' } })
+  })
+
+  it('writes it beside englishName, which stays the dungeon’s identity', () => {
+    expect(Object.keys(named).slice(0, 5)).toEqual(['slug', 'file', 'mdtIndex', 'englishName', 'text'])
+    expect(named.englishName).toBe('Altar of Fangs')
+  })
+
+  it('writes no name when it is given no strings to read it from', () => {
+    expect(dungeon.text).toBeUndefined()
+  })
+
+  it('keeps englishName in every language for a key no locale file holds, and reports it', () => {
+    // Thraegar's Stand reached ptr-12.2 after 6.3.35, whose locale files these are.
+    const warned = []
+    const thraegar = parseDungeon(
+      fs.readFileSync(fileURLToPath(new URL('./__fixtures__/ThraegarsStand.lua', import.meta.url)), 'utf8'),
+      'ThraegarsStand',
+      (w) => warned.push(w),
+      strings,
+    )
+    expect(thraegar.text).toEqual({ en: { name: "Thraegar's Stand" }, fr: { name: "Thraegar's Stand" } })
+    expect(warned).toEqual([
+      `  ! MDT's locale files have no string for "ThraegarsStand": Thraegar's Stand keeps its English name`,
+    ])
+  })
+})
+
 /**
  * Two of Den of Nalorakk's points and one of Murder Row's, verbatim from MDT 6.3.35, under their
  * own indices: a point numbered and pointing at a spell, an offering that names itself and
@@ -636,6 +669,25 @@ describe('A dungeon MDT has not populated yet', () => {
  */
 describe('The committed data', () => {
   const committed = readGeneratedDungeons()
+  /** The dungeons MDT is read for: an archived season's files are frozen and may predate names. */
+  const read = new Set(
+    SEASONS.filter((s) => s.id === CURRENT_SEASON || s.id === PREVIEW_SEASON).flatMap((s) => s.dungeons),
+  )
+
+  it('names every dungeon MDT is read for in every language', () => {
+    const live = committed.filter((d) => read.has(d.file))
+    expect(live.length).toBeGreaterThan(0)
+    for (const d of live) {
+      for (const { lang } of WOWHEAD_LOCALES) expect(d.text?.[lang]?.name, `${d.slug} (${lang})`).toBeTruthy()
+    }
+  })
+
+  it('shows the name MDT’s menu gives, which can differ from englishName in English too', () => {
+    const kings = committed.find((d) => d.slug === 'kings-rest')
+    expect(kings.englishName).toBe("King's Rest")
+    expect(kings.text?.en?.name).toBe("Kings' Rest")
+    expect(kings.text?.fr?.name).toBe('Repos des rois')
+  })
 
   it('lists only crowd control CC_ORDER knows, in its order', () => {
     for (const d of committed) {

@@ -36,7 +36,7 @@ export const MDT_PATH =
  *
  * `dungeons` are MDT's .lua file names; everything else — dungeon index, total forces, mapID —
  * is read from those files. Nothing else is hardcoded here. `expansion` is the expansion's
- * English name, shown as written, as dungeon names are: it is a game term, and no game term is
+ * English name, shown as written in every language: it is a game term, and no game term is
  * typed into the i18n dictionaries. `mdtFolder` is the folder inside MDT holding the files.
  *
  * The current season is read from MDT, and the preview from MDT_PREVIEW_PATH when it is set.

@@ -3,7 +3,7 @@
 
 import { useMemo, useState } from 'react'
 import type { DungeonLookup } from '../../lib/data'
-import { cloneKey, getNpcLabel } from '../../lib/data'
+import { cloneKey, dungeonName, getNpcLabel } from '../../lib/data'
 import { getMobContent, inlineMarkdown } from '../../lib/content'
 import { frontalList, getIndicators, kickList } from '../../lib/indicators'
 import { encodeMdtString } from '../../lib/mdt/string'
@@ -20,6 +20,7 @@ import type { CollabState, RouteActions } from '../../lib/mdt/useRouteDoc'
 import { randomRoomCode } from '../../lib/mdt/useRouteDoc'
 import { useI18n } from '../../lib/i18n/context'
 import type { I18n } from '../../lib/i18n/context'
+import type { Locale } from '../../lib/i18n/locales'
 import type { Enemy } from '../../lib/types'
 import ArrivalDialog from './ArrivalDialog'
 import NameField from './NameField'
@@ -112,10 +113,17 @@ export const LINK_LIMIT = 1900
  * Import and export failures, as a sentence to show.
  *
  * Only `MdtUserError` is translated: the codec's other errors are diagnostics ("CBOR:
- * truncated string") that mean a bug rather than a bad paste, and are more useful verbatim.
+ * truncated string") that mean a bug rather than a bad paste, and are more useful verbatim. An
+ * error naming a dungeon carries its slug, and the sentence names it in the reader's language.
  */
-function errorText(err: unknown, t: I18n['t']): string {
-  if (err instanceof MdtUserError) return t(`mdtError.${err.code}`, err.params)
+function errorText(err: unknown, t: I18n['t'], locale: Locale): string {
+  if (err instanceof MdtUserError) {
+    const { slug } = err.params
+    return t(
+      `mdtError.${err.code}`,
+      typeof slug === 'string' ? { ...err.params, dungeon: dungeonName(slug, locale) } : err.params,
+    )
+  }
   return err instanceof Error ? err.message : String(err)
 }
 
@@ -189,7 +197,7 @@ export default function RoutePanel({
         text: plural('route.imported', imported.pulls.length, { name: imported.name }),
       })
     } catch (err) {
-      setMessage({ kind: 'error', text: errorText(err, t) })
+      setMessage({ kind: 'error', text: errorText(err, t, locale) })
     }
   }
 
@@ -212,7 +220,7 @@ export default function RoutePanel({
       })
       onRouteLoaded?.()
     } catch (err) {
-      setMessage({ kind: 'error', text: errorText(err, t) })
+      setMessage({ kind: 'error', text: errorText(err, t, locale) })
       // Refused offers are dropped rather than left standing: the message says what happened,
       // and a button that will fail again the same way is not worth offering twice.
       onDeclineRoute?.()
@@ -232,7 +240,7 @@ export default function RoutePanel({
           : { kind: 'ok', text: t('route.routeLinkCopied') },
       )
     } catch (err) {
-      setMessage({ kind: 'error', text: errorText(err, t) })
+      setMessage({ kind: 'error', text: errorText(err, t, locale) })
     }
   }
 
@@ -241,7 +249,7 @@ export default function RoutePanel({
       await navigator.clipboard.writeText(encodeMdtString(routeToLua(route)))
       setMessage({ kind: 'ok', text: t('route.copied') })
     } catch (err) {
-      setMessage({ kind: 'error', text: errorText(err, t) })
+      setMessage({ kind: 'error', text: errorText(err, t, locale) })
     }
   }
 
@@ -568,7 +576,7 @@ function CollabSection({
   onSetIdentity: (name: string) => void
   onMessage: (m: { kind: 'ok' | 'error'; text: string }) => void
 }) {
-  const { t, plural } = useI18n()
+  const { t, plural, locale } = useI18n()
   const [code, setCode] = useState('')
   const hasName = !!collab.identity?.trim()
 
@@ -618,7 +626,7 @@ function CollabSection({
                     await navigator.clipboard.writeText(sessionLink(slug, collab.room ?? ''))
                     onMessage({ kind: 'ok', text: t('route.linkCopied') })
                   } catch (err) {
-                    onMessage({ kind: 'error', text: errorText(err, t) })
+                    onMessage({ kind: 'error', text: errorText(err, t, locale) })
                   }
                 }}
                 className="flex-1 rounded border border-ink-700 px-2 py-1 text-xs text-ink-300 hover:border-gold-500 hover:text-gold-400"

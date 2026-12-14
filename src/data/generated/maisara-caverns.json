@@ -4,6 +4,14 @@
  "mdtVersion": "6.4.0-alpha1",
  "mdtIndex": 154,
  "englishName": "Maisara Caverns",
+ "text": {
+  "en": {
+   "name": "Maisara Caverns"
+  },
+  "fr": {
+   "name": "Cavernes de Maisara"
+  }
+ },
  "mapID": 560,
  "teleportId": 1254559,
  "textureFolder": "MaisaraCaverns",
