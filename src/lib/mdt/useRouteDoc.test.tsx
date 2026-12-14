@@ -2013,7 +2013,15 @@ describe('Clearing every object', () => {
 
   it('writes nothing on a route with no object', () => {
     const { result } = mount()
-    act(() => result.current.actions.clearObjects())
+    // Every change to the document saves the route, so a spy on the save sees a write that undo
+    // cannot: an adoption of nothing leaves no undo step behind.
+    const save = vi.spyOn(Storage.prototype, 'setItem')
+    try {
+      act(() => result.current.actions.clearObjects())
+      expect(save).not.toHaveBeenCalled()
+    } finally {
+      save.mockRestore()
+    }
     expect(result.current.canUndo).toBe(false)
   })
 
