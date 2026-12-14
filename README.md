@@ -198,7 +198,10 @@ button.
 
 A dungeon's **Route** tab lets you:
 
-- paste an MDT string to import it (current `!~MDT2~` and legacy `!` formats);
+- keep **several routes** for each dungeon, as MDT does: the button beside the route's name lists
+  them, opens one, starts a new one, duplicates the one open or deletes it, after asking;
+- paste an MDT string to import it as a new route (current `!~MDT2~` and legacy `!` formats); a
+  link carrying a route adds it the same way, beside yours;
 - click a pack on the map to add it to the current pull (Ctrl+click targets a single mob,
   clicking again removes it);
 - reorder and color the pulls, following the cumulative forces;
@@ -237,9 +240,10 @@ carrying text. *Select* moves and edits what is already there, *Erase* removes i
 takes back markers and drawings only: what happens to a pull — the pull menu's entries, *Clear pull*
 included, like deleting and moving a pull — is not undone.
 
-The current route is saved to `localStorage`, encoded as an MDT string — that format already
-carries everything, drawings and notes included, so what an imported route drew comes back out
-on re-export whether you touched it or not.
+Every route is saved to `localStorage`, each under its own key, encoded as an MDT string — that
+format already carries everything, drawings and notes included, so what an imported route drew
+comes back out on re-export whether you touched it or not. A route saved before the list existed
+is the first route of the list.
 
 ### Editing together
 
@@ -262,10 +266,12 @@ opening it by itself connects nothing: it loads the dungeon on the Route tab and
 asking whether to join, so nobody is pulled into a session by clicking a link someone else
 posted; reloading that link asks again rather than reconnecting on its own.
 
-Joining sets your local route aside rather than replacing it — you pick it back up on leaving
-the room, or the next time you open the dungeon if you closed the tab first. Moving from one
-room to another leaves it exactly where it was. A host has nothing set aside: its document
-*is* the room, there and after everyone else leaves.
+Joining leaves your own routes as they are: the room's route is saved nowhere on your side, and
+leaving opens again the route you had open — or the next time you open the dungeon, if you closed
+the tab first. *Keep a copy* adds the room's route to your routes. A host's document *is* the room:
+everyone's edits are saved to the host's route, there and after everyone else leaves. While a
+session is open the route list stays as it is, and an import replaces the shared route, for
+everyone.
 
 Every participant's cursor is drawn on the map, as an arrow and a name pill; yours is not
 drawn a second time. Positions are shared in the map's own coordinates, so two people zoomed
