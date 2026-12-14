@@ -211,7 +211,7 @@ do not replace this module with a library.
 ### Never lose what we cannot edit
 
 An MDT preset carries drawings, notes, rift offsets, assignments. We know how to edit
-`value.pulls` and, since the object editing slice, `objects`.
+`value.pulls`, `objects` and `value.enemyAssignments`, MDT's raid target markers.
 [route.ts](../../../src/lib/mdt/route.ts) therefore keeps the original Lua table in
 `Route.source`, and `routeToLua()` starts from that table: re-exporting an imported route hands
 back everything we never learned to edit, byte for byte.
@@ -222,6 +222,13 @@ entry no object claims through its `from` index is re-emitted verbatim, and only
 actually edited passes through the encoder. See
 [the object editing design](../../../docs/plans/2026-08-18-mdt-object-editing-design.md) for why a
 whole-model rebuild is not an option.
+
+`value.enemyAssignments` is patched rather than rebuilt. `markersToLua` (`markers.ts`) compares the
+route's markers with what `luaToMarkers` read out of the source and changes only the clones that
+differ, on copies. With no difference it hands back the source's own value. A changed table is
+re-sorted, integer keys ascending, because the CBOR layer writes a table as an array only when its
+keys run 1..n in that order, which is how MDT writes a Lua sequence. See
+[the raid markers design](../../../docs/plans/2026-12-14-raid-markers-design.md).
 
 **Any change to the route model must preserve that property.** If you add a field, write it
 into the copy of the source table; do not rebuild the table from scratch.
