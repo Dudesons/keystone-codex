@@ -185,7 +185,7 @@ describe('Dismissing the dialog', () => {
   it('turns it down on a click outside', () => {
     const onDeclineRoute = vi.fn()
     const { container } = mount({ pendingRoute: 'PAYLOAD', onDeclineRoute })
-    fireEvent.click(container.querySelector('[data-arrival-backdrop]')!)
+    fireEvent.click(container.querySelector('[data-dialog-backdrop]')!)
     expect(onDeclineRoute).toHaveBeenCalledOnce()
   })
 })

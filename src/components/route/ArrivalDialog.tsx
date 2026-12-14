@@ -4,6 +4,7 @@
 import { useEffect, useId, useRef } from 'react'
 import type { CollabState } from '../../lib/mdt/useRouteDoc'
 import { useI18n } from '../../lib/i18n/context'
+import DialogFrame from './DialogFrame'
 import NameField from './NameField'
 
 interface Props {
@@ -73,83 +74,59 @@ export default function ArrivalDialog({
   if (!offer) return null
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      onKeyDown={(e) => {
-        if (e.key !== 'Escape') return
-        e.stopPropagation()
-        decline?.()
-      }}
-    >
-      {/* A backdrop, not a button: it carries no label and is not a control in its own right.
-          `fixed`, not `absolute`: the container carries padding so the card never touches the edge
-          of a small screen, and an absolute backdrop would resolve against that padding box —
-          leaving an undimmed strip along the bottom. */}
-      <div
-        data-arrival-backdrop
-        className="fixed inset-0 bg-ink-950/70"
-        onClick={() => decline?.()}
-        aria-hidden="true"
-      />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className="relative w-[min(26rem,calc(100vw-2rem))] rounded-lg border border-gold-500/40 bg-ink-900 p-4 shadow-2xl"
-      >
-        <h2 id={titleId} className="text-sm font-semibold text-gold-400">
-          {t(room ? 'collab.invitationTitle' : 'route.offerTitle')}
-        </h2>
+    <DialogFrame titleId={titleId} onDismiss={decline}>
+      <h2 id={titleId} className="text-sm font-semibold text-gold-400">
+        {t(room ? 'collab.invitationTitle' : 'route.offerTitle')}
+      </h2>
 
-        {room ? (
-          <>
-            <p className="mt-2 text-xs text-ink-300">{t('collab.invitation', { room })}</p>
-            <div className="mt-3">
-              <NameField
-                identity={collab.identity}
-                onSetIdentity={onSetIdentity}
-                t={t}
-                ref={nameRef}
-              />
-            </div>
-            <div className="mt-1 flex gap-2">
-              <button
-                ref={primaryRef}
-                onClick={() => onJoinRoom(room, 'guest')}
-                disabled={!hasName}
-                className="flex-1 rounded border border-gold-500/60 bg-gold-500/10 px-2 py-1.5 text-xs font-semibold text-gold-400 hover:bg-gold-500/20 disabled:opacity-40"
-              >
-                {t('collab.acceptInvitation', { room })}
-              </button>
-              <button
-                onClick={() => onDeclineRoom?.()}
-                className="rounded border border-ink-700 px-2 py-1.5 text-xs text-ink-400 hover:border-ink-600 hover:text-ink-200"
-              >
-                {t('collab.declineInvitation')}
-              </button>
-            </div>
-          </>
-        ) : (
-          <>
-            <p className="mt-2 text-xs text-ink-300">{t(collab.status === 'off' ? 'route.routeOffer' : 'route.routeOfferInSession')}</p>
-            <div className="mt-3 flex gap-2">
-              <button
-                ref={primaryRef}
-                onClick={onAcceptRoute}
-                className="flex-1 rounded border border-gold-500/60 bg-gold-500/10 px-2 py-1.5 text-xs font-semibold text-gold-400 hover:bg-gold-500/20"
-              >
-                {t('route.acceptRoute')}
-              </button>
-              <button
-                onClick={() => onDeclineRoute?.()}
-                className="rounded border border-ink-700 px-2 py-1.5 text-xs text-ink-400 hover:border-ink-600 hover:text-ink-200"
-              >
-                {t('route.declineRoute')}
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-    </div>
+      {room ? (
+        <>
+          <p className="mt-2 text-xs text-ink-300">{t('collab.invitation', { room })}</p>
+          <div className="mt-3">
+            <NameField
+              identity={collab.identity}
+              onSetIdentity={onSetIdentity}
+              t={t}
+              ref={nameRef}
+            />
+          </div>
+          <div className="mt-1 flex gap-2">
+            <button
+              ref={primaryRef}
+              onClick={() => onJoinRoom(room, 'guest')}
+              disabled={!hasName}
+              className="flex-1 rounded border border-gold-500/60 bg-gold-500/10 px-2 py-1.5 text-xs font-semibold text-gold-400 hover:bg-gold-500/20 disabled:opacity-40"
+            >
+              {t('collab.acceptInvitation', { room })}
+            </button>
+            <button
+              onClick={() => onDeclineRoom?.()}
+              className="rounded border border-ink-700 px-2 py-1.5 text-xs text-ink-400 hover:border-ink-600 hover:text-ink-200"
+            >
+              {t('collab.declineInvitation')}
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="mt-2 text-xs text-ink-300">{t(collab.status === 'off' ? 'route.routeOffer' : 'route.routeOfferInSession')}</p>
+          <div className="mt-3 flex gap-2">
+            <button
+              ref={primaryRef}
+              onClick={onAcceptRoute}
+              className="flex-1 rounded border border-gold-500/60 bg-gold-500/10 px-2 py-1.5 text-xs font-semibold text-gold-400 hover:bg-gold-500/20"
+            >
+              {t('route.acceptRoute')}
+            </button>
+            <button
+              onClick={() => onDeclineRoute?.()}
+              className="rounded border border-ink-700 px-2 py-1.5 text-xs text-ink-400 hover:border-ink-600 hover:text-ink-200"
+            >
+              {t('route.declineRoute')}
+            </button>
+          </div>
+        </>
+      )}
+    </DialogFrame>
   )
 }
