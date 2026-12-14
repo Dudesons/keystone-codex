@@ -16,6 +16,7 @@ import {
 } from '../../lib/data'
 import type { Point } from '../../lib/geometry'
 import { en } from '../../lib/i18n/en'
+import { RAID_MARKERS, type Markers, type RaidMarker } from '../../lib/mdt/markers'
 import type { Peer } from '../../lib/collab/presence'
 import type { Clone, CloneRef, Dungeon, Enemy } from '../../lib/types'
 import { renderEn, renderFr } from '../../test/render'
@@ -1122,5 +1123,52 @@ describe('Drawing surface stacking', () => {
     const fitButton = screen.getByTitle('Fit')
     const position = surface.compareDocumentPosition(fitButton)
     expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})
+
+describe('Raid markers', () => {
+  const blipOf = (container: HTMLElement, key: string) => container.querySelector(`[data-clone="${key}"]`)!
+
+  it('draws a marked clone’s marker over its blip', () => {
+    const { container } = mount({ markers: { [firstKey]: 8 } })
+    expect(blipOf(container, firstKey).querySelector('[data-marker="8"]')).toBeTruthy()
+  })
+
+  it('marks no other blip', () => {
+    const { container } = mount({ markers: { [firstKey]: 8 } })
+    expect(container.querySelectorAll('[data-marker]')).toHaveLength(1)
+  })
+
+  it('draws none when given none, as the codex tab gives none', () => {
+    const { container } = mount()
+    expect(container.querySelectorAll('[data-marker]')).toHaveLength(0)
+  })
+
+  it('draws each marker in MDT’s colour', () => {
+    // Clones the map actually draws: a clone on another floor has no blip to carry a marker.
+    const keys = blips(mount().container)
+      .slice(0, 8)
+      .map((b) => b.getAttribute('data-clone')!)
+    cleanup()
+    const markers: Markers = Object.fromEntries(keys.map((k, i) => [k, (i + 1) as RaidMarker]))
+    const { container } = mount({ markers })
+    keys.forEach((k, i) => {
+      const shape = blipOf(container, k).querySelector(`[data-marker="${i + 1}"] path`)!
+      expect(shape.getAttribute('fill')).toBe(RAID_MARKERS[i].color)
+    })
+  })
+
+  it('centres the marker on the blip, at 60 % of its diameter, as MDT does', () => {
+    const { container } = mount({ markers: { [firstKey]: 8 } })
+    const blip = blipOf(container, firstKey)
+    // The portrait's backing disc is the blip's own circle: its centre and radius are the blip's.
+    const disc = blip.querySelector('circle[fill="#12161f"]')!
+    const r = Number(disc.getAttribute('r'))
+    const glyph = blip.querySelector('[data-marker] > g')!
+    const [, x, y, scale] = glyph.getAttribute('transform')!.match(/translate\(([-\d.]+) ([-\d.]+)\) scale\(([-\d.]+)\)/)!
+    expect(Number(x)).toBeCloseTo(Number(disc.getAttribute('cx')))
+    expect(Number(y)).toBeCloseTo(Number(disc.getAttribute('cy')))
+    // `scale` maps the glyph's 2-unit box onto 60 % of the blip's 2r diameter.
+    expect(Number(scale)).toBeCloseTo(0.6 * r)
   })
 })

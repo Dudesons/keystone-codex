@@ -16,9 +16,11 @@ import { MAP_HEIGHT, MAP_WIDTH, roundedPolygonPath, toPixels, type Point } from 
 import { useMinHeight, useMinWidth } from '../../lib/media'
 import type { Peer } from '../../lib/collab/presence'
 import { MDT_STROKE_DEFAULTS, type MdtNote, type MdtObject, type MdtStroke } from '../../lib/mdt/objects'
+import type { Markers, RaidMarker } from '../../lib/mdt/markers'
 import MobStats from '../codex/MobStats'
 import MapImage from '../MapImage'
 import DrawSurface from './DrawSurface'
+import MarkerGlyph from './MarkerGlyph'
 import NoteLayer from './NoteLayer'
 import ObjectLayer from './ObjectLayer'
 import PeerCursors from './PeerCursors'
@@ -103,6 +105,8 @@ interface Props {
   notice?: ReactNode
   /** The preset's notes and strokes. Route mode only: they belong to an itinerary. */
   objects?: MdtObject[]
+  /** Each marked clone's raid marker, by `cloneKey`. Route mode only: they belong to the route. */
+  markers?: Markers
   /** The local stroke in progress, drawn with the same layer the committed ones use. */
   previewStroke?: MdtStroke | null
   /** Hide the hover tooltip: something else on the page is already showing the hovered mob. */
@@ -140,6 +144,7 @@ export default function DungeonMap({
   cursors,
   notice,
   objects,
+  markers,
   previewStroke,
   suppressCloneTooltip,
   selectedObjectId,
@@ -450,6 +455,7 @@ export default function DungeonMap({
                   x={toPixels(clone.x, clone.y).x}
                   y={toPixels(clone.x, clone.y).y}
                   mark={pullMarks?.get(key)}
+                  marker={markers?.[key]}
                   hiddenPips={hiddenPips}
                   isHighlighted={highlighted?.has(key) ?? false}
                   isHovered={hoverClone === key}
@@ -611,6 +617,8 @@ interface BlipProps {
   x: number
   y: number
   mark?: PullMark
+  /** The raid marker set on this clone, if any. */
+  marker?: RaidMarker
   /** Pip kinds the reader has switched off in the legend. */
   hiddenPips: ReadonlySet<string>
   isHighlighted: boolean
@@ -630,6 +638,7 @@ function Blip({
   x,
   y,
   mark,
+  marker,
   hiddenPips,
   isHighlighted,
   isHovered,
@@ -702,6 +711,14 @@ function Blip({
         stroke={mark ? mark.color : emphasised || inActivePack ? '#e0b552' : ind.ring}
         strokeWidth={enemy.isBoss ? 4 : 3}
       />
+
+      {/* Centred and 60 % of the blip's diameter, as MDT draws its own (`DungeonEnemies.lua:95-109`):
+          over the pull's colour, which it is meant to stand out from, and under the pips. */}
+      {marker && (
+        <g data-marker={marker} className="pointer-events-none">
+          <MarkerGlyph marker={marker} x={x} y={y} size={r * 1.2} />
+        </g>
+      )}
 
       {/* No pull number here: it belongs to the pull, once, at its outline — see the route
           overlay above. Stamped per clone it drew the same digit eleven times across a big pull,
