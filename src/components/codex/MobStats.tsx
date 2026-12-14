@@ -1,7 +1,7 @@
 // ABOUTME: A mob's forces, its share of the dungeon's requirement, and MDT's efficiency score.
 // ABOUTME: Mounted both in the map tooltip and in the route's mob panel, so they cannot diverge.
 
-import { contribution, scoreColor } from '../../lib/contribution'
+import { contribution, scoreColor, typicalScore } from '../../lib/contribution'
 import { useI18n } from '../../lib/i18n/context'
 import type { Dungeon, Enemy } from '../../lib/types'
 
@@ -43,7 +43,7 @@ export default function MobStats({
           <span
             data-testid="mob-score"
             className="font-semibold tabular-nums"
-            style={{ color: scoreColor(score) }}
+            style={{ color: scoreColor(score, typicalScore(dungeon)) }}
           >
             {score.toFixed(1)}
           </span>
