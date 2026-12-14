@@ -6,7 +6,6 @@ import { cleanup, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { loadDungeon } from '../../lib/codex'
 import { getLookup } from '../../lib/data'
-import { contribution, scoreColor } from '../../lib/contribution'
 import { renderEn, renderFr } from '../../test/render'
 import MobStats from './MobStats'
 import type { Enemy } from '../../lib/types'
@@ -34,15 +33,14 @@ describe('MobStats', () => {
     expect(screen.getByTestId('mob-score').textContent).toBe('4.5')
   })
 
-  it('paints the score in MDT’s colour for it', () => {
+  it('paints the score in MDT’s colour for it, rated against the dungeon’s typical score', () => {
     renderEn(<MobStats enemy={byName('Bribed Captain')} dungeon={dungeon} />)
     const score = screen.getByTestId('mob-score')
-    // Derived from `contribution` itself, not a printed-and-pasted literal: the two channels
-    // land on different colour bytes for the unrounded score (4.235844...) than they would for
-    // the rounded display value (4.2), so this only passes if MobStats hands scoreColor the
-    // unrounded number.
-    const { score: exact } = contribution(byName('Bribed Captain'), dungeon)
-    expect(score.style.color).toBe(hexToRgb(scoreColor(exact!)))
+    // Hand-derived in `contribution.test.ts`: the unrounded score, 4.462187, against Murder
+    // Row's typical score, 2.528297. The rounded display value, 4.5, would give #2bff00, and no
+    // typical score at all MDT's fallback, #ffe400, so this only passes if MobStats hands
+    // scoreColor both the unrounded number and the dungeon's typical score.
+    expect(score.style.color).toBe(hexToRgb('#2eff00'))
   })
 
   it('says a mob gives nothing rather than printing a zero score', () => {

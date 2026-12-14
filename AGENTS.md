@@ -221,8 +221,11 @@ exports Mythic Dungeon Tools (MDT) strings — collaboratively, over Y.js throug
 
 - **The app never reads the local WoW install at runtime.** Only the extraction scripts do;
   the app only ever reads versioned files. That is what makes it shareable and deployable.
-- **A card's `rank` outranks MDT's `isBoss`, and is derived once.** `getIndicators` is the only
-  place that resolution happens; nothing else may read `enemy.isBoss` to decide how a mob is shown.
+- **How a mob is shown follows its card's `rank`; a number MDT computes from its `isBoss` follows
+  MDT's `isBoss`.** `getIndicators` resolves the rank, once: a mob's badge, its outline and its
+  card read it there, never `enemy.isBoss`. MDT's own numbers keep MDT's flag whatever a card
+  ranks the mob, so they match what MDT shows: `typicalScore` (`src/lib/contribution.ts`) leaves
+  MDT's bosses out of a dungeon's median.
 - **Nothing is hardcoded for one expansion.** Changing season means appending it to `SEASONS`
   in `scripts/config.mjs`, pointing `CURRENT_SEASON` at it, then running `npm run data`. The next
   season is published early by pointing `PREVIEW_SEASON` at it.
