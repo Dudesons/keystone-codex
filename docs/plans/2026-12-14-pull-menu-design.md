@@ -49,9 +49,8 @@ whose pulls were deleted can already leave with a selection naming a pull that i
 would make that common. What MDT does with such a selection has not been measured in game.
 
 **Ours.** The route document offers `addPull` (at the end), `removePull`, `movePull`,
-`toggleClones` (`src/lib/mdt/useRouteDoc.ts:690-732`) and `reset` (`useRouteDoc.ts:792-811`). None
-carries an undo origin,
-so none is in Ctrl+Z's history (`useRouteDoc.ts:83-98`).
+`toggleClones` (`src/lib/mdt/useRouteDoc.ts:692-734`) and `reset` (`useRouteDoc.ts:793-812`). None
+carries an undo origin, so none is in Ctrl+Z's history (`useRouteDoc.ts:83-97`).
 
 ## Decisions
 
@@ -142,8 +141,8 @@ a selection naming a deleted or merged pull cannot leave.
   open at a time.
 - **Closing.** Choosing an entry, Escape (focus goes back to `⋯`), a pointer press outside the menu,
   or opening another row's menu.
-- **Layout.** Absolutely positioned under the button, right-aligned in the row, which becomes
-  `relative`. The panel is a scrolling aside on every layout (`DungeonPage.tsx:713-717`), so the
+- **Layout.** Absolutely positioned under the button, right-aligned to it, inside a `relative`
+  wrapper around the button. The panel is a scrolling aside on every layout (`DungeonPage.tsx:713-717`), so the
   menu overlaps the sections below rather than being cut off. Focus goes to the first entry on
   opening. A click in the menu stops at the menu, so the row's own click does not overwrite the
   current pull chosen below.
