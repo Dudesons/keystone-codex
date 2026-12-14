@@ -91,9 +91,8 @@ export const OBJECT_EDIT = 'object-edit'
 /**
  * The origin every marker edit passes to `doc.transact`. It joins `OBJECT_EDIT` in the
  * `UndoManager`'s `trackedOrigins`, so one stack takes back this session's own objects and markers,
- * in the order they were made, and nothing of a peer's or a pull's, with one exception: undoing the
- * edit that adopted a key removes the key, along with any edit a peer has since made inside it
- * (#97).
+ * in the order they were made, and nothing of a peer's or a pull's. Adopting a key is not an edit
+ * and passes neither: see `withAdopted`.
  */
 export const MARKER_EDIT = 'marker-edit'
 
@@ -114,10 +113,10 @@ type MarkerMap = Y.Map<number>
  * A key of the route's map that starts life as a reading of the imported preset.
  *
  * Absent until the first edit, which adopts what `source` carries into it and then applies
- * itself, in one transaction. While it is absent, `readRoute` derives the same data from `source`,
- * so a session that never edits it leaves the document as it was. `importRoute` and `reset` delete
- * the key in their own transactions: an adopted key is a reading of the previous preset and must
- * not outlive it.
+ * itself. The adoption stays outside undo, so undoing the first edit leaves the key in place. While
+ * it is absent, `readRoute` derives the same data from `source`, so a session that never edits it
+ * leaves the document as it was. `importRoute` and `reset` delete the key in their own
+ * transactions: an adopted key is a reading of the previous preset and must not outlive it.
  *
  * `objects` and `markers` are two such keys. A feature that edits something else the preset
  * carries describes its key the same way and goes through `withAdopted`, so adoption, undo and the
@@ -294,8 +293,7 @@ export interface RouteActions {
   clearMarkers(): void
   /**
    * Takes back this session's own last object or marker edit. Does nothing to a peer's or a pull's,
-   * with one exception: undoing the edit that adopted a key removes the key, along with any edit a
-   * peer has since made inside it (#97).
+   * nor to the preset's objects and markers that the first edit adopted.
    */
   undo(): void
   /** Reapplies this session's own last undone object or marker edit. */
@@ -558,20 +556,26 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
   /**
    * Runs `fn` against one adopted key of the route's map, creating it from `source` on the first
    * call. Sets the key in the document before `adopt` fills it.
+   *
+   * Adopting and editing are two transactions. The adoption passes no origin, as the pull actions
+   * do, so the `UndoManager` never records it: it is a reading of the preset, not an edit of this
+   * session's. Only `fn` runs under `spec.origin`, so undoing the first edit takes back that edit
+   * alone and leaves the key, with whatever a peer has put inside it since (#97). Peers receive
+   * the two as two updates. Between them they hold the adopted key, which reads exactly as
+   * `readRoute` derived it from `source`.
    */
   const withAdopted = useCallback(
     <T>(spec: Adopted<T>, fn: (stored: T) => void) => {
       const root = doc.getMap('route')
-      doc.transact(() => {
-        let stored = root.get(spec.key) as T | undefined
-        if (!stored) {
-          stored = spec.create()
+      if (!root.get(spec.key)) {
+        doc.transact(() => {
+          const stored = spec.create()
           root.set(spec.key, stored)
           const source = decodeSource(root.get('source') as string | undefined)
           if (source) spec.adopt(stored, source)
-        }
-        fn(stored)
-      }, spec.origin)
+        })
+      }
+      doc.transact(() => fn(root.get(spec.key) as T), spec.origin)
     },
     [doc],
   )
@@ -621,18 +625,16 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
   }, [doc])
 
   /**
-   * Undo covers this session's own object and marker edits and nothing else, with one exception:
-   * undoing the edit that adopted a key removes the key, along with any edit a peer has since made
-   * inside it (#97).
+   * Undo covers this session's own object and marker edits and nothing else: not a peer's, not a
+   * pull's, and not the adoption a first edit makes (`withAdopted`).
    *
-   * Scoped to `root`, not to the object array: the array does not exist until the first edit, so
-   * there would be nothing to scope to here, and the transaction that creates it must itself be
-   * undoable — undoing the very first edit has to remove the adoption along with it, which falls
-   * out for free once the manager watches the document root rather than a key that might not
-   * exist yet. Isolation therefore comes from the origin, not the scope: `trackedOrigins` names
-   * `OBJECT_EDIT` and `MARKER_EDIT` explicitly, because the default, `new Set([null])`, would also
-   * capture every pull action and every peer's incoming change, none of which pass an origin at
-   * all.
+   * Scoped to `root`, not to the object array or the marker map: neither exists until its first
+   * edit, and `importRoute`, `reset` or a peer's adoption can put another in its place, so there
+   * would be nothing stable to scope to here. Watching the root covers whichever container holds the
+   * key when an edit lands. Isolation therefore comes from the origin, not the scope:
+   * `trackedOrigins` names `OBJECT_EDIT` and `MARKER_EDIT` explicitly, because the default,
+   * `new Set([null])`, would also capture every pull action, every adoption and every peer's
+   * incoming change, none of which pass an origin at all.
    *
    * `captureTimeout: 0` turns off the default merging of same-origin transactions that land
    * within 500ms of each other into a single undo step. That default suits a text editor's
@@ -779,12 +781,11 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
         })
         // The stacks outlive the transaction above: this hook's `UndoManager` is memoised on
         // `[doc]`, and importing does not replace the document. A stack item recorded against a
-        // route that has since been replaced has nothing left to mean, and redoing one is worse
-        // than useless — it re-creates the `objects` key *and its contents*, objects belonging to
-        // the previous preset now sitting under a different `source`, which is exactly the
-        // corruption the `delete` above exists to prevent. Deleting the key inside the
-        // transaction is not enough on its own, because that transaction carries no origin and
-        // the manager therefore never sees it.
+        // route that has since been replaced has nothing left to mean. Its edits sit inside a
+        // container the `delete` above discarded, so undoing or redoing it changes nothing on
+        // screen, behind a button that offered to. Deleting the key inside the transaction does
+        // not empty the stacks on its own, because that transaction carries no origin and the
+        // manager therefore never sees it.
         undoManager.clear()
         return imported
       },
@@ -806,7 +807,7 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
           root.delete('markers')
         })
         // And for the same reason as `importRoute`: the stacks are about a route that no longer
-        // exists, and redoing one of them would put its objects back under a source that is gone.
+        // exists, and nothing left on them can change what the reset route shows.
         undoManager.clear()
       },
 
