@@ -4,13 +4,19 @@
 // @vitest-environment jsdom
 import type { ReactNode } from 'react'
 import { cleanup, fireEvent } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
-import { MAP_SCALE } from '../../lib/geometry'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { MAP_SCALE, type Point } from '../../lib/geometry'
 import type { MdtStroke } from '../../lib/mdt/objects'
 import { renderEn } from '../../test/render'
 import ObjectLayer from './ObjectLayer'
 
 afterEach(cleanup)
+
+beforeAll(() => {
+  // jsdom implements neither method; a confirmed drag captures the pointer.
+  Element.prototype.setPointerCapture = () => {}
+  Element.prototype.releasePointerCapture = () => {}
+})
 
 const svg = ({ children }: { children: ReactNode }) => <svg>{children}</svg>
 
@@ -179,5 +185,82 @@ describe('Selecting a stroke', () => {
     )
     expect(container.querySelector('[data-selected="true"]')).toBeNull()
     expect(container.querySelector('[data-hit]')).toBeNull()
+  })
+})
+
+describe('Dragging a stroke', () => {
+  const withId: MdtStroke = { ...line, id: 's1' }
+  const press = (band: Element, to: { x: number; y: number }) => {
+    fireEvent.pointerDown(band, { clientX: 100, clientY: 200, pointerId: 1 })
+    fireEvent.pointerMove(band, { clientX: to.x, clientY: to.y, pointerId: 1, buttons: 1 })
+    fireEvent.pointerUp(band, { clientX: to.x, clientY: to.y, pointerId: 1 })
+  }
+
+  it('reports one move, the hand’s travel over the scale', () => {
+    const moves: [string, Point][] = []
+    const { container } = renderEn(
+      <ObjectLayer strokes={[withId]} scale={0.5} onSelect={() => {}} onMove={(id, by) => moves.push([id, by])} />,
+      { wrapper: svg },
+    )
+    press(container.querySelector('[data-hit]')!, { x: 140, y: 220 })
+    expect(moves).toEqual([['s1', { x: 80, y: 40 }]])
+  })
+
+  it('draws the stroke where the hand has carried it until the release', () => {
+    const { container } = renderEn(
+      <ObjectLayer strokes={[withId]} scale={0.5} onSelect={() => {}} onMove={() => {}} />,
+      { wrapper: svg },
+    )
+    const band = container.querySelector('[data-hit]')!
+    fireEvent.pointerDown(band, { clientX: 100, clientY: 200, pointerId: 1 })
+    fireEvent.pointerMove(band, { clientX: 140, clientY: 220, pointerId: 1, buttons: 1 })
+    // In map pixels: the layer is inside the map's own transform.
+    expect(container.querySelector('[data-testid="stroke-0"]')!.getAttribute('transform')).toBe('translate(80 40)')
+    fireEvent.pointerUp(band, { clientX: 140, clientY: 220, pointerId: 1 })
+    expect(container.querySelector('[data-testid="stroke-0"]')!.getAttribute('transform')).toBeNull()
+  })
+
+  it('still selects on a plain click', () => {
+    const picked: string[] = []
+    const { container } = renderEn(
+      <ObjectLayer strokes={[withId]} scale={0.5} onSelect={(id) => picked.push(id)} onMove={() => {}} />,
+      { wrapper: svg },
+    )
+    const band = container.querySelector('[data-hit]')!
+    press(band, { x: 100, y: 200 })
+    fireEvent.click(band)
+    expect(picked).toEqual(['s1'])
+  })
+
+  it('does not select the stroke it just dragged', () => {
+    const picked: string[] = []
+    const { container } = renderEn(
+      <ObjectLayer strokes={[withId]} scale={0.5} onSelect={(id) => picked.push(id)} onMove={() => {}} />,
+      { wrapper: svg },
+    )
+    const band = container.querySelector('[data-hit]')!
+    press(band, { x: 140, y: 220 })
+    fireEvent.click(band)
+    expect(picked).toEqual([])
+  })
+
+  it('keeps the press from the map while it can drag, and lets it through under Erase', () => {
+    // Under Select the band is a handle, so the map must not start a pan under it. Under Erase it
+    // only clicks, and the press reaches the map as it always has (`e2e/drawing.spec.ts`).
+    const heard: string[] = []
+    const mapWith = (props: Partial<React.ComponentProps<typeof ObjectLayer>>) =>
+      renderEn(
+        <g onPointerDown={() => heard.push('map')}>
+          <ObjectLayer strokes={[withId]} scale={0.5} onSelect={() => {}} {...props} />
+        </g>,
+        { wrapper: svg },
+      )
+    const { container } = mapWith({ onMove: () => {} })
+    fireEvent.pointerDown(container.querySelector('[data-hit]')!, { clientX: 100, clientY: 200, pointerId: 1 })
+    expect(heard).toEqual([])
+    cleanup()
+    const erasing = mapWith({})
+    fireEvent.pointerDown(erasing.container.querySelector('[data-hit]')!, { clientX: 100, clientY: 200, pointerId: 1 })
+    expect(heard).toEqual(['map'])
   })
 })

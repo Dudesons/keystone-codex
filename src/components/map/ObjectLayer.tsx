@@ -1,8 +1,9 @@
 // ABOUTME: The strokes and arrows an MDT preset carries, drawn over the map.
-// ABOUTME: Inert to the pointer: decoration must never eat a click meant for a blip.
+// ABOUTME: Inert to the pointer but for a stroke's band, which Select can click or drag.
 
-import { MAP_SCALE } from '../../lib/geometry'
+import { MAP_SCALE, type Point } from '../../lib/geometry'
 import type { MdtStroke } from '../../lib/mdt/objects'
+import { useObjectDrag } from './useObjectDrag'
 
 /** MDT draws a stroke at `size * 0.3`; the scale carries that from its frame to our image. */
 const widthOf = (stroke: MdtStroke) => stroke.size * 0.3 * MAP_SCALE
@@ -42,6 +43,8 @@ export default function ObjectLayer({
   testIdPrefix = 'stroke',
   selectedId,
   onSelect,
+  scale = 1,
+  onMove,
 }: {
   strokes: MdtStroke[]
   /**
@@ -66,7 +69,15 @@ export default function ObjectLayer({
    * of the time.
    */
   onSelect?: (id: string) => void
+  /** The map's zoom, which turns the hand's travel into map pixels while a stroke is dragged. */
+  scale?: number
+  /**
+   * Dragging a stroke, by how far in map pixels. Fires once, on release. Supplied only under the
+   * select tool, beside `onSelect`: under Erase the band clicks and nothing drags.
+   */
+  onMove?: (id: string, by: Point) => void
 }) {
+  const drag = useObjectDrag(scale, onMove)
   return (
     <g className="pointer-events-none">
       {strokes.map((stroke, index) => {
@@ -75,11 +86,14 @@ export default function ObjectLayer({
         // strokes carry no id at all until the document adopts them (see `useRouteDoc.ts`), so
         // comparing against `selectedId` unset must never mark one of them as selected.
         const selected = stroke.id != null && stroke.id === selectedId
+        // Drawn where the hand has carried it, until the release writes the move.
+        const by = stroke.id != null && drag.dragging?.id === stroke.id ? drag.dragging.by : null
         return (
           <g
             key={`${testIdPrefix}-${index}`}
             data-testid={`${testIdPrefix}-${index}`}
             data-selected={selected ? 'true' : undefined}
+            transform={by ? `translate(${by.x} ${by.y})` : undefined}
           >
             {selected && (
               // A wider, gold halo behind the stroke — the same colour the app already uses for
@@ -105,7 +119,19 @@ export default function ObjectLayer({
                 strokeWidth={Math.max(widthOf(stroke) * 3, 16)}
                 className="pointer-events-auto"
                 style={{ cursor: 'pointer' }}
-                onClick={() => onSelect(stroke.id!)}
+                onPointerDown={(e) => {
+                  // Under Select the band is a handle: the press is the stroke's, not the map's pan.
+                  // Under Erase nothing drags, and the press goes on to the map as it always has.
+                  if (!onMove) return
+                  e.stopPropagation()
+                  drag.press(stroke.id!, e)
+                }}
+                onPointerMove={(e) => drag.move(stroke.id!, e)}
+                onPointerUp={(e) => drag.release(stroke.id!, e)}
+                onPointerCancel={(e) => drag.cancel(stroke.id!, e)}
+                onClick={() => {
+                  if (!drag.swallowClick()) onSelect(stroke.id!)
+                }}
               />
             )}
             <polyline

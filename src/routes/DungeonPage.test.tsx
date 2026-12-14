@@ -1077,6 +1077,45 @@ describe('The drawing tools', () => {
     expect(after.y - before.y).toBeCloseTo(0, 6)
   })
 
+  /** A stroke's points, read off its own polyline: the last one in its group. */
+  const pointsOf = (stroke: Element) =>
+    stroke
+      .querySelector('polyline:last-of-type')!
+      .getAttribute('points')!
+      .trim()
+      .split(/\s+/)
+      .map((pair) => pair.split(',').map(Number))
+
+  it('moves a stroke dragged under Select, and Ctrl+Z puts it back', async () => {
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
+    sizeMap(container)
+    fireEvent.click(screen.getByRole('button', { name: 'Draw' }))
+    const surface = container.querySelector('[data-testid="draw-surface"]')!
+    fireEvent.pointerDown(surface, { clientX: 100, clientY: 100, pointerId: 1 })
+    for (const x of [120, 140, 160]) fireEvent.pointerMove(surface, { clientX: x, clientY: 100, pointerId: 1 })
+    fireEvent.pointerUp(surface, { clientX: 160, clientY: 100, pointerId: 1 })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Select' }))
+    const stroke = () => container.querySelector('[data-testid="stroke-0"]')!
+    const before = pointsOf(stroke())
+    const band = stroke().querySelector('[data-hit]')!
+    fireEvent.pointerDown(band, { clientX: 130, clientY: 100, pointerId: 2 })
+    fireEvent.pointerMove(band, { clientX: 190, clientY: 100, pointerId: 2, buttons: 1 })
+    fireEvent.pointerUp(band, { clientX: 190, clientY: 100, pointerId: 2 })
+
+    const after = pointsOf(stroke())
+    const dx = after[0][0] - before[0][0]
+    expect(dx).toBeGreaterThan(0)
+    after.forEach(([x, y], i) => {
+      expect(x - before[i][0]).toBeCloseTo(dx, 6)
+      expect(y - before[i][1]).toBeCloseTo(0, 6)
+    })
+
+    fireEvent.keyDown(document, { key: 'z', ctrlKey: true })
+    expect(pointsOf(stroke())).toEqual(before)
+  })
+
   it('has no object selectable outside the select tool', async () => {
     const { container } = await openEn(at('/d/murder-row/codex'))
     fireEvent.click(await screen.findByRole('link', { name: 'Route' }))

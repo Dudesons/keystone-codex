@@ -417,6 +417,8 @@ export default function DungeonMap({
               strokes={objects.filter((o): o is MdtStroke => o.kind === 'stroke')}
               selectedId={selectedObjectId}
               onSelect={onSelectObject}
+              scale={transform.scale}
+              onMove={onMoveObject}
             />
           )}
 
