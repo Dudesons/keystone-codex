@@ -19,7 +19,7 @@ import { cloneKey } from '../data'
 import { MdtUserError } from './errors'
 import type { Point } from '../geometry'
 import { decodeMdtString, encodeMdtString } from './string'
-import { DEFAULT_ROUTE_NAME, luaToRoute, nextColor, routeToLua, type Pull, type Route } from './route'
+import { DEFAULT_ROUTE_NAME, insertColor, luaToRoute, nextColor, routeToLua, type Pull, type Route } from './route'
 import type { LuaTable } from './cbor'
 import { luaToObjects, type MdtObject } from './objects'
 import { luaToMarkers, type Markers, type RaidMarker } from './markers'
@@ -261,7 +261,11 @@ export interface RouteActions {
    * export. Outside the undo history, like the name.
    */
   setDifficulty(level: number): void
-  addPull(): void
+  /**
+   * Adds an empty pull at `at`, at the end by default, in a colour neither neighbour has. A
+   * position outside the list is kept inside it. MDT's `AddPull(index)` (`Modules/Pulls.lua:327`).
+   */
+  addPull(at?: number): void
   removePull(index: number): void
   movePull(index: number, delta: number): void
   setPullColor(index: number, color: string): void
@@ -689,7 +693,12 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
 
       setDifficulty: (level) => doc.transact(() => doc.getMap('route').set('difficulty', level)),
 
-      addPull: () => withPulls((pulls) => pulls.push([makePull(nextColor(pulls.length))])),
+      addPull: (at) =>
+        withPulls((pulls) => {
+          const index = at === undefined ? pulls.length : Math.max(0, Math.min(at, pulls.length))
+          const colors = pulls.toArray().map((pull) => pull.get('color') as string)
+          pulls.insert(index, [makePull(insertColor(colors, index))])
+        }),
 
       removePull: (index) =>
         withPulls((pulls) => {

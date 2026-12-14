@@ -21,7 +21,7 @@ import { luaToObjects, type MdtNote, type MdtObject } from './objects'
 import { MdtUserError } from './errors'
 import { decodeMdtString, encodeMdtString } from './string'
 import { emptyRoute, luaToRoute, nextColor, routeToLua, type Route } from './route'
-import { randomRoomCode, roomName, useRouteDoc } from './useRouteDoc'
+import { randomRoomCode, roomName, useRouteDoc, type RouteActions } from './useRouteDoc'
 
 /** A second, local copy of `objects.ts`'s module-private helper — `objects.test.ts` does the same. */
 const asTable = (v: LuaValue | undefined): LuaTable | undefined => (v instanceof Map ? v : undefined)
@@ -101,6 +101,21 @@ const keysOf = (clones: { enemyIdx: number; cloneIdx: number }[]) =>
   clones.map((c) => cloneKey(c.enemyIdx, c.cloneIdx)).sort()
 
 const firstPullKeys = (route: Route) => keysOf(route.pulls[0].clones)
+
+/**
+ * Two peers in one room: a host whose route `setUp` builds before it opens the room, and a guest
+ * caught up with it. Room codes must stay unique across the file: see `SilentSocket`.
+ */
+async function twoPeers(room: string, setUp: (actions: RouteActions) => void) {
+  const host = mount()
+  act(() => setUp(host.result.current.actions))
+  act(() => host.result.current.joinRoom(room, 'host'))
+  const guest = mount()
+  act(() => guest.result.current.joinRoom(room, 'guest'))
+  const expected = host.result.current.route.pulls
+  await waitFor(() => expect(guest.result.current.route.pulls).toEqual(expected))
+  return { host, guest }
+}
 
 /**
  * `readPeers` sorts by client id, which is random, so "self" is never reliably the first
@@ -204,6 +219,70 @@ describe('Editing pulls', () => {
     act(() => result.current.actions.addPull())
     expect(result.current.route.pulls).toHaveLength(2)
     expect(result.current.route.pulls[1].color).toBe(nextColor(1))
+  })
+
+  it('inserts an empty pull before another, which moves down a place', () => {
+    const { result } = mount()
+    act(() => {
+      result.current.actions.addPull()
+      result.current.actions.toggleClones(0, packA)
+      result.current.actions.toggleClones(1, packB)
+    })
+
+    act(() => result.current.actions.addPull(1))
+
+    const pulls = result.current.route.pulls
+    expect(pulls).toHaveLength(3)
+    expect(keysOf(pulls[0].clones)).toEqual(keysOf(packA))
+    expect(pulls[1].clones).toEqual([])
+    expect(keysOf(pulls[2].clones)).toEqual(keysOf(packB))
+  })
+
+  it('gives an inserted pull a colour neither neighbour has', () => {
+    const { result } = mount()
+    act(() => result.current.actions.addPull())
+    act(() => result.current.actions.addPull(1))
+    // `nextColor(1)` belongs to the pull pushed down, `nextColor(0)` to the one before.
+    const [before, inserted, after] = result.current.route.pulls
+    expect(inserted.color).toBe(nextColor(2))
+    expect(inserted.color).not.toBe(before.color)
+    expect(inserted.color).not.toBe(after.color)
+  })
+
+  it('inserts at the top', () => {
+    const { result } = mount()
+    act(() => result.current.actions.toggleClones(0, packA))
+    act(() => result.current.actions.addPull(0))
+    expect(result.current.route.pulls[0].clones).toEqual([])
+    expect(keysOf(result.current.route.pulls[1].clones)).toEqual(keysOf(packA))
+  })
+
+  it('keeps a position outside the list inside it', () => {
+    const { result } = mount()
+    act(() => result.current.actions.toggleClones(0, packA))
+    act(() => result.current.actions.addPull(42))
+    act(() => result.current.actions.addPull(-1))
+    const pulls = result.current.route.pulls
+    expect(pulls).toHaveLength(3)
+    expect(pulls[0].clones).toEqual([])
+    expect(keysOf(pulls[1].clones)).toEqual(keysOf(packA))
+    expect(pulls[2].clones).toEqual([])
+  })
+
+  it('inserts a pull for every peer in the session', async () => {
+    const { host, guest } = await twoPeers('PULLINSERT', (actions) => {
+      actions.addPull()
+      actions.toggleClones(0, packA)
+      actions.toggleClones(1, packB)
+    })
+
+    act(() => host.result.current.actions.addPull(1))
+
+    await waitFor(() => expect(guest.result.current.route.pulls).toHaveLength(3))
+    expect(guest.result.current.route.pulls[1].clones).toEqual([])
+    expect(keysOf(guest.result.current.route.pulls[2].clones)).toEqual(keysOf(packB))
+    host.unmount()
+    guest.unmount()
   })
 
   it('renames the route', () => {
