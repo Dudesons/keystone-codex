@@ -190,7 +190,9 @@ and a bar above the map says which is in front; the route page's left column fol
 under 1280 px. On a phone a drawer covers the whole map, and the side panel, not the map, is what opens first,
 again whenever you switch between the Codex and Route tabs. Clicking a mob on the map brings the
 codex back at its entry, and a link to a pull brings the map. On the route page, placing a note or
-long-pressing a mob brings "Mob & tools" forward.
+long-pressing a mob brings "Mob & tools" forward. The map's *Legend* opens by itself only in a
+window at least 640 px wide and 500 px tall, so on a phone, upright or sideways, it waits for its
+button.
 
 ## Routes
 

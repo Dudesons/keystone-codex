@@ -13,6 +13,7 @@ import {
 import { getIndicators, tippedPacks } from '../../lib/indicators'
 import { useI18n } from '../../lib/i18n/context'
 import { MAP_HEIGHT, MAP_WIDTH, roundedPolygonPath, toPixels, type Point } from '../../lib/geometry'
+import { useMinHeight, useMinWidth } from '../../lib/media'
 import type { Peer } from '../../lib/collab/presence'
 import { MDT_STROKE_DEFAULTS, type MdtNote, type MdtObject, type MdtStroke } from '../../lib/mdt/objects'
 import MobStats from '../codex/MobStats'
@@ -48,6 +49,14 @@ const PREVIEW_STROKE: MdtStroke = {
   isArrow: false,
   ...MDT_STROKE_DEFAULTS,
 }
+
+/**
+ * The smallest window, in CSS pixels, the legend opens in by itself. The legend is 240 × 470 px.
+ * Below 640 px wide (Tailwind's `sm`) a folded side panel already covers the whole screen, and the
+ * legend would hide half the map. Below 500 px tall the map is shorter than the legend itself:
+ * that is a phone held sideways, wider than a tablet but with no room.
+ */
+export const LEGEND_OPENS_FROM = { width: 640, height: 500 } as const
 
 export interface PullMark {
   color: string
@@ -146,15 +155,26 @@ export default function DungeonMap({
   const [hoverPack, setHoverPack] = useState<number | null>(null)
   const [hoverClone, setHoverClone] = useState<string | null>(null)
   const [hoverPoi, setHoverPoi] = useState<number | null>(null)
+  const wideEnough = useMinWidth(LEGEND_OPENS_FROM.width)
+  const tallEnough = useMinHeight(LEGEND_OPENS_FROM.height)
   /**
-   * Open from the start: a pip's letter and a ring's colour are what a reader needs *before* they
-   * would know to go looking for the key to them, so the map explains itself rather than waiting
-   * to be asked. The button stays, because someone who has learnt the code wants the map bare.
+   * What the reader chose with the *Legend* button, or `null` until they press it. Until then the
+   * legend follows the window across `LEGEND_OPENS_FROM`, as the side panels follow theirs; after,
+   * a resize never undoes what the reader asked for. Not stored, for the same reason as
+   * `hiddenPips` below: a view preference does not outlive the page.
+   */
+  const [legendChoice, setLegendChoice] = useState<boolean | null>(null)
+  /**
+   * Open from the start wherever the window has room for it: a pip's letter and a ring's colour
+   * are what a reader needs *before* they would know to go looking for the key to them, so the map
+   * explains itself rather than waiting to be asked. On a phone it would hide most of the map it
+   * explains, so there it waits for the button. The button stays everywhere, because someone who
+   * has learnt the code wants the map bare.
    *
    * It sits top-right, which nothing else claims — both tooltips and the relay notice sit along
    * the top-left and centre, and the zoom cluster along the bottom-right.
    */
-  const [showLegend, setShowLegend] = useState(true)
+  const showLegend = legendChoice ?? (wideEnough && tallEnough)
   /**
    * Pip kinds the reader has switched off from the legend.
    *
@@ -504,7 +524,7 @@ export default function DungeonMap({
         transform={transform}
         onFit={fit}
         legendOpen={showLegend}
-        onToggleLegend={() => setShowLegend((v) => !v)}
+        onToggleLegend={() => setLegendChoice(!showLegend)}
         onZoom={(dir) =>
           setTransform((t) => {
             const el = containerRef.current
@@ -734,6 +754,8 @@ function MapHud({
       </span>
       <button
         className={`${btn} w-auto px-2 text-xs ${legendOpen ? 'border-gold-500 text-gold-400' : ''}`}
+        // Said as well as coloured: whether the legend is open depends on the window too.
+        aria-pressed={legendOpen}
         onClick={onToggleLegend}
       >
         {t('map.legend')}
@@ -785,9 +807,9 @@ function Legend({
     [6, t('legend.blip.trash')],
   ]
   return (
-    // `pointer-events-none` on the panel: open from the start, it covers the top-right of the map
-    // for good, and a mob that a pan or a zoom brings underneath it would otherwise stop
-    // answering the cursor. The pip rows opt back in individually with `pointer-events-auto`, so
+    // `pointer-events-none` on the panel: open from the start where there is room, it covers the
+    // top-right of the map for good, and a mob that a pan or a zoom brings underneath it would
+    // otherwise stop answering the cursor. The pip rows opt back in individually with `pointer-events-auto`, so
     // the map still hears a click through everything here that is only explanation — which is
     // why the credit below is text and not a link, and why nothing else in here is clickable.
     <div className="pointer-events-none absolute top-3 right-3 w-60 rounded border border-ink-700 bg-ink-900/95 p-3 text-xs shadow-lg">

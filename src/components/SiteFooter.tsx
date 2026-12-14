@@ -25,7 +25,8 @@ export const SOURCE_LINKS = {
  *
  * Mounted on the pages that scroll: the home page and a dungeon's Overview. The codex and route
  * tabs fill the viewport by design and have no bottom to put this at; the map's legend carries
- * the short form instead, which is also why `credits.blizzardShort` exists.
+ * the short form instead, which is also why `credits.blizzardShort` exists. On a phone the legend
+ * starts closed, so there the short form is one tap away.
  *
  * While a preview is published it cites two MDTs: the release players have, and the development
  * version the preview was read from, each named by its season in the menu's own words, so no game
