@@ -1218,8 +1218,10 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
       importRoutes: (picks) => {
         if (locked) return { opened: null, outcomes: [] }
         const mine = picks.some((p) => p.route.slug === slug)
-        // The route on screen keeps its key before the list moves on, as for every list action.
-        if (mine) keepCurrent()
+        // The route on screen keeps its key before the list moves on, but only if it has one: the save
+        // handler writes the current route's key on every edit, so a current route with no key was
+        // never edited and holds nothing to keep. A fresh dungeon then gets the imports as its whole list.
+        if (mine && readRouteString(slug, stored.current) !== null) keepCurrent()
         const outcomes = importIntoLists(picks)
         if (!mine) return { opened: null, outcomes }
         const next = loadRoutes(slug)

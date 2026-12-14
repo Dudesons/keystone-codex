@@ -3052,7 +3052,14 @@ describe('The route list', () => {
       act(() => void first.result.current.listActions.importRoutes([pick(mdtString([], 'Thursday'))]))
       first.unmount()
       const { result } = mount()
-      expect(namesOf(result.current)).toEqual(['New route', 'Thursday'])
+      expect(namesOf(result.current)).toEqual(['Thursday'])
+      expect(result.current.route.name).toBe('Thursday')
+    })
+
+    it('gives a fresh dungeon the imported routes as its whole list', () => {
+      const { result } = mount()
+      act(() => void result.current.listActions.importRoutes([pick(mdtString([], 'Thursday'))]))
+      expect(namesOf(result.current)).toEqual(['Thursday'])
       expect(result.current.route.name).toBe('Thursday')
     })
   })
