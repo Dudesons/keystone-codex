@@ -85,7 +85,7 @@ describe('A route carried by a link', () => {
     const onAcceptRoute = vi.fn()
     const onDeclineRoute = vi.fn()
     mount({ pendingRoute: 'PAYLOAD', onAcceptRoute, onDeclineRoute })
-    fireEvent.click(screen.getByRole('button', { name: 'Keep mine' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }))
     expect(onDeclineRoute).toHaveBeenCalledOnce()
     expect(onAcceptRoute).not.toHaveBeenCalled()
   })
@@ -97,11 +97,11 @@ describe('A route carried by a link', () => {
 })
 
 describe('An invitation carried by a link', () => {
-  it('names the room and warns that the local route is set aside', () => {
+  it("names the room and says the reader's routes stay as they are", () => {
     mount({ pendingRoom: 'ABC123' })
     const dialog = screen.getByRole('dialog')
     expect(dialog.textContent).toContain('ABC123')
-    expect(dialog.textContent).toMatch(/set aside/i)
+    expect(dialog.textContent).toMatch(/stay as they are/i)
   })
 
   it('carries the name field, so joining needs no hunt through the panel', () => {

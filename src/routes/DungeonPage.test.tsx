@@ -254,14 +254,14 @@ describe('Arriving with an invitation link', () => {
     expect(await screen.findByRole('dialog')).toBeDefined()
     expect(screen.queryByRole('heading', { name: 'BOSSES' })).toBeNull()
     expect(container.textContent).toContain('ABC123')
-    expect(container.textContent).toMatch(/set aside/i)
+    expect(container.textContent).toMatch(/stay as they are/i)
   })
 
   it('shows the invitation straight away when the link already points at the route address', async () => {
     const { container } = await openEn(at(`/d/${SLUG}/route?room=ABC123`))
     expect(await screen.findByRole('dialog')).toBeDefined()
     expect(container.textContent).toContain('ABC123')
-    expect(container.textContent).toMatch(/set aside/i)
+    expect(container.textContent).toMatch(/stay as they are/i)
   })
 })
 
@@ -1378,7 +1378,7 @@ describe('Arriving with a route link', () => {
 
   it('drops the offer when it is declined, and loads nothing', async () => {
     const { container } = await openEn(withRoute(`/d/${SLUG}/route`))
-    fireEvent.click(await screen.findByRole('button', { name: 'Keep mine' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Not now' }))
     expect(container.textContent).not.toContain('This link carries a route')
     expect(screen.getByText('PULLS · 1')).toBeDefined()
   })

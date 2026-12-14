@@ -972,10 +972,10 @@ describe('Copying a link to the route', () => {
 })
 
 describe('An invitation carried by a link', () => {
-  it('names the room and warns that the local route is set aside', () => {
+  it("names the room and says the reader's routes stay as they are", () => {
     const { container } = mount({ pendingRoom: 'ABC123' })
     expect(container.textContent).toContain('ABC123')
-    expect(container.textContent).toMatch(/set aside/i)
+    expect(container.textContent).toMatch(/stay as they are/i)
   })
 
   it('joins nothing until the invitation is accepted', () => {

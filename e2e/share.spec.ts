@@ -52,7 +52,7 @@ test('a link declined leaves the local route alone', async ({ page, browser }) =
   const second = await context.newPage()
   try {
     await second.goto(link)
-    await second.getByRole('button', { name: 'Keep mine' }).click()
+    await second.getByRole('button', { name: 'Not now' }).click()
     await expect(second.getByText('This link carries a route')).toHaveCount(0)
     // Still the fresh document it arrived with.
     await expect(second.getByText('PULLS · 1')).toBeVisible()
