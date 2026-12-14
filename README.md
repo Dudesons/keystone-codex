@@ -297,8 +297,8 @@ local route is safe, with a button to leave. It clears itself if the sync lands 
 
 A session that goes quiet pauses itself — the tab hidden for five minutes, or visible but
 untouched for fifteen — and disconnects rather than sitting there unattended. Nothing is lost
-when it does: the route, the room and whatever you set aside on joining are exactly as you
-left them. A *Return to the room* button in the route panel picks the connection back up.
+when it does: the route, the room and your own routes are exactly as you left them.
+A *Return to the room* button in the route panel picks the connection back up.
 
 ## Tests
 
