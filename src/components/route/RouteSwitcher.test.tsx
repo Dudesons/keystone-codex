@@ -78,6 +78,15 @@ describe('The list', () => {
     expect(screen.queryByTestId('route-list')).toBeNull()
   })
 
+  it('only closes when the route chosen is the one already open', () => {
+    const calls = mount()
+    openList()
+    fireEvent.click(within(list()).getByRole('button', { name: 'Tyrannical' }))
+    expect(calls.open).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('route-list')).toBeNull()
+    expect(document.activeElement).toBe(toggle())
+  })
+
   it('starts a new route', () => {
     const calls = mount()
     openList()

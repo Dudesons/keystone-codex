@@ -123,7 +123,12 @@ export default function RouteSwitcher({
               type="button"
               aria-current={entry.id === current ? 'true' : undefined}
               className={ENTRY_CLASS}
-              onClick={() => choose(() => onOpenRoute(entry.id))}
+              // The route already open has nothing to open: calling for it would move the reader's pull.
+              onClick={() =>
+                choose(() => {
+                  if (entry.id !== current) onOpenRoute(entry.id)
+                })
+              }
             >
               <span aria-hidden="true" className="inline-block w-4 text-gold-400">
                 {entry.id === current ? '✓' : ''}
