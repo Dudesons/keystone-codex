@@ -41,14 +41,15 @@ export default function PullMenu({ index, count, open, onOpenChange, onAction }:
   }, [open])
 
   // A press anywhere else closes it. A press on its own button does not: that button's click
-  // toggles it closed by itself.
+  // toggles it closed by itself. Heard in the capture phase: the map's drawing surface and note
+  // pins stop their presses from travelling on, which a bubble-phase listener would never hear.
   useEffect(() => {
     if (!open) return
     const onPress = (e: PointerEvent) => {
       if (!wrapper.current?.contains(e.target as Node)) onOpenChange(false)
     }
-    document.addEventListener('pointerdown', onPress)
-    return () => document.removeEventListener('pointerdown', onPress)
+    document.addEventListener('pointerdown', onPress, true)
+    return () => document.removeEventListener('pointerdown', onPress, true)
   }, [open, onOpenChange])
 
   // MDT leaves out a merge with no neighbour to merge into (`SidebarModel.lua:390-397`).
@@ -59,8 +60,10 @@ export default function PullMenu({ index, count, open, onOpenChange, onAction }:
     ...(index < count - 1 ? [{ action: 'mergeDown' as const, label: t('route.mergeDown') }] : []),
   ]
 
+  // The chosen entry unmounts, which would drop focus to the page: it goes back to the button.
   const choose = (action: PullMenuAction) => {
     onOpenChange(false)
+    toggle.current?.focus()
     onAction(action)
   }
 

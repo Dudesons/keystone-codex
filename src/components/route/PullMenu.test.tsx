@@ -16,6 +16,8 @@ function Harness({ index, count, chosen }: { index: number; count: number; chose
   return (
     <div>
       <p>Somewhere else</p>
+      {/* Stops its presses the way the map's drawing surface does. */}
+      <p onPointerDown={(e) => e.stopPropagation()}>A surface that keeps its presses</p>
       <PullMenu index={index} count={count} open={open} onOpenChange={setOpen} onAction={(a) => chosen.push(a)} />
     </div>
   )
@@ -101,6 +103,12 @@ describe('PullMenu', () => {
     document.addEventListener('keydown', listen)
     try {
       mount()
+      // The control: the same listener hears an Escape pressed while the menu is closed, so an
+      // empty list below means the menu stopped it, not that nothing was dispatched.
+      fireEvent.keyDown(toggle(), { key: 'Escape' })
+      expect(reached).toEqual(['Escape'])
+      reached.length = 0
+
       fireEvent.click(toggle())
       fireEvent.keyDown(within(menu()).getByRole('button', { name: 'Insert before' }), { key: 'Escape' })
     } finally {
@@ -114,6 +122,20 @@ describe('PullMenu', () => {
     fireEvent.click(toggle())
     fireEvent.pointerDown(screen.getByText('Somewhere else'))
     expect(screen.queryByTestId('pull-menu')).toBeNull()
+  })
+
+  it('closes on a press outside it that stops the event from travelling on', () => {
+    mount()
+    fireEvent.click(toggle())
+    fireEvent.pointerDown(screen.getByText('A surface that keeps its presses'))
+    expect(screen.queryByTestId('pull-menu')).toBeNull()
+  })
+
+  it('gives focus back to its button once an entry is chosen', () => {
+    mount()
+    fireEvent.click(toggle())
+    fireEvent.click(within(menu()).getByRole('button', { name: 'Insert after' }))
+    expect(document.activeElement).toBe(toggle())
   })
 
   it('stays open on a press inside it', () => {
