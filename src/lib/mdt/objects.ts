@@ -245,6 +245,16 @@ export const MDT_STROKE_DEFAULTS = Object.freeze({ size: 5, smooth: true, layer:
 export const MDT_ARROW_DEFAULTS = Object.freeze({ size: 13, smooth: false, layer: -8 })
 
 /**
+ * The object moved by `by`, in map pixels: every point of a stroke, or a note's position. No other
+ * field changes, `from` and `id` included, so a moved preset object still claims its entry and
+ * `objectsToLua` synthesises it because its points no longer match.
+ */
+export function translateObject(object: MdtObject, by: Point): MdtObject {
+  const shift = (p: Point): Point => ({ x: p.x + by.x, y: p.y + by.y })
+  return object.kind === 'note' ? { ...object, at: shift(object.at) } : { ...object, points: object.points.map(shift) }
+}
+
+/**
  * The angle MDT stores in an arrow's `t`, in radians and in MDT's own coordinate space.
  *
  * Derived from the two real arrows in `__fixtures__/real-export-strokes.txt`, whose endpoints and

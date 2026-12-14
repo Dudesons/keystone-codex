@@ -4,9 +4,16 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { MAP_SCALE, toPixels } from '../geometry'
+import { MAP_SCALE, toMdtCoords, toPixels } from '../geometry'
 import { decodeMdtString } from './string'
-import { arrowAngle, luaToObjects, MDT_ARROW_DEFAULTS, MDT_STROKE_DEFAULTS, objectsToLua } from './objects'
+import {
+  arrowAngle,
+  luaToObjects,
+  MDT_ARROW_DEFAULTS,
+  MDT_STROKE_DEFAULTS,
+  objectsToLua,
+  translateObject,
+} from './objects'
 import type { MdtNote, MdtStroke } from './objects'
 import type { LuaTable, LuaValue } from './cbor'
 
@@ -421,5 +428,100 @@ describe('objectsToLua — synthesising', () => {
     const [read] = luaToObjects(preset)
     expect(read).toMatchObject({ kind: 'note', sublevel: 1, text: 'here' })
     expect(read.kind === 'note' && read.at.x).toBeCloseTo(note.at.x, 6)
+  })
+})
+
+describe('translateObject', () => {
+  const stroke: MdtStroke = {
+    kind: 'stroke',
+    points: [
+      { x: 10, y: 20 },
+      { x: 30, y: 40 },
+    ],
+    sublevel: 1,
+    color: 'ff365c',
+    size: 7,
+    smooth: true,
+    layer: -8,
+    isArrow: false,
+    from: 3,
+    id: 'a:1',
+  }
+  const note: MdtNote = { kind: 'note', at: { x: 5, y: 6 }, sublevel: 1, text: 'here', from: 2, id: 'a:2' }
+
+  it('shifts every point of a stroke, and nothing else', () => {
+    expect(translateObject(stroke, { x: 3, y: -4 })).toEqual({
+      ...stroke,
+      points: [
+        { x: 13, y: 16 },
+        { x: 33, y: 36 },
+      ],
+    })
+  })
+
+  it('shifts a note’s position, and nothing else', () => {
+    expect(translateObject(note, { x: -5, y: 10 })).toEqual({ ...note, at: { x: 0, y: 16 } })
+  })
+
+  it('leaves the object it was given as it was', () => {
+    const before = structuredClone(stroke)
+    translateObject(stroke, { x: 1, y: 1 })
+    expect(stroke).toEqual(before)
+  })
+})
+
+describe('objectsToLua — a moved object', () => {
+  // Ten of MDT's units right and five down: whole units, so every moved coordinate is still one MDT
+  // writes at one decimal, and the reread can be compared to six places.
+  const by = toPixels(10, -5)
+
+  runDrawn('synthesises a moved preset stroke, every point where the move put it', () => {
+    const source = decodeMdtString(drawn).table
+    const objects = luaToObjects(source)
+    const index = objects.findIndex((o) => o.kind === 'stroke' && !o.isArrow)
+    const original = objects[index] as MdtStroke
+    const moved = translateObject(original, by) as MdtStroke
+
+    const out = objectsToLua(
+      source,
+      objects.map((o, i) => (i === index ? moved : o)),
+    )
+
+    // Not handed back verbatim: the entry it was read from is not in the output.
+    expect([...out.values()]).not.toContain(asTable(source.get('objects'))!.get(original.from!))
+    const preset: LuaTable = new Map()
+    preset.set('objects', out)
+    const reread = luaToObjects(preset).find(
+      (o): o is MdtStroke =>
+        o.kind === 'stroke' &&
+        Math.abs(o.points[0].x - moved.points[0].x) < 1e-6 &&
+        Math.abs(o.points[0].y - moved.points[0].y) < 1e-6,
+    )!
+    expect(reread.points).toHaveLength(moved.points.length)
+    reread.points.forEach((p, i) => {
+      expect(p.x).toBeCloseTo(moved.points[i].x, 6)
+      expect(p.y).toBeCloseTo(moved.points[i].y, 6)
+    })
+  })
+
+  runDrawn('keeps a moved arrow pointing the way it did', () => {
+    const source = decodeMdtString(drawn).table
+    const objects = luaToObjects(source)
+    const index = objects.findIndex((o) => o.kind === 'stroke' && o.isArrow)
+    const arrow = objects[index] as MdtStroke
+    const moved = translateObject(arrow, by) as MdtStroke
+
+    const out = objectsToLua(
+      source,
+      objects.map((o, i) => (i === index ? moved : o)),
+    )
+
+    // The moved arrow's entry is the one whose `l` starts where the moved arrow starts.
+    const first = toMdtCoords(moved.points[0].x, moved.points[0].y)
+    const entry = [...out.values()].map((v) => asTable(v)!).find((e) => {
+      const l = asTable(e.get('l'))
+      return l?.get(1) === first.x.toFixed(1) && l?.get(2) === first.y.toFixed(1)
+    })!
+    expect(asTable(entry.get('t'))!.get(1)).toBeCloseTo(arrowAngle(arrow.points), 9)
   })
 })
