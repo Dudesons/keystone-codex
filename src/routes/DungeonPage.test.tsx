@@ -10,6 +10,8 @@ import { Awareness } from 'y-protocols/awareness'
 import { loadDungeon } from '../lib/codex'
 import { cloneKey, dungeonName, getLookup } from '../lib/data'
 import { MAP_SCALE } from '../lib/geometry'
+import { enemyHealth } from '../lib/health'
+import { formatHealth } from '../lib/i18n/format'
 import { useRouteDoc } from '../lib/mdt/useRouteDoc'
 import { emptyRoute, nextColor, routeToLua } from '../lib/mdt/route'
 import { encodeMdtString } from '../lib/mdt/string'
@@ -192,6 +194,29 @@ describe('Header', () => {
   it('names a dungeon as MDT’s menu does, not by its englishName', async () => {
     await openEn(at('/d/kings-rest/codex'))
     expect(await screen.findByRole('heading', { level: 1, name: "Kings' Rest" })).toBeDefined()
+  })
+})
+
+describe('Key level', () => {
+  it('shows the level in the header, +10 for a fresh route', async () => {
+    await openEn(at(`/d/${SLUG}/codex`))
+    await loaded()
+    expect((screen.getByLabelText('Key level') as HTMLSelectElement).value).toBe('10')
+  })
+
+  it('recomputes the health on the cards when the level changes', async () => {
+    const { container } = await openEn(at(`/d/${SLUG}/codex`))
+    await loaded()
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Key level'), { target: { value: '15' } })
+    })
+    const card = container.querySelector<HTMLElement>('article[data-npc]')!
+    const enemy = lookup.enemyById.get(Number(card.dataset.npc))!
+    // `enemyHealth` and `formatHealth` are pinned against MDT in their own tests; this proves the
+    // page hands its cards the level picked in its header.
+    expect(within(card).getByTestId('mob-health').textContent).toBe(
+      `${formatHealth('en', enemyHealth(enemy, 15))} HP`,
+    )
   })
 })
 

@@ -1,4 +1,4 @@
-// ABOUTME: Tests the forces / share / score block shared by the map tooltip and the mob panel.
+// ABOUTME: Tests the map tooltip's and the mob panel's shared block: forces, share, health, score and its colour.
 // ABOUTME: Reads the real dungeon pool: the numbers under test are the committed ones.
 
 // @vitest-environment jsdom
@@ -6,6 +6,7 @@ import { cleanup, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { loadDungeon } from '../../lib/codex'
 import { getLookup } from '../../lib/data'
+import { KeyLevelProvider } from '../../lib/keyLevel'
 import { renderEn, renderFr } from '../../test/render'
 import MobStats from './MobStats'
 import type { Enemy } from '../../lib/types'
@@ -56,16 +57,40 @@ describe('MobStats', () => {
     expect(screen.getByTestId('mob-share').textContent).toContain(',')
   })
 
-  it('hides the forces count when told to, keeping the share and the score', () => {
-    renderEn(<MobStats enemy={byName('Bribed Captain')} dungeon={dungeon} showForces={false} />)
+  it('leaves the forces count to the card below, keeping the share and the score', () => {
+    renderEn(<MobStats enemy={byName('Bribed Captain')} dungeon={dungeon} cardBelow />)
     expect(screen.queryByText('35 forces')).toBeNull()
+    expect(screen.queryByTestId('mob-health')).toBeNull()
     expect(screen.getByTestId('mob-share')).toBeDefined()
     expect(screen.getByTestId('mob-score')).toBeDefined()
   })
 
-  it('shows nothing for a forceless mob once the count is hidden, rather than repeating the same sentence a `MobCard` header below already says', () => {
+  it('shows nothing for a forceless mob with a card below, rather than repeating what its header already says', () => {
     const free = dungeon.enemies.find((e) => e.count === 0)!
-    const { container } = renderEn(<MobStats enemy={free} dungeon={dungeon} showForces={false} />)
+    const { container } = renderEn(<MobStats enemy={free} dungeon={dungeon} cardBelow />)
     expect(container.textContent).toBe('')
+  })
+
+  it('shows one unit’s health at +10 when the page provides no level', () => {
+    renderEn(<MobStats enemy={byName('Bribed Captain')} dungeon={dungeon} />)
+    // 7,783,812 × 2.21 = 17,202,224.52 → 17,202,225
+    expect(screen.getByTestId('mob-health').textContent).toBe('17.20M HP')
+  })
+
+  it('shows a boss’s health, though it gives no forces', () => {
+    renderEn(<MobStats enemy={byName('Xathuux the Annihilator')} dungeon={dungeon} />)
+    expect(screen.getByText('no forces')).toBeDefined()
+    // 23,648,734 × 2.30 = 54,392,088.2 → 54,392,088
+    expect(screen.getByTestId('mob-health').textContent).toBe('54.39M HP')
+  })
+
+  it('follows the level the page provides', () => {
+    renderEn(
+      <KeyLevelProvider level={20}>
+        <MobStats enemy={byName('Bribed Captain')} dungeon={dungeon} />
+      </KeyLevelProvider>,
+    )
+    // 7,783,812 × 5.72 = 44,523,404.64 → 44,523,405
+    expect(screen.getByTestId('mob-health').textContent).toBe('44.52M HP')
   })
 })

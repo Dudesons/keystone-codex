@@ -122,6 +122,15 @@ type MarkerMap = Y.Map<number>
  * `objects` and `markers` are two such keys. A feature that edits something else the preset
  * carries describes its key the same way and goes through `withAdopted`, so adoption, undo and the
  * deletions above keep one shape. See `docs/plans/2026-12-14-raid-markers-design.md`, decision 3.
+ *
+ * `difficulty`, the key level, is the exception, though the preset carries it too. An edit
+ * replaces the level whole, so nothing of the preset's has to be adopted before it applies, and
+ * the level stays outside undo, like the name. It keeps the rest of the shape: absent until set,
+ * read from `source` meanwhile, and deleted by `importRoute` and `reset`.
+ *
+ * Between peers the key is last-writer-wins, as the adopted keys are. A level picked while a
+ * peer imports survives the import: its delete removes only the value the importer had seen, so
+ * the new preset then shows the picked level rather than its own.
  */
 interface Adopted<T> {
   key: string
@@ -210,6 +219,13 @@ function readRoute(root: Y.Map<unknown>, slug: string, mdtIndex: number): Route 
 
   const source = decodeSource(root.get('source') as string | undefined)
 
+  // Set here once somebody picks a level; until then, the level the imported preset came with,
+  // which `source` carries and `routeToLua` writes back unchanged.
+  const storedDifficulty = root.get('difficulty')
+  const fromSource = source?.get('difficulty')
+  const difficulty =
+    typeof storedDifficulty === 'number' ? storedDifficulty : typeof fromSource === 'number' ? fromSource : undefined
+
   // Absent until the first object edit: while it is, `objects` stays derived from `source`
   // exactly as before this key existed at all, so a session that never draws never writes it.
   const stored = root.get('objects') as Y.Array<ObjectMap> | undefined
@@ -220,6 +236,7 @@ function readRoute(root: Y.Map<unknown>, slug: string, mdtIndex: number): Route 
     slug,
     mdtIndex,
     pulls: pulls.length ? pulls : [{ color: nextColor(0), clones: [] }],
+    difficulty,
     source,
     objects,
     markers: readMarkers(root, source),
@@ -240,6 +257,11 @@ function seed(doc: Y.Doc, route: Route, sourceString?: string) {
 
 export interface RouteActions {
   setName(name: string): void
+  /**
+   * The key level health is shown at: MDT's `difficulty`, shared with the session and written on
+   * export. Outside the undo history, like the name.
+   */
+  setDifficulty(level: number): void
   addPull(): void
   removePull(index: number): void
   movePull(index: number, delta: number): void
@@ -663,6 +685,8 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
     () => ({
       setName: (name) => doc.transact(() => doc.getMap('route').set('name', name)),
 
+      setDifficulty: (level) => doc.transact(() => doc.getMap('route').set('difficulty', level)),
+
       addPull: () => withPulls((pulls) => pulls.push([makePull(nextColor(pulls.length))])),
 
       removePull: (index) =>
@@ -734,6 +758,9 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
         doc.transact(() => {
           root.set('name', imported.name)
           root.set('source', mdtString)
+          // The level set for the route this replaces is not this preset's: its own, from
+          // `source`, takes over, or none.
+          root.delete('difficulty')
           const pulls = new Y.Array<PullMap>()
           root.set('pulls', pulls)
           pulls.push(imported.pulls.map((p) => makePull(p.color, p.clones.map(refKey))))
@@ -767,6 +794,7 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
           const root = doc.getMap('route')
           root.set('name', DEFAULT_ROUTE_NAME)
           root.delete('source')
+          root.delete('difficulty')
           const pulls = new Y.Array<PullMap>()
           root.set('pulls', pulls)
           pulls.push([makePull(nextColor(0))])

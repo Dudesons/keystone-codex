@@ -75,6 +75,18 @@ describe('diffDungeon', () => {
     expect(findings.find((f) => f.what.includes('textureFolder')).action).toContain('build:maps')
   })
 
+  it('reports a mob that starts ignoring Fortified, which changes its health', () => {
+    const first = withoutAffix.enemies[0]
+    const exempt = {
+      ...withoutAffix,
+      enemies: [{ ...first, ignoreFortified: true }, ...withoutAffix.enemies.slice(1)],
+    }
+    const findings = diffDungeon(withoutAffix, exempt)
+    const changed = findings.find((f) => f.what === 'ignoreFortified changed')
+    expect(changed.subject).toBe(`${first.id} ${first.name}`)
+    expect(changed.detail).toBe('undefined -> true')
+  })
+
   it('counts clones without naming where they are', () => {
     const first = withoutAffix.enemies[0]
     const fewer = {

@@ -211,7 +211,8 @@ do not replace this module with a library.
 ### Never lose what we cannot edit
 
 An MDT preset carries drawings, notes, rift offsets, assignments. We know how to edit
-`value.pulls`, `objects` and `value.enemyAssignments`, MDT's raid target markers.
+`value.pulls`, `objects`, `value.enemyAssignments` (MDT's raid target markers) and `difficulty`
+(the key level).
 [route.ts](../../../src/lib/mdt/route.ts) therefore keeps the original Lua table in
 `Route.source`, and `routeToLua()` starts from that table: re-exporting an imported route hands
 back everything we never learned to edit, byte for byte.

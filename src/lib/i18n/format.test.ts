@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import { en } from './en'
 import { fr } from './fr'
-import { formatNumber, formatPercent, interpolate, pluralize, translate } from './format'
+import { formatHealth, formatNumber, formatPercent, interpolate, pluralize, translate } from './format'
 
 describe('interpolate', () => {
   it('substitutes named placeholders', () => {
@@ -65,6 +65,39 @@ describe('pluralize', () => {
   it('exposes `n` without it having to be passed, and accepts extra parameters', () => {
     expect(pluralize(en, 'en', 'route.imported', 1, { name: 'k0' })).toBe('“k0” imported: 1 pull.')
     expect(pluralize(en, 'en', 'route.imported', 5, { name: 'k0' })).toBe('“k0” imported: 5 pulls.')
+  })
+})
+
+describe('formatHealth', () => {
+  /*
+   * MDT's FormatEnemyHealth (MythicDungeonTools.lua:172-183) prints one decimal in thousands, two
+   * in millions and three in billions: 973.0k, 17.20m, 1.235b. The digits here must be the same;
+   * the separator and the suffix are the reader's language's.
+   */
+  it('prints MDT’s digits at each magnitude, in English', () => {
+    expect(formatHealth('en', 850)).toBe('850')
+    expect(formatHealth('en', 972_977)).toBe('973.0K')
+    expect(formatHealth('en', 17_202_225)).toBe('17.20M')
+    expect(formatHealth('en', 1_234_567_890)).toBe('1.235B')
+  })
+
+  it('rounds the binary double MDT rounds, not the exact decimal', () => {
+    // C's ("%.2f"):format(17205000 / 1e6) and ("%.1f"):format(12350 / 1e3) print 17.20 and 12.3,
+    // where `Intl` rounds the exact decimal half up and prints 17.21M and 12.4K.
+    expect(formatHealth('en', 17_205_000)).toBe('17.20M')
+    expect(formatHealth('en', 12_350)).toBe('12.3K')
+  })
+
+  it('writes the decimal comma and the French suffix', () => {
+    // `\s` rather than a literal space: fr-FR puts a no-break space before the suffix.
+    expect(formatHealth('fr', 972_977)).toMatch(/^973,0\sk$/)
+    expect(formatHealth('fr', 17_202_225)).toMatch(/^17,20\sM$/)
+    expect(formatHealth('fr', 1_234_567_890)).toMatch(/^1,235\sMd$/)
+  })
+
+  it('names the unit in each language', () => {
+    expect(translate(en, 'common.health', { n: '17.20M' })).toBe('17.20M HP')
+    expect(translate(fr, 'common.health', { n: '17,20 M' })).toBe('17,20 M PV')
   })
 })
 

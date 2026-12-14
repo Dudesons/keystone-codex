@@ -12,6 +12,9 @@ import { MdtUserError } from '../../lib/mdt/errors'
 import type { Peer } from '../../lib/collab/presence'
 import type { CollabState, RouteActions } from '../../lib/mdt/useRouteDoc'
 import { renderEn, renderFr } from '../../test/render'
+import { DEFAULT_KEY_LEVEL, pullHealth } from '../../lib/health'
+import { formatHealth } from '../../lib/i18n/format'
+import { KeyLevelProvider } from '../../lib/keyLevel'
 import RoutePanel, { LINK_LIMIT, routeLink, sessionLink } from './RoutePanel'
 
 afterEach(cleanup)
@@ -222,6 +225,33 @@ describe('Pull list', () => {
     fireEvent.mouseEnter(item)
     fireEvent.mouseLeave(item)
     expect(hovered).toEqual([0, null])
+  })
+
+  it('gives each pull its total health at the level on the page', () => {
+    const { container } = mount()
+    const rows = container.querySelectorAll('ol > li')
+    packs.slice(0, 2).forEach((pack, i) => {
+      // `pullHealth` is pinned against MDT's numbers in health.test.ts; this proves the row sums
+      // its own pull's clones, at the page's level, and names the unit.
+      const total = pullHealth(pack.members, lookup, DEFAULT_KEY_LEVEL)
+      expect(total).toBeGreaterThan(0)
+      expect(within(rows[i] as HTMLElement).getByTestId('pull-health').textContent).toBe(
+        `${formatHealth('en', total)} HP`,
+      )
+    })
+  })
+
+  it('recomputes the totals at the level the page provides', () => {
+    const { container } = mount({}, (ui) => renderEn(<KeyLevelProvider level={18}>{ui}</KeyLevelProvider>))
+    const first = container.querySelector('ol > li') as HTMLElement
+    expect(within(first).getByTestId('pull-health').textContent).toBe(
+      `${formatHealth('en', pullHealth(packs[0].members, lookup, 18))} HP`,
+    )
+  })
+
+  it('shows no health on an empty pull', () => {
+    const { container } = mount({ route: emptyRoute(SLUG, MDT_INDEX) })
+    expect(container.querySelector('[data-testid="pull-health"]')).toBeNull()
   })
 })
 

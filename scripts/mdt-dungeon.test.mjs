@@ -90,6 +90,18 @@ describe('Mobs', () => {
   it('defaults a missing scale to 1 rather than leaving it undefined', () => {
     expect(dungeon.enemies.every((e) => typeof e.scale === 'number' && e.scale > 0)).toBe(true)
   })
+
+  it('reads ignoreFortified when MDT sets it, and leaves it undefined otherwise', () => {
+    // No dungeon file sets it, in the installed release or in ptr-12.2: only MDT's code reads
+    // it (`data.ignoreFortified`). So the real fixture is patched in memory, one enemy gaining
+    // the field the way MDT's files write their flags.
+    expect(dungeon.enemies.every((e) => e.ignoreFortified === undefined)).toBe(true)
+    const patchedSource = source.replace('["id"] = 270306,', '["id"] = 270306,\n    ["ignoreFortified"] = true,')
+    expect(patchedSource).not.toBe(source)
+    const patched = parseDungeon(patchedSource, 'AltarOfFangs', () => {})
+    expect(patched.enemies.find((e) => e.id === 270306).ignoreFortified).toBe(true)
+    expect(patched.enemies.filter((e) => e.ignoreFortified !== undefined)).toHaveLength(1)
+  })
 })
 
 describe('Clones', () => {

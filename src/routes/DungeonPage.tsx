@@ -4,6 +4,7 @@
 import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import DungeonHeader from '../components/DungeonHeader'
+import KeyLevelField from '../components/KeyLevelField'
 import ViewSwitch from '../components/ViewSwitch'
 import UnknownDungeon from '../components/UnknownDungeon'
 import DungeonMap, { type MapFocus, type PullMark, type PullShape } from '../components/map/DungeonMap'
@@ -18,6 +19,8 @@ import { DEFAULT_MARKER } from '../components/route/MarkerPalette'
 import { loadDungeon } from '../lib/codex'
 import { cloneKey, getLookup, isDungeon } from '../lib/data'
 import { inFront, switchViews, useDocked, type PageMode, type View } from '../lib/docking'
+import { keyLevel } from '../lib/health'
+import { KeyLevelProvider } from '../lib/keyLevel'
 import type { RaidMarker } from '../lib/mdt/markers'
 import { MDT_ARROW_DEFAULTS, MDT_STROKE_DEFAULTS } from '../lib/mdt/objects'
 import { toCssColor } from '../lib/mdt/route'
@@ -347,6 +350,8 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
 
   const selectedMob = npcId ? Number(npcId) : null
   const hasRoute = route.pulls.some((p) => p.clones.length > 0)
+  /** The level every health on the page is shown at: the route's, or +10 until one is picked. */
+  const level = keyLevel(route.difficulty)
 
   // A briefing chip links to `…/codex/mob/<npc>#spell-<id>`. Reading the fragment here rather
   // than in the panel keeps the panel router-free, the same split as `selectedMob` above.
@@ -569,194 +574,197 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
   const panelEnemy = panelNpc != null ? (lookup.enemyById.get(panelNpc) ?? null) : null
 
   return (
-    <div className="flex h-full flex-col">
-      <DungeonHeader
-        slug={slug}
-        lookup={lookup}
-        view={mode}
-        note={hasRoute ? t('dungeon.route', { name: route.name }) : undefined}
-      >
-        {collab.status !== 'off' && (
-          <span className="rounded border border-threat-low/40 bg-threat-low/10 px-2 py-1 text-[11px] text-threat-low">
-            {collab.room} · {collab.peers.length}
-          </span>
-        )}
-      </DungeonHeader>
+    <KeyLevelProvider level={level}>
+      <div className="flex h-full flex-col">
+        <DungeonHeader
+          slug={slug}
+          lookup={lookup}
+          view={mode}
+          note={hasRoute ? t('dungeon.route', { name: route.name }) : undefined}
+        >
+          <KeyLevelField level={level} onChange={actions.setDifficulty} />
+          {collab.status !== 'off' && (
+            <span className="rounded border border-threat-low/40 bg-threat-low/10 px-2 py-1 text-[11px] text-threat-low">
+              {collab.room} · {collab.peers.length}
+            </span>
+          )}
+        </DungeonHeader>
 
-      <ViewSwitch mode={mode} views={switchViews(mode, docked)} front={front} onChoose={setChosen} />
+        <ViewSwitch mode={mode} views={switchViews(mode, docked)} front={front} onChoose={setChosen} />
 
-      <div className="relative flex min-h-0 flex-1">
-        {mode === 'route' && (
+        <div className="relative flex min-h-0 flex-1">
+          {mode === 'route' && (
+            <aside
+              data-testid="mob-panel"
+              hidden={!docked.tools && front !== 'tools'}
+              className={`thin-scroll space-y-2 overflow-y-auto border-r border-ink-800 bg-ink-900 p-3 ${
+                docked.tools ? 'w-[360px] shrink-0' : DRAWER.left
+              }`}
+            >
+              <ObjectToolbar
+                tool={tool}
+                onTool={setTool}
+                colour={colour}
+                size={size}
+                onColour={setColour}
+                onSize={setSize}
+                canUndo={canUndo}
+                canRedo={canRedo}
+                onUndo={actions.undo}
+                onRedo={actions.redo}
+                marker={chosenMarker}
+                onMarker={setChosenMarker}
+                canClearMarkers={Object.keys(route.markers).length > 0}
+                onClearMarkers={actions.clearMarkers}
+              />
+              {/* Weighing a pack and marking the map are different tasks; 360px shared between
+                  them would serve neither. What decides is whether there is an object to edit, not
+                  whether a tool is up: with a tool up and nothing selected the editor has only a
+                  hint to show, and trading a whole mob card for a sentence takes the codex away
+                  from someone whose hand is on the pencil but whose eye is still on the pack. */}
+              {editing == null ? (
+                <MobPanel
+                  slug={slug}
+                  dungeon={lookup.dungeon}
+                  enemy={panelEnemy}
+                  frozen={frozenNpc != null}
+                  onUnfreeze={() => setFrozenNpc(null)}
+                />
+              ) : (
+                <ObjectEditor
+                  object={editing}
+                  onChange={(o) => o.id && actions.updateObject(o.id, o)}
+                  onDelete={() => {
+                    if (editing?.id) actions.removeObject(editing.id)
+                    setSelectedObject(null)
+                  }}
+                />
+              )}
+            </aside>
+          )}
+          <div className="min-w-0 flex-1">
+            <DungeonMap
+              slug={slug}
+              lookup={lookup}
+              highlighted={highlighted}
+              pullMarks={pullMarks}
+              pullShapes={pullShapes}
+              objects={mode === 'route' ? route.objects : undefined}
+              markers={mode === 'route' ? route.markers : undefined}
+              hoveredPull={hoveredPull}
+              selectedPack={mode === 'codex' ? selectedPack : null}
+              onCloneClick={handleCloneClick}
+              // Route mode only: in the codex tab nothing reads `cursorNpc`/`panelNpc`, so
+              // wiring this unconditionally would re-render `DungeonView` — and with it an
+              // unmemoised `CodexPanel` full of `MobCard`s — on every blip enter and leave for no
+              // reader at all.
+              onHoverClone={mode === 'route' ? handleHoverClone : undefined}
+              onCloneContextMenu={mode === 'route' ? handleCloneContextMenu : undefined}
+              // Hidden whenever nothing is frozen (the column already follows the hover), and
+              // also while the cursor sits on the very mob just frozen by a right-click — that
+              // gesture leaves the map's own `hoverClone` pointed at that mob, and a tooltip
+              // would repeat exactly what the column now pins. Compared by enemy id, not clone
+              // key: hovering a *different clone of the same frozen enemy* hides the tooltip too,
+              // on purpose — the column already shows that enemy's numbers, so repeating them in
+              // a tooltip would be the same redundancy this suppression exists to prevent.
+              suppressCloneTooltip={mode === 'route' && (frozenNpc == null || cursorNpc === frozenNpc)}
+              selectedObjectId={tool === 'select' ? selectedObject : null}
+              onSelectObject={tool === 'select' || tool === 'erase' ? handleObjectClick : undefined}
+              onMoveObject={
+                tool === 'select'
+                  ? (id: string, at: Point) => {
+                      const object = route.objects.find((o) => o.id === id)
+                      if (object?.kind === 'note') actions.updateObject(id, { ...object, at })
+                    }
+                  : undefined
+              }
+              drawing={drawing}
+              previewStroke={
+                progress.length > 1
+                  ? {
+                      kind: 'stroke',
+                      points: progress,
+                      sublevel: 1,
+                      color: colour,
+                      isArrow: tool === 'arrow',
+                      ...(tool === 'arrow' ? MDT_ARROW_DEFAULTS : MDT_STROKE_DEFAULTS),
+                      size,
+                    }
+                  : null
+              }
+              onPullClick={setCurrentPull}
+              focus={focus}
+              showPackOutlines
+              cursors={collab.status === 'off' ? undefined : collab.peers}
+              onCursorMove={collab.status === 'off' ? undefined : setCursor}
+              notice={
+                collab.status === 'off' ? undefined : (
+                  <RelayNotice
+                    // A pause is a decision, not a failure: "the relay is not answering" would be
+                    // a lie, and the panel already says what happened.
+                    stalled={collab.status !== 'paused' && !collab.synced}
+                    onLeave={handleLeaveRoom}
+                  />
+                )
+              }
+            />
+          </div>
+
           <aside
-            data-testid="mob-panel"
-            hidden={!docked.tools && front !== 'tools'}
-            className={`thin-scroll space-y-2 overflow-y-auto border-r border-ink-800 bg-ink-900 p-3 ${
-              docked.tools ? 'w-[360px] shrink-0' : DRAWER.left
+            hidden={!docked.panel && front !== 'panel'}
+            className={`thin-scroll overflow-y-auto border-l border-ink-800 bg-ink-900 p-3 ${
+              docked.panel ? 'w-[400px] shrink-0' : DRAWER.right
             }`}
           >
-            <ObjectToolbar
-              tool={tool}
-              onTool={setTool}
-              colour={colour}
-              size={size}
-              onColour={setColour}
-              onSize={setSize}
-              canUndo={canUndo}
-              canRedo={canRedo}
-              onUndo={actions.undo}
-              onRedo={actions.redo}
-              marker={chosenMarker}
-              onMarker={setChosenMarker}
-              canClearMarkers={Object.keys(route.markers).length > 0}
-              onClearMarkers={actions.clearMarkers}
-            />
-            {/* Weighing a pack and marking the map are different tasks; 360px shared between
-                them would serve neither. What decides is whether there is an object to edit, not
-                whether a tool is up: with a tool up and nothing selected the editor has only a
-                hint to show, and trading a whole mob card for a sentence takes the codex away
-                from someone whose hand is on the pencil but whose eye is still on the pack. */}
-            {editing == null ? (
-              <MobPanel
+            {mode === 'codex' ? (
+              <CodexPanel
                 slug={slug}
-                dungeon={lookup.dungeon}
-                enemy={panelEnemy}
-                frozen={frozenNpc != null}
-                onUnfreeze={() => setFrozenNpc(null)}
+                lookup={lookup}
+                selectedPack={selectedPack}
+                selectedMob={selectedMob}
+                focusNpc={focusNpc}
+                focusSpell={focusSpell}
+                pullByNpc={pullByNpc}
+                onSelectMob={(id) => {
+                  setFocusNpc(id)
+                  navigate(id == null ? `/d/${slug}/codex` : `/d/${slug}/codex/mob/${id}`)
+                }}
+                onHoverMob={setHoveredNpc}
+                onClearSelection={() => {
+                  setSelectedPack(null)
+                  setFocusNpc(null)
+                }}
               />
             ) : (
-              <ObjectEditor
-                object={editing}
-                onChange={(o) => o.id && actions.updateObject(o.id, o)}
-                onDelete={() => {
-                  if (editing?.id) actions.removeObject(editing.id)
-                  setSelectedObject(null)
+              <RoutePanel
+                slug={slug}
+                lookup={lookup}
+                route={route}
+                actions={actions}
+                currentPull={currentPull}
+                onCurrentPullChange={setCurrentPull}
+                hoveredPull={hoveredPull}
+                onHoverPull={setHoveredPull}
+                onFocusMob={(id) => {
+                  setFocusNpc(id)
+                  navigate(`/d/${slug}/codex/mob/${id}`)
                 }}
+                onHoverMob={handleHoverMob}
+                collab={collab}
+                onJoinRoom={joinRoom}
+                onLeaveRoom={handleLeaveRoom}
+                onResumeRoom={resumeRoom}
+                onSetIdentity={setIdentity}
+                pendingRoom={pendingRoom}
+                onDeclineRoom={declineRoom}
+                pendingRoute={pendingRoute}
+                onRouteLoaded={routeLoaded}
+                onDeclineRoute={declineRoute}
               />
             )}
           </aside>
-        )}
-        <div className="min-w-0 flex-1">
-          <DungeonMap
-            slug={slug}
-            lookup={lookup}
-            highlighted={highlighted}
-            pullMarks={pullMarks}
-            pullShapes={pullShapes}
-            objects={mode === 'route' ? route.objects : undefined}
-            markers={mode === 'route' ? route.markers : undefined}
-            hoveredPull={hoveredPull}
-            selectedPack={mode === 'codex' ? selectedPack : null}
-            onCloneClick={handleCloneClick}
-            // Route mode only: in the codex tab nothing reads `cursorNpc`/`panelNpc`, so
-            // wiring this unconditionally would re-render `DungeonView` — and with it an
-            // unmemoised `CodexPanel` full of `MobCard`s — on every blip enter and leave for no
-            // reader at all.
-            onHoverClone={mode === 'route' ? handleHoverClone : undefined}
-            onCloneContextMenu={mode === 'route' ? handleCloneContextMenu : undefined}
-            // Hidden whenever nothing is frozen (the column already follows the hover), and
-            // also while the cursor sits on the very mob just frozen by a right-click — that
-            // gesture leaves the map's own `hoverClone` pointed at that mob, and a tooltip
-            // would repeat exactly what the column now pins. Compared by enemy id, not clone
-            // key: hovering a *different clone of the same frozen enemy* hides the tooltip too,
-            // on purpose — the column already shows that enemy's numbers, so repeating them in
-            // a tooltip would be the same redundancy this suppression exists to prevent.
-            suppressCloneTooltip={mode === 'route' && (frozenNpc == null || cursorNpc === frozenNpc)}
-            selectedObjectId={tool === 'select' ? selectedObject : null}
-            onSelectObject={tool === 'select' || tool === 'erase' ? handleObjectClick : undefined}
-            onMoveObject={
-              tool === 'select'
-                ? (id: string, at: Point) => {
-                    const object = route.objects.find((o) => o.id === id)
-                    if (object?.kind === 'note') actions.updateObject(id, { ...object, at })
-                  }
-                : undefined
-            }
-            drawing={drawing}
-            previewStroke={
-              progress.length > 1
-                ? {
-                    kind: 'stroke',
-                    points: progress,
-                    sublevel: 1,
-                    color: colour,
-                    isArrow: tool === 'arrow',
-                    ...(tool === 'arrow' ? MDT_ARROW_DEFAULTS : MDT_STROKE_DEFAULTS),
-                    size,
-                  }
-                : null
-            }
-            onPullClick={setCurrentPull}
-            focus={focus}
-            showPackOutlines
-            cursors={collab.status === 'off' ? undefined : collab.peers}
-            onCursorMove={collab.status === 'off' ? undefined : setCursor}
-            notice={
-              collab.status === 'off' ? undefined : (
-                <RelayNotice
-                  // A pause is a decision, not a failure: "the relay is not answering" would be
-                  // a lie, and the panel already says what happened.
-                  stalled={collab.status !== 'paused' && !collab.synced}
-                  onLeave={handleLeaveRoom}
-                />
-              )
-            }
-          />
         </div>
-
-        <aside
-          hidden={!docked.panel && front !== 'panel'}
-          className={`thin-scroll overflow-y-auto border-l border-ink-800 bg-ink-900 p-3 ${
-            docked.panel ? 'w-[400px] shrink-0' : DRAWER.right
-          }`}
-        >
-          {mode === 'codex' ? (
-            <CodexPanel
-              slug={slug}
-              lookup={lookup}
-              selectedPack={selectedPack}
-              selectedMob={selectedMob}
-              focusNpc={focusNpc}
-              focusSpell={focusSpell}
-              pullByNpc={pullByNpc}
-              onSelectMob={(id) => {
-                setFocusNpc(id)
-                navigate(id == null ? `/d/${slug}/codex` : `/d/${slug}/codex/mob/${id}`)
-              }}
-              onHoverMob={setHoveredNpc}
-              onClearSelection={() => {
-                setSelectedPack(null)
-                setFocusNpc(null)
-              }}
-            />
-          ) : (
-            <RoutePanel
-              slug={slug}
-              lookup={lookup}
-              route={route}
-              actions={actions}
-              currentPull={currentPull}
-              onCurrentPullChange={setCurrentPull}
-              hoveredPull={hoveredPull}
-              onHoverPull={setHoveredPull}
-              onFocusMob={(id) => {
-                setFocusNpc(id)
-                navigate(`/d/${slug}/codex/mob/${id}`)
-              }}
-              onHoverMob={handleHoverMob}
-              collab={collab}
-              onJoinRoom={joinRoom}
-              onLeaveRoom={handleLeaveRoom}
-              onResumeRoom={resumeRoom}
-              onSetIdentity={setIdentity}
-              pendingRoom={pendingRoom}
-              onDeclineRoom={declineRoom}
-              pendingRoute={pendingRoute}
-              onRouteLoaded={routeLoaded}
-              onDeclineRoute={declineRoute}
-            />
-          )}
-        </aside>
       </div>
-    </div>
+    </KeyLevelProvider>
   )
 }
