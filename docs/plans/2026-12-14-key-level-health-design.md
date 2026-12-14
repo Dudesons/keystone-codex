@@ -177,8 +177,10 @@ state exists only on the branch: the pull request opens after the last task.
 - **Writing:** a `setDifficulty(level)` action writes the field, as `setName` writes the name.
 - **Import and reset** delete the field in their own transaction. The new route's own level, or
   none, then takes over, rather than a level set for the route it replaced.
-- **Undo:** the level stays outside the undo history, like the name; today the history holds
-  object edits only. If #88 brings other route state into it, the level follows #88.
+- **Undo:** the level stays outside the undo history, like the name. #88 brought its markers
+  into the history, but markers, like objects, are edits of the map; the level is a setting of
+  the route, picked from a header the Codex tab shows too, where nothing offers an undo. So it
+  stays out, as the name does.
 - **Export:** `routeToLua` already writes `difficulty` only when `route.difficulty` is defined,
   over the copy of `source`.
 

@@ -127,6 +127,10 @@ type MarkerMap = Y.Map<number>
  * replaces the level whole, so nothing of the preset's has to be adopted before it applies, and
  * the level stays outside undo, like the name. It keeps the rest of the shape: absent until set,
  * read from `source` meanwhile, and deleted by `importRoute` and `reset`.
+ *
+ * Between peers the key is last-writer-wins, as the adopted keys are. A level picked while a
+ * peer imports survives the import: its delete removes only the value the importer had seen, so
+ * the new preset then shows the picked level rather than its own.
  */
 interface Adopted<T> {
   key: string
