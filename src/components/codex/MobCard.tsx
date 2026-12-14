@@ -1,4 +1,4 @@
-// ABOUTME: A mob's card: portrait, threat, forces, trap, applicable CC and its spell list.
+// ABOUTME: A mob's card: portrait, threat, forces, health, trap, applicable CC and its spell list.
 // ABOUTME: Spells are ordered by what needs an immediate reaction, then by declared priority.
 
 import { useState } from 'react'

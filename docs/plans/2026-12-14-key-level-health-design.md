@@ -28,10 +28,11 @@ included clone's rounded health (`Pulls.lua:46-65`).
 
 ### The two roundings
 
-- **To two decimals, no tie can happen.** A tie needs a double equal to some `x.xx5`, and none
-  is representable in binary. Over levels 1 to 35, boss or not, the unrounded multiplier never
-  comes closer than 4.3·10⁻⁵ to a rounding boundary (+4, 1.225043). The last-bit differences
-  between JavaScript's `**` and C's `pow` cannot move it across one.
+- **To two decimals, the margin decides.** Over levels 1 to 35, for a boss, a non-boss and an
+  enemy that ignores Fortified, the unrounded multiplier never comes closer than 9.35·10⁻⁶ to
+  a rounding boundary (+19, with `ignoreFortified`; +4 for the others, at 4.3·10⁻⁵). The
+  last-bit differences between JavaScript's `**` and C's `pow` are far smaller than that and
+  cannot move it across one.
 - **To an integer, ties are real.** At +7 the multiplier is exactly 1.5, and at +33 a non-boss's
   is 19.75. 224 of the 416 enemies we extract have an odd base health, so at +7 more than half
   land on an exact `.5`. `%.0f` hands the tie to the C runtime. **Measured in Damien's WoW client

@@ -35,9 +35,8 @@ export interface Enemy {
   creatureType?: string
   isBoss?: true
   /**
-   * MDT's exemption from Fortified's ×1.2, which `MDT:CalculateEnemyHealth` honours. No dungeon
-   * file sets it as of MDT 6.3.35 and `ptr-12.2`; it is read so that a future one is not
-   * silently overstated. Absent from a dungeon archived before the extraction read it.
+   * MDT's exemption from Fortified's ×1.2, which `MDT:CalculateEnemyHealth` honours. It is read
+   * so that a dungeon whose MDT file sets it is not silently overstated. Absent from a dungeon archived before the extraction read it.
    */
   ignoreFortified?: true
   encounterID?: number

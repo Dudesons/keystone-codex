@@ -1,4 +1,4 @@
-// ABOUTME: Tests the forces / share / score block shared by the map tooltip and the mob panel.
+// ABOUTME: Tests the forces / share / health / score block shared by the map tooltip and the mob panel.
 // ABOUTME: Reads the real dungeon pool: the numbers under test are the committed ones.
 
 // @vitest-environment jsdom

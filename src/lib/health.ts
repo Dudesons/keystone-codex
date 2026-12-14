@@ -28,10 +28,10 @@ const EXTRA_SCALING_LEVEL = 11
  *     scaling = mult * 1.07 ^ min(level - 1, 9) * 1.1 ^ max(0, level - 10)
  *     return round(scaling, 2)
  *
- * MDT holds Fortified and Tyrannical always on from +10. The rounding to two decimals cannot
- * meet a tie, since no double equals an `x.xx5`; and over +1 to +35 the unrounded value never
- * comes nearer than 4.3e-5 to a rounding boundary, so JavaScript's `**` and C's `pow` cannot
- * disagree on the result.
+ * MDT holds Fortified and Tyrannical always on from +10. Over +1 to +35 and every combination of
+ * the flags, the unrounded multiplier never comes nearer than 9.35e-6 to a rounding boundary
+ * (at +19 with `ignoreFortified`), far more than any last-bit difference between JavaScript's
+ * `**` and C's `pow`, so `toFixed(2)` rounds as MDT's `%.2f` does.
  */
 export function healthMultiplier(level: number, boss: boolean, ignoreFortified = false): number {
   let mult = 1

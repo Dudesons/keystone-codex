@@ -378,7 +378,10 @@ extraction script.
 `<name>.<lang>.md` renders from the base. Nothing breaks by skipping this.
 
 **6. Check both new and old.** `npm test`, then the app in the new language, then in the ones
-that already worked — the switcher is in the header of the home and dungeon pages.
+that already worked — the switcher is in the header of the home and dungeon pages. Look at a
+health too (`formatHealth` in `format.ts`): it relies on `Intl` compact notation abbreviating the
+thousands, the millions and the billions, and a language that does not (German prints `972.977,0`,
+Korean and Chinese count in 만 and 억) needs its own handling.
 
 What you do **not** touch: mob names, spell names, spell descriptions. Those arrive localized
 from the pipeline in step 4.
