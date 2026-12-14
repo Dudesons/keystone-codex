@@ -244,6 +244,42 @@ describe('Dragging a stroke', () => {
     expect(picked).toEqual([])
   })
 
+  it('draws the stroke back in place when the tool goes mid-drag', () => {
+    // Escape drops the tool: the layer loses `onSelect` and `onMove`, and its band unmounts under
+    // the hand, so no release or cancel will ever reach it.
+    const moves: unknown[] = []
+    const { container, rerender } = renderEn(
+      <ObjectLayer strokes={[withId]} scale={0.5} onSelect={() => {}} onMove={(id, by) => moves.push([id, by])} />,
+      { wrapper: svg },
+    )
+    const band = container.querySelector('[data-hit]')!
+    fireEvent.pointerDown(band, { clientX: 100, clientY: 200, pointerId: 1 })
+    fireEvent.pointerMove(band, { clientX: 140, clientY: 220, pointerId: 1, buttons: 1 })
+    expect(container.querySelector('[data-testid="stroke-0"]')!.getAttribute('transform')).toBe('translate(80 40)')
+
+    rerender(<ObjectLayer strokes={[withId]} scale={0.5} />)
+
+    expect(container.querySelector('[data-testid="stroke-0"]')!.getAttribute('transform')).toBeNull()
+    expect(moves).toEqual([])
+  })
+
+  it('selects on the first click under Erase after a drag that fired none', () => {
+    // A touch drag fires no click, so the flag its release left would eat Erase's first tap.
+    const picked: string[] = []
+    const { container, rerender } = renderEn(
+      <ObjectLayer strokes={[withId]} scale={0.5} onSelect={() => {}} onMove={() => {}} />,
+      { wrapper: svg },
+    )
+    press(container.querySelector('[data-hit]')!, { x: 140, y: 220 })
+
+    rerender(<ObjectLayer strokes={[withId]} scale={0.5} onSelect={(id) => picked.push(id)} />)
+    const band = container.querySelector('[data-hit]')!
+    fireEvent.pointerDown(band, { clientX: 100, clientY: 200, pointerId: 2 })
+    fireEvent.click(band)
+
+    expect(picked).toEqual(['s1'])
+  })
+
   it('keeps the press from the map while it can drag, and lets it through under Erase', () => {
     // Under Select the band is a handle, so the map must not start a pan under it. Under Erase it
     // only clicks, and the press reaches the map as it always has (`e2e/drawing.spec.ts`).

@@ -106,8 +106,10 @@ export default function NoteLayer({
               e.stopPropagation()
               // Only the select tool can actually move this note, and only once it carries an id
               // (see the note on `selected` above) — a drawing tool still needed the stop above,
-              // but has nothing to start a drag with.
-              if (!onMove || !note.id) return
+              // but has nothing to start a drag with. The press still reaches the hook without
+              // `onMove`, which starts no gesture then but clears what the last drag left for its
+              // click to swallow.
+              if (!note.id) return
               drag.press(note.id, e)
             }}
             onPointerMove={(e) => note.id && drag.move(note.id, e)}

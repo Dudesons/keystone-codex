@@ -218,6 +218,23 @@ describe('useObjectDrag', () => {
     expect(moves).toEqual([])
   })
 
+  it('drops a confirmed drag when the way to move goes, and reports nothing on release', () => {
+    // Escape drops the tool mid-gesture, and the layer stops passing `onMove`.
+    const moves: unknown[] = []
+    const onMove = (id: string, by: Point) => moves.push([id, by])
+    const { rerender } = render(<Harness onMove={onMove} />)
+    const a = screen.getByTestId('a')
+    fireEvent.pointerDown(a, { clientX: 100, clientY: 200, pointerId: 1 })
+    fireEvent.pointerMove(a, { clientX: 140, clientY: 220, pointerId: 1, buttons: 1 })
+    expect(screen.getByTestId('layer').dataset.dragging).toBe('a 80 40')
+
+    rerender(<Harness />)
+
+    expect(screen.getByTestId('layer').dataset.dragging).toBe('')
+    fireEvent.pointerUp(a, { clientX: 140, clientY: 220, pointerId: 1 })
+    expect(moves).toEqual([])
+  })
+
   it('starts nothing when there is no way to move', () => {
     render(<Harness />)
     const a = screen.getByTestId('a')

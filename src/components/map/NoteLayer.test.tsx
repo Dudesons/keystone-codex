@@ -223,6 +223,22 @@ describe('Selecting and moving a note', () => {
     expect(screen.queryByText('Lust, a lot of kicks to do')).toBeNull()
   })
 
+  it('selects on the first click under Erase after a drag that fired none', () => {
+    // A touch drag fires no click, so the flag its release left would eat Erase's first tap.
+    const picked: string[] = []
+    const { rerender } = renderEn(<NoteLayer notes={notesWithIds} transform={transform} onSelect={() => {}} onMove={() => {}} />)
+    const pin = screen.getByTestId('note-pin-0')
+    fireEvent.pointerDown(pin, { clientX: 100, clientY: 200, pointerId: 1 })
+    fireEvent.pointerMove(pin, { clientX: 140, clientY: 220, pointerId: 1, buttons: 1 })
+    fireEvent.pointerUp(pin, { clientX: 140, clientY: 220, pointerId: 1 })
+
+    rerender(<NoteLayer notes={notesWithIds} transform={transform} onSelect={(id) => picked.push(id)} />)
+    fireEvent.pointerDown(screen.getByTestId('note-pin-0'), { clientX: 100, clientY: 200, pointerId: 2 })
+    fireEvent.click(screen.getByTestId('note-pin-0'))
+
+    expect(picked).toEqual(['note-0'])
+  })
+
   it('keeps the press to itself whenever a tool can act on the pin', () => {
     // The map starts a pan from any press it hears and takes pointer capture a few pixels later,
     // which retargets the click away from the pin. The eraser supplies `onSelect` and nothing

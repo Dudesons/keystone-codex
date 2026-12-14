@@ -1,7 +1,7 @@
 // ABOUTME: The drag a pin and a stroke share under Select: a press, travel past a threshold, a release.
 // ABOUTME: Reports one translation in map pixels on release, and swallows the click that follows it.
 
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import type { Point } from '../../lib/geometry'
 
 /** How far a press must travel, in container pixels, before it reads as a drag rather than a
@@ -43,6 +43,15 @@ export function useObjectDrag(scale: number, onMove: ((id: string, by: Point) =>
   // the drag just moved. Set once a drag moved, and cleared by the click it is there to catch.
   const justDragged = useRef(false)
   const [dragging, setDragging] = useState<{ id: string; by: Point } | null>(null)
+
+  // The tool going while a hand is down (Escape, say) removes `onMove`, and the band under the hand
+  // unmounts with it: no release or cancel will ever arrive. Left alone, `dragging` would keep the
+  // object drawn where the hand took it, on this screen only, until the next press.
+  useEffect(() => {
+    if (onMove) return
+    gesture.current = null
+    setDragging(null)
+  }, [onMove])
 
   const travel = (e: ReactPointerEvent<Element>, from: { x: number; y: number }): Point => ({
     x: (e.clientX - from.x) / scale,

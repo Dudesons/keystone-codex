@@ -1,5 +1,5 @@
 // ABOUTME: The strokes and arrows an MDT preset carries, drawn over the map.
-// ABOUTME: Inert to the pointer but for a stroke's band, which Select can click or drag.
+// ABOUTME: Inert to the pointer but for a stroke's band, which Select clicks or drags and Erase clicks.
 
 import { MAP_SCALE, type Point } from '../../lib/geometry'
 import type { MdtStroke } from '../../lib/mdt/objects'
@@ -120,11 +120,13 @@ export default function ObjectLayer({
                 className="pointer-events-auto"
                 style={{ cursor: 'pointer' }}
                 onPointerDown={(e) => {
+                  // Every press reaches the hook, which starts no gesture without `onMove` but
+                  // still clears what the last drag left for its click to swallow.
+                  drag.press(stroke.id!, e)
                   // Under Select the band is a handle: the press is the stroke's, not the map's pan.
                   // Under Erase nothing drags, and the press goes on to the map as it always has.
                   if (!onMove) return
                   e.stopPropagation()
-                  drag.press(stroke.id!, e)
                 }}
                 onPointerMove={(e) => drag.move(stroke.id!, e)}
                 onPointerUp={(e) => drag.release(stroke.id!, e)}
