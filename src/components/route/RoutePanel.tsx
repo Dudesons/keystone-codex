@@ -321,6 +321,9 @@ export default function RoutePanel({
       else onRouteLoaded?.()
     } catch (err) {
       setMessage({ kind: 'error', text: errorText(err, t, locale) })
+      // A refused offer is dropped, as `handleAcceptRoute` does: left standing, the list would stay
+      // open over the error, and a second click would import the routes already written again.
+      if (importOffer.from === 'link') onDeclineRoute?.()
     }
     setPasted(null)
   }
@@ -339,11 +342,10 @@ export default function RoutePanel({
 
   const handleImport = () => {
     try {
-      // A route for another dungeon is refused by `add` and `importRoute` themselves and arrives here as an
-      // `MdtUserError`, translated below like any other. It used to be caught on this line
-      // instead — after the import had already replaced the document — so the reader got an
-      // error message *and* a route rebuilt out of references to different mobs. A batch in a
-      // session is refused the same way, by `receive`.
+      // In a session, a route for another dungeon is refused by `importRoute` itself and arrives here
+      // as an `MdtUserError`, translated below like any other; a batch is refused the same way, by
+      // `receive`. The refusal is raised before the document is touched, so the reader gets an error
+      // message and the route they had. Outside a session, such a route is offered in the import list.
       const imported = receive(importText, 'paste')
       if (!imported) return
       onCurrentPullChange(Math.max(0, imported.pulls.length - 1))
@@ -361,8 +363,8 @@ export default function RoutePanel({
    * The import a share link offers.
    *
    * Performed here rather than in the page because this is where the reporting lives: a payload
-   * for another dungeon, or one that will not decode, arrives as the same `MdtUserError` a bad
-   * paste does and is translated by the same `errorText`. The page only decides whether a route
+   * that will not decode, or, in a session, one for another dungeon or a batch, arrives as the same
+   * `MdtUserError` a bad paste does and is translated by the same `errorText`. The page only decides whether a route
    * is on offer at all.
    */
   const handleAcceptRoute = () => {

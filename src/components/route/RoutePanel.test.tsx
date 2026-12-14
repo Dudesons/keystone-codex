@@ -1310,6 +1310,37 @@ describe('Importing through the list', () => {
     expect(pulls.at(-1)).toBe(2)
   })
 
+  it('counts the unticked and the uncovered routes together in the report', () => {
+    const elsewhere = routeToLua(emptyRoute(OTHER, OTHER_INDEX, 'Elsewhere')) as Map<string, LuaValue>
+    const value = new Map(elsewhere.get('value') as Map<string, LuaValue>)
+    value.set('currentDungeonIdx', 9999)
+    elsewhere.set('value', value)
+    const text = encodeMdtString(
+      new Map<string | number, LuaValue>([
+        ['routeBatch', 1],
+        [
+          'routes',
+          new Map<number, LuaValue>([
+            [1, routeToLua(emptyRoute(SLUG, MDT_INDEX, 'Here'))],
+            [2, routeToLua(emptyRoute(OTHER, OTHER_INDEX, 'There'))],
+            [3, elsewhere],
+          ]),
+        ],
+      ]),
+    )
+    const { listActions } = recorder()
+    const result: ImportResult = { opened: null, outcomes: [{ slug: SLUG, id: 'a', name: 'Here' }] }
+    mount({ listActions: { ...listActions, importRoutes: () => result } })
+    paste(text)
+    fireEvent.click(screen.getByRole('checkbox', { name: /^There/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Import (1)' }))
+    expect(
+      within(screen.getByTestId('import-report')).getByText(
+        'Not imported: 1 unticked, 1 for a dungeon this codex does not cover.',
+      ),
+    ).toBeDefined()
+  })
+
   it('reports in French', () => {
     const { listActions } = recorder()
     const result: ImportResult = { opened: null, outcomes: [{ slug: OTHER, id: 'b', name: 'There' }] }
@@ -1353,6 +1384,24 @@ describe('A batch carried by a link', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Import (2)' }))
     expect(calls.some((c) => c.startsWith('importRoutes('))).toBe(true)
     expect(onRouteLoaded).toHaveBeenCalledOnce()
+  })
+
+  it('drops the offer and closes the list when the import fails', () => {
+    const onDeclineRoute = vi.fn()
+    const { listActions } = recorder()
+    mount({
+      pendingRoute: link,
+      onDeclineRoute,
+      listActions: {
+        ...listActions,
+        importRoutes: () => {
+          throw new MdtUserError('batchEmpty')
+        },
+      },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Import (2)' }))
+    expect(screen.getByText('This string holds no route.')).toBeDefined()
+    expect(onDeclineRoute).toHaveBeenCalledOnce()
   })
 
   it('is refused during a session, and the offer dropped', () => {
