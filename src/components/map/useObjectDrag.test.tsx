@@ -150,7 +150,7 @@ describe('useObjectDrag', () => {
     expect(screen.getByTestId('layer').dataset.dragging).toBe('')
   })
 
-  it('keeps a drag under way when another object is pressed', () => {
+  it('abandons a drag when another object is pressed, and drags the new one', () => {
     const moves: [string, Point][] = []
     render(<Harness onMove={(id, by) => moves.push([id, by])} />)
     const a = screen.getByTestId('a')
@@ -158,12 +158,26 @@ describe('useObjectDrag', () => {
     fireEvent.pointerDown(a, { clientX: 100, clientY: 200, pointerId: 1 })
     fireEvent.pointerMove(a, { clientX: 140, clientY: 220, pointerId: 1, buttons: 1 })
     fireEvent.pointerDown(b, { clientX: 300, clientY: 300, pointerId: 2 })
+    expect(screen.getByTestId('layer').dataset.dragging).toBe('')
+    fireEvent.pointerUp(a, { clientX: 140, clientY: 220, pointerId: 1 })
+    expect(moves).toEqual([])
     fireEvent.pointerMove(b, { clientX: 340, clientY: 320, pointerId: 2, buttons: 1 })
     fireEvent.pointerUp(b, { clientX: 340, clientY: 320, pointerId: 2 })
-    expect(screen.getByTestId('layer').dataset.dragging).toBe('a 80 40')
-    fireEvent.pointerUp(a, { clientX: 140, clientY: 220, pointerId: 1 })
-    expect(moves).toEqual([['a', { x: 80, y: 40 }]])
-    expect(screen.getByTestId('layer').dataset.dragging).toBe('')
+    expect(moves).toEqual([['b', { x: 80, y: 40 }]])
+  })
+
+  it('takes the next press after the dragged object vanished', () => {
+    const moves: [string, Point][] = []
+    render(<Harness onMove={(id, by) => moves.push([id, by])} />)
+    const a = screen.getByTestId('a')
+    const b = screen.getByTestId('b')
+    fireEvent.pointerDown(a, { clientX: 100, clientY: 200, pointerId: 1 })
+    fireEvent.pointerMove(a, { clientX: 140, clientY: 220, pointerId: 1, buttons: 1 })
+    // `a` is gone from here on: no further event reaches it.
+    fireEvent.pointerDown(b, { clientX: 300, clientY: 300, pointerId: 2 })
+    fireEvent.pointerMove(b, { clientX: 340, clientY: 320, pointerId: 2, buttons: 1 })
+    fireEvent.pointerUp(b, { clientX: 340, clientY: 320, pointerId: 2 })
+    expect(moves).toEqual([['b', { x: 80, y: 40 }]])
   })
 
   it('ignores a second pointer on the object being dragged', () => {

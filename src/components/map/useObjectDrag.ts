@@ -31,9 +31,10 @@ export interface ObjectDrag {
  *
  * One gesture at a time, by one pointer: the `id` and the `pointerId` each handler receives are
  * checked against the press's, so a stray event from another object or a second finger changes
- * nothing, and a press while a drag is under way is ignored. A move that reports no primary button
- * down means the release went unseen (it happened off the element), so the gesture is dropped
- * without reporting.
+ * nothing. A press always takes over: it drops any earlier gesture without reporting it, which also
+ * covers an object that unmounted mid-drag and so never sees its own release. A move that reports no
+ * primary button down means the release went unseen (it happened off the element), so the gesture
+ * is dropped without reporting.
  */
 export function useObjectDrag(scale: number, onMove: ((id: string, by: Point) => void) | undefined): ObjectDrag {
   const gesture = useRef<{ id: string; pointerId: number; x: number; y: number; moved: boolean } | null>(null)
@@ -65,10 +66,11 @@ export function useObjectDrag(scale: number, onMove: ((id: string, by: Point) =>
       // A touch drag fires no click after it, so a flag left from the last drag would swallow this
       // press's own click. A new press is a new gesture.
       justDragged.current = false
+      // The earlier gesture is abandoned, never reported. Its element may be gone, and then no
+      // event of its own would ever end it.
+      if (gesture.current?.moved) setDragging(null)
+      gesture.current = null
       if (!onMove || e.button !== 0) return
-      // A confirmed drag has a preview showing: a second press must not replace it. An unconfirmed
-      // gesture has none, so a new press simply takes over.
-      if (gesture.current?.moved) return
       gesture.current = { id, pointerId: e.pointerId, x: e.clientX, y: e.clientY, moved: false }
     },
     move: (id, e) => {
