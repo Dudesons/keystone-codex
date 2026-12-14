@@ -208,11 +208,23 @@ function readRoute(root: Y.Map<unknown>, slug: string, mdtIndex: number): Route 
   const pullsArr = root.get('pulls') as Y.Array<PullMap> | undefined
   const pulls: Pull[] = []
 
+  // A clone belongs to one pull, and is read in the first that holds it. No write can promise
+  // that between peers: two who merge the same pull at once each push its clones into the
+  // destination, and two who add one pack to a pull at once each push it there. Every peer
+  // converges on the same document, so every peer reads the same route from it. `toggleClones`
+  // takes every copy out of the document when it removes a clone.
+  const seen = new Set<string>()
   pullsArr?.forEach((pull, i) => {
     const clones = pull.get('clones') as PullShape['clones'] | undefined
+    const keys: string[] = []
+    for (const key of clones?.toArray() ?? []) {
+      if (seen.has(key)) continue
+      seen.add(key)
+      keys.push(key)
+    }
     pulls.push({
       color: (pull.get('color') as string) || nextColor(i),
-      clones: clones ? clones.toArray().map(parseRef) : [],
+      clones: keys.map(parseRef),
     })
   })
 

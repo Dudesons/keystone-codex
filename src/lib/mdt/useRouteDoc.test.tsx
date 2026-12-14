@@ -525,6 +525,59 @@ describe('Merging pulls', () => {
   })
 })
 
+describe('One clone, one pull', () => {
+  it('counts every clone once when two peers merge the same pull at once', () => {
+    editAtOnce(
+      'PULLMERGETWICE',
+      (actions) => {
+        actions.addPull()
+        actions.toggleClones(0, packA)
+        actions.toggleClones(1, packB)
+      },
+      // Each peer merges on its own state, so both push pack A into the destination.
+      (actions) => actions.mergePull(0, 1),
+      (actions) => actions.mergePull(0, 1),
+      (host, guest) => {
+        // `keysOf` sorts but keeps duplicates, so a clone pushed twice shows twice here.
+        const merged = keysOf([...packA, ...packB])
+        expect(host.pulls).toHaveLength(1)
+        expect(firstPullKeys(host)).toEqual(merged)
+        expect(firstPullKeys(guest)).toEqual(merged)
+      },
+    )
+  })
+
+  it('shows a clone a preset lists twice once, in the first pull that lists it', () => {
+    const { result } = mount()
+    act(
+      () =>
+        void result.current.actions.importRoute(
+          mdtString([
+            { color: nextColor(0), clones: [...packA, packA[0]] },
+            { color: nextColor(1), clones: [packA[0], ...packB] },
+          ]),
+        ),
+    )
+    const [first, second] = result.current.route.pulls
+    expect(keysOf(first.clones)).toEqual(keysOf(packA))
+    expect(keysOf(second.clones)).toEqual(keysOf(packB))
+  })
+
+  it('takes off every copy of a clone it toggles off', () => {
+    // A guard rather than a change: `toggleClones` already removed a clone from every pull. The
+    // read above relies on it, or a hidden copy would surface once the first one is taken off.
+    const { result } = mount()
+    act(
+      () =>
+        void result.current.actions.importRoute(
+          mdtString([{ color: nextColor(0), clones: [...packA, packA[0]] }]),
+        ),
+    )
+    act(() => result.current.actions.toggleClones(0, [packA[0]]))
+    expect(keysOf(result.current.route.pulls[0].clones)).toEqual(keysOf(packA.slice(1)))
+  })
+})
+
 describe('Import and reset', () => {
   it('imports an MDT string and replaces the current route', () => {
     const { result } = mount()
