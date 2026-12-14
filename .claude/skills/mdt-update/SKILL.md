@@ -294,6 +294,11 @@ moved between the two is what the cards written during the preview have to catch
   Potatoad Matriarch's forces doubled in 6.2.9, and her opening line read "A single unit worth
   30 forces" in both languages. Same column-0 anchoring, same blind spot: after any `count:`
   finding, grep the card pair for the old figure before calling it applied.
+- **Three test files pin current-season base healths: `src/lib/health.test.ts`,
+  `src/components/codex/MobCard.test.tsx` and `src/components/codex/MobStats.test.tsx`.** Their
+  expected values are worked out by hand from MDT's formula, starting from a mob's `health`. After
+  a health change the first of them fails on a test that says so; re-derive each value by hand
+  from the new base, never by copying what the module prints, or the test only agrees with itself.
 
 ## Commit granularity
 

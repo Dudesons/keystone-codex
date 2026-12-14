@@ -24,6 +24,20 @@ const captain = byName('Bribed Captain')
 const xathuux = byName('Xathuux the Annihilator')
 
 /*
+ * Every hand-worked value below starts from one of these base healths. They are the current
+ * season's, and an MDT update can change them; this test fails first, and says why.
+ */
+describe('the base healths the hand-worked values start from', () => {
+  it('MDT changed a base health: re-derive the hand-worked values by hand', () => {
+    expect(captain.health).toBe(7_783_812)
+    expect(xathuux.health).toBe(23_648_734)
+    expect(byName('Keen Taskmaster').health).toBe(3_243_255)
+    expect(byName('Row Hooligan').health).toBe(1_945_953)
+    expect(byName('Thunderhead', 'ruby-life-pools').health).toBe(8_432_463)
+  })
+})
+
+/*
  * MDT:CalculateEnemyHealth (MythicDungeonTools.lua:113-145):
  *   multiplier = round2(affix × 1.07^min(level − 1, 9) × 1.1^max(0, level − 10))
  *   health     = round0(multiplier × base)
@@ -144,6 +158,16 @@ describe('pullHealth', () => {
   it('sums each unit’s rounded health, as MDT’s pull total does', () => {
     // 17,202,225 + 54,392,088
     expect(pullHealth([ref(captain), ref(xathuux)], murderRow, 10)).toBe(71_594_313)
+  })
+
+  it('rounds each unit before summing, to even on a tie', () => {
+    // Two Keen Taskmasters at +7: each is 3,243,255 × 1.5 = 4,864,882.5, which rounds to
+    // 4,864,882. Summing first and rounding after would give 9,729,765, and Math.round per
+    // unit 9,729,766.
+    const taskmaster = byName('Keen Taskmaster')
+    const clones = taskmaster.clones.map((clone) => ({ enemyIdx: taskmaster.mdtIdx, cloneIdx: clone.mdtIdx }))
+    expect(clones).toHaveLength(2)
+    expect(pullHealth(clones, murderRow, 7)).toBe(9_729_764)
   })
 
   it('counts a clone the dungeon does not hold for nothing', () => {
