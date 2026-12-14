@@ -65,7 +65,8 @@ beforeAll(() => {
   // the gesture is confirmed, the same way the map's own pan does (see `DungeonMap.test.tsx`).
   Element.prototype.setPointerCapture = () => {}
   Element.prototype.releasePointerCapture = () => {}
-  // jsdom implements no media queries. The page asks which panels dock; 1280 px docks both, the layout every test above was written against.
+  // jsdom implements no media queries. The page asks which panels dock; a test that sets no width
+  // lays out at 1280 px, which docks both.
   installMatchMedia()
 })
 
@@ -1306,14 +1307,20 @@ describe('On a phone', () => {
     const group = await viewSwitch()
     fireEvent.click(within(group).getByRole('button', { name: 'Map' }))
 
-    const blip = container.querySelector('[data-clone]')!
-    const [enemyIdx, cloneIdx] = blip.getAttribute('data-clone')!.split(':').map(Number)
-    const npc = lookup.cloneByKey.get(cloneKey(enemyIdx, cloneIdx))!.enemy.id
+    // A mob in a pack, since the codex opens the pack a clicked mob belongs to.
+    const entryOf = (blip: Element) => {
+      const [enemyIdx, cloneIdx] = blip.getAttribute('data-clone')!.split(':').map(Number)
+      return lookup.cloneByKey.get(cloneKey(enemyIdx, cloneIdx))!
+    }
+    const blip = [...container.querySelectorAll('[data-clone]')].find((b) => entryOf(b).clone.g != null)!
+    const { enemy, clone } = entryOf(blip)
     fireEvent.click(blip)
 
     expect(pressed(group, 'Codex')).toBe('true')
     expect(container.querySelector('aside')!.hidden).toBe(false)
-    expect(container.querySelector(`aside [data-npc="${npc}"]`)).not.toBeNull()
+    // The pack's heading is what a click changes: the mob's entry is on the page before it.
+    expect(screen.getByRole('heading', { name: `Pack ${clone.g}` })).toBeDefined()
+    expect(container.querySelector(`aside [data-npc="${enemy.id}"]`)).not.toBeNull()
   })
 
   it('offers the mob column, the map and the route panel, with the route panel in front', async () => {

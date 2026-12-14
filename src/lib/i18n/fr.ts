@@ -86,7 +86,6 @@ export const fr: Dictionary = {
   'tab.overview': 'Résumé',
   'tab.codex': 'Codex',
   'tab.route': 'Route',
-  // La barre qui fait passer une vue devant, sur un écran trop étroit pour ranger les panneaux à côté de la carte.
   'view.label': 'Afficher',
   'view.map': 'Carte',
   'view.tools': 'Fiche & outils',

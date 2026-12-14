@@ -12,8 +12,7 @@ function minWidthOf(query: string): number {
 
 /**
  * Installs `window.matchMedia`, answering against the width `layOutAt` last set — 1280 px until
- * then, wide enough to dock every panel, which is the layout every test written before narrow
- * screens were supported assumes.
+ * then, the width a test that sets none lays out at, wide enough to dock every panel.
  */
 export function installMatchMedia() {
   window.matchMedia = (query: string) => {

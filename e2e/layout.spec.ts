@@ -80,6 +80,8 @@ test.describe('reading on a phone', () => {
     await page.locator(`[data-clone="${nearestToCentre}"]`).tap()
     await expect(show.getByRole('button', { name: 'Codex' })).toHaveAttribute('aria-pressed', 'true')
     await expect(page.locator('aside article[data-npc]').first()).toBeInViewport()
+    // What a click changes: the pack's heading, which the codex's list does not have.
+    await expect(page.getByRole('heading', { name: /^Pack \d+$/ })).toBeInViewport()
   })
 })
 

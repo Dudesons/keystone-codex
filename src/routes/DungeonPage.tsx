@@ -16,7 +16,7 @@ import ObjectEditor from '../components/route/ObjectEditor'
 import { DEFAULT_COLOUR, DEFAULT_SIZE } from '../components/route/BrushControls'
 import { loadDungeon } from '../lib/codex'
 import { cloneKey, getLookup, isDungeon } from '../lib/data'
-import { inFront, switchViews, useDocked, type View } from '../lib/docking'
+import { inFront, switchViews, useDocked, type PageMode, type View } from '../lib/docking'
 import { MDT_ARROW_DEFAULTS, MDT_STROKE_DEFAULTS } from '../lib/mdt/objects'
 import { toCssColor } from '../lib/mdt/route'
 import { useRouteDoc } from '../lib/mdt/useRouteDoc'
@@ -25,21 +25,21 @@ import { useI18n } from '../lib/i18n/context'
 import { parseFocus } from '../lib/tips'
 import type { CloneRef, Enemy } from '../lib/types'
 
-type Mode = 'codex' | 'route'
-
 /**
  * A side panel folded into a drawer over the map: on its own side, at its docked width, and across
  * the whole map under 640 px, where it is a tab. No `transform`, and nothing else that would make
  * it the containing block of a fixed descendant: `ArrivalDialog`, inside the route panel, is
  * positioned on the viewport and must stay so. `z-10` lifts it over the map's own overlays, which
- * carry no z-index.
+ * carry no z-index. It also makes the drawer a stacking context, so the dialog's `z-50` counts
+ * only inside it while the route panel is a drawer: an overlay added between `z-10` and `z-50`
+ * would cover the invitation on a narrow screen.
  */
 const DRAWER = {
   left: 'absolute inset-y-0 left-0 z-10 w-full sm:w-[360px]',
   right: 'absolute inset-y-0 right-0 z-10 w-full sm:w-[400px]',
 }
 
-export default function DungeonPage({ mode }: { mode: Mode }) {
+export default function DungeonPage({ mode }: { mode: PageMode }) {
   const { slug = '', npcId } = useParams()
   const { locale } = useI18n()
 
@@ -51,7 +51,7 @@ export default function DungeonPage({ mode }: { mode: Mode }) {
   return <DungeonView key={slug} slug={slug} npcId={npcId} mode={mode} />
 }
 
-function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode: Mode }) {
+function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode: PageMode }) {
   const navigate = useNavigate()
   const { t } = useI18n()
   const lookup = getLookup(slug)!
