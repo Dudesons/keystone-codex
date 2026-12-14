@@ -1,6 +1,7 @@
 # In-game compatibility fixtures
 
-`real-export.txt` and `real-export-strokes.txt` each hold a string exported from MDT in game.
+`real-export.txt`, `real-export-strokes.txt` and `real-export-markers.txt` each hold a string
+exported from MDT in game.
 They are the only thing that proves a string produced here will be accepted by the game — the
 other tests only validate our own internal consistency and RFC 8949 conformance.
 
@@ -9,11 +10,22 @@ fixture behind `luaToObjects`'s stroke and arrow tests in `objects.test.ts`. Its
 table holds 11 entries — 8 notes and 3 strokes: one freehand line, drawn with 108 points, and
 two 2-point arrows. (Two arrows, not one — the stroke tests check for exactly that.)
 
+`real-export-markers.txt` exists because neither of the others carries a raid target marker: MDT
+creates `value.enemyAssignments` only when its marker menu is first opened, so `real-export.txt`
+holds it empty and `real-export-strokes.txt` not at all. It is the fixture behind `markers.test.ts`.
+
+- Dungeon: `murder-row` (`currentDungeonIdx` 160), 1 pull.
+- Markers, as `enemyIdx:cloneIdx → marker`: `11:13 → 4` (triangle), `11:16 → 5` (moon),
+  `11:17 → 6` (square), `11:18 → 7` (cross), `11:46 → 1` (star), `12:5 → 2` (circle),
+  `12:6 → 1` (star), `17:5 → 3` (diamond). Seven of the eight markers: the skull is absent.
+- Enemy 15 holds an empty table: its only marker, the skull, was removed with *None*, which is what MDT leaves behind.
+- MDT writes these tables in Lua's hash order, which is not stable: an earlier export of the same route listed enemy 11's clones in another order. That is why a rebuilt table is compared by shape, never by bytes.
+
 The test compares the **decompressed CBOR**, not the final string: two correct deflate
 compressors produce different streams for the same input, and the game decompresses both.
 The invariant that matters is that the serialized bytes coincide.
 
-## Both fixtures have been anonymized
+## Every fixture has been anonymized
 
 Only the bytes of the `text` field (the route's own name) and, where present, the
 `createdBy` table's `name` and `realm` fields were rewritten, by

@@ -375,3 +375,34 @@ describe('In-game compatibility', () => {
     expect(decodeMdtString(reencoded).table).toEqual(decoded.table)
   })
 })
+
+/**
+ * The same proof for an export carrying raid target markers, MDT's `enemyAssignments`: a table
+ * keyed by sparse enemy indices, each holding a sparse table of clone indices. It also carries the
+ * empty table MDT's *None* leaves behind (`Modules/DungeonEnemies.lua:376-377`).
+ */
+describe('In-game compatibility, with raid markers', () => {
+  const fixture = path.join(__dirname, '__fixtures__', 'real-export-markers.txt')
+  const raw = fs.existsSync(fixture) ? fs.readFileSync(fixture, 'utf8').trim() : ''
+  const run = raw ? it : it.skip
+
+  run('decodes a string exported from MDT', () => {
+    const decoded = decodeMdtString(raw)
+    expect(decoded.format).toBe('mdt2')
+    expect(decoded.deflate).toBe('raw')
+    // The fixture's own facts, recorded in `__fixtures__/README.md`.
+    const route = luaToRoute(decoded.table)
+    expect(route.name).toBe('marked route')
+    expect(route.slug).toBe('murder-row')
+    expect(route.pulls).toHaveLength(1)
+    const assignments = asTable(asTable(decoded.table.get('value'))!.get('enemyAssignments'))!
+    expect(assignments.get(15)).toEqual(new Map())
+  })
+
+  run("re-encodes CBOR byte for byte identical to the game's", () => {
+    const original = pako.inflateRaw(
+      Uint8Array.from(atob(raw.slice('!~MDT2~'.length)), (c) => c.charCodeAt(0)),
+    )
+    expect(toHex(encodeCbor(decodeMdtString(raw).table))).toBe(toHex(original))
+  })
+})
