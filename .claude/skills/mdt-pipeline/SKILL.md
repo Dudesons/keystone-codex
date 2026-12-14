@@ -192,10 +192,11 @@ A string can also be MDT's **multi-route wrapper**, `{ routeBatch = 1, routes = 
 *Multiple Routes* export writes for two routes or more (`Modules/RouteBatch.lua:146-154`).
 [routeBatch.ts](../../../src/lib/mdt/routeBatch.ts)'s `decodeRoutes` reads both shapes and gives
 each route of a batch a string of its own, re-encoded (a single route keeps the string given);
-`real-export-batch.txt` proves each one's CBOR is the slice MDT wrote. `encodeRoutes` writes it too, for the route panel's *Copy several…*: one route as its own string, two
-or more wrapped around the tables their stored strings carry, with nothing added (no `uid`, no
-`addonVersion`; #110). `routeBatch.test.ts` proves the wrapper against `real-export-batch.txt` byte for
-byte.
+`real-export-batch.txt` proves each one's CBOR is the slice MDT wrote. `encodeRoutes` writes it too, for the route panel's *Copy several…*: one route re-written as MDT2
+from its stored table (MDT refuses any other format, `Modules/Transmission.lua:20-23`, and a string
+stored verbatim from an import may be legacy), two or more wrapped around the tables their stored
+strings carry, with nothing added (no `uid`, no `addonVersion`; #110). `routeBatch.test.ts` proves the
+wrapper against `real-export-batch.txt`: the CBOR matches byte for byte.
 
 ### Three quirks of the game's serializer
 

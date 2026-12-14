@@ -120,8 +120,11 @@ export function hasContent(table: LuaTable): boolean {
 
 /**
  * One MDT string carrying every route given, as MDT's `ExportRouteString` writes it
- * (`Modules/RouteBatch.lua:146-154`). A single route is the plain route string it already is, "so it
- * still works everywhere a route string does". Two or more are wrapped as
+ * (`Modules/RouteBatch.lua:146-154`). A single route is its stored table written again as a plain
+ * route string, "so it still works everywhere a route string does": always MDT2 with a raw deflate
+ * stream, since MDT's `StringToTable` refuses anything else (`Modules/Transmission.lua:20-23`) and a
+ * string kept verbatim from an import may be a legacy or zlib-variant one. The table is not rebuilt
+ * through `Route`, so nothing in it is lost. Two or more are wrapped as
  * `{ routeBatch = BATCH_VERSION, routes = { … } }`, each route as the table its own string carries,
  * never rebuilt. `routeBatch` is written first, then `routes`, which is the order of MDT's own batch
  * (`__fixtures__/real-export-batch.txt`). Nothing is added to a route: no `uid`, no `addonVersion` (see
@@ -129,7 +132,7 @@ export function hasContent(table: LuaTable): boolean {
  */
 export function encodeRoutes(mdts: string[]): string {
   if (mdts.length === 0) throw new Error('encodeRoutes needs at least one route.')
-  if (mdts.length === 1) return mdts[0]
+  if (mdts.length === 1) return encodeMdtString(decodeMdtString(mdts[0]).table)
   const routes: LuaTable = new Map(mdts.map((mdt, i) => [i + 1, decodeMdtString(mdt).table]))
   return encodeMdtString(
     new Map<string | number, LuaValue>([

@@ -160,9 +160,16 @@ describe('Writing several routes as MDT’s Multiple Routes export does', () => 
     expect(read.routes.map((r) => [r.name, r.uid])).toEqual([['Tuesday', undefined], ['Thursday', undefined]])
   })
 
-  it('writes one route as the plain route string it already is', () => {
+  it('writes one route as a single-route MDT2 string, the same one the app stored', () => {
     const one = encodeMdtString(appRoute())
     expect(encodeRoutes([one])).toBe(one)
+  })
+
+  it('writes one stored route as MDT2 with a raw deflate stream, as MDT only imports that', () => {
+    const table = appRoute()
+    const out = decodeMdtString(encodeRoutes([encodeMdtString(table, 'zlib')]))
+    expect(out).toMatchObject({ format: 'mdt2', deflate: 'raw' })
+    expect(Buffer.from(encodeCbor(out.table)).equals(Buffer.from(encodeCbor(table)))).toBe(true)
   })
 
   it('refuses to write no route at all', () => {

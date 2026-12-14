@@ -98,8 +98,12 @@ Taken with Damien, 2026-12-14.
 `src/lib/mdt/routeBatch.ts` gains `encodeRoutes(mdts: string[]): string`, the counterpart of
 `decodeRoutes`, as MDT's `ExportRouteString`:
 
-- **One string** comes back unchanged. One route exports as a plain route string, and the stored
-  string already is the one *Copy MDT string* would write for it.
+- **One string** is decoded and its table written again as MDT2 with a raw deflate stream, untouched
+  (`encodeMdtString(decodeMdtString(s).table)`), as MDT's own single export writes a fresh
+  `TableToString` (`RouteBatch.lua:150`, `Transmission.lua:13-18`). It is not returned as stored: a
+  string kept verbatim from an import may be a legacy or zlib-variant one, and MDT's `StringToTable`
+  refuses anything not `!~MDT2~` (`Transmission.lua:20-23`). For a string this app wrote, the result is
+  the stored string itself.
 - **Two or more:** each string is decoded with `decodeMdtString`, and its table is wrapped as
   `new Map([['routeBatch', BATCH_VERSION], ['routes', new Map([[1, t1], …, [n, tn]])]])`, encoded with
   `encodeMdtString`'s default raw deflate, MDT's own. That insertion order is the one the fixture's

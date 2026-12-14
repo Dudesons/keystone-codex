@@ -737,7 +737,7 @@ describe('Copying several routes', () => {
     ])
   })
 
-  it('copies a lone route as its plain stored string, with the single copy’s message', async () => {
+  it('copies a lone route as a single-route MDT2 string, the stored one, with the single copy’s message', async () => {
     const written = clipboard()
     mount({ routeList: mine })
     fireEvent.click(screen.getByRole('button', { name: 'Copy several…' }))
