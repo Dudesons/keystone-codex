@@ -344,11 +344,16 @@ describe('In-game compatibility', () => {
   run('decodes a string exported from MDT', () => {
     const decoded = decodeMdtString(raw)
     expect(decoded.table.has('value')).toBe(true)
+    // What the game wrote: the current format, and a deflate stream with no zlib header. Pinning
+    // both also keeps the byte-for-byte test below from returning early on a string it should
+    // have checked.
+    expect(decoded.format).toBe('mdt2')
+    expect(decoded.deflate).toBe('raw')
+    // The fixture's own facts: `scripts/patch-fixture-name.mjs` wrote the name, and the pull
+    // count is the one the export carries. Renewing the fixture means updating them here.
     const route = luaToRoute(decoded.table)
-    expect(route.pulls.length).toBeGreaterThan(0)
-    console.log(
-      `Route "${route.name}": ${route.pulls.length} pulls, format ${decoded.format}, deflate ${decoded.deflate}`,
-    )
+    expect(route.name).toBe('weekly route')
+    expect(route.pulls).toHaveLength(15)
   })
 
   run("re-encodes CBOR byte for byte identical to the game's", () => {
