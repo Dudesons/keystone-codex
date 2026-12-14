@@ -99,8 +99,8 @@ naming a docked panel shows as the map.
 
 ### What comes to the front on its own
 
-Five rules, and the arrival by tab that goes with the first. No other. Each one exists because, without it, something would happen behind a
-drawer where a phone reader cannot see it.
+Five rules, and the arrival by tab that goes with the first. No other. Each one exists because,
+without it, something would happen behind a drawer where a phone reader cannot see it.
 
 1. **On arrival, the right panel is in front** — reading comes first on a phone: the codex, or the
    route panel. An address carrying `?focus=` opens on the map instead, since it asks for a place
@@ -153,7 +153,7 @@ than crushing it. This fixes the briefing page as well.
   width it lays out at through a helper in `src/test/`, the same kind of environment stub as the
   `ResizeObserver` the file already installs. At 1280 px: no switch, every panel shown. At
   1024 px: the route panel docked, the left column a drawer. At 375 px: the buttons each page
-  offers and which one is pressed, the four rules above, the invitation's focus placed when it
+  offers and which one is pressed, the five rules above, the invitation's focus placed when it
   arrives while the map is in front, and a drawer keeping its state across a switch.
 - **End-to-end (`e2e/layout.spec.ts`, new).** At 375 × 812 with touch, 768 × 1024, 1024 × 768 and
   1280 × 720, on the briefing, codex and route pages: the map's width, a title wider than zero, no
