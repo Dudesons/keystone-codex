@@ -45,10 +45,10 @@ describe('Pull colours', () => {
 })
 
 describe('insertColor', () => {
-  /** A route coloured by position, as MDT colours one and as adding a pull always has. */
+  /** A route coloured by position, as MDT colours one and as adding a pull colours it. */
   const positional = (n: number) => Array.from({ length: n }, (_, i) => nextColor(i))
 
-  it('gives a pull added at the end the next colour, as adding one always has', () => {
+  it('gives a pull added at the end the colour adding a pull gives', () => {
     expect(insertColor(positional(3), 3)).toBe(nextColor(3))
   })
 

@@ -7,8 +7,9 @@
  * An MDT preset carries far more than pulls: drawings, notes, rift offsets, assignments. We keep
  * the original Lua table and rewrite only `value.pulls`, `value.currentPull` and `value.selection`
  * (both name pull 1), `objects`, `difficulty` once a level is picked and, where a marker changed,
- * `value.enemyAssignments`; everything else rides through untouched. An object this app did not edit is re-emitted from its source entry byte for byte
- * rather than passed through wholesale — see `docs/plans/2026-08-18-mdt-object-editing-design.md`,
+ * `value.enemyAssignments`; everything else rides through untouched. An object this app did not
+ * edit is re-emitted from its source entry byte for byte rather than passed through wholesale —
+ * see `docs/plans/2026-08-18-mdt-object-editing-design.md`,
  * "The invariant this changes, and what replaces it".
  */
 
@@ -73,7 +74,7 @@ export function nextColor(index: number): string {
  * or the pull it pushes down (`colors[at]`) already has. `nextColor(at)` alone would give an insert
  * into a route coloured by position the very colour of the pull it pushes down, and the map would
  * draw two neighbouring outlines alike. At the end of such a route the answer is `nextColor(at)`,
- * the colour adding a pull has always given. The palette holds 15 colours and a pull 2 neighbours,
+ * the colour adding a pull gives. The palette holds 15 colours and a pull 2 neighbours,
  * so the search always ends.
  */
 export function insertColor(colors: string[], at: number): string {

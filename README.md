@@ -233,7 +233,9 @@ set, and a route imported from MDT shows the ones it carries.
 *Arrow* and *Draw* take one of eight colours and three widths; the choice is yours alone and is
 not part of the route, so two people in a session each keep their own. *Note* drops a pin
 carrying text. *Select* moves and edits what is already there, *Erase* removes it, and
-`Ctrl+Z` / `Ctrl+Shift+Z` undo and redo. `Escape` drops both the selection and the tool.
+`Ctrl+Z` / `Ctrl+Shift+Z` undo and redo. `Escape` drops both the selection and the tool. Undo
+takes back markers and drawings only: what happens to a pull — the pull menu's entries, *Clear pull*
+included, like deleting and moving a pull — is not undone.
 
 The current route is saved to `localStorage`, encoded as an MDT string — that format already
 carries everything, drawings and notes included, so what an imported route drew comes back out
