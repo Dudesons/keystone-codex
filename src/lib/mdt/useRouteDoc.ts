@@ -97,6 +97,29 @@ type PullMap = Y.Map<string | Y.Array<string>>
 /** One object in the document. Y.js stores plain JSON, so the model's own fields go in as they are. */
 type ObjectMap = Y.Map<unknown>
 
+/**
+ * A key of the route's map that starts life as a reading of the imported preset.
+ *
+ * Absent until the first edit, which adopts what `source` carries into it and then applies
+ * itself, in one transaction. While it is absent, `readRoute` derives the same data from `source`,
+ * so a session that never edits it leaves the document as it was. `importRoute` and `reset` delete
+ * the key in their own transactions: an adopted key is a reading of the previous preset and must
+ * not outlive it.
+ *
+ * `objects` is one such key. A feature that edits something else the preset carries describes
+ * its key the same way and goes through `withAdopted`, so adoption, undo and the deletions above
+ * keep one shape. See `docs/plans/2026-12-14-raid-markers-design.md`, decision 3.
+ */
+interface Adopted<T> {
+  key: string
+  /** The origin every edit of this key passes to `doc.transact`, which is how undo finds it. */
+  origin: string
+  /** An empty instance, set under `key` before `adopt` fills it. */
+  create: () => T
+  /** Fills the instance `create` made, once it is in the document, with what the preset carries. */
+  adopt: (stored: T, source: LuaTable) => void
+}
+
 /** The imported preset is kept as a string, the only form serialisable inside the doc. */
 const sourceCache = new Map<string, LuaTable | undefined>()
 
@@ -472,26 +495,46 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
   const nextObjectId = useCallback(() => `${doc.clientID}:${objectSeqRef.current++}`, [doc])
 
   /**
+   * Runs `fn` against one adopted key of the route's map, creating it from `source` on the first
+   * call. Set under the key before it is filled, the order the object array has always been
+   * adopted in.
+   */
+  const withAdopted = useCallback(
+    <T>(spec: Adopted<T>, fn: (stored: T) => void) => {
+      const root = doc.getMap('route')
+      doc.transact(() => {
+        let stored = root.get(spec.key) as T | undefined
+        if (!stored) {
+          stored = spec.create()
+          root.set(spec.key, stored)
+          const source = decodeSource(root.get('source') as string | undefined)
+          if (source) spec.adopt(stored, source)
+        }
+        fn(stored)
+      }, spec.origin)
+    },
+    [doc],
+  )
+
+  /**
    * Runs `fn` against the document's object array, creating it on the first call by adopting
    * everything the preset carried. Adoption is deliberately lazy: a session that never edits an
    * object leaves the document exactly as it was before this key existed, and `readRoute` goes
    * on deriving the objects from `source`.
    */
   const withObjects = useCallback(
-    (fn: (objects: Y.Array<ObjectMap>) => void) => {
-      const root = doc.getMap('route')
-      doc.transact(() => {
-        let stored = root.get('objects') as Y.Array<ObjectMap> | undefined
-        if (!stored) {
-          stored = new Y.Array<ObjectMap>()
-          root.set('objects', stored)
-          const source = decodeSource(root.get('source') as string | undefined)
-          if (source) stored.push(luaToObjects(source).map((o) => storeObject(o, nextObjectId())))
-        }
-        fn(stored)
-      }, OBJECT_EDIT)
-    },
-    [doc, nextObjectId],
+    (fn: (objects: Y.Array<ObjectMap>) => void) =>
+      withAdopted<Y.Array<ObjectMap>>(
+        {
+          key: 'objects',
+          origin: OBJECT_EDIT,
+          create: () => new Y.Array<ObjectMap>(),
+          adopt: (stored, source) =>
+            stored.push(luaToObjects(source).map((o) => storeObject(o, nextObjectId()))),
+        },
+        fn,
+      ),
+    [withAdopted, nextObjectId],
   )
 
   /**
