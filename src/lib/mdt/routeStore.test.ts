@@ -277,7 +277,8 @@ describe('Matching by uid', () => {
   it('finds a stored match in the list’s order, and writes nothing', () => {
     writeRouteString(SLUG, 'bbbbbbbb', exported(SLUG, MDT_INDEX, 'Later', 'U'))
     writeRouteString(SLUG, 'aaaaaaaa', exported(SLUG, MDT_INDEX, 'Earlier', 'U'))
-    writeIndex(SLUG, { current: 'bbbbbbbb', order: ['bbbbbbbb', 'aaaaaaaa'] })
+    // The index leaves a route out, which loadRoutes would write back: findStoredMatch must not.
+    writeIndex(SLUG, { current: 'bbbbbbbb', order: ['bbbbbbbb'] })
     const before = JSON.stringify({ ...localStorage })
     expect(findStoredMatch(SLUG, 'U')?.name).toBe('Later')
     expect(findStoredMatch(SLUG, undefined)).toBeNull()
@@ -340,8 +341,32 @@ describe('Importing routes', () => {
   })
 
   it('gives a dungeon with nothing stored the imports as its whole list', () => {
-    importRoutes([{ route: incoming(exported(OTHER, OTHER_INDEX, 'Theirs', 'U')), overwrite: false }])
+    const [outcome] = importRoutes([{ route: incoming(exported(OTHER, OTHER_INDEX, 'Theirs', 'U')), overwrite: false }])
+    // Read raw, and before the list is read: a read drops an id with no key and rewrites the index,
+    // which would hide a stray empty route.
+    expect(JSON.parse(localStorage.getItem(indexKey(OTHER))!)).toEqual({ current: outcome.id, order: [outcome.id] })
     expect(stored(OTHER)).toEqual([['Theirs', 'U']])
+  })
+
+  it('keeps a replaced route’s name when no other route holds it', () => {
+    saveRoute(SLUG, 'aaaaaaaa', exported(SLUG, MDT_INDEX, 'Mine', 'U'))
+    const [outcome] = importRoutes([{ route: incoming(exported(SLUG, MDT_INDEX, 'Mine', 'U')), overwrite: true }])
+    expect(outcome).toEqual({ slug: SLUG, id: 'aaaaaaaa', name: 'Mine', replaced: 'Mine' })
+  })
+
+  it('gives a replacing route a free name when another route holds its own', () => {
+    saveRoute(SLUG, 'aaaaaaaa', exported(SLUG, MDT_INDEX, 'Old', 'U'))
+    saveRoute(SLUG, 'bbbbbbbb', routeNamed('Taken'))
+    const [outcome] = importRoutes([{ route: incoming(exported(SLUG, MDT_INDEX, 'Taken', 'U')), overwrite: true }])
+    expect(outcome).toEqual({ slug: SLUG, id: 'aaaaaaaa', name: 'Taken 2', replaced: 'Old' })
+    expect(routeInfo(readRouteString(SLUG, 'aaaaaaaa')!)?.name).toBe('Taken 2')
+  })
+
+  it('opens on the route it replaced, though another was current', () => {
+    saveRoute(SLUG, 'aaaaaaaa', routeNamed('Current'))
+    saveRoute(SLUG, 'bbbbbbbb', exported(SLUG, MDT_INDEX, 'Old', 'U'))
+    importRoutes([{ route: incoming(exported(SLUG, MDT_INDEX, 'New', 'U')), overwrite: true }])
+    expect(loadRoutes(SLUG).current).toBe('bbbbbbbb')
   })
 
   it('writes to every dungeon at once, each opening on its first imported route', () => {
