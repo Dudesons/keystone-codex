@@ -100,8 +100,9 @@ export const MARKER_EDIT = 'marker-edit'
  *
  * It rests on one assumption: no tracked edit deletes an object's key and then sets it again. If one
  * did, a key set again after a delete would also have `left !== null` while being current, and the
- * filter would keep it on undo. `updateObject` does delete absent keys, but no UI path changes an
- * object's set of keys today.
+ * filter would keep it on undo. A key that `updateObject` deleted, undo brought back and redo
+ * deletes again is current with `left !== null` too, so the filter keeps it on redo as well.
+ * `updateObject` does delete absent keys, but no UI path changes an object's set of keys today.
  *
  * Objects only. A marker key with no value is a mob with no marker, which is a state a route can be
  * in, and the same test on a marker would also keep a marker set again after *None* deleted its

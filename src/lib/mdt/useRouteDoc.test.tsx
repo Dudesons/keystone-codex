@@ -2570,6 +2570,22 @@ describe('Undoing an edit a peer made at the same instant', () => {
     )
   })
 
+  it('still takes back, in one undo, a key an edit added to an object', () => {
+    // The filter's first line lets undo delete a key that overwrote nothing. Undoing the add would
+    // delete the whole object, which says nothing of that: this edit has to be the one undone.
+    const { result } = mount()
+    let id = ''
+    act(() => void (id = result.current.actions.addObject(aLine())))
+    act(() => result.current.actions.updateObject(id, { ...aLine(), id, from: 7 }))
+    expect(objectById(result.current.route, id)).toHaveProperty('from', 7)
+
+    act(() => result.current.actions.undo())
+
+    const object = objectById(result.current.route, id)
+    expect(object).not.toHaveProperty('from')
+    expect(object).toEqual({ ...aLine(), id })
+  })
+
   it('still takes back, in one undo, a marker set again after None', () => {
     // The filter is scoped to objects: applied to every key, it would keep this marker, whose key
     // had a value before None deleted it.
