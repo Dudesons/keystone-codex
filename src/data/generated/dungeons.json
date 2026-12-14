@@ -2,6 +2,14 @@
   {
     "slug": "altar-of-fangs",
     "englishName": "Altar of Fangs",
+    "text": {
+      "en": {
+        "name": "Altar of Fangs"
+      },
+      "fr": {
+        "name": "Autel des crochets"
+      }
+    },
     "mdtIndex": 164,
     "mapID": 588,
     "totalCount": 817,
@@ -13,6 +21,14 @@
   {
     "slug": "murder-row",
     "englishName": "Murder Row",
+    "text": {
+      "en": {
+        "name": "Murder Row"
+      },
+      "fr": {
+        "name": "Allée du meurtre"
+      }
+    },
     "mdtIndex": 160,
     "mapID": 587,
     "totalCount": 655,
@@ -24,6 +40,14 @@
   {
     "slug": "den-of-nalorakk",
     "englishName": "Den of Nalorakk",
+    "text": {
+      "en": {
+        "name": "Den of Nalorakk"
+      },
+      "fr": {
+        "name": "Antre de Nalorakk"
+      }
+    },
     "mdtIndex": 161,
     "mapID": 586,
     "totalCount": 729,
@@ -35,6 +59,14 @@
   {
     "slug": "the-blinding-vale",
     "englishName": "The Blinding Vale",
+    "text": {
+      "en": {
+        "name": "The Blinding Vale"
+      },
+      "fr": {
+        "name": "Le val Aveuglant"
+      }
+    },
     "mdtIndex": 162,
     "mapID": 584,
     "totalCount": 686,
@@ -46,6 +78,14 @@
   {
     "slug": "voidscar-arena",
     "englishName": "Voidscar Arena",
+    "text": {
+      "en": {
+        "name": "Voidscar Arena"
+      },
+      "fr": {
+        "name": "Arène de la Cicatrice du Vide"
+      }
+    },
     "mdtIndex": 163,
     "mapID": 585,
     "totalCount": 738,
@@ -57,6 +97,14 @@
   {
     "slug": "kings-rest",
     "englishName": "King's Rest",
+    "text": {
+      "en": {
+        "name": "Kings' Rest"
+      },
+      "fr": {
+        "name": "Repos des rois"
+      }
+    },
     "mdtIndex": 17,
     "mapID": 249,
     "totalCount": 608,
@@ -68,6 +116,14 @@
   {
     "slug": "temple-of-sethraliss",
     "englishName": "Temple of Sethraliss",
+    "text": {
+      "en": {
+        "name": "Temple of Sethraliss"
+      },
+      "fr": {
+        "name": "Temple de Sephraliss"
+      }
+    },
     "mdtIndex": 20,
     "mapID": 250,
     "totalCount": 687,
@@ -79,6 +135,14 @@
   {
     "slug": "ruby-life-pools",
     "englishName": "Ruby Life Pools",
+    "text": {
+      "en": {
+        "name": "Ruby Life Pools"
+      },
+      "fr": {
+        "name": "Bassins de l'Essence rubis"
+      }
+    },
     "mdtIndex": 42,
     "mapID": 399,
     "totalCount": 551,
@@ -90,6 +154,14 @@
   {
     "slug": "thraegars-stand",
     "englishName": "Thraegar's Stand",
+    "text": {
+      "en": {
+        "name": "Thraegar's Stand"
+      },
+      "fr": {
+        "name": "Thraegar's Stand"
+      }
+    },
     "mdtIndex": 170,
     "totalCount": 0,
     "bosses": 0,
@@ -100,6 +172,14 @@
   {
     "slug": "magisters-terrace",
     "englishName": "Magisters Terrace",
+    "text": {
+      "en": {
+        "name": "Magisters' Terrace"
+      },
+      "fr": {
+        "name": "Terrasse des Magistères"
+      }
+    },
     "mdtIndex": 153,
     "mapID": 558,
     "totalCount": 585,
@@ -111,6 +191,14 @@
   {
     "slug": "maisara-caverns",
     "englishName": "Maisara Caverns",
+    "text": {
+      "en": {
+        "name": "Maisara Caverns"
+      },
+      "fr": {
+        "name": "Cavernes de Maisara"
+      }
+    },
     "mdtIndex": 154,
     "mapID": 560,
     "totalCount": 607,
@@ -122,6 +210,14 @@
   {
     "slug": "the-underrot",
     "englishName": "The Underrot",
+    "text": {
+      "en": {
+        "name": "The Underrot"
+      },
+      "fr": {
+        "name": "Tréfonds Putrides"
+      }
+    },
     "mdtIndex": 22,
     "mapID": 251,
     "totalCount": 320,
@@ -133,6 +229,14 @@
   {
     "slug": "iron-docks",
     "englishName": "Iron Docks",
+    "text": {
+      "en": {
+        "name": "Iron Docks"
+      },
+      "fr": {
+        "name": "Quais de Fer"
+      }
+    },
     "mdtIndex": 41,
     "mapID": 169,
     "totalCount": 400,
@@ -144,6 +248,14 @@
   {
     "slug": "sanguine-depths",
     "englishName": "Sanguine Depths",
+    "text": {
+      "en": {
+        "name": "Sanguine Depths"
+      },
+      "fr": {
+        "name": "Profondeurs Sanguines"
+      }
+    },
     "mdtIndex": 33,
     "mapID": 380,
     "totalCount": 364,
@@ -155,6 +267,14 @@
   {
     "slug": "the-stonecore",
     "englishName": "The Stonecore",
+    "text": {
+      "en": {
+        "name": "The Stonecore"
+      },
+      "fr": {
+        "name": "Le Cœur-de-Pierre"
+      }
+    },
     "mdtIndex": 171,
     "totalCount": 0,
     "bosses": 0,
@@ -165,6 +285,14 @@
   {
     "slug": "uldaman-legacy-of-tyr",
     "englishName": "Uldaman: Legacy of Tyr",
+    "text": {
+      "en": {
+        "name": "Uldaman: Legacy of Tyr"
+      },
+      "fr": {
+        "name": "Uldaman : l’héritage de Tyr"
+      }
+    },
     "mdtIndex": 51,
     "mapID": 403,
     "totalCount": 575,

@@ -351,6 +351,8 @@ describe('Importing a route meant for another dungeon', () => {
     } catch (err) {
       // Assert on the code, not the sentence: the sentence is translated in the UI.
       expect((err as MdtUserError).code).toBe('wrongDungeon')
+      // The dungeon goes as its slug, for the panel to name in the reader's language.
+      expect((err as MdtUserError).params).toEqual({ slug: 'murder-row' })
     }
   })
 

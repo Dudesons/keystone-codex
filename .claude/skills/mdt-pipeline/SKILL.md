@@ -89,8 +89,8 @@ The **only** file to edit when changing season or machine.
 - `MDT_GEOMETRY` — MDT's coordinate space (840×560, from `MainFrame.lua`) and the tile grid.
   If a map renders offset, the cause is here, not in the React component.
 - `WOWHEAD_LOCALES` — the languages spell and creature labels are fetched in, and the game
-  client's locale of each (`client`), which names the MDT locale file a named map point's words
-  are read from. See the `i18n` skill before adding one: the Wowhead locale codes were established
+  client's locale of each (`client`), which names the MDT locale file a dungeon's name and a named
+  map point's words are read from. See the `i18n` skill before adding one: the Wowhead locale codes were established
   by probing, not by documentation.
 
 ### The sparse-index trap
@@ -116,6 +116,21 @@ without discussing it: the existing file is calibrated on what MDT actually writ
 `readDungeonSource()` throws an explicit error when a `.lua` file is missing, with the full
 path and a reminder of the environment variables. Keep that level of diagnostic: this script
 runs on someone's machine without the code in front of them.
+
+### Dungeon names
+
+A dungeon file names itself through a key into MDT's string table, the one MDT's own dungeon menu
+shows: `MDT.dungeonList[dungeonIndex] = L["DenOfNalorakk"]`. `parseDungeon` reads that key and, from
+the strings `readMdtStrings` gives it (see Map points below), writes the dungeon's name in every
+language as `text.<lang>.name`, beside `englishName`; `summaryRow` copies it into `dungeons.json`. A
+key no locale file holds costs a warning, and the dungeon keeps `englishName` in every language.
+
+`englishName` (`mapInfo.englishName`) stays the dungeon's identity: its slug, the `name: # auto`
+of `_dungeon.md`, `mdt-diff`'s comparison and the extraction's log lines. It can differ from the
+string table's English — "King's Rest" against "Kings' Rest", "Magisters Terrace" against
+"Magisters' Terrace" — and the app shows the string table's. An archived dungeon's file frozen
+before names were extracted has no `text`; the field is optional, and the app falls back to
+`englishName`.
 
 ### Map points
 

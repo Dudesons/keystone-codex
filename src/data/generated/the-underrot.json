@@ -4,6 +4,14 @@
  "mdtVersion": "6.4.0-alpha1",
  "mdtIndex": 22,
  "englishName": "The Underrot",
+ "text": {
+  "en": {
+   "name": "The Underrot"
+  },
+  "fr": {
+   "name": "Tréfonds Putrides"
+  }
+ },
  "mapID": 251,
  "teleportId": 410074,
  "textureFolder": null,

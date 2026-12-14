@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { getSeasonTips } from './tipIndex'
-import { dungeonList } from './data'
+import { dungeonName } from './data'
 import { getHighlights } from './highlights'
 import { seasonList } from './seasons'
 import { loadEverything } from '../test/load'
@@ -29,9 +29,15 @@ describe('getSeasonTips', () => {
 
   it('names each dungeon as the rest of the app does', () => {
     for (const group of getSeasonTips('en', tipped)) {
-      const summary = dungeonList.find((d) => d.slug === group.slug)
-      expect(group.name).toBe(summary?.englishName)
+      expect(group.name).toBe(dungeonName(group.slug, 'en'))
     }
+  })
+
+  it('names each dungeon in the reader’s language', () => {
+    const groups = getSeasonTips('fr', tipped)
+    for (const group of groups) expect(group.name).toBe(dungeonName(group.slug, 'fr'))
+    // Otherwise this would pass on English names.
+    expect(groups.some((group) => group.name !== dungeonName(group.slug, 'en'))).toBe(true)
   })
 
   it('keeps the order getHighlights already chose', () => {

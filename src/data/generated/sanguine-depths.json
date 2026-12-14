@@ -4,6 +4,14 @@
  "mdtVersion": "6.4.0-alpha1",
  "mdtIndex": 33,
  "englishName": "Sanguine Depths",
+ "text": {
+  "en": {
+   "name": "Sanguine Depths"
+  },
+  "fr": {
+   "name": "Profondeurs Sanguines"
+  }
+ },
  "mapID": 380,
  "teleportId": 354469,
  "textureFolder": "SanguineDepths",

@@ -83,13 +83,27 @@ export interface Poi {
   }
 }
 
+/** A dungeon's name in one language, as MDT's own dungeon menu shows it. */
+export interface DungeonText {
+  name: string
+}
+
 export interface Dungeon {
   slug: string
   file: string
   /** The MDT release this dungeon was extracted from. An archived dungeon keeps the one it froze at. */
   mdtVersion: string
   mdtIndex: number
+  /**
+   * MDT's `mapInfo.englishName`: the dungeon's identity, which its slug is made from. The app does
+   * not show it: it can differ from the English name the game shows ("King's Rest" against "Kings' Rest").
+   */
   englishName: string
+  /**
+   * The dungeon's name per language, from MDT's string table. Missing from a dungeon archived before
+   * names were extracted; `dungeonName` reads it and falls back.
+   */
+  text?: Partial<Record<Locale, DungeonText>>
   mapID?: number
   teleportId?: number
   textureFolder: string | null
@@ -102,7 +116,10 @@ export interface Dungeon {
 
 export interface DungeonSummary {
   slug: string
+  /** The dungeon's identity, as in `Dungeon`, which the app does not show. */
   englishName: string
+  /** The dungeon's name per language, as in `Dungeon`. */
+  text?: Partial<Record<Locale, DungeonText>>
   mdtIndex: number
   mapID?: number
   totalCount: number
@@ -125,7 +142,7 @@ export type SeasonStatus = 'current' | 'preview' | 'archived'
 /** One row of seasons.json. `dungeons` are slugs, in the order the season lists them. */
 export interface Season {
   id: string
-  /** The expansion's English name, shown as written — like a dungeon's `englishName`. */
+  /** The expansion's English name, shown as written in every language. */
   expansion: string
   number: number
   status: SeasonStatus

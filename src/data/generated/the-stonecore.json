@@ -4,6 +4,14 @@
  "mdtVersion": "6.4.0-alpha1",
  "mdtIndex": 171,
  "englishName": "The Stonecore",
+ "text": {
+  "en": {
+   "name": "The Stonecore"
+  },
+  "fr": {
+   "name": "Le Cœur-de-Pierre"
+  }
+ },
  "textureFolder": null,
  "totalCount": 0,
  "sublevelCount": 1,

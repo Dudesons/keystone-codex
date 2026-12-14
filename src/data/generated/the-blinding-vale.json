@@ -4,6 +4,14 @@
  "mdtVersion": "6.3.35",
  "mdtIndex": 162,
  "englishName": "The Blinding Vale",
+ "text": {
+  "en": {
+   "name": "The Blinding Vale"
+  },
+  "fr": {
+   "name": "Le val Aveuglant"
+  }
+ },
  "mapID": 584,
  "teleportId": 1286801,
  "textureFolder": "TheBlindingVale",

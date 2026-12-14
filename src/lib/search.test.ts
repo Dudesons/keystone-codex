@@ -3,7 +3,7 @@
 
 import { beforeAll, describe, expect, it } from 'vitest'
 import { loadSearchIndex } from './codex'
-import { dungeonList, getLookup, getNpcLabel } from './data'
+import { dungeonList, dungeonName, getLookup, getNpcLabel } from './data'
 import { SEARCH_LIMIT, buildIndex, foldForSearch, search } from './search'
 import { loadEverything } from '../test/load'
 import { withSeasonAs } from '../test/seasons'
@@ -171,13 +171,21 @@ describe('What a hit carries', () => {
     const { enemy, slug } = anyMob()
     const hit = search(String(enemy.id), 'en').hits[0]
     expect(hit.slug).toBe(slug)
-    expect(hit.dungeonName).toBe(dungeonList[0].englishName)
+    expect(hit.dungeonName).toBe(dungeonName(slug, 'en'))
   })
 
   it('shows the name in the reader’s own language', () => {
     const { enemy } = anyMob()
     const hit = search(String(enemy.id), 'fr').hits[0]
     expect(hit.name).toBe(getNpcLabel(enemy, 'fr').name)
+  })
+
+  it('names the dungeon in the reader’s own language', () => {
+    const { enemy, slug } = anyMob()
+    const hit = search(String(enemy.id), 'fr').hits[0]
+    // Otherwise this would pass on an English name.
+    expect(dungeonName(slug, 'fr')).not.toBe(dungeonName(slug, 'en'))
+    expect(hit.dungeonName).toBe(dungeonName(slug, 'fr'))
   })
 })
 
