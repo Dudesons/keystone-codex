@@ -1,0 +1,48 @@
+// ABOUTME: The key level in real browsers: a link carries it, a session shares it, health follows it.
+// ABOUTME: The expected health is worked out by hand from MDT's function, as the unit tests' are.
+
+import { expect, test } from '@playwright/test'
+import { acceptInvitation, newParticipant, openSession } from './fixtures'
+
+const SLUG = 'murder-row'
+/** Bribed Captain: 7,783,812 base health, no `isBoss`. */
+const CAPTAIN = 252529
+
+test('a link carries the key level, and the codex shows health at it', async ({ page, browser }) => {
+  await page.goto(`./#/d/${SLUG}/route`)
+  await page.getByLabel('Key level').selectOption('14')
+  await page.getByRole('button', { name: 'Copy a link to this route' }).click()
+  const link = await page.evaluate(() => navigator.clipboard.readText())
+
+  const context = await newParticipant(browser)
+  const second = await context.newPage()
+  try {
+    await second.goto(link)
+    await second.getByRole('button', { name: 'Load this route' }).click()
+    await expect(second.getByLabel('Key level')).toHaveValue('14')
+
+    await second.goto(`./#/d/${SLUG}/codex/mob/${CAPTAIN}`)
+    // +14: 1.2 × 1.07^9 × 1.1^4 = 3.230026 → 3.23; 7,783,812 × 3.23 = 25,141,712.76 → 25,141,713
+    const card = second.locator(`article[data-npc="${CAPTAIN}"]`).first()
+    await expect(card.getByTestId('mob-health')).toHaveText('25.14M HP')
+  } finally {
+    await context.close()
+  }
+})
+
+test('a session shares the key level', async ({ page, browser }) => {
+  await openSession(page, SLUG, 'Host')
+  await page.getByRole('button', { name: 'Copy the link' }).click()
+  const link = await page.evaluate(() => navigator.clipboard.readText())
+  const room = link.slice(link.indexOf('?room=') + '?room='.length)
+
+  const guest = await newParticipant(browser)
+  const guestPage = await guest.newPage()
+  try {
+    await acceptInvitation(guestPage, SLUG, room, 'Guest')
+    await page.getByLabel('Key level').selectOption('22')
+    await expect(guestPage.getByLabel('Key level')).toHaveValue('22')
+  } finally {
+    await guest.close()
+  }
+})

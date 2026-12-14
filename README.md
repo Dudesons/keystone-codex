@@ -202,6 +202,10 @@ A dungeon's **Route** tab lets you:
 - click a pack on the map to add it to the current pull (Ctrl+click targets a single mob,
   clicking again removes it);
 - reorder and color the pulls, following the cumulative forces;
+- pick the **key level**, +1 to +35 (+10 until you pick one): every health on the page — a
+  mob's on its card and on the map, a pull's total in its row — is the one MDT shows at that
+  level. The level belongs to the route, as MDT's `difficulty`: a session shares it, and an
+  export carries it;
 - unfold a pull's **briefing**: its mobs, what to interrupt there, and their traps;
 - hover a mob on the map to read its entry and its worth in a column beside the map, without
   leaving the tab; right-click a mob to hold that entry in place while you compare another;
