@@ -162,6 +162,13 @@ export default function RoutePanel({
   const [dropOver, setDropOver] = useState<number | null>(null)
   /** The pull whose menu is open, if any: one at a time. */
   const [menuFor, setMenuFor] = useState<number | null>(null)
+  // The index names a row only while the list is as it was, so a change of length closes the menu.
+  // Done while rendering, so no commit shows a menu open on a row it was not opened on.
+  const [seenPulls, setSeenPulls] = useState(route.pulls.length)
+  if (seenPulls !== route.pulls.length) {
+    setSeenPulls(route.pulls.length)
+    setMenuFor(null)
+  }
 
   const endDrag = () => {
     setDragFrom(null)

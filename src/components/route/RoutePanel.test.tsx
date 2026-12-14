@@ -418,6 +418,46 @@ describe('Pull menu', () => {
     expect(picked).toEqual([current])
     expect(screen.queryByTestId('pull-menu')).toBeNull()
   })
+
+  // The menu's index means a row only while the list stays as it was. A row removed without a press
+  // outside (a keyboard click on its Delete fires none) or by a peer must not leave the menu to open
+  // on whichever row next takes that place, and take focus from wherever the reader is typing.
+  it('does not reopen on a new row once the list has changed under it', () => {
+    const { actions } = recorder()
+    const panel = (pulls: number) => (
+      <RoutePanel
+        slug={SLUG}
+        lookup={lookup}
+        route={routeWith(pulls)}
+        actions={actions}
+        currentPull={0}
+        onCurrentPullChange={() => {}}
+        hoveredPull={null}
+        onHoverPull={() => {}}
+        onFocusMob={() => {}}
+        onHoverMob={() => {}}
+        collab={offline}
+        onJoinRoom={() => {}}
+        onLeaveRoom={() => {}}
+        onResumeRoom={() => {}}
+        onSetIdentity={() => {}}
+        pendingRoom={null}
+      />
+    )
+    const { container, rerender } = renderEn(panel(3))
+    openMenu(container, 2)
+    expect(screen.getAllByTestId('pull-menu')).toHaveLength(1)
+
+    const name = screen.getByLabelText(/your name/i) as HTMLInputElement
+    name.focus()
+    expect(document.activeElement).toBe(name)
+
+    rerender(panel(2))
+    rerender(panel(3))
+
+    expect(screen.queryByTestId('pull-menu')).toBeNull()
+    expect(document.activeElement).toBe(name)
+  })
 })
 
 describe('Pull briefing', () => {
