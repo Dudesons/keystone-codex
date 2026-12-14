@@ -1,4 +1,4 @@
-// ABOUTME: The route tab's tool strip: which object to place, and undo for the ones you placed.
+// ABOUTME: The route tab's tool strip: which object to place or marker to set, and undo for both.
 // ABOUTME: Stateless — the page owns the active tool and the brush and marker it uses.
 
 import { useI18n } from '../../lib/i18n/context'

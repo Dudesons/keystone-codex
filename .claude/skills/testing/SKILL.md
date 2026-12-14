@@ -65,7 +65,7 @@ artefact:
 | Fixture | Feeds | Why real |
 | --- | --- | --- |
 | `src/lib/mdt/__fixtures__/real-export.txt` | the MDT string codec | the only proof the game accepts what we produce |
-| `src/lib/mdt/__fixtures__/real-export-markers.txt` | `markers.ts`, the codec | MDT's `enemyAssignments` shapes, the empty table *None* leaves behind, and the only proof the game reads our markers back |
+| `src/lib/mdt/__fixtures__/real-export-markers.txt` | `markers.ts`, the codec | MDT's `enemyAssignments` shapes, the empty table *None* leaves behind, and the only proof our encoder writes markers as MDT does |
 | `scripts/__fixtures__/AltarOfFangs.lua` | `mdt-dungeon.mjs` | a hand-written sample would only contain the cases we already thought of |
 | `scripts/__fixtures__/ThraegarsStand.lua` | `mdt-dungeon.mjs` | the one shape a dungeon takes on MDT's development branch before it is populated — an empty file we wrote would be our guess at it |
 | `scripts/__fixtures__/Locales/*.lua` | `lua-table.mjs`, `mdt-dungeon.mjs` | MDT's own string tables: the locale guard, the escapes and the translations a named map point is shown with are MDT's, not ours to imagine |

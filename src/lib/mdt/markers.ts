@@ -90,7 +90,7 @@ function sorted(table: LuaTable): LuaTable {
  *
  * - No difference hands the source's value back itself, whatever it is: an imported route whose
  *   markers nobody touched re-exports them byte for byte. With no source value either, the empty
- *   table `routeToLua` has always written.
+ *   table `routeToLua` writes.
  * - A difference is applied to copies, never to the source, which `Route.source` shares with
  *   every reader of it. An enemy left with no clone is dropped. An emptied table already in the
  *   source stays: we did not make it.

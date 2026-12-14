@@ -81,10 +81,10 @@ const HIDDEN_PAUSE_MS = 5 * 60_000
 const IDLE_PAUSE_MS = 15 * 60_000
 
 /**
- * The origin every object edit passes to `doc.transact`. The `Y.UndoManager` below is scoped to
- * it, which is how the pull actions — which pass no origin at all — stay outside undo without
- * being touched: a bare `doc.transact(fn)` has a null origin, and `Y.UndoManager`'s
- * `trackedOrigins` must name this one explicitly to exclude them.
+ * The origin every object edit passes to `doc.transact`. It is one of the two origins the
+ * `Y.UndoManager` below tracks, with `MARKER_EDIT`, which is how the pull actions — which pass no
+ * origin at all — stay outside undo without being touched: a bare `doc.transact(fn)` has a null
+ * origin, and `Y.UndoManager`'s `trackedOrigins` must name the two explicitly to exclude them.
  */
 export const OBJECT_EDIT = 'object-edit'
 
@@ -268,9 +268,13 @@ export interface RouteActions {
    * untouched: we do not delete what we cannot show.
    */
   clearMarkers(): void
-  /** Takes back this session's own last object edit. Does nothing to a peer's or a pull's. */
+  /**
+   * Takes back this session's own last object or marker edit. Does nothing to a peer's or a pull's,
+   * with one exception: undoing the edit that adopted a key removes the key, along with any edit a
+   * peer has since made inside it (#97).
+   */
   undo(): void
-  /** Reapplies this session's own last undone object edit. */
+  /** Reapplies this session's own last undone object or marker edit. */
   redo(): void
 }
 

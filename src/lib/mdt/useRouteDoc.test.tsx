@@ -1356,6 +1356,16 @@ describe('Raid markers in the document', () => {
     expect(result.current.canUndo).toBe(false)
   })
 
+  it('leaves one undo step when the same marker is set twice', () => {
+    // The second edit changes nothing, so it writes nothing: one undo takes the marker off.
+    const { result } = mount()
+    act(() => result.current.actions.setMarker(ref, 8))
+    act(() => result.current.actions.setMarker(ref, 8))
+    act(() => result.current.actions.undo())
+    expect(result.current.route.markers).toEqual({})
+    expect(result.current.canUndo).toBe(false)
+  })
+
   it('saves a marker with the route, and finds it on the next mount', () => {
     const first = mount()
     act(() => first.result.current.actions.setMarker(ref, 4))
@@ -1418,6 +1428,32 @@ describe('Raid markers in the document', () => {
     act(() => result.current.actions.setMarker(unmarkedRef().ref, 5))
     act(() => void result.current.actions.importRoute(marked))
     expect(result.current.route.markers).toEqual(markedRoute!.markers)
+  })
+
+  runMarked('keeps what Clear all never read, through to the copied string', () => {
+    // The real export, plus two entries `luaToMarkers` cannot read: a value outside 1–8 on enemy 11,
+    // and a key that is no index. Re-encoded by the repository's own codec.
+    const table = decodeMdtString(marked).table
+    const assignments = asTable(asTable(table.get('value'))!.get('enemyAssignments'))!
+    assignments.set(11, new Map(asTable(assignments.get(11))!).set(99, 9))
+    assignments.set('note', 'kept')
+
+    const { result } = mountMarked()
+    act(() => void result.current.actions.importRoute(encodeMdtString(table)))
+    expect(result.current.route.markers).toEqual(markedRoute!.markers)
+    act(() => result.current.actions.clearMarkers())
+    expect(result.current.route.markers).toEqual({})
+
+    // What *Copy MDT string* hands MDT, read back.
+    const copied = decodeMdtString(encodeMdtString(routeToLua(result.current.route))).table
+    const out = asTable(asTable(copied.get('value'))!.get('enemyAssignments'))!
+    expect(out.get(11)).toEqual(new Map([[99, 9]]))
+    // Emptied by MDT's *None* before the export: an empty table we did not make stays.
+    expect(out.get(15)).toEqual(new Map())
+    expect(out.get('note')).toBe('kept')
+    // Every marker they held was read, and taken off: nothing is left to keep them.
+    expect(out.has(12)).toBe(false)
+    expect(out.has(17)).toBe(false)
   })
 })
 

@@ -1131,9 +1131,14 @@ describe('Raid markers', () => {
   it('takes off whatever marker is there under None', async () => {
     const { container } = await openWithTool()
     fireEvent.click(blipsOf(container)[0])
+    // The moon before None: if picking None did nothing, the moon would still be chosen and the
+    // next tap would swap the skull for it. With the skull still chosen, a second tap would take
+    // the skull off by itself, and prove nothing about None.
+    fireEvent.click(screen.getByRole('button', { name: 'Moon' }))
     fireEvent.click(screen.getByRole('button', { name: 'None' }))
     fireEvent.click(blipsOf(container)[0])
-    expect(markersOn(container)).toHaveLength(0)
+    expect(markerOf(container, blipsOf(container)[0])).not.toBe('5')
+    expect(markerOf(container, blipsOf(container)[0])).toBeNull()
   })
 
   it('clears every marker, and Ctrl+Z brings them back', async () => {

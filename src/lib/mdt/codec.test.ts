@@ -274,7 +274,7 @@ describe('MDT route', () => {
   })
 
   it('still writes an empty enemyAssignments for a preset that never carried one', () => {
-    // What `routeToLua` has always done, which reading markers must not change.
+    // A preset with no marker table leaves with the empty one MDT itself would create.
     const out = asTable(routeToLua(luaToRoute(preset)).get('value'))!
     expect(out.get('enemyAssignments')).toEqual(new Map())
   })

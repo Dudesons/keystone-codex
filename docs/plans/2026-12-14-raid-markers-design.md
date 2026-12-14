@@ -114,7 +114,9 @@ and #90 (the key level per route) may reuse.
 Marker edits pass a new origin, `MARKER_EDIT`, which joins `OBJECT_EDIT` in the `UndoManager`'s
 `trackedOrigins`. One stack serves both, in the order the edits were made. As for objects, it holds
 only this session's own edits, never a peer's or a pull's. Undoing the first edit removes the
-adoption with it, as it already does for objects.
+adoption with it, as it already does for objects. That makes one exception to *never a peer's*, the
+same one objects have, tracked in #97: a marker a peer has set since the adoption lives inside the
+adopted key, and goes with it.
 
 *Clear all* therefore needs no confirmation, since `Ctrl+Z` takes it back. MDT offers neither.
 
