@@ -226,6 +226,18 @@ function readMarkers(root: Y.Map<unknown>, source: LuaTable | undefined): Marker
 }
 
 /**
+ * The route's objects: the document's own once an object edit has adopted them, and until then a
+ * reading of `source`, as `readMarkers` reads the markers.
+ */
+function readRouteObjects(root: Y.Map<unknown>, source: LuaTable | undefined): MdtObject[] {
+  // Absent until the first object edit: while it is, `objects` stays derived from `source`
+  // exactly as before this key existed at all, so a session that never draws never writes it.
+  const stored = root.get('objects') as Y.Array<ObjectMap> | undefined
+  if (stored) return readObjects(stored)
+  return source ? luaToObjects(source) : []
+}
+
+/**
  * Deletes every copy of a clone that `readRoute` skips: the later appearances of a key, in pull
  * order and then position order. A write that runs after this acts on the route as the screen
  * shows it, not on a hidden copy a peer's race left behind.
@@ -277,10 +289,7 @@ function readRoute(root: Y.Map<unknown>, slug: string, mdtIndex: number): Route 
   const difficulty =
     typeof storedDifficulty === 'number' ? storedDifficulty : typeof fromSource === 'number' ? fromSource : undefined
 
-  // Absent until the first object edit: while it is, `objects` stays derived from `source`
-  // exactly as before this key existed at all, so a session that never draws never writes it.
-  const stored = root.get('objects') as Y.Array<ObjectMap> | undefined
-  const objects = stored ? readObjects(stored) : source ? luaToObjects(source) : []
+  const objects = readRouteObjects(root, source)
 
   return {
     name: (root.get('name') as string) || DEFAULT_ROUTE_NAME,
@@ -398,6 +407,12 @@ export interface RouteActions {
    * nothing writes nothing, and an id no object carries does nothing.
    */
   moveObject(id: string, by: Point): void
+  /**
+   * Deletes every object the route shows, everyone's, in one undo step. An entry of the preset that
+   * `luaToObjects` cannot read stays in `source`, untouched: we do not delete what we cannot show.
+   * A route with no object writes nothing.
+   */
+  clearObjects(): void
   /**
    * Sets one clone's raid marker, or takes it off with `null`. Adopts the preset's markers into the
    * document first, if that has not happened yet. An edit that changes nothing writes nothing.
@@ -729,6 +744,12 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
     return readMarkers(root, decodeSource(root.get('source') as string | undefined))
   }, [doc])
 
+  /** The objects as the route shows them right now, read from the document rather than from state. */
+  const currentObjects = useCallback(() => {
+    const root = doc.getMap('route')
+    return readRouteObjects(root, decodeSource(root.get('source') as string | undefined))
+  }, [doc])
+
   /**
    * Undo covers this session's own object and marker edits and nothing else: not a peer's, not a
    * pull's, and not the adoption a first edit makes (`withAdopted`).
@@ -1004,6 +1025,13 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
         })
       },
 
+      clearObjects: () => {
+        // Nothing to clear means nothing written: no adoption, and no undo step that takes back
+        // nothing, as `clearMarkers` does.
+        if (currentObjects().length === 0) return
+        withObjects((objects) => objects.delete(0, objects.length))
+      },
+
       setMarker: (ref, marker) => {
         // Nothing to change means nothing written: no adoption, and no undo step that takes back
         // nothing. `None` on a clone with no marker is the common case.
@@ -1022,7 +1050,7 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
       undo: () => undoManager.undo(),
       redo: () => undoManager.redo(),
     }),
-    [doc, withPulls, withObjects, withMarkers, currentMarkers, nextObjectId, undoManager],
+    [doc, withPulls, withObjects, withMarkers, currentMarkers, currentObjects, nextObjectId, undoManager],
   )
 
   const joinRoom = useCallback(

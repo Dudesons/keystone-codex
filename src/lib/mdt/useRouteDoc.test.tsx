@@ -1993,6 +1993,122 @@ describe('Moving an object', () => {
   })
 })
 
+describe('Clearing every object', () => {
+  /** What the route shows, one word per object, in no particular order. */
+  const shown = (route: Route) =>
+    route.objects.map((o) => (o.kind === 'note' ? o.text : `stroke ${o.color}`)).sort()
+  const theirLine = (): MdtStroke => ({ ...aLine(), color: '4ade80' })
+
+  it('deletes every object, and one undo brings them all back', () => {
+    const { result } = mount()
+    act(() => void result.current.actions.addObject(aNote('mine')))
+    act(() => void result.current.actions.addObject(aLine()))
+    act(() => result.current.actions.clearObjects())
+    expect(result.current.route.objects).toEqual([])
+    act(() => result.current.actions.undo())
+    expect(shown(result.current.route)).toEqual(['mine', 'stroke ff365c'])
+  })
+
+  it('writes nothing on a route with no object', () => {
+    const { result } = mount()
+    act(() => result.current.actions.clearObjects())
+    expect(result.current.canUndo).toBe(false)
+  })
+
+  runBothFixtures('takes an imported route’s drawings out of its export', () => {
+    const { result } = mount()
+    act(() => void result.current.actions.importRoute(drawnHere))
+    act(() => result.current.actions.clearObjects())
+    expect(result.current.route.objects).toEqual([])
+    expect(luaToObjects(routeToLua(result.current.route))).toEqual([])
+  })
+
+  runBothFixtures('brings an imported route back as it was, export and all, in one undo', () => {
+    const { result } = mount()
+    act(() => void result.current.actions.importRoute(drawnHere))
+    const exported = encodeMdtString(routeToLua(result.current.route))
+    act(() => result.current.actions.clearObjects())
+    act(() => result.current.actions.undo())
+    expect(encodeMdtString(routeToLua(result.current.route))).toBe(exported)
+  })
+
+  runBothFixtures('keeps a preset entry it cannot read', () => {
+    // MDT writes `shown: false` for a stroke its author undid; we skip it, so we do not delete it.
+    const table = decodeMdtString(drawnHere).table
+    const raw = asTable(table.get('objects'))!
+    const hiddenKey = [...raw.keys()].find((k): k is number => typeof k === 'number')!
+    asTable(asTable(raw.get(hiddenKey))!.get('d'))!.set(4, false)
+    const { result } = mount()
+    act(() => void result.current.actions.importRoute(encodeMdtString(table)))
+
+    act(() => result.current.actions.clearObjects())
+
+    const objects = asTable(routeToLua(result.current.route).get('objects'))!
+    expect(objects.size).toBe(1)
+    expect(asTable(asTable(objects.get(1))!.get('d'))!.get(4)).toBe(false)
+  })
+
+  it('clears for a peer in the session', async () => {
+    const { host, guest } = await twoPeers('CLEARSYNC', (actions) => {
+      actions.addObject(aNote('mine'))
+      actions.addObject(aLine())
+    })
+    await waitFor(() => expect(guest.result.current.route.objects).toHaveLength(2))
+    act(() => host.result.current.actions.clearObjects())
+    await waitFor(() => expect(guest.result.current.route.objects).toEqual([]))
+    host.unmount()
+    guest.unmount()
+  })
+
+  it('keeps a stroke a peer drew while I cleared, through my undo', () => {
+    editAtOnce(
+      'CLEARBOTH',
+      (actions) => void actions.addObject(aNote('mine')),
+      (actions) => actions.clearObjects(),
+      (actions) => void actions.addObject(theirLine()),
+      (host, guest) => {
+        expect(shown(host)).toEqual(['mine', 'stroke 4ade80'])
+        expect(shown(guest)).toEqual(['mine', 'stroke 4ade80'])
+      },
+      (host) => host.undo(),
+    )
+  })
+
+  it('keeps a stroke a peer drew while I cleared, through my undo and my redo', () => {
+    editAtOnce(
+      'CLEARREDO',
+      (actions) => void actions.addObject(aNote('mine')),
+      (actions) => actions.clearObjects(),
+      (actions) => void actions.addObject(theirLine()),
+      (host, guest) => {
+        expect(shown(host)).toEqual(['stroke 4ade80'])
+        expect(shown(guest)).toEqual(['stroke 4ade80'])
+      },
+      (host) => {
+        host.undo()
+        host.redo()
+      },
+    )
+  })
+
+  it('keeps a stroke a peer drew after I cleared, through my undo and my redo', async () => {
+    const { host, guest } = await twoPeers('CLEARAFTER', (actions) => void actions.addObject(aNote('mine')))
+    await waitFor(() => expect(guest.result.current.route.objects).toHaveLength(1))
+    act(() => host.result.current.actions.clearObjects())
+    await waitFor(() => expect(guest.result.current.route.objects).toEqual([]))
+    act(() => void guest.result.current.actions.addObject(theirLine()))
+    await waitFor(() => expect(host.result.current.route.objects).toHaveLength(1))
+
+    act(() => host.result.current.actions.undo())
+    await waitFor(() => expect(shown(guest.result.current.route)).toEqual(['mine', 'stroke 4ade80']))
+    act(() => host.result.current.actions.redo())
+    await waitFor(() => expect(shown(guest.result.current.route)).toEqual(['stroke 4ade80']))
+    expect(shown(host.result.current.route)).toEqual(['stroke 4ade80'])
+    host.unmount()
+    guest.unmount()
+  })
+})
+
 describe('Raid markers in the document', () => {
   const ref = packA[0]
   const key = cloneKey(ref.enemyIdx, ref.cloneIdx)
