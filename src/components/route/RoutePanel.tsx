@@ -5,7 +5,9 @@ import { useMemo, useState } from 'react'
 import type { DungeonLookup } from '../../lib/data'
 import { cloneKey, dungeonName, getNpcLabel } from '../../lib/data'
 import { getMobContent, inlineMarkdown } from '../../lib/content'
+import { pullHealth } from '../../lib/health'
 import { frontalList, getIndicators, kickList } from '../../lib/indicators'
+import { useKeyLevel } from '../../lib/keyLevel'
 import { encodeMdtString } from '../../lib/mdt/string'
 import { MdtUserError } from '../../lib/mdt/errors'
 import {
@@ -149,7 +151,8 @@ export default function RoutePanel({
   onRouteLoaded,
   onDeclineRoute,
 }: Props) {
-  const { t, plural, formatPercent, locale } = useI18n()
+  const { t, plural, formatPercent, formatHealth, locale } = useI18n()
+  const level = useKeyLevel()
   const [importText, setImportText] = useState('')
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
   const [expanded, setExpanded] = useState<number | null>(null)
@@ -425,6 +428,13 @@ export default function RoutePanel({
                   >
                     {isOpen ? t('route.hide') : t('route.briefing')}
                   </button>
+                  {/* The footer rather than the top line, which already carries the mob list
+                      and the forces and is where a long pull truncates. */}
+                  {mobs.length > 0 && (
+                    <span data-testid="pull-health" className="text-ink-500 tabular-nums">
+                      {t('common.health', { n: formatHealth(pullHealth(pull.clones, lookup, level)) })}
+                    </span>
+                  )}
                   <span className="flex-1" />
                   <button
                     className="rounded px-1 text-ink-600 hover:text-gold-400"
