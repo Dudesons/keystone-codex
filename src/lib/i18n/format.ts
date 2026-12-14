@@ -66,14 +66,23 @@ export const formatPercent = (locale: Locale, value: number, digits = 0): string
 /**
  * A health, with MDT's digits (`FormatEnemyHealth`, `MythicDungeonTools.lua:172-183`): none
  * below a thousand, one decimal in thousands, two in millions, three from a billion. The
- * separator and the suffix are the reader's language's: `17.20M`, `17,20 M`. One edge differs
- * from MDT: between 999,950 and 999,999, `Intl` reads `1.0M` where MDT writes `1000.0k`.
+ * separator and the suffix are the reader's language's: `17.20M`, `17,20 M`.
+ *
+ * MDT rounds the binary double of `amount / 1e6` through `string.format("%.2fm", …)`, where
+ * `Intl` rounds the exact decimal value half up: 17,205,000 would read `17.21M` here against
+ * MDT's `17.20m`. The value is rounded the way MDT does before `Intl` sees it, through the same
+ * division and `toFixed`. Two things still differ:
+ * - an exact binary tie, such as 1,125,000: C's `printf` rounds it to even (`1.12m`), `toFixed`
+ *   rounds it up (`1.13`);
+ * - the tier boundaries: 999,950 to 999,999 read `1.0M` here where MDT writes `1000.0k`, and
+ *   999,995,000 to 999,999,999 read `1.00B` where MDT writes `1000.00m`.
  */
 export const formatHealth = (locale: Locale, value: number): string => {
-  const digits = value >= 1e9 ? 3 : value >= 1e6 ? 2 : value >= 1e3 ? 1 : 0
+  const [scale, digits] = value >= 1e9 ? [1e9, 3] : value >= 1e6 ? [1e6, 2] : value >= 1e3 ? [1e3, 1] : [1, 0]
+  const rounded = Number((value / scale).toFixed(digits)) * scale
   return new Intl.NumberFormat(locale, {
     notation: 'compact',
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
-  }).format(value)
+  }).format(rounded)
 }

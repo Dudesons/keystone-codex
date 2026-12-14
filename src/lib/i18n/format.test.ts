@@ -81,6 +81,13 @@ describe('formatHealth', () => {
     expect(formatHealth('en', 1_234_567_890)).toBe('1.235B')
   })
 
+  it('rounds the binary double MDT rounds, not the exact decimal', () => {
+    // C's ("%.2f"):format(17205000 / 1e6) and ("%.1f"):format(12350 / 1e3) print 17.20 and 12.3,
+    // where `Intl` rounds the exact decimal half up and prints 17.21M and 12.4K.
+    expect(formatHealth('en', 17_205_000)).toBe('17.20M')
+    expect(formatHealth('en', 12_350)).toBe('12.3K')
+  })
+
   it('writes the decimal comma and the French suffix', () => {
     // `\s` rather than a literal space: fr-FR puts a no-break space before the suffix.
     expect(formatHealth('fr', 972_977)).toMatch(/^973,0\sk$/)
