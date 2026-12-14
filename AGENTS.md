@@ -223,6 +223,10 @@ exports Mythic Dungeon Tools (MDT) strings — collaboratively, over Y.js throug
   the app only ever reads versioned files. That is what makes it shareable and deployable.
 - **A card's `rank` outranks MDT's `isBoss`, and is derived once.** `getIndicators` is the only
   place that resolution happens; nothing else may read `enemy.isBoss` to decide how a mob is shown.
+  One reader of `isBoss` is deliberate, and decides nothing about display: `enemyHealth`
+  (`src/lib/health.ts`) applies Tyrannical from it, because the health it computes is MDT's
+  number, and MDT picks Tyrannical with its own `isBoss`. Six mobs differ today, all `isBoss` in
+  MDT and `rank: miniboss` on their card, and their health matches MDT's.
 - **Nothing is hardcoded for one expansion.** Changing season means appending it to `SEASONS`
   in `scripts/config.mjs`, pointing `CURRENT_SEASON` at it, then running `npm run data`. The next
   season is published early by pointing `PREVIEW_SEASON` at it.

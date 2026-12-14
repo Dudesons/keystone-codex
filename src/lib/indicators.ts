@@ -41,7 +41,8 @@ export interface MobIndicators {
   tipPacks: number[]
   /**
    * Boss, miniboss, or neither. The card decides; MDT's `isBoss` is the default it overrides.
-   * This is the only place that derivation happens — nothing downstream reads `enemy.isBoss`.
+   * This is the only place that derivation happens — nothing downstream reads `enemy.isBoss` to
+   * decide how a mob is shown. `enemyHealth` reads it for Tyrannical, to give MDT's own number.
    */
   rank?: Rank
   /** Colour of the blip's ring on the map. */
