@@ -49,7 +49,7 @@ export default function ArrivalDialog({
   // `?room=` stays in the address after joining, so a reload offers the invitation again rather
   // than reconnecting silently. That is right for the parameter and wrong for a dialog: keyed on
   // it alone this would sit over the session it had just opened. A route is not gated the same
-  // way — one can be offered during a session, and joining a peer is what would discard it.
+  // way: one can be offered during a session, where loading it replaces the session's route.
   const room = collab.status === 'off' ? pendingRoom : null
   // A room outranks a route: two cards at once is a choice nobody asked for. The page already
   // nulls one of the two; the precedence is repeated here so the component answers for itself
