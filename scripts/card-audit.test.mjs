@@ -1,15 +1,20 @@
 // ABOUTME: Tests reading a card's facts and auditing cards against the current MDT data.
-// ABOUTME: Runs on the real committed cards under content/__fixtures__/.
+// ABOUTME: Runs on the real committed cards under content/, and holds `written` to what the codex shows.
 
+import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { annotatedSpellIds, auditDungeon, cardLocale, readCardFacts } from './card-audit.mjs'
+import { parseCardFile } from '../src/lib/cardFile'
+import { getMobContent, registerCards } from '../src/lib/content'
 import realDungeon from '../src/data/generated/altar-of-fangs.json'
 
-const FIXTURES = fileURLToPath(new URL('../content/__fixtures__/', import.meta.url))
+const CONTENT = fileURLToPath(new URL('../content/', import.meta.url))
+const FIXTURES = path.join(CONTENT, '__fixtures__')
 const read = (name) => fs.readFileSync(path.join(FIXTURES, name), 'utf8')
+const MODULE_URL = new URL('./card-audit.mjs', import.meta.url).href
 
 describe('cardLocale', () => {
   it('reads the locale suffix a translation carries', () => {
@@ -33,7 +38,7 @@ describe('readCardFacts', () => {
   })
 
   it('counts a card with a threat, a trap, prose or one annotated spell as written', () => {
-    // Mirrors src/lib/content.ts:283-288. The two must not drift apart.
+    // The codex's own rule, isWritten in src/lib/written.ts: the two answer alike by construction.
     expect(readCardFacts(read('263109-ulateks-chosen.md'), 'x.md').written).toBe(true)
   })
 
@@ -52,6 +57,38 @@ describe('readCardFacts', () => {
     expect(readCardFacts(card, 'x.md').written).toBe(true)
   })
 
+  it('counts a card carrying nothing but a tip as written', () => {
+    // 888002 has no threat, no trap, no prose and no annotated spell: only a tip.
+    expect(readCardFacts(read('888002-tips-translated.md'), 'x.md').written).toBe(true)
+  })
+
+  it('counts a body of headings over help comments as no writing', () => {
+    // 888040's body is two headings with nothing under either: no section has been written.
+    expect(readCardFacts(read('888040-headings-only.md'), 'x.md').written).toBe(false)
+  })
+
+  it('reads the same under plain node, the way npm run mdt:report runs it', () => {
+    // Vitest resolves imports that node does not: a relative path with no file extension, or
+    // TypeScript node cannot strip. Only a child process proves the report itself agrees.
+    const written = (name) =>
+      `readCardFacts(fs.readFileSync(${JSON.stringify(path.join(FIXTURES, name))}, 'utf8'), 'x.md').written`
+    const child = spawnSync(
+      process.execPath,
+      [
+        '--input-type=module',
+        '-e',
+        `import fs from 'node:fs'
+         import { readCardFacts } from ${JSON.stringify(MODULE_URL)}
+         process.stdout.write(JSON.stringify([${written('888002-tips-translated.md')}, ${written('888040-headings-only.md')}]))`,
+      ],
+      { encoding: 'utf8' },
+    )
+
+    expect(child.stderr).toBe('')
+    expect(child.stdout).toBe('[true,false]')
+    expect(child.status).toBe(0)
+  })
+
   it('returns null for a file with no npcId rather than throwing', () => {
     expect(readCardFacts('---\nname: "x"\n---\n', 'x.md')).toBeNull()
   })
@@ -59,6 +96,39 @@ describe('readCardFacts', () => {
   it('returns null for unparseable frontmatter rather than throwing', () => {
     // A malformed card must not stop a report about eight dungeons.
     expect(readCardFacts('---\nnpcId: [unclosed\n---\n', 'x.md')).toBeNull()
+  })
+})
+
+/**
+ * `written` grades a card in mdt:report, and `isStub` decides how the codex shows it. Each card
+ * of every folder under content/ is read here both ways: by `readCardFacts`, and the way the
+ * codexData plugin hands it to the content store. A base-language card is the one the codex
+ * shows unmerged, so it is the one the two can be compared on.
+ */
+describe('readCardFacts against the codex', () => {
+  it('calls written exactly the cards the codex does not show as stubs', () => {
+    const disagreements = []
+    for (const dir of fs.readdirSync(CONTENT, { withFileTypes: true }).filter((d) => d.isDirectory())) {
+      const names = fs
+        .readdirSync(path.join(CONTENT, dir.name))
+        .filter((name) => name.endsWith('.md') && cardLocale(name) === 'en')
+      if (!names.length) continue
+      const files = names.map((name) => {
+        const file = `content/${dir.name}/${name}`
+        return { file, text: fs.readFileSync(path.join(CONTENT, dir.name, name), 'utf8') }
+      })
+      const parsed = files.map(({ file, text }) => parseCardFile(file, text))
+      registerCards(parsed[0].slug, parsed[0].locale, parsed.map((p) => p.card))
+
+      for (const { file, text } of files) {
+        const facts = readCardFacts(text, file)
+        if (!facts) continue
+        const shown = getMobContent(dir.name, facts.npcId, 'en')
+        if (facts.written === !shown.isStub) continue
+        disagreements.push(`${file}: mdt:report says ${facts.written ? 'written' : 'unwritten'}, the codex the opposite`)
+      }
+    }
+    expect(disagreements).toEqual([])
   })
 })
 
