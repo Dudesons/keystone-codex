@@ -119,6 +119,51 @@ async function twoPeers(room: string, setUp: (actions: RouteActions) => void) {
 }
 
 /**
+ * Has two peers in one room each make an edit before seeing the other's, then reconnects them and
+ * hands both routes to `check`.
+ *
+ * The peers meet over a channel that delivers within one process synchronously (see the note above
+ * 'leaves one object, not two, when two peers edit the same one at once'), so two edits written back
+ * to back are sequential, however close. Pausing both sessions takes them off that channel, and
+ * resuming has each publish its whole state to the other: that makes the two edits concurrent in
+ * Y.js's sense. The host builds its route with `setUp` once both are in the room.
+ */
+function editAtOnce(
+  room: string,
+  setUp: (actions: RouteActions) => void,
+  hostEdit: (actions: RouteActions) => void,
+  guestEdit: (actions: RouteActions) => void,
+  check: (host: Route, guest: Route) => void,
+) {
+  vi.useFakeTimers()
+  const host = mount()
+  const guest = mount()
+  try {
+    act(() => host.result.current.joinRoom(room, 'host'))
+    act(() => guest.result.current.joinRoom(room, 'guest'))
+    act(() => setUp(host.result.current.actions))
+    expect(guest.result.current.route.pulls).toEqual(host.result.current.route.pulls)
+
+    act(() => setVisibility('hidden'))
+    act(() => void vi.advanceTimersByTime(5 * 60_000))
+    expect(host.result.current.collab.status).toBe('paused')
+    expect(guest.result.current.collab.status).toBe('paused')
+
+    act(() => hostEdit(host.result.current.actions))
+    act(() => guestEdit(guest.result.current.actions))
+
+    act(() => host.result.current.resumeRoom())
+    act(() => guest.result.current.resumeRoom())
+    check(host.result.current.route, guest.result.current.route)
+  } finally {
+    host.unmount()
+    guest.unmount()
+    setVisibility('visible')
+    vi.useRealTimers()
+  }
+}
+
+/**
  * `readPeers` sorts by client id, which is random, so "self" is never reliably the first
  * entry once a room holds more than one participant — only tests that stay solo can get away
  * with `peers[0]`.
@@ -459,26 +504,24 @@ describe('Merging pulls', () => {
     guest.unmount()
   })
 
-  it('keeps a pack a peer adds to the destination while the merge happens', async () => {
-    const { host, guest } = await twoPeers('PULLMERGEADD', (actions) => {
-      actions.addPull()
-      actions.toggleClones(0, packA)
-      actions.toggleClones(1, packB)
-    })
-
-    // One act: neither peer has seen the other's edit when it makes its own. Rebuilding the merged
-    // pull, rather than pouring into the destination, would lose pack C here.
-    act(() => {
-      host.result.current.actions.mergePull(0, 1)
-      guest.result.current.actions.toggleClones(1, packC)
-    })
-
-    const merged = keysOf([...packA, ...packB, ...packC])
-    await waitFor(() => expect(firstPullKeys(host.result.current.route)).toEqual(merged))
-    await waitFor(() => expect(firstPullKeys(guest.result.current.route)).toEqual(merged))
-    expect(host.result.current.route.pulls).toHaveLength(1)
-    host.unmount()
-    guest.unmount()
+  it('keeps a pack a peer adds to the destination while the merge happens', () => {
+    editAtOnce(
+      'PULLMERGEADD',
+      (actions) => {
+        actions.addPull()
+        actions.toggleClones(0, packA)
+        actions.toggleClones(1, packB)
+      },
+      // Rebuilding the merged pull, rather than pouring into the destination, would lose pack C.
+      (actions) => actions.mergePull(0, 1),
+      (actions) => actions.toggleClones(1, packC),
+      (host, guest) => {
+        const merged = keysOf([...packA, ...packB, ...packC])
+        expect(host.pulls).toHaveLength(1)
+        expect(firstPullKeys(host)).toEqual(merged)
+        expect(firstPullKeys(guest)).toEqual(merged)
+      },
+    )
   })
 })
 
