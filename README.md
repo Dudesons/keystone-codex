@@ -213,8 +213,15 @@ highlights its mobs on the map.
 
 ### Drawing on the map
 
-The toolbar over the map carries five tools — *Select*, *Note*, *Arrow*, *Draw* and *Erase* —
+The toolbar over the map carries six tools — *Select*, *Note*, *Arrow*, *Draw*, *Raid marker* and *Erase* —
 and draws what MDT itself draws, so everything here survives a round trip through the game.
+
+*Raid marker* puts one of the game's eight markers on a single mob, as MDT's own right-click menu
+does. Pick a marker, then tap a mob to set it and tap again to take it off; *None* takes off
+whatever is there, and *Clear all markers* takes off every one, which `Ctrl+Z` brings back. A marker is a
+planning note: nothing marks the mob in game. Markers show for everyone in a session as they are
+set, and a route imported from MDT shows the ones it carries.
+
 *Arrow* and *Draw* take one of eight colours and three widths; the choice is yours alone and is
 not part of the route, so two people in a session each keep their own. *Note* drops a pin
 carrying text. *Select* moves and edits what is already there, *Erase* removes it, and

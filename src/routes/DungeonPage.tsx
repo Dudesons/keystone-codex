@@ -510,11 +510,20 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
         return
       }
 
+      // With the marker tool up, a tap marks the one clone tapped — MDT stores a marker per clone,
+      // never per pack — and leaves the pulls alone. Tapping the marker already there takes it
+      // off, and *None* takes off whatever is there.
+      if (tool === 'marker') {
+        const current = route.markers[cloneKey(ref.enemyIdx, ref.cloneIdx)]
+        actions.setMarker(ref, chosenMarker === null || current === chosenMarker ? null : chosenMarker)
+        return
+      }
+
       const targets: CloneRef[] =
         additive || entry.clone.g == null ? [ref] : (lookup.packs.get(entry.clone.g)?.members ?? [ref])
       actions.toggleClones(currentPull, targets)
     },
-    [lookup, mode, currentPull, actions, navigate, slug, selectedMob],
+    [lookup, mode, currentPull, actions, navigate, slug, selectedMob, tool, chosenMarker, route.markers],
   )
 
   // A plain helper, redefined every render — it must not appear in a `useCallback` dependency
@@ -634,6 +643,7 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
             pullMarks={pullMarks}
             pullShapes={pullShapes}
             objects={mode === 'route' ? route.objects : undefined}
+            markers={mode === 'route' ? route.markers : undefined}
             hoveredPull={hoveredPull}
             selectedPack={mode === 'codex' ? selectedPack : null}
             onCloneClick={handleCloneClick}

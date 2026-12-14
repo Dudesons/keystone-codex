@@ -1076,6 +1076,95 @@ describe('The drawing tools', () => {
   })
 })
 
+describe('Raid markers', () => {
+  /** RoutePanel's forces row, as `The mob panel` reads it above: a pull change shows up in it. */
+  const forcesRow = (container: HTMLElement) =>
+    container.querySelector('[data-standing]')!.parentElement!.previousElementSibling as HTMLElement
+  const blipsOf = (container: HTMLElement) => container.querySelectorAll('[data-clone]')
+  const markersOn = (container: HTMLElement) => container.querySelectorAll('[data-clone] [data-marker]')
+
+  const openWithTool = async () => {
+    const view = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Raid marker' }))
+    return view
+  }
+
+  it('puts the skull on the tapped mob alone, and changes no pull', async () => {
+    const { container } = await openWithTool()
+    const before = forcesRow(container).textContent
+    fireEvent.click(blipsOf(container)[0])
+    expect(blipsOf(container)[0].querySelector('[data-marker="8"]')).toBeTruthy()
+    // One clone, not its pack: MDT stores a marker per clone.
+    expect(markersOn(container)).toHaveLength(1)
+    expect(forcesRow(container).textContent).toBe(before)
+  })
+
+  it('takes the marker off on a second tap', async () => {
+    const { container } = await openWithTool()
+    fireEvent.click(blipsOf(container)[0])
+    fireEvent.click(blipsOf(container)[0])
+    expect(markersOn(container)).toHaveLength(0)
+  })
+
+  it('puts the marker picked in the palette', async () => {
+    const { container } = await openWithTool()
+    fireEvent.click(screen.getByRole('button', { name: 'Star' }))
+    fireEvent.click(blipsOf(container)[0])
+    expect(blipsOf(container)[0].querySelector('[data-marker="1"]')).toBeTruthy()
+  })
+
+  it('swaps one marker for another on a mob that already carries one', async () => {
+    const { container } = await openWithTool()
+    fireEvent.click(blipsOf(container)[0])
+    fireEvent.click(screen.getByRole('button', { name: 'Moon' }))
+    fireEvent.click(blipsOf(container)[0])
+    expect(blipsOf(container)[0].querySelector('[data-marker="5"]')).toBeTruthy()
+    expect(markersOn(container)).toHaveLength(1)
+  })
+
+  it('takes off whatever marker is there under None', async () => {
+    const { container } = await openWithTool()
+    fireEvent.click(blipsOf(container)[0])
+    fireEvent.click(screen.getByRole('button', { name: 'None' }))
+    fireEvent.click(blipsOf(container)[0])
+    expect(markersOn(container)).toHaveLength(0)
+  })
+
+  it('clears every marker, and Ctrl+Z brings them back', async () => {
+    const { container } = await openWithTool()
+    fireEvent.click(blipsOf(container)[0])
+    fireEvent.click(blipsOf(container)[1])
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all markers' }))
+    expect(markersOn(container)).toHaveLength(0)
+    fireEvent.keyDown(document, { key: 'z', ctrlKey: true })
+    expect(markersOn(container)).toHaveLength(2)
+  })
+
+  it('still holds a mob’s card on a right-click while the tool is up', async () => {
+    const { container } = await openWithTool()
+    fireEvent.contextMenu(blipsOf(container)[0])
+    expect(screen.getByRole('button', { name: 'Stop holding this mob' })).toBeDefined()
+    expect(markersOn(container)).toHaveLength(0)
+  })
+
+  it('adds packs to the pull again once the tool is dropped', async () => {
+    const { container } = await openWithTool()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    const before = forcesRow(container).textContent
+    fireEvent.click(blipsOf(container)[0])
+    expect(forcesRow(container).textContent).not.toBe(before)
+    expect(markersOn(container)).toHaveLength(0)
+  })
+
+  it('shows no marker in the codex tab', async () => {
+    const { container } = await openWithTool()
+    fireEvent.click(blipsOf(container)[0])
+    fireEvent.click(screen.getByRole('link', { name: 'Codex' }))
+    expect(markersOn(container)).toHaveLength(0)
+  })
+})
+
 describe('Publishing the stroke in progress', () => {
   it('shows a preview while dragging, and drops it once released', async () => {
     const { container } = await openEn(at('/d/murder-row/codex'))
