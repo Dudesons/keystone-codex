@@ -8,10 +8,14 @@
   --color-ink-800: #1c2230;
   --color-ink-700: #2a3242;
   --color-ink-600: #3d4759;
+  /* Muted text, kept at ink-400's value: halfway to ink-600, small text falls below 4.5:1 on ink-950. */
+  --color-ink-500: #7b8699;
   --color-ink-400: #7b8699;
   --color-ink-300: #a3adbf;
+  --color-ink-200: #c3cbd8;
   --color-ink-100: #e4e8f0;
 
+  --color-gold-300: #f7d175;
   --color-gold-400: #e0b552;
   --color-gold-500: #c9992f;
 

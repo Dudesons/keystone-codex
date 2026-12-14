@@ -17,6 +17,7 @@ import {
 import type { Point } from '../../lib/geometry'
 import { en } from '../../lib/i18n/en'
 import { getIndicators } from '../../lib/indicators'
+import { RAID_MARKERS, type Markers, type RaidMarker } from '../../lib/mdt/markers'
 import type { Peer } from '../../lib/collab/presence'
 import type { Clone, CloneRef, Dungeon, Enemy } from '../../lib/types'
 import { renderEn, renderFr } from '../../test/render'
@@ -1148,5 +1149,111 @@ describe('Drawing surface stacking', () => {
     const fitButton = screen.getByTitle('Fit')
     const position = surface.compareDocumentPosition(fitButton)
     expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})
+
+describe('Raid markers', () => {
+  const blipOf = (container: HTMLElement, key: string) => container.querySelector(`[data-clone="${key}"]`)!
+  /** The marker drawn for one clone, in the layer above every blip. */
+  const markerOf = (container: HTMLElement, key: string) => container.querySelector(`[data-marker-clone="${key}"]`)
+
+  it('draws a marked clone’s marker over its blip', () => {
+    const { container } = mount({ markers: { [firstKey]: 8 } })
+    expect(markerOf(container, firstKey)?.getAttribute('data-marker')).toBe('8')
+  })
+
+  it('marks no other blip', () => {
+    const { container } = mount({ markers: { [firstKey]: 8 } })
+    expect(container.querySelectorAll('[data-marker]')).toHaveLength(1)
+  })
+
+  it('draws none when given none, as the codex tab gives none', () => {
+    const { container } = mount()
+    expect(container.querySelectorAll('[data-marker]')).toHaveLength(0)
+  })
+
+  it('draws each marker in MDT’s colour', () => {
+    // Eight clones taken from the blips the map renders, so each marker is set on a clone it draws.
+    const keys = blips(mount().container)
+      .slice(0, 8)
+      .map((b) => b.getAttribute('data-clone')!)
+    cleanup()
+    const markers: Markers = Object.fromEntries(keys.map((k, i) => [k, (i + 1) as RaidMarker]))
+    const { container } = mount({ markers })
+    keys.forEach((k, i) => {
+      const marker = markerOf(container, k)!
+      expect(marker.getAttribute('data-marker')).toBe(String(i + 1))
+      expect(marker.querySelector('path')!.getAttribute('fill')).toBe(RAID_MARKERS[i].color)
+    })
+  })
+
+  it('centres the marker on the blip, at 60 % of its diameter, as MDT does', () => {
+    const { container } = mount({ markers: { [firstKey]: 8 } })
+    const blip = blipOf(container, firstKey)
+    // The portrait's backing disc is the blip's own circle: its centre and radius are the blip's.
+    const disc = blip.querySelector('circle[fill="#12161f"]')!
+    const r = Number(disc.getAttribute('r'))
+    const glyph = container.querySelector(`[data-marker-clone="${firstKey}"] > g`)!
+    const [, x, y, scale] = glyph.getAttribute('transform')!.match(/translate\(([-\d.]+) ([-\d.]+)\) scale\(([-\d.]+)\)/)!
+    expect(Number(x)).toBeCloseTo(Number(disc.getAttribute('cx')))
+    expect(Number(y)).toBeCloseTo(Number(disc.getAttribute('cy')))
+    // `scale` maps the glyph's 2-unit box onto 60 % of the blip's 2r diameter.
+    expect(Number(scale)).toBeCloseTo(0.6 * r)
+  })
+
+  it('draws every marker after every blip and every pull number, so none of them can hide one', () => {
+    // SVG paints in document order. In a dense pack a later blip covers an earlier one whole, as
+    // clone 11:16 covers 11:13 in the real export, so a glyph drawn inside its own blip would sit
+    // under every blip after it. jsdom lays nothing out, but `compareDocumentPosition` reads the
+    // order the browser paints in.
+    const keys = blips(mount().container)
+      .slice(0, 3)
+      .map((b) => b.getAttribute('data-clone')!)
+    cleanup()
+    const pulls: PullShape[] = [0, 1].map((index) => ({
+      index,
+      color: '#ff3eff',
+      hull: [
+        { x: 100, y: 100 },
+        { x: 300, y: 100 },
+        { x: 300, y: 300 },
+      ],
+      center: { x: 233 + index * 100, y: 166 },
+      count: 3,
+    }))
+    const markers: Markers = Object.fromEntries(keys.map((k) => [k, 8 as RaidMarker]))
+    const { container } = mount({ markers, pullShapes: pulls })
+
+    // A pull's number, found by what it shows: the digit on its r=22 disc.
+    const numbers = pulls.map(
+      (pull) =>
+        [...container.querySelectorAll('svg > g')].find(
+          (g) =>
+            [...g.children].some((c) => c.tagName === 'circle' && c.getAttribute('r') === '22') &&
+            [...g.children].some((c) => c.tagName === 'text' && c.textContent === String(pull.index + 1)),
+        )!,
+    )
+    expect(numbers.every(Boolean)).toBe(true)
+
+    const glyphs = [...container.querySelectorAll('[data-marker]')]
+    expect(glyphs).toHaveLength(keys.length)
+    const beneath = [...blips(container), ...numbers]
+    const hidden = glyphs.flatMap((glyph, i) => {
+      const over = beneath.filter((el) => !(el.compareDocumentPosition(glyph) & Node.DOCUMENT_POSITION_FOLLOWING))
+      return over.length ? [`marker ${i} under ${over.length} of ${beneath.length}`] : []
+    })
+    expect(hidden).toEqual([])
+  })
+
+  it('fades a marker with its blip while another mob is highlighted', () => {
+    // The glyph sits outside its blip, so it inherits none of the blip's opacity and carries its own.
+    const other = blips(mount().container)[1].getAttribute('data-clone')!
+    cleanup()
+    const { container } = mount({ markers: { [firstKey]: 8, [other]: 1 }, highlighted: new Set([firstKey]) })
+    const opacity = (el: Element | null) => el?.getAttribute('opacity')
+    expect(opacity(blipOf(container, other))).toBe('0.28')
+    expect(opacity(markerOf(container, other))).toBe('0.28')
+    expect(opacity(blipOf(container, firstKey))).toBe('1')
+    expect(opacity(markerOf(container, firstKey))).toBe('1')
   })
 })

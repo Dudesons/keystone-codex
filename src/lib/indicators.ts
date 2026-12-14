@@ -42,7 +42,8 @@ export interface MobIndicators {
   /**
    * Boss, miniboss, or neither. The card decides; MDT's `isBoss` is the default it overrides.
    * This is the only place that derivation happens — nothing downstream reads `enemy.isBoss` to
-   * decide how a mob is shown. `enemyHealth` reads it for Tyrannical, to give MDT's own number.
+   * decide how a mob is shown. MDT's own numbers keep MDT's flag: the median `typicalScore`
+   * takes in `contribution.ts`, and the Tyrannical `enemyHealth` applies in `health.ts`.
    */
   rank?: Rank
   /** Colour of the blip's ring on the map. */

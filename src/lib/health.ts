@@ -67,8 +67,8 @@ function roundHalfEven(x: number): number {
  * One unit's health at `level`, as MDT shows it.
  *
  * Tyrannical follows MDT's own `isBoss`, not the card's `rank`. This reproduces a number MDT
- * computes from that flag, and decides nothing about how the mob is shown; AGENTS.md records it
- * as the one exception to the rank rule.
+ * computes from that flag, and decides nothing about how the mob is shown; AGENTS.md records it,
+ * beside `typicalScore`'s median, among MDT's numbers that keep MDT's flag.
  */
 export function enemyHealth(enemy: Enemy, level: number): number {
   return roundHalfEven(

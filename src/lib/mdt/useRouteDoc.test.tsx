@@ -16,6 +16,7 @@ import { loadDungeon } from '../codex'
 import { cloneKey, getLookup } from '../data'
 import type { Peer } from '../collab/presence'
 import type { LuaTable, LuaValue } from './cbor'
+import { luaToMarkers } from './markers'
 import { luaToObjects, type MdtNote } from './objects'
 import { MdtUserError } from './errors'
 import { decodeMdtString, encodeMdtString } from './string'
@@ -158,6 +159,24 @@ const drawnHere = (() => {
   table.set('objects', objects)
   return encodeMdtString(table)
 })()
+
+/**
+ * A real MDT export carrying raid target markers: see `__fixtures__/README.md`. It is mounted on
+ * its own dungeon, which `luaToRoute` names, rather than grafted onto this file's: a marker's key
+ * is a clone of that dungeon.
+ */
+const markedFixture = path.join(__dirname, '__fixtures__', 'real-export-markers.txt')
+const marked = fs.existsSync(markedFixture) ? fs.readFileSync(markedFixture, 'utf8').trim() : ''
+const runMarked = marked ? it : it.skip
+const markedRoute = marked ? luaToRoute(decodeMdtString(marked).table) : undefined
+if (markedRoute) await loadDungeon(markedRoute.slug, 'en')
+const mountMarked = () => renderHook(() => useRouteDoc(markedRoute!.slug, markedRoute!.mdtIndex))
+/** A clone of the marked dungeon that the export leaves unmarked. */
+const unmarkedRef = () => {
+  const key = [...getLookup(markedRoute!.slug)!.cloneByKey.keys()].find((k) => !(k in markedRoute!.markers))!
+  const [enemyIdx, cloneIdx] = key.split(':').map(Number)
+  return { ref: { enemyIdx, cloneIdx }, key }
+}
 
 beforeEach(() => {
   localStorage.clear()
@@ -1295,6 +1314,149 @@ describe('Objects in the document', () => {
   })
 })
 
+describe('Raid markers in the document', () => {
+  const ref = packA[0]
+  const key = cloneKey(ref.enemyIdx, ref.cloneIdx)
+  const other = packB[0]
+  const otherKey = cloneKey(other.enemyIdx, other.cloneIdx)
+
+  it('starts with no marker', () => {
+    const { result } = mount()
+    expect(result.current.route.markers).toEqual({})
+  })
+
+  it('sets a marker on one clone', () => {
+    const { result } = mount()
+    act(() => result.current.actions.setMarker(ref, 8))
+    expect(result.current.route.markers).toEqual({ [key]: 8 })
+  })
+
+  it('changes a marker, and takes it off with null', () => {
+    const { result } = mount()
+    act(() => result.current.actions.setMarker(ref, 8))
+    act(() => result.current.actions.setMarker(ref, 2))
+    expect(result.current.route.markers).toEqual({ [key]: 2 })
+    act(() => result.current.actions.setMarker(ref, null))
+    expect(result.current.route.markers).toEqual({})
+  })
+
+  it('clears every marker', () => {
+    const { result } = mount()
+    act(() => result.current.actions.setMarker(ref, 8))
+    act(() => result.current.actions.setMarker(other, 1))
+    act(() => result.current.actions.clearMarkers())
+    expect(result.current.route.markers).toEqual({})
+  })
+
+  it('writes nothing for an edit that changes nothing', () => {
+    // No adoption, and no undo step that would take back nothing.
+    const { result } = mount()
+    act(() => result.current.actions.setMarker(ref, null))
+    act(() => result.current.actions.clearMarkers())
+    expect(result.current.canUndo).toBe(false)
+  })
+
+  it('leaves one undo step when the same marker is set twice', () => {
+    // The second edit changes nothing, so it writes nothing: one undo takes the marker off.
+    const { result } = mount()
+    act(() => result.current.actions.setMarker(ref, 8))
+    act(() => result.current.actions.setMarker(ref, 8))
+    act(() => result.current.actions.undo())
+    expect(result.current.route.markers).toEqual({})
+    expect(result.current.canUndo).toBe(false)
+  })
+
+  it('saves a marker with the route, and finds it on the next mount', () => {
+    const first = mount()
+    act(() => first.result.current.actions.setMarker(ref, 4))
+    first.unmount()
+    const second = mount()
+    expect(second.result.current.route.markers).toEqual({ [key]: 4 })
+  })
+
+  it('forgets every marker on reset', () => {
+    const { result } = mount()
+    act(() => result.current.actions.setMarker(ref, 4))
+    act(() => result.current.actions.reset())
+    expect(result.current.route.markers).toEqual({})
+  })
+
+  it('replicates a marker to a peer', async () => {
+    const host = mount()
+    act(() => host.result.current.joinRoom('MARKSYNC', 'host'))
+    const guest = mount()
+    act(() => guest.result.current.joinRoom('MARKSYNC', 'guest'))
+
+    act(() => host.result.current.actions.setMarker(ref, 3))
+    act(() => host.result.current.actions.setMarker(other, 6))
+
+    await waitFor(() => expect(guest.result.current.route.markers).toEqual({ [key]: 3, [otherKey]: 6 }))
+
+    host.unmount()
+    guest.unmount()
+  })
+
+  runMarked('shows an imported route’s markers before anything is edited', () => {
+    // Whether the `markers` key exists cannot be seen from outside: the hook exposes no `doc`, as
+    // `Objects in the document` notes, and a marker has no `id` to betray its adoption. What can
+    // be seen is covered here and below: an untouched import reads its markers from `source` and
+    // exports `source`'s own table, the first edit keeps them, and undoing it gives them back.
+    const { result } = mountMarked()
+    act(() => void result.current.actions.importRoute(marked))
+    expect(result.current.route.markers).toEqual(luaToMarkers(decodeMdtString(marked).table))
+  })
+
+  runMarked('exports the markers of an untouched import as the very table it was handed', () => {
+    const { result } = mountMarked()
+    act(() => void result.current.actions.importRoute(marked))
+    const source = result.current.route.source!
+    const out = asTable(routeToLua(result.current.route).get('value'))!
+    expect(out.get('enemyAssignments')).toBe(asTable(source.get('value'))!.get('enemyAssignments'))
+  })
+
+  runMarked('keeps the imported markers when the first edit adopts them', () => {
+    const { result } = mountMarked()
+    act(() => void result.current.actions.importRoute(marked))
+    const { ref: fresh, key: freshKey } = unmarkedRef()
+    act(() => result.current.actions.setMarker(fresh, 5))
+    expect(result.current.route.markers).toEqual({ ...markedRoute!.markers, [freshKey]: 5 })
+  })
+
+  runMarked('forgets adopted markers on re-import, so the preset’s own come back', () => {
+    const { result } = mountMarked()
+    act(() => void result.current.actions.importRoute(marked))
+    act(() => result.current.actions.setMarker(unmarkedRef().ref, 5))
+    act(() => void result.current.actions.importRoute(marked))
+    expect(result.current.route.markers).toEqual(markedRoute!.markers)
+  })
+
+  runMarked('keeps what Clear all never read, through to the copied string', () => {
+    // The real export, plus two entries `luaToMarkers` cannot read: a value outside 1–8 on enemy 11,
+    // and a key that is no index. Re-encoded by the repository's own codec.
+    const table = decodeMdtString(marked).table
+    const assignments = asTable(asTable(table.get('value'))!.get('enemyAssignments'))!
+    assignments.set(11, new Map(asTable(assignments.get(11))!).set(99, 9))
+    assignments.set('note', 'kept')
+
+    const { result } = mountMarked()
+    act(() => void result.current.actions.importRoute(encodeMdtString(table)))
+    expect(result.current.route.markers).toEqual(markedRoute!.markers)
+    act(() => result.current.actions.clearMarkers())
+    expect(result.current.route.markers).toEqual({})
+
+    // What *Copy MDT string* hands MDT, read back.
+    const copied = decodeMdtString(encodeMdtString(routeToLua(result.current.route))).table
+    const out = asTable(asTable(copied.get('value'))!.get('enemyAssignments'))!
+    expect(out.get(11)).toEqual(new Map([[99, 9]]))
+    // Emptied by MDT's *None* before the export: an empty table we did not make stays.
+    expect(out.get(15)).toEqual(new Map())
+    expect(out.get('note')).toBe('kept')
+    // Every marker they held was read, and taken off: nothing is left to keep them.
+    expect(out.has(12)).toBe(false)
+    expect(out.has(17)).toBe(false)
+  })
+})
+
 describe('Undoing my own object edits', () => {
   it('takes back the object I just added', () => {
     const { result } = mount()
@@ -1464,6 +1626,68 @@ describe('Undoing my own object edits', () => {
     // `reset` leaves no source, so there is nothing objects could be derived from — and redo must
     // not put back an array adopted from the preset reset just discarded.
     expect(result.current.route.objects).toEqual([])
+  })
+})
+
+describe('Undoing my own marker edits', () => {
+  const ref = packA[0]
+  const key = cloneKey(ref.enemyIdx, ref.cloneIdx)
+  const other = packB[0]
+  const otherKey = cloneKey(other.enemyIdx, other.cloneIdx)
+
+  it('takes back a marker I set, and redoes it', () => {
+    const { result } = mount()
+    act(() => result.current.actions.setMarker(ref, 8))
+    act(() => result.current.actions.undo())
+    expect(result.current.route.markers).toEqual({})
+    act(() => result.current.actions.redo())
+    expect(result.current.route.markers).toEqual({ [key]: 8 })
+  })
+
+  it('brings back every marker Clear all removed', () => {
+    const { result } = mount()
+    act(() => result.current.actions.setMarker(ref, 8))
+    act(() => result.current.actions.setMarker(other, 1))
+    act(() => result.current.actions.clearMarkers())
+    act(() => result.current.actions.undo())
+    expect(result.current.route.markers).toEqual({ [key]: 8, [otherKey]: 1 })
+  })
+
+  it('keeps objects and markers on one stack, in the order they were made', () => {
+    const { result } = mount()
+    act(() => void result.current.actions.addObject({ kind: 'note', at: { x: 1, y: 1 }, sublevel: 1, text: 'first' }))
+    act(() => result.current.actions.setMarker(ref, 8))
+    act(() => result.current.actions.undo())
+    expect(result.current.route.markers).toEqual({})
+    expect(result.current.route.objects).toHaveLength(1)
+    act(() => result.current.actions.undo())
+    expect(result.current.route.objects).toHaveLength(0)
+  })
+
+  runMarked('undoing the first marker edit gives back the imported markers', () => {
+    const { result } = mountMarked()
+    act(() => void result.current.actions.importRoute(marked))
+    act(() => result.current.actions.clearMarkers())
+    expect(result.current.route.markers).toEqual({})
+    act(() => result.current.actions.undo())
+    expect(result.current.route.markers).toEqual(markedRoute!.markers)
+  })
+
+  /** Two peers over `BroadcastChannel`, as `'does not undo a peer’s object'` connects them. */
+  it('does not undo a peer’s marker', async () => {
+    const host = mount()
+    act(() => host.result.current.joinRoom('MARKUNDO', 'host'))
+    const guest = mount()
+    act(() => guest.result.current.joinRoom('MARKUNDO', 'guest'))
+
+    act(() => guest.result.current.actions.setMarker(ref, 7))
+    await waitFor(() => expect(host.result.current.route.markers).toEqual({ [key]: 7 }))
+
+    // The peer's edit arrives with the provider as its origin, never `MARKER_EDIT`.
+    expect(host.result.current.canUndo).toBe(false)
+
+    host.unmount()
+    guest.unmount()
   })
 })
 

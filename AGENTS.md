@@ -221,12 +221,13 @@ exports Mythic Dungeon Tools (MDT) strings — collaboratively, over Y.js throug
 
 - **The app never reads the local WoW install at runtime.** Only the extraction scripts do;
   the app only ever reads versioned files. That is what makes it shareable and deployable.
-- **A card's `rank` outranks MDT's `isBoss`, and is derived once.** `getIndicators` is the only
-  place that resolution happens; nothing else may read `enemy.isBoss` to decide how a mob is shown.
-  One reader of `isBoss` is deliberate, and decides nothing about display: `enemyHealth`
-  (`src/lib/health.ts`) applies Tyrannical from it, because the health it computes is MDT's
-  number, and MDT picks Tyrannical with its own `isBoss`. The mobs that differ are `isBoss` in MDT and
-  `rank: miniboss` on their card, and their health matches MDT's.
+- **How a mob is shown follows its card's `rank`; a number MDT computes from its `isBoss` follows
+  MDT's `isBoss`.** `getIndicators` resolves the rank, once: a mob's badge, its outline and its
+  card read it there, never `enemy.isBoss`. MDT's own numbers keep MDT's flag whatever a card
+  ranks the mob, so they match what MDT shows: `typicalScore` (`src/lib/contribution.ts`) leaves
+  MDT's bosses out of a dungeon's median, and `enemyHealth` (`src/lib/health.ts`) applies
+  Tyrannical to them. The mobs that differ are `isBoss` in MDT and `rank: miniboss` on their card:
+  they are shown as minibosses, and their health matches MDT's.
 - **Nothing is hardcoded for one expansion.** Changing season means appending it to `SEASONS`
   in `scripts/config.mjs`, pointing `CURRENT_SEASON` at it, then running `npm run data`. The next
   season is published early by pointing `PREVIEW_SEASON` at it.

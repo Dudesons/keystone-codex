@@ -57,6 +57,10 @@ describe('emptyRoute', () => {
     expect(emptyRoute(SLUG, MDT_INDEX, 'Week 3').name).toBe('Week 3')
   })
 
+  it('carries no marker', () => {
+    expect(emptyRoute(SLUG, MDT_INDEX).markers).toEqual({})
+  })
+
   it('carries no source preset: there is nothing to preserve on re-export', () => {
     expect(emptyRoute(SLUG, MDT_INDEX).source).toBeUndefined()
   })
@@ -73,6 +77,7 @@ describe('pullIndexByClone', () => {
         { color: nextColor(1), clones: [{ enemyIdx: 2, cloneIdx: 3 }, { enemyIdx: 2, cloneIdx: 4 }] },
       ],
       objects: [],
+      markers: {},
     }
     const map = pullIndexByClone(route)
     expect(map.get(cloneKey(1, 1))).toBe(0)
@@ -95,6 +100,7 @@ describe('routeStats', () => {
     mdtIndex: MDT_INDEX,
     pulls: packs.slice(0, n).map((pack, i) => ({ color: nextColor(i), clones: pack.members })),
     objects: [],
+    markers: {},
   })
 
   it('accumulates forces pull after pull', () => {
@@ -133,6 +139,7 @@ describe('routeStats', () => {
       mdtIndex: MDT_INDEX,
       pulls: [{ color: nextColor(0), clones: [{ enemyIdx: 9999, cloneIdx: 9999 }] }],
       objects: [],
+      markers: {},
     }
     expect(routeStats(route, lookup).total).toBe(0)
   })
@@ -147,6 +154,7 @@ describe('routeStats', () => {
         return { enemyIdx, cloneIdx }
       }) }],
       objects: [],
+      markers: {},
     }
     expect(routeStats(route, lookup).percent).toBeGreaterThanOrEqual(100)
   })

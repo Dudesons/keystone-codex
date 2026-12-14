@@ -16,9 +16,11 @@ import { MAP_HEIGHT, MAP_WIDTH, roundedPolygonPath, toPixels, type Point } from 
 import { useMinHeight, useMinWidth } from '../../lib/media'
 import type { Peer } from '../../lib/collab/presence'
 import { MDT_STROKE_DEFAULTS, type MdtNote, type MdtObject, type MdtStroke } from '../../lib/mdt/objects'
+import type { Markers } from '../../lib/mdt/markers'
 import MobStats from '../codex/MobStats'
 import MapImage from '../MapImage'
 import DrawSurface from './DrawSurface'
+import MarkerGlyph from './MarkerGlyph'
 import NoteLayer from './NoteLayer'
 import ObjectLayer from './ObjectLayer'
 import PeerCursors from './PeerCursors'
@@ -103,6 +105,8 @@ interface Props {
   notice?: ReactNode
   /** The preset's notes and strokes. Route mode only: they belong to an itinerary. */
   objects?: MdtObject[]
+  /** Each marked clone's raid marker, by `cloneKey`. Route mode only: they belong to the route. */
+  markers?: Markers
   /** The local stroke in progress, drawn with the same layer the committed ones use. */
   previewStroke?: MdtStroke | null
   /** Hide the hover tooltip: something else on the page is already showing the hovered mob. */
@@ -140,6 +144,7 @@ export default function DungeonMap({
   cursors,
   notice,
   objects,
+  markers,
   previewStroke,
   suppressCloneTooltip,
   selectedObjectId,
@@ -310,6 +315,25 @@ export default function DungeonMap({
   }
 
   const dimOthers = (highlighted?.size ?? 0) > 0
+  const isDimmed = (key: string) => dimOthers && !highlighted?.has(key)
+
+  /**
+   * Every blip the map draws, placed once. The blips and the raid markers above them both read this
+   * list, so a marker can only ever sit where its blip is drawn, at the size it is drawn.
+   */
+  const placed = lookup.dungeon.enemies.flatMap((enemy) =>
+    enemy.clones.map((clone) => {
+      const { x, y } = toPixels(clone.x, clone.y)
+      return {
+        enemy,
+        clone,
+        key: cloneKey(enemy.mdtIdx, clone.mdtIdx),
+        x,
+        y,
+        r: blipRadius(enemy, getIndicators(slug, enemy, locale).rank),
+      }
+    }),
+  )
 
   return (
     <div
@@ -438,46 +462,42 @@ export default function DungeonMap({
               )),
           )}
 
-          {lookup.dungeon.enemies.flatMap((enemy) =>
-            enemy.clones.map((clone) => {
-              const key = cloneKey(enemy.mdtIdx, clone.mdtIdx)
-              return (
-                <Blip
-                  key={key}
-                  slug={slug}
-                  cloneId={key}
-                  enemy={enemy}
-                  x={toPixels(clone.x, clone.y).x}
-                  y={toPixels(clone.x, clone.y).y}
-                  mark={pullMarks?.get(key)}
-                  hiddenPips={hiddenPips}
-                  isHighlighted={highlighted?.has(key) ?? false}
-                  isHovered={hoverClone === key}
-                  dimmed={dimOthers && !highlighted?.has(key)}
-                  inActivePack={clone.g != null && (clone.g === hoverPack || clone.g === selectedPack)}
-                  onEnter={() => {
-                    setHoverClone(key)
-                    setHoverPack(clone.g)
-                    onHoverClone?.({ enemyIdx: enemy.mdtIdx, cloneIdx: clone.mdtIdx })
-                  }}
-                  onLeave={() => {
-                    setHoverClone(null)
-                    setHoverPack(null)
-                    onHoverClone?.(null)
-                  }}
-                  onClick={(e) => handleCloneClick({ enemyIdx: enemy.mdtIdx, cloneIdx: clone.mdtIdx }, e)}
-                  onContextMenu={(e) => {
-                    // Only on a blip, and only when something actually handles the right-click:
-                    // with nothing wired to it (the codex tab), the browser's own menu is what
-                    // a right-click on a mob should still give you.
-                    if (!onCloneContextMenu) return
-                    e.preventDefault()
-                    onCloneContextMenu({ enemyIdx: enemy.mdtIdx, cloneIdx: clone.mdtIdx })
-                  }}
-                />
-              )
-            }),
-          )}
+          {placed.map(({ enemy, clone, key, x, y, r }) => (
+            <Blip
+              key={key}
+              slug={slug}
+              cloneId={key}
+              enemy={enemy}
+              x={x}
+              y={y}
+              r={r}
+              mark={pullMarks?.get(key)}
+              hiddenPips={hiddenPips}
+              isHighlighted={highlighted?.has(key) ?? false}
+              isHovered={hoverClone === key}
+              dimmed={isDimmed(key)}
+              inActivePack={clone.g != null && (clone.g === hoverPack || clone.g === selectedPack)}
+              onEnter={() => {
+                setHoverClone(key)
+                setHoverPack(clone.g)
+                onHoverClone?.({ enemyIdx: enemy.mdtIdx, cloneIdx: clone.mdtIdx })
+              }}
+              onLeave={() => {
+                setHoverClone(null)
+                setHoverPack(null)
+                onHoverClone?.(null)
+              }}
+              onClick={(e) => handleCloneClick({ enemyIdx: enemy.mdtIdx, cloneIdx: clone.mdtIdx }, e)}
+              onContextMenu={(e) => {
+                // Only on a blip, and only when something actually handles the right-click:
+                // with nothing wired to it (the codex tab), the browser's own menu is what
+                // a right-click on a mob should still give you.
+                if (!onCloneContextMenu) return
+                e.preventDefault()
+                onCloneContextMenu({ enemyIdx: enemy.mdtIdx, cloneIdx: clone.mdtIdx })
+              }}
+            />
+          ))}
 
           {/* Over the blips, and drawn whether or not the hulls are: a pull with advice written
               about it is information, not part of the outline's decoration. */}
@@ -504,6 +524,28 @@ export default function DungeonMap({
               </text>
             </g>
           ))}
+
+          {/* Raid markers, the last of the map's content. Centred on the blip and 60 % of its
+              diameter, as MDT draws its own (`DungeonEnemies.lua:95-109`): over the pull's colour,
+              which it is meant to stand out from. Drawn here rather than inside the blip, so above
+              every blip and every pull number: in a dense pack a later blip can cover an earlier
+              one whole, and a marker drawn inside the earlier one would vanish with it. A glyph may
+              hide a little of a neighbour's portrait or pips instead. It fades with its blip when
+              another mob is highlighted, and lets a tap through to the blip beneath. */}
+          {markers &&
+            placed
+              .filter(({ key }) => key in markers)
+              .map(({ key, x, y, r }) => (
+                <g
+                  key={`marker-${key}`}
+                  data-marker={markers[key]}
+                  data-marker-clone={key}
+                  className="pointer-events-none"
+                  opacity={isDimmed(key) ? 0.28 : 1}
+                >
+                  <MarkerGlyph marker={markers[key]} x={x} y={y} size={r * 1.2} />
+                </g>
+              ))}
         </svg>
       </div>
 
@@ -610,6 +652,8 @@ interface BlipProps {
   enemy: Enemy
   x: number
   y: number
+  /** The radius the blip is drawn at, which the raid marker above it is sized from. */
+  r: number
   mark?: PullMark
   /** Pip kinds the reader has switched off in the legend. */
   hiddenPips: ReadonlySet<string>
@@ -629,6 +673,7 @@ function Blip({
   enemy,
   x,
   y,
+  r,
   mark,
   hiddenPips,
   isHighlighted,
@@ -642,7 +687,6 @@ function Blip({
 }: BlipProps) {
   const { t, locale } = useI18n()
   const ind = getIndicators(slug, enemy, locale)
-  const r = blipRadius(enemy, ind.rank)
   const emphasised = isHighlighted || isHovered
 
   // Indicator pips, laid out in an arc above the portrait.
@@ -702,6 +746,9 @@ function Blip({
         stroke={mark ? mark.color : emphasised || inActivePack ? '#e0b552' : ind.ring}
         strokeWidth={ind.rank === 'boss' ? 4 : 3}
       />
+
+      {/* No raid marker here: the map draws them in a layer of their own, above every blip, so a
+          later blip cannot cover one. See the end of the map's SVG. */}
 
       {/* No pull number here: it belongs to the pull, once, at its outline — see the route
           overlay above. Stamped per clone it drew the same digit eleven times across a big pull,
