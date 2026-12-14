@@ -346,6 +346,15 @@ export const en = {
   'routeImport.notCovered': 'This codex does not cover this dungeon.',
   'routeImport.import': 'Import ({n})',
   'routeImport.cancel': 'Cancel',
+  'routeImport.added': '“{name}” added.',
+  'routeImport.replaced': '“{name}” replaced “{old}”.',
+  'routeImport.copy': '“{name}” added as a copy: you already had “{match}”.',
+  'routeImport.open': 'Open {dungeon}',
+  'routeImport.leftOut': 'Not imported: {parts}.',
+  'routeImport.unticked.one': '{n} unticked',
+  'routeImport.unticked.other': '{n} unticked',
+  'routeImport.uncovered.one': '{n} for a dungeon this codex does not cover',
+  'routeImport.uncovered.other': '{n} for dungeons this codex does not cover',
 } as const
 
 export type TranslationKey = keyof typeof en

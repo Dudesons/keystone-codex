@@ -343,4 +343,13 @@ export const fr: Dictionary = {
   'routeImport.notCovered': 'Ce codex ne couvre pas ce donjon.',
   'routeImport.import': 'Importer ({n})',
   'routeImport.cancel': 'Annuler',
+  'routeImport.added': '« {name} » ajoutée.',
+  'routeImport.replaced': '« {name} » a remplacé « {old} ».',
+  'routeImport.copy': '« {name} » ajoutée comme copie : tu avais déjà « {match} ».',
+  'routeImport.open': 'Ouvrir {dungeon}',
+  'routeImport.leftOut': 'Non importées : {parts}.',
+  'routeImport.unticked.one': '{n} décochée',
+  'routeImport.unticked.other': '{n} décochées',
+  'routeImport.uncovered.one': '{n} pour un donjon que ce codex ne couvre pas',
+  'routeImport.uncovered.other': '{n} pour des donjons que ce codex ne couvre pas',
 }

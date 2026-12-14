@@ -10,6 +10,8 @@ import { frontalList, getIndicators, kickList } from '../../lib/indicators'
 import { useKeyLevel } from '../../lib/keyLevel'
 import { encodeMdtString } from '../../lib/mdt/string'
 import { MdtUserError } from '../../lib/mdt/errors'
+import { decodeRoutes, type IncomingRoutes } from '../../lib/mdt/routeBatch'
+import { findStoredMatch, type ImportOutcome, type ImportPick } from '../../lib/mdt/routeStore'
 import {
   forcesStanding,
   routeStats,
@@ -26,7 +28,9 @@ import type { Locale } from '../../lib/i18n/locales'
 import type { Enemy } from '../../lib/types'
 import ArrivalDialog from './ArrivalDialog'
 import NameField from './NameField'
+import ImportReport from './ImportReport'
 import PullMenu, { type PullMenuAction } from './PullMenu'
+import RouteImportDialog, { type ImportRow } from './RouteImportDialog'
 import RouteSwitcher from './RouteSwitcher'
 
 /**
@@ -161,7 +165,14 @@ export default function RoutePanel({
   const { t, plural, formatPercent, formatHealth, locale } = useI18n()
   const level = useKeyLevel()
   const [importText, setImportText] = useState('')
-  const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
+  /** The panel's one channel for what the reader must read: a sentence, or what an import did. */
+  const [message, setMessage] = useState<
+    | { kind: 'ok' | 'error'; text: string }
+    | { kind: 'report'; outcomes: ImportOutcome[]; unticked: number; uncovered: number }
+    | null
+  >(null)
+  /** A pasted string's routes, while the list asks which to import. */
+  const [pasted, setPasted] = useState<{ rows: ImportRow[]; batch: boolean } | null>(null)
   const [expanded, setExpanded] = useState<number | null>(null)
   /** The pull being dragged, and the row it would land on. Both null when nothing is dragging. */
   const [dragFrom, setDragFrom] = useState<number | null>(null)
@@ -239,11 +250,82 @@ export default function RoutePanel({
   }, [route.pulls, lookup])
 
   /**
-   * Where an import goes. Outside a session it joins the list and opens, as MDT's does
-   * (`Modules/Presets.lua:466-482`). In one, it replaces the shared route, for everyone, as it always
-   * has: the list is frozen while the room holds the screen.
+   * The rows the import list shows for a string, or null when it imports at once: a single route of
+   * this dungeon that matches no stored route, exactly as an import always worked. Everything else —
+   * a batch, another dungeon's route, a route the reader already has — is picked from the list first.
+   * Matches are read without writing (`findStoredMatch`), so this can run while rendering.
    */
-  const load = (mdt: string) => (collab.status === 'off' ? listActions.add(mdt) : actions.importRoute(mdt))
+  const rowsFor = (incoming: IncomingRoutes): ImportRow[] | null => {
+    const rows = incoming.routes.map((route) => ({
+      route,
+      match: route.slug ? findStoredMatch(route.slug, route.uid) : null,
+    }))
+    if (!incoming.batch && rows[0].route.slug === slug && !rows[0].match) return null
+    return rows
+  }
+
+  /**
+   * Where a pasted or linked string goes. In a session it replaces the shared route, for everyone, as
+   * it always has, and a batch is refused: a session shares one route. Outside one it joins the list
+   * and opens, as MDT's import does (`Modules/Presets.lua:466-482`), at once or after the import list
+   * (`rowsFor`). Returns the route opened, or null while the list asks.
+   */
+  const receive = (mdt: string, from: 'paste' | 'link'): Route | null => {
+    const incoming = decodeRoutes(mdt)
+    if (collab.status !== 'off') {
+      if (incoming.batch) throw new MdtUserError('batchInSession')
+      return actions.importRoute(mdt)
+    }
+    const rows = rowsFor(incoming)
+    if (!rows) return listActions.add(mdt)
+    if (from === 'paste') setPasted({ rows, batch: incoming.batch })
+    return null
+  }
+
+  /**
+   * A link's string, decoded as a paste would be: its rows when it needs the list, shown in place of
+   * the route card. A string that does not decode keeps the card, whose button reports the error.
+   * Worked out again when the link, the session or the dungeon changes; `rowsFor` reads storage, which
+   * only this page's own imports change while the link stands.
+   */
+  const linked = useMemo(() => {
+    if (!pendingRoute || collab.status !== 'off') return null
+    try {
+      const incoming = decodeRoutes(pendingRoute)
+      const rows = rowsFor(incoming)
+      return rows && { rows, batch: incoming.batch }
+    } catch {
+      return null
+    }
+  }, [pendingRoute, collab.status, slug])
+  const importOffer = pasted
+    ? { ...pasted, from: 'paste' as const }
+    : linked
+      ? { ...linked, from: 'link' as const }
+      : null
+
+  /** The list's picks, imported and reported, then the field emptied or the link dropped. */
+  const handlePicks = (picks: ImportPick[]) => {
+    if (!importOffer) return
+    const left = importOffer.rows.filter((row) => !picks.some((p) => p.route === row.route))
+    try {
+      const { opened, outcomes } = listActions.importRoutes(picks)
+      if (opened) onCurrentPullChange(Math.max(0, opened.pulls.length - 1))
+      setMessage({
+        kind: 'report',
+        outcomes,
+        unticked: left.filter((row) => row.route.slug !== null).length,
+        uncovered: left.filter((row) => row.route.slug === null).length,
+      })
+      if (importOffer.from === 'paste') setImportText('')
+      else onRouteLoaded?.()
+    } catch (err) {
+      setMessage({ kind: 'error', text: errorText(err, t, locale) })
+    }
+    setPasted(null)
+  }
+
+  const cancelImport = () => (importOffer?.from === 'link' ? onDeclineRoute?.() : setPasted(null))
 
   /** A list action, then the opened route's last pull current, as after an import. */
   const runListAction = (act: () => Route) => {
@@ -260,8 +342,10 @@ export default function RoutePanel({
       // A route for another dungeon is refused by `add` and `importRoute` themselves and arrives here as an
       // `MdtUserError`, translated below like any other. It used to be caught on this line
       // instead — after the import had already replaced the document — so the reader got an
-      // error message *and* a route rebuilt out of references to different mobs.
-      const imported = load(importText)
+      // error message *and* a route rebuilt out of references to different mobs. A batch in a
+      // session is refused the same way, by `receive`.
+      const imported = receive(importText, 'paste')
+      if (!imported) return
       onCurrentPullChange(Math.max(0, imported.pulls.length - 1))
       setImportText('')
       setMessage({
@@ -284,7 +368,8 @@ export default function RoutePanel({
   const handleAcceptRoute = () => {
     if (!pendingRoute) return
     try {
-      const imported = load(pendingRoute)
+      const imported = receive(pendingRoute, 'link')
+      if (!imported) return
       onCurrentPullChange(Math.max(0, imported.pulls.length - 1))
       setMessage({
         kind: 'ok',
@@ -334,13 +419,24 @@ export default function RoutePanel({
       <ArrivalDialog
         collab={collab}
         pendingRoom={pendingRoom}
-        pendingRoute={pendingRoute}
+        pendingRoute={linked ? null : pendingRoute}
         onJoinRoom={onJoinRoom}
         onDeclineRoom={onDeclineRoom}
         onSetIdentity={onSetIdentity}
         onAcceptRoute={handleAcceptRoute}
         onDeclineRoute={onDeclineRoute}
       />
+
+      {importOffer && (
+        <RouteImportDialog
+          // Another string is another list: its ticks start afresh.
+          key={importOffer.rows.map((row) => row.route.mdt).join('|')}
+          rows={importOffer.rows}
+          batch={importOffer.batch}
+          onImport={handlePicks}
+          onCancel={cancelImport}
+        />
+      )}
 
       <section className="rounded-lg border border-ink-700 bg-ink-850 p-3">
         {/* `relative`: the route list beside the name drops down across this whole row. */}
@@ -605,7 +701,10 @@ export default function RoutePanel({
         </div>
       </section>
 
-      {message && (
+      {message?.kind === 'report' && (
+        <ImportReport slug={slug} outcomes={message.outcomes} unticked={message.unticked} uncovered={message.uncovered} />
+      )}
+      {message && message.kind !== 'report' && (
         <p
           className={`rounded border px-3 py-2 text-xs ${
             message.kind === 'ok'

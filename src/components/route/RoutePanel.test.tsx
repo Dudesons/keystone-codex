@@ -3,14 +3,16 @@
 
 // @vitest-environment jsdom
 import { cleanup, createEvent, fireEvent, screen, within } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadDungeon } from '../../lib/codex'
-import { getLookup, getNpcLabel } from '../../lib/data'
+import { dungeonList, getLookup, getNpcLabel } from '../../lib/data'
 import { emptyRoute, luaToRoute, nextColor, routeToLua, type Route } from '../../lib/mdt/route'
 import { decodeMdtString, encodeMdtString } from '../../lib/mdt/string'
 import { MdtUserError } from '../../lib/mdt/errors'
+import { writeIndex, writeRouteString } from '../../lib/mdt/routeStore'
+import type { LuaValue } from '../../lib/mdt/cbor'
 import type { Peer } from '../../lib/collab/presence'
-import type { CollabState, RouteActions, RouteList, RouteListActions } from '../../lib/mdt/useRouteDoc'
+import type { CollabState, ImportResult, RouteActions, RouteList, RouteListActions } from '../../lib/mdt/useRouteDoc'
 import { renderEn, renderFr } from '../../test/render'
 import { DEFAULT_KEY_LEVEL, pullHealth } from '../../lib/health'
 import { formatHealth } from '../../lib/i18n/format'
@@ -603,7 +605,7 @@ describe('Import', () => {
         pendingRoom={null}
       />,
     )
-    fireEvent.change(screen.getByPlaceholderText(/Paste an MDT string/), { target: { value: 'x' } })
+    fireEvent.change(screen.getByPlaceholderText(/Paste an MDT string/), { target: { value: mdt(routeWith(1)) } })
     fireEvent.click(screen.getByText('Import'))
     expect(screen.getByText('boom')).toBeDefined()
   })
@@ -612,7 +614,8 @@ describe('Import', () => {
    * The user-facing half of the guard in `importRoute`. Pasting another dungeon's string used
    * to be accepted, filling pulls with references that land on entirely different mobs; the
    * panel now has to say which dungeon it was for, or the refusal is a dead end. The guard hands
-   * over the dungeon's slug, and the panel names it in the reader's language.
+   * over the dungeon's slug, and the panel names it in the reader's language. Outside a session, another
+   * dungeon's route is offered in the import list instead (`RouteImportDialog`); the refusal is a session's.
    */
   const importForeign = (render: typeof renderEn, placeholder: RegExp, button: string) => {
     const { actions, listActions } = recorder()
@@ -621,21 +624,21 @@ describe('Import', () => {
         slug={SLUG}
         lookup={lookup}
         route={routeWith(1)}
-        actions={actions}
-        routeList={oneRoute}
-        listActions={{
-          ...listActions,
-          add: () => {
+        actions={{
+          ...actions,
+          importRoute: () => {
             throw new MdtUserError('wrongDungeon', { slug: 'murder-row' })
           },
         }}
+        routeList={oneRoute}
+        listActions={listActions}
         currentPull={0}
         onCurrentPullChange={() => {}}
         hoveredPull={null}
         onHoverPull={() => {}}
         onFocusMob={() => {}}
         onHoverMob={() => {}}
-        collab={offline}
+        collab={{ ...offline, status: 'connected', room: 'ABC123', mode: 'host', synced: true }}
         onJoinRoom={() => {}}
         onLeaveRoom={() => {}}
         onResumeRoom={() => {}}
@@ -643,11 +646,11 @@ describe('Import', () => {
         pendingRoom={null}
       />,
     )
-    fireEvent.change(screen.getByPlaceholderText(placeholder), { target: { value: 'x' } })
+    fireEvent.change(screen.getByPlaceholderText(placeholder), { target: { value: mdt(routeWith(1)) } })
     fireEvent.click(screen.getByText(button))
   }
 
-  it('names the dungeon when the string is for a different one', () => {
+  it('names the dungeon when a session’s import is for a different one', () => {
     importForeign(renderEn, /Paste an MDT string/, 'Import')
     expect(screen.getByText(/This route is for Murder Row\./)).toBeDefined()
   })
@@ -1202,5 +1205,165 @@ describe('A route carried by a link', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Load this route' }))
     expect(calls.some((c) => c.startsWith('importRoute('))).toBe(true)
     expect(calls.some((c) => c.startsWith('add('))).toBe(false)
+  })
+})
+
+describe('Importing through the list', () => {
+  const OTHER = 'murder-row'
+  const OTHER_INDEX = dungeonList.find((d) => d.slug === OTHER)!.mdtIndex
+  const inSession: CollabState = { ...offline, status: 'connected', room: 'ABC123', mode: 'host', synced: true }
+  const mdt = (route: Route) => encodeMdtString(routeToLua(route))
+  const here = (name: string, uid?: string) => mdt({ ...emptyRoute(SLUG, MDT_INDEX, name), ...(uid && { uid }) })
+  const there = (name: string) => mdt(emptyRoute(OTHER, OTHER_INDEX, name))
+  /** MDT's wrapper around routes this app wrote: the panel's wiring is under test here, not the codec. */
+  const batchOf = (...routes: Route[]) =>
+    encodeMdtString(
+      new Map<string | number, LuaValue>([
+        ['routeBatch', 1],
+        ['routes', new Map(routes.map((r, i) => [i + 1, routeToLua(r)]))],
+      ]),
+    )
+  const twoDungeons = () => batchOf(emptyRoute(SLUG, MDT_INDEX, 'Here'), emptyRoute(OTHER, OTHER_INDEX, 'There'))
+  const paste = (text: string, button = 'Import') => {
+    fireEvent.change(screen.getByPlaceholderText(/Paste an MDT string|Colle ici une string MDT/), { target: { value: text } })
+    fireEvent.click(screen.getByText(button))
+  }
+  const field = () => screen.getByPlaceholderText(/Paste an MDT string/) as HTMLTextAreaElement
+
+  beforeEach(() => localStorage.clear())
+
+  it('imports a route of this dungeon that matches nothing at once, as before', () => {
+    const { calls } = mount()
+    paste(here('Mine'))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(calls.some((c) => c.startsWith('add('))).toBe(true)
+  })
+
+  it('offers Replace for a route the reader already has', () => {
+    writeRouteString(SLUG, 'aaaaaaaa', here('Stored', 'U'))
+    writeIndex(SLUG, { current: 'aaaaaaaa', order: ['aaaaaaaa'] })
+    const { calls } = mount()
+    paste(here('Theirs', 'U'))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Replace “Stored”' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Import (1)' }))
+    expect(calls.find((c) => c.startsWith('importRoutes('))).toContain('"overwrite":true')
+    expect(calls.some((c) => c.startsWith('add('))).toBe(false)
+  })
+
+  it('lists a route of another dungeon instead of refusing it', () => {
+    const { calls } = mount()
+    paste(there('There'))
+    expect(screen.getByRole('heading', { level: 3, name: 'Murder Row' })).toBeDefined()
+    fireEvent.click(screen.getByRole('button', { name: 'Import (1)' }))
+    expect(calls.some((c) => c.startsWith('importRoutes('))).toBe(true)
+  })
+
+  it('lists every route of a batch, and empties the field once imported', () => {
+    mount()
+    paste(twoDungeons())
+    expect(screen.getByText('This string holds 2 routes. Pick the ones to import.')).toBeDefined()
+    fireEvent.click(screen.getByRole('button', { name: 'Import (2)' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(field().value).toBe('')
+  })
+
+  it('keeps the pasted text when the list is cancelled', () => {
+    const { calls } = mount()
+    const text = twoDungeons()
+    paste(text)
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(field().value).toBe(text)
+    expect(calls.some((c) => c.startsWith('importRoutes('))).toBe(false)
+  })
+
+  it('refuses a batch during a session, saying why', () => {
+    const { calls } = mount({ collab: inSession })
+    paste(twoDungeons())
+    expect(screen.getByText(/This string carries several routes\. In a session/)).toBeDefined()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(calls.some((c) => c.startsWith('importRoute('))).toBe(false)
+  })
+
+  it('reports every route, links the other dungeons and counts what stayed out', () => {
+    const result: ImportResult = {
+      opened: routeWith(3),
+      outcomes: [
+        { slug: SLUG, id: 'a', name: 'Here', replaced: 'Old here' },
+        { slug: OTHER, id: 'b', name: 'There' },
+        { slug: OTHER, id: 'c', name: 'Mine 2', copyOf: 'Mine' },
+      ],
+    }
+    const { listActions } = recorder()
+    const pulls: number[] = []
+    mount({ listActions: { ...listActions, importRoutes: () => result }, onCurrentPullChange: (i) => pulls.push(i) })
+    paste(batchOf(emptyRoute(SLUG, MDT_INDEX, 'Here'), emptyRoute(OTHER, OTHER_INDEX, 'There'), emptyRoute(OTHER, OTHER_INDEX, 'Skipped')))
+    fireEvent.click(screen.getByRole('checkbox', { name: /^Skipped/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Import (2)' }))
+    const report = within(screen.getByTestId('import-report'))
+    expect(report.getByText('“Here” replaced “Old here”.')).toBeDefined()
+    expect(report.getByText('“There” added.')).toBeDefined()
+    expect(report.getByText('“Mine 2” added as a copy: you already had “Mine”.')).toBeDefined()
+    expect(report.getByText('Not imported: 1 unticked.')).toBeDefined()
+    expect(report.getByRole('link', { name: 'Open Murder Row' }).getAttribute('href')).toBe('#/d/murder-row/route')
+    expect(report.queryByRole('link', { name: 'Open Altar of Fangs' })).toBeNull()
+    expect(pulls.at(-1)).toBe(2)
+  })
+
+  it('reports in French', () => {
+    const { listActions } = recorder()
+    const result: ImportResult = { opened: null, outcomes: [{ slug: OTHER, id: 'b', name: 'There' }] }
+    mount({ listActions: { ...listActions, importRoutes: () => result } }, renderFr)
+    paste(there('There'), 'Importer')
+    fireEvent.click(screen.getByRole('button', { name: 'Importer (1)' }))
+    const report = within(screen.getByTestId('import-report'))
+    expect(report.getByText('« There » ajoutée.')).toBeDefined()
+    expect(report.getByRole('link', { name: 'Ouvrir Allée du meurtre' })).toBeDefined()
+  })
+})
+
+describe('A batch carried by a link', () => {
+  const OTHER = 'murder-row'
+  const OTHER_INDEX = dungeonList.find((d) => d.slug === OTHER)!.mdtIndex
+  const link = encodeMdtString(
+    new Map<string | number, LuaValue>([
+      ['routeBatch', 1],
+      ['routes', new Map([[1, routeToLua(emptyRoute(SLUG, MDT_INDEX, 'Here'))], [2, routeToLua(emptyRoute(OTHER, OTHER_INDEX, 'There'))]])],
+    ]),
+  )
+
+  beforeEach(() => localStorage.clear())
+
+  it('shows the list in place of the route card', () => {
+    mount({ pendingRoute: link })
+    expect(screen.getByRole('dialog', { name: 'Import routes' })).toBeDefined()
+    expect(screen.queryByRole('button', { name: 'Load this route' })).toBeNull()
+  })
+
+  it('turns the offer down when the list is cancelled', () => {
+    const onDeclineRoute = vi.fn()
+    mount({ pendingRoute: link, onDeclineRoute })
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(onDeclineRoute).toHaveBeenCalledOnce()
+  })
+
+  it('drops the parameter once imported', () => {
+    const onRouteLoaded = vi.fn()
+    const { calls } = mount({ pendingRoute: link, onRouteLoaded })
+    fireEvent.click(screen.getByRole('button', { name: 'Import (2)' }))
+    expect(calls.some((c) => c.startsWith('importRoutes('))).toBe(true)
+    expect(onRouteLoaded).toHaveBeenCalledOnce()
+  })
+
+  it('is refused during a session, and the offer dropped', () => {
+    const onDeclineRoute = vi.fn()
+    mount({
+      pendingRoute: link,
+      onDeclineRoute,
+      collab: { ...offline, status: 'connected', room: 'ABC123', mode: 'host', synced: true },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Load this route' }))
+    expect(screen.getByText(/This string carries several routes/)).toBeDefined()
+    expect(onDeclineRoute).toHaveBeenCalledOnce()
   })
 })
