@@ -249,6 +249,21 @@ describe('auditDungeon', () => {
     expect(finding.detail).toContain(String(second.id))
   })
 
+  /**
+   * Abilities are grouped by name, so an unlabelled id needs a key no name can take. Were it keyed
+   * by its bare id, a label spelling out those digits would claim it, and the annotation on that
+   * label's own spell would hide it as folded.
+   */
+  it('never folds an unlabelled id into an ability named after that id', () => {
+    const [first, second] = enemy.spells
+    const labels = { [first.id]: String(second.id) }
+    const cards = [cardFor({ spells: [{ id: first.id, note: 'x', tag: 'kick' }] })]
+    const findings = auditDungeon(realDungeon, cards, labels).filter((f) => f.severity === 2)
+    expect(findings).toHaveLength(1)
+    expect(findings[0].detail.split(', ')).toContain(String(second.id))
+    expect(findings[0].folded).toBeUndefined()
+  })
+
   it('leaves an unwritten card alone: it is scaffolding, not incomplete writing', () => {
     const cards = [cardFor({ written: false, spells: [] })]
     expect(auditDungeon(realDungeon, cards).filter((f) => f.severity === 2)).toEqual([])
