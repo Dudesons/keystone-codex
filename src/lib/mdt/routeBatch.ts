@@ -1,5 +1,5 @@
 // ABOUTME: Reads an MDT string that may carry several routes, as MDT's Modules/RouteBatch.lua writes
-// ABOUTME: them, into one entry per route, each with an MDT string of its own.
+// ABOUTME: them, into one entry per route, and writes several routes into one such string.
 
 import type { LuaTable, LuaValue } from './cbor'
 import { MdtUserError } from './errors'
@@ -96,4 +96,45 @@ export function decodeRoutes(input: string): IncomingRoutes {
   }
   if (routes.length === 0) throw new MdtUserError('batchEmpty')
   return { batch: true, routes }
+}
+
+/**
+ * Whether a route is worth sharing, as MDT's `hasContent` decides it (`Modules/RouteBatch.lua:32-40`):
+ * a pull holding an enemy with at least one clone, or something drawn on the map. Read on the Lua
+ * table, as MDT reads it, so that both answer alike. A route whose `pulls` is no table has nothing to
+ * share, drawings or not (`RouteBatch.lua:33`).
+ */
+export function hasContent(table: LuaTable): boolean {
+  const pulls = asTable(asTable(table.get('value'))?.get('pulls'))
+  if (!pulls) return false
+  for (const pull of pulls.values()) {
+    const entries = asTable(pull)
+    if (!entries) continue
+    for (const [key, clones] of entries) {
+      if (typeof key === 'number' && clones instanceof Map && clones.size > 0) return true
+    }
+  }
+  const objects = asTable(table.get('objects'))
+  return objects !== undefined && objects.size > 0
+}
+
+/**
+ * One MDT string carrying every route given, as MDT's `ExportRouteString` writes it
+ * (`Modules/RouteBatch.lua:146-154`). A single route is the plain route string it already is, "so it
+ * still works everywhere a route string does". Two or more are wrapped as
+ * `{ routeBatch = BATCH_VERSION, routes = { … } }`, each route as the table its own string carries,
+ * never rebuilt. `routeBatch` is written first, then `routes`, which is the order of MDT's own batch
+ * (`__fixtures__/real-export-batch.txt`). Nothing is added to a route: no `uid`, no `addonVersion` (see
+ * `docs/plans/2026-12-14-multi-route-export-design.md`, decision 4).
+ */
+export function encodeRoutes(mdts: string[]): string {
+  if (mdts.length === 0) throw new Error('encodeRoutes needs at least one route.')
+  if (mdts.length === 1) return mdts[0]
+  const routes: LuaTable = new Map(mdts.map((mdt, i) => [i + 1, decodeMdtString(mdt).table]))
+  return encodeMdtString(
+    new Map<string | number, LuaValue>([
+      ['routeBatch', BATCH_VERSION],
+      ['routes', routes],
+    ]),
+  )
 }
