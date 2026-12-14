@@ -51,7 +51,7 @@ function Harness({
 
 const drag = (el: HTMLElement, to: { x: number; y: number }) => {
   fireEvent.pointerDown(el, { clientX: 100, clientY: 200, pointerId: 1 })
-  fireEvent.pointerMove(el, { clientX: to.x, clientY: to.y, pointerId: 1 })
+  fireEvent.pointerMove(el, { clientX: to.x, clientY: to.y, pointerId: 1, buttons: 1 })
   fireEvent.pointerUp(el, { clientX: to.x, clientY: to.y, pointerId: 1 })
 }
 
@@ -98,7 +98,7 @@ describe('useObjectDrag', () => {
     render(<Harness onMove={() => {}} />)
     const a = screen.getByTestId('a')
     fireEvent.pointerDown(a, { clientX: 100, clientY: 200, pointerId: 1 })
-    fireEvent.pointerMove(a, { clientX: 140, clientY: 220, pointerId: 1 })
+    fireEvent.pointerMove(a, { clientX: 140, clientY: 220, pointerId: 1, buttons: 1 })
     expect(screen.getByTestId('layer').dataset.dragging).toBe('a 80 40')
     fireEvent.pointerUp(a, { clientX: 140, clientY: 220, pointerId: 1 })
     expect(screen.getByTestId('layer').dataset.dragging).toBe('')
@@ -109,7 +109,7 @@ describe('useObjectDrag', () => {
     render(<Harness onMove={(id, by) => moves.push([id, by])} />)
     const a = screen.getByTestId('a')
     fireEvent.pointerDown(a, { clientX: 100, clientY: 200, pointerId: 1 })
-    fireEvent.pointerMove(a, { clientX: 140, clientY: 220, pointerId: 1 })
+    fireEvent.pointerMove(a, { clientX: 140, clientY: 220, pointerId: 1, buttons: 1 })
     fireEvent.pointerCancel(a, { pointerId: 1 })
     expect(moves).toEqual([])
     expect(screen.getByTestId('layer').dataset.dragging).toBe('')
@@ -121,9 +121,9 @@ describe('useObjectDrag', () => {
       render(<Harness onMove={() => {}} />)
       const a = screen.getByTestId('a')
       fireEvent.pointerDown(a, { clientX: 100, clientY: 200, pointerId: 1 })
-      fireEvent.pointerMove(a, { clientX: 102, clientY: 201, pointerId: 1 })
+      fireEvent.pointerMove(a, { clientX: 102, clientY: 201, pointerId: 1, buttons: 1 })
       expect(capture).not.toHaveBeenCalled()
-      fireEvent.pointerMove(a, { clientX: 140, clientY: 220, pointerId: 1 })
+      fireEvent.pointerMove(a, { clientX: 140, clientY: 220, pointerId: 1, buttons: 1 })
       expect(capture).toHaveBeenCalledTimes(1)
     } finally {
       capture.mockRestore()
@@ -135,7 +135,7 @@ describe('useObjectDrag', () => {
     render(<Harness onMove={(id, by) => moves.push([id, by])} />)
     const a = screen.getByTestId('a')
     fireEvent.pointerDown(a, { clientX: 100, clientY: 200, pointerId: 1, button: 2 })
-    fireEvent.pointerMove(a, { clientX: 140, clientY: 220, pointerId: 1 })
+    fireEvent.pointerMove(a, { clientX: 140, clientY: 220, pointerId: 1, buttons: 1 })
     fireEvent.pointerUp(a, { clientX: 140, clientY: 220, pointerId: 1 })
     expect(moves).toEqual([])
   })
@@ -144,17 +144,71 @@ describe('useObjectDrag', () => {
     const moves: unknown[] = []
     render(<Harness onMove={(id, by) => moves.push([id, by])} />)
     fireEvent.pointerDown(screen.getByTestId('a'), { clientX: 100, clientY: 200, pointerId: 1 })
-    fireEvent.pointerMove(screen.getByTestId('b'), { clientX: 140, clientY: 220, pointerId: 1 })
+    fireEvent.pointerMove(screen.getByTestId('b'), { clientX: 140, clientY: 220, pointerId: 1, buttons: 1 })
     fireEvent.pointerUp(screen.getByTestId('b'), { clientX: 140, clientY: 220, pointerId: 1 })
     expect(moves).toEqual([])
     expect(screen.getByTestId('layer').dataset.dragging).toBe('')
+  })
+
+  it('keeps a drag under way when another object is pressed', () => {
+    const moves: [string, Point][] = []
+    render(<Harness onMove={(id, by) => moves.push([id, by])} />)
+    const a = screen.getByTestId('a')
+    const b = screen.getByTestId('b')
+    fireEvent.pointerDown(a, { clientX: 100, clientY: 200, pointerId: 1 })
+    fireEvent.pointerMove(a, { clientX: 140, clientY: 220, pointerId: 1, buttons: 1 })
+    fireEvent.pointerDown(b, { clientX: 300, clientY: 300, pointerId: 2 })
+    fireEvent.pointerMove(b, { clientX: 340, clientY: 320, pointerId: 2, buttons: 1 })
+    fireEvent.pointerUp(b, { clientX: 340, clientY: 320, pointerId: 2 })
+    expect(screen.getByTestId('layer').dataset.dragging).toBe('a 80 40')
+    fireEvent.pointerUp(a, { clientX: 140, clientY: 220, pointerId: 1 })
+    expect(moves).toEqual([['a', { x: 80, y: 40 }]])
+    expect(screen.getByTestId('layer').dataset.dragging).toBe('')
+  })
+
+  it('ignores a second pointer on the object being dragged', () => {
+    const moves: [string, Point][] = []
+    render(<Harness onMove={(id, by) => moves.push([id, by])} />)
+    const a = screen.getByTestId('a')
+    fireEvent.pointerDown(a, { clientX: 100, clientY: 200, pointerId: 1 })
+    fireEvent.pointerMove(a, { clientX: 140, clientY: 220, pointerId: 1, buttons: 1 })
+    fireEvent.pointerMove(a, { clientX: 500, clientY: 500, pointerId: 2, buttons: 1 })
+    fireEvent.pointerUp(a, { clientX: 500, clientY: 500, pointerId: 2 })
+    expect(moves).toEqual([])
+    expect(screen.getByTestId('layer').dataset.dragging).toBe('a 80 40')
+    fireEvent.pointerUp(a, { clientX: 140, clientY: 220, pointerId: 1 })
+    expect(moves).toEqual([['a', { x: 80, y: 40 }]])
+  })
+
+  it('starts no drag from hovering over an object whose press was released elsewhere', () => {
+    const moves: unknown[] = []
+    render(<Harness onMove={(id, by) => moves.push([id, by])} />)
+    const a = screen.getByTestId('a')
+    fireEvent.pointerDown(a, { clientX: 100, clientY: 200, pointerId: 1 })
+    // The release happened off the element, so no pointerUp reached it.
+    fireEvent.pointerMove(a, { clientX: 140, clientY: 220, pointerId: 1, buttons: 0 })
+    fireEvent.pointerUp(a, { clientX: 140, clientY: 220, pointerId: 1 })
+    expect(screen.getByTestId('layer').dataset.dragging).toBe('')
+    expect(moves).toEqual([])
+  })
+
+  it('drops a confirmed drag whose button was let go unseen', () => {
+    const moves: unknown[] = []
+    render(<Harness onMove={(id, by) => moves.push([id, by])} />)
+    const a = screen.getByTestId('a')
+    fireEvent.pointerDown(a, { clientX: 100, clientY: 200, pointerId: 1 })
+    fireEvent.pointerMove(a, { clientX: 140, clientY: 220, pointerId: 1, buttons: 1 })
+    fireEvent.pointerMove(a, { clientX: 160, clientY: 220, pointerId: 1, buttons: 0 })
+    expect(screen.getByTestId('layer').dataset.dragging).toBe('')
+    fireEvent.pointerUp(a, { clientX: 160, clientY: 220, pointerId: 1 })
+    expect(moves).toEqual([])
   })
 
   it('starts nothing when there is no way to move', () => {
     render(<Harness />)
     const a = screen.getByTestId('a')
     fireEvent.pointerDown(a, { clientX: 100, clientY: 200, pointerId: 1 })
-    fireEvent.pointerMove(a, { clientX: 140, clientY: 220, pointerId: 1 })
+    fireEvent.pointerMove(a, { clientX: 140, clientY: 220, pointerId: 1, buttons: 1 })
     expect(screen.getByTestId('layer').dataset.dragging).toBe('')
   })
 })

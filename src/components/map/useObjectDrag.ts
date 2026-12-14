@@ -29,11 +29,14 @@ export interface ObjectDrag {
  * hand at any zoom. It is reported once, on release: peers see a move once it is made, as MDT's do
  * (`Modules/LiveSession.lua:155-164`). Meanwhile `dragging` carries it for the caller's own preview.
  *
- * One gesture at a time: the `id` each handler passes is checked against the press's, so a stray
- * event from another object under the hand changes nothing.
+ * One gesture at a time, by one pointer: the `id` and the `pointerId` each handler receives are
+ * checked against the press's, so a stray event from another object or a second finger changes
+ * nothing, and a press while a drag is under way is ignored. A move that reports no primary button
+ * down means the release went unseen (it happened off the element), so the gesture is dropped
+ * without reporting.
  */
 export function useObjectDrag(scale: number, onMove: ((id: string, by: Point) => void) | undefined): ObjectDrag {
-  const gesture = useRef<{ id: string; x: number; y: number; moved: boolean } | null>(null)
+  const gesture = useRef<{ id: string; pointerId: number; x: number; y: number; moved: boolean } | null>(null)
   // A drag's own release also fires a `click`: the browser's own sequencing, not something a
   // handler can opt out of. Left unguarded, that click would select, open or close the very object
   // the drag just moved. Set once a drag moved, and cleared by the click it is there to catch.
@@ -48,7 +51,7 @@ export function useObjectDrag(scale: number, onMove: ((id: string, by: Point) =>
   /** Ends the gesture on `id`, returning it if it was a confirmed drag. */
   const end = (id: string, e: ReactPointerEvent<Element>) => {
     const g = gesture.current
-    if (!g || g.id !== id) return null
+    if (!g || g.id !== id || g.pointerId !== e.pointerId) return null
     gesture.current = null
     if (!g.moved) return null
     e.currentTarget.releasePointerCapture?.(e.pointerId)
@@ -63,11 +66,20 @@ export function useObjectDrag(scale: number, onMove: ((id: string, by: Point) =>
       // press's own click. A new press is a new gesture.
       justDragged.current = false
       if (!onMove || e.button !== 0) return
-      gesture.current = { id, x: e.clientX, y: e.clientY, moved: false }
+      // A confirmed drag has a preview showing: a second press must not replace it. An unconfirmed
+      // gesture has none, so a new press simply takes over.
+      if (gesture.current?.moved) return
+      gesture.current = { id, pointerId: e.pointerId, x: e.clientX, y: e.clientY, moved: false }
     },
     move: (id, e) => {
       const g = gesture.current
-      if (!g || g.id !== id) return
+      if (!g || g.id !== id || g.pointerId !== e.pointerId) return
+      if ((e.buttons & 1) === 0) {
+        // The primary button is up, so the release went unseen: drop the gesture, report nothing.
+        gesture.current = null
+        if (g.moved) setDragging(null)
+        return
+      }
       if (!g.moved && Math.hypot(e.clientX - g.x, e.clientY - g.y) > DRAG_THRESHOLD) {
         g.moved = true
         // Captured only once a drag is confirmed, as `DungeonMap`'s pan does: there is no reason to
