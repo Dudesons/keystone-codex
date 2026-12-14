@@ -68,9 +68,9 @@ legend set for the size it was mounted at, while the side panels beside it follo
 
 ### Where the code goes
 
-- **`src/lib/media.ts`, new.** `useMinWidth(px)` moves out of `src/lib/docking.ts` unchanged.
-  `useMinHeight(px)` sits beside it, built the same way. Both read `matchMedia` through
-  `useSyncExternalStore`. `docking.ts` imports `useMinWidth` from there. The legend's rule does
+- **`src/lib/media.ts`, new.** `useMinWidth(px)` moves out of `src/lib/docking.ts`, and
+  `useMinHeight(px)` sits beside it. Both read `matchMedia` through `useSyncExternalStore`, in one
+  private hook that takes the query. `docking.ts` imports `useMinWidth` from there. The legend's rule does
   not belong in `docking.ts`, which decides which side panels dock.
 - **`DungeonMap.tsx`.** `LEGEND_OPENS_FROM = { width: 640, height: 500 }`, the two hooks, and the
   reader's choice. The doc comments that say the legend is "open from the start" say where.
