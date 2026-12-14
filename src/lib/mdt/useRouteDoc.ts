@@ -287,6 +287,11 @@ export interface RouteActions {
    * outside the list, or for a pull merged into itself.
    */
   mergePull(from: number, into: number): void
+  /**
+   * Empties a pull, which keeps its colour and its place. MDT's `ClearPull` wipes the colour too
+   * (`Modules/Pulls.lua:334-340`), and with automatic colouring gives one back by position.
+   */
+  clearPull(index: number): void
   setPullColor(index: number, color: string): void
   /** Adds the clones to the pull, or removes them if they are all already in it. */
   toggleClones(pullIndex: number, refs: CloneRef[]): void
@@ -749,6 +754,14 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
           const moving = (pulls.get(from).get('clones') as Y.Array<string>).toArray()
           ;(pulls.get(into).get('clones') as Y.Array<string>).push(moving)
           pulls.delete(from, 1)
+        }),
+
+      clearPull: (index) =>
+        withPulls((pulls) => {
+          if (index < 0 || index >= pulls.length) return
+          // Emptied in place: a pack a peer adds to it meanwhile stays.
+          const clones = pulls.get(index).get('clones') as Y.Array<string>
+          if (clones.length > 0) clones.delete(0, clones.length)
         }),
 
       setPullColor: (index, color) =>

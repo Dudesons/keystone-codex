@@ -578,6 +578,49 @@ describe('One clone, one pull', () => {
   })
 })
 
+describe('Clearing a pull', () => {
+  it('empties a pull, which keeps its colour and its place', () => {
+    const { result } = mount()
+    act(() => {
+      const { actions } = result.current
+      actions.addPull()
+      actions.toggleClones(0, packA)
+      actions.toggleClones(1, packB)
+      actions.setPullColor(0, 'abcdef')
+    })
+
+    act(() => result.current.actions.clearPull(0))
+
+    const [first, second] = result.current.route.pulls
+    expect(first.clones).toEqual([])
+    expect(first.color).toBe('abcdef')
+    expect(keysOf(second.clones)).toEqual(keysOf(packB))
+  })
+
+  it('ignores an index outside the list', () => {
+    const { result } = mount()
+    act(() => result.current.actions.toggleClones(0, packA))
+    act(() => result.current.actions.clearPull(3))
+    expect(firstPullKeys(result.current.route)).toEqual(keysOf(packA))
+  })
+
+  it('clears for every peer in the session', async () => {
+    const { host, guest } = await twoPeers('PULLCLEAR', (actions) => {
+      actions.addPull()
+      actions.toggleClones(0, packA)
+      actions.toggleClones(1, packB)
+    })
+
+    act(() => host.result.current.actions.clearPull(0))
+
+    await waitFor(() => expect(guest.result.current.route.pulls[0].clones).toEqual([]))
+    expect(guest.result.current.route.pulls).toHaveLength(2)
+    expect(keysOf(guest.result.current.route.pulls[1].clones)).toEqual(keysOf(packB))
+    host.unmount()
+    guest.unmount()
+  })
+})
+
 describe('Import and reset', () => {
   it('imports an MDT string and replaces the current route', () => {
     const { result } = mount()
