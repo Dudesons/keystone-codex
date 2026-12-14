@@ -89,7 +89,7 @@ As in MDT, the level is the route's `difficulty`:
   re-exports unchanged, and a route made here does not gain the key until somebody sets a level.
 
 The level on screen is `route.difficulty` when that is an integer from 1 to 35, and +10
-otherwise. Changing it clamps to 1..35, like MDT's stepper.
+otherwise. The field that changes it offers exactly MDT's levels, 1 to 35.
 
 Writing the level needs the route document, which #88 (raid markers) is rewriting. That part is
 the last task, and it starts only once #88 is merged: it stores the level in the Y.js document
@@ -142,7 +142,7 @@ changes are not this issue's to commit.
 
 ## Architecture
 
-### `src/lib/health.ts`: pure, depends on `types.ts` alone
+### `src/lib/health.ts`: pure
 
 - **The level constants**:
   - `MIN_KEY_LEVEL = 1` and `MAX_KEY_LEVEL = 35`, MDT's stepper;
@@ -151,6 +151,8 @@ changes are not this issue's to commit.
   `getScaling`, then rounds to two decimals.
 - **`enemyHealth(enemy, level)`** is the multiplier times `enemy.health`, rounded half to even.
   It reads `enemy.isBoss` and `enemy.ignoreFortified`.
+- **`pullHealth(clones, lookup, level)`** sums `enemyHealth` clone by clone, as MDT does. A
+  clone the dungeon's lookup does not hold adds nothing, as MDT's `IsCloneIncluded` has it.
 - **`keyLevel(difficulty)`** turns a route's `difficulty` (`number | undefined`) into the level
   on screen: an integer from 1 to 35 stays as it is, anything else gives +10.
 
@@ -171,8 +173,11 @@ state exists only on the branch: the pull request opens after the last task.
 - **Storage:** the level is a field of the Y.js document, stored the way #88 stores its state.
 - **Reading:** the document's field when set, otherwise `source`'s `difficulty`. That fills
   `Route.difficulty`, which today stays `undefined` in `useRouteDoc`.
-- **Writing:** a `setDifficulty(level)` action clamps the level and writes the field.
-- **Undo:** whether the action is undoable follows what #88 does for its own state.
+- **Writing:** a `setDifficulty(level)` action writes the field, as `setName` writes the name.
+- **Import and reset** delete the field in their own transaction. The new route's own level, or
+  none, then takes over, rather than a level set for the route it replaced.
+- **Undo:** the level stays outside the undo history, like the name; today the history holds
+  object edits only. If #88 brings other route state into it, the level follows #88.
 - **Export:** `routeToLua` already writes `difficulty` only when `route.difficulty` is defined,
   over the copy of `source`.
 
@@ -180,9 +185,15 @@ state exists only on the branch: the pull request opens after the last task.
 
 `DungeonPage` wraps its content in the context's provider, fed by `keyLevel(route.difficulty)`.
 
-The stepper is a labelled numeric field (1 to 35) passed to `DungeonHeader` as a child. It is
-therefore on screen in both the Codex and the Route view, and the reader always sees the level
-the health is computed at. It calls `setDifficulty`.
+The stepper is a labelled select of MDT's levels, +1 to +35, passed to `DungeonHeader` as a
+child. It is therefore on screen in both the Codex and the Route view, and the reader always
+sees the level the health is computed at. It calls `setDifficulty`.
+
+A select rather than a typed number: typing 12 passes through 1 on the way, and in a session
+every intermediate level would reach every participant. A select commits one level per choice.
+
+The field itself does not depend on the route document, so it is built with tasks 1 to 7 and
+only wired in by the last task.
 
 ## Testing
 
@@ -212,19 +223,19 @@ the health is computed at. It calls `setDifficulty`.
 
 ## Order of work
 
-1. `health.ts`, with its tests.
-2. `ignoreFortified` in the extraction and on `Enemy`, and the local extraction showing no diff.
+1. `ignoreFortified` in the extraction and on `Enemy`, and the local extraction showing no diff.
+2. `health.ts`, with its tests.
 3. `formatHealth`, and the English and French strings.
-4. The key-level context.
-5. Health on the mob card.
-6. Health in the map tooltip, and the `cardBelow` rename.
-7. The pull row's total.
-8. **After #88 merges:** rebase on `main`, then the route document, the stepper and the
-   provider, and the integration and end-to-end tests.
+4. The key-level context, and health on the mob card.
+5. Health in the map tooltip, and the `cardBelow` rename.
+6. The pull row's total.
+7. The key-level field, built but not yet wired in.
+8. **After #88 merges:** rebase on `main`, then the route document, the provider and the
+   field in `DungeonPage`, and the integration and end-to-end tests.
 
 Tasks 1 to 7 touch none of #88's files (`useRouteDoc.ts`, `route.ts`, `DungeonMap.tsx`,
 `DungeonPage.tsx`, `ObjectToolbar.tsx`). The English and French dictionaries also take #88's
 strings, so the rebase may need a trivial hand merge there.
 
-The AGENTS.md exception lands with task 1, because that is the commit that starts reading
+The AGENTS.md exception lands with task 2, because that is the commit that starts reading
 `isBoss`. The `indicators.ts` comment changes in the same commit.
