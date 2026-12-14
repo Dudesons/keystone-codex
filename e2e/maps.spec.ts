@@ -14,7 +14,7 @@ const cardImages = (page: Page) => page.locator('section[data-season] a[href*="#
 async function loaded(images: Locator) {
   for (const image of await images.all()) {
     await image.scrollIntoViewIfNeeded()
-    await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0)
+    await expect.poll(() => image.evaluate((img: HTMLImageElement) => (img.complete ? img.naturalWidth : 0))).toBeGreaterThan(0)
   }
 }
 

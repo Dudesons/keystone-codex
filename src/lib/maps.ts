@@ -9,8 +9,10 @@ export type MapSize = 'full' | 'card'
 
 /**
  * The image of `slug`'s map at `size`, or null for a dungeon `build:maps` wrote no map for — a
- * preview dungeon MDT ships before its art. Asking for a missing map would cost a 404, and React
- * DOM asks twice: it sets an image's `src` when it creates the element and again when it mounts it.
+ * preview dungeon MDT ships before its art. Asking for a missing map costs a failed request, two
+ * on a dungeon page: React DOM sets an image's `src` when it creates the element and again when it
+ * mounts it, and while a map that loaded comes back from the browser's cache, a failed one is asked
+ * for again. A home card's lazy image asked once.
  */
 export function mapSrc(slug: string, size: MapSize): string | null {
   if (!Object.hasOwn(cards, slug)) return null
