@@ -99,18 +99,26 @@ naming a docked panel shows as the map.
 
 ### What comes to the front on its own
 
-Four rules, and no other. Each one exists because, without it, something would happen behind a
+Five rules, and the arrival by tab that goes with the first. No other. Each one exists because, without it, something would happen behind a
 drawer where a phone reader cannot see it.
 
 1. **On arrival, the right panel is in front** — reading comes first on a phone: the codex, or the
    route panel. An address carrying `?focus=` opens on the map instead, since it asks for a place
    on it.
+   - **A tab is an arrival too.** Choosing the Codex or the Route tab puts the right panel in
+     front, since the page is not remounted between them and the map chosen on the other tab would
+     otherwise follow the reader across. A `?focus=` or an invitation arriving with the tab still
+     wins.
 2. **A new `?focus=` brings the map to the front.** A pull chip in a card jumps the map; without
    this rule the jump happens behind the codex.
 3. **Clicking a mob on the map, on the codex page, brings the codex to the front**, at that mob's
    entry. Without it a tap on a phone changes a list nobody can see.
 4. **A new invitation or a new shared route brings the route panel to the front**, when `?room=`
    or `?route=` takes a new value. This is what keeps `ArrivalDialog` displayed.
+5. **On the route page, placing a note or freezing a mob with a right-click or a long press brings
+   the left column to the front.** Both put their result there, the note's editor and the mob's
+   card, and without this rule a phone reader sees an empty pin or nothing at all. Selecting an
+   existing note does not: that press can begin a drag, and covering the map would break it.
 
 Rules 2 to 4 react to a *change* of value, so a reader who then picks another view keeps it: a
 room stays in the address for the whole session, and must not pin the route panel in front.

@@ -1459,4 +1459,80 @@ describe('On a phone, what comes to the front on its own', () => {
     expect(pressed(group, 'Map')).toBe('true')
     expect(container.querySelectorAll('aside')[1].hidden).toBe(true)
   })
+
+  it('brings the route panel forward when the Route tab is followed from the map', async () => {
+    await openEn(at(`/d/${SLUG}/codex`))
+    const group = await viewSwitch()
+    fireEvent.click(within(group).getByRole('button', { name: 'Map' }))
+
+    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+    expect(pressed(await viewSwitch(), 'Route')).toBe('true')
+  })
+
+  it('brings the codex forward when the Codex tab is followed from the map', async () => {
+    await openEn(at(`/d/${SLUG}/route`))
+    const group = await viewSwitch()
+    fireEvent.click(within(group).getByRole('button', { name: 'Map' }))
+
+    fireEvent.click(screen.getByRole('link', { name: 'Codex' }))
+    expect(pressed(await viewSwitch(), 'Codex')).toBe('true')
+  })
+})
+
+describe('On the route page, what brings the mob column forward', () => {
+  const firstBlip = (container: HTMLElement) => container.querySelector('[data-clone]')!
+  const enemyOfBlip = (blip: Element) => {
+    const [enemyIdx, cloneIdx] = blip.getAttribute('data-clone')!.split(':').map(Number)
+    return lookup.cloneByKey.get(cloneKey(enemyIdx, cloneIdx))!.enemy
+  }
+
+  describe('on a phone', () => {
+    beforeEach(() => layOutAt(375))
+
+    it('shows the card of a mob frozen by a right-click on the map', async () => {
+      const { container } = await openEn(at(`/d/${SLUG}/route`))
+      const group = await viewSwitch()
+      fireEvent.click(within(group).getByRole('button', { name: 'Map' }))
+      const blip = firstBlip(container)
+
+      fireEvent.contextMenu(blip)
+
+      expect(pressed(group, 'Mob & tools')).toBe('true')
+      const panel = screen.getByTestId('mob-panel')
+      expect(panel.hidden).toBe(false)
+      expect(panel.textContent).toContain(enemyOfBlip(blip).name)
+    })
+
+    it('shows the editor of a note placed on the map', async () => {
+      const { container } = await openEn(at(`/d/${SLUG}/route`))
+      const group = await viewSwitch()
+      // The toolbar lives in the left column, which has to be in front to be reached.
+      fireEvent.click(within(group).getByRole('button', { name: 'Mob & tools' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Note' }))
+      fireEvent.click(within(group).getByRole('button', { name: 'Map' }))
+
+      const surface = container.querySelector('[data-testid="draw-surface"]')!
+      fireEvent.pointerDown(surface, { clientX: 40, clientY: 60 })
+      fireEvent.pointerUp(surface, { clientX: 40, clientY: 60 })
+
+      expect(pressed(group, 'Mob & tools')).toBe('true')
+      expect(screen.getByTestId('mob-panel').hidden).toBe(false)
+      expect(screen.getByLabelText('Note text')).toBeDefined()
+    })
+  })
+
+  describe('at 1024 px, where the route panel stays docked', () => {
+    beforeEach(() => layOutAt(1024))
+
+    it('shows the card of a mob frozen by a right-click on the map', async () => {
+      const { container } = await openEn(at(`/d/${SLUG}/route`))
+      const group = await viewSwitch()
+      expect(pressed(group, 'Map')).toBe('true')
+
+      fireEvent.contextMenu(firstBlip(container))
+
+      expect(pressed(group, 'Mob & tools')).toBe('true')
+      expect(screen.getByTestId('mob-panel').hidden).toBe(false)
+    })
+  })
 })

@@ -178,6 +178,10 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
   // nothing in the app reads `sublevel` yet.
   const placeNote = (at: Point) => {
     setSelectedObject(actions.addObject({ kind: 'note', at, sublevel: 1, text: '' }))
+    // The editor replaces the mob card in the left column, which a narrow screen may have folded
+    // away. `handleObjectClick` does not do this: that press can begin a drag of the note, and
+    // covering the map mid-drag would break it.
+    setChosen('tools')
   }
 
   /**
@@ -378,6 +382,16 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
   const [chosen, setChosen] = useState<View>('panel')
   const front = inFront(chosen, mode, docked)
 
+  // A tab is an arrival: `DungeonView` is keyed by the dungeon alone, so the Codex and Route tabs
+  // change `mode` without a remount, and the choice made on the other tab would otherwise follow
+  // the reader across. Checked before the rules below, so a place or an invitation that arrives
+  // with the tab still wins: the last `setChosen` of a render is the one that holds.
+  const [modeSeen, setModeSeen] = useState(mode)
+  if (mode !== modeSeen) {
+    setModeSeen(mode)
+    setChosen('panel')
+  }
+
   // A new place asked of the map brings the map to the front: a pull chip in a card jumps it, and
   // on a phone the jump would otherwise happen behind the codex. Compared with the last token seen
   // rather than run in an effect, so arriving with `?focus=` counts as a change too.
@@ -530,6 +544,8 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
       if (id == null) return
       setFrozenNpc(id)
       setPanelNpc(id)
+      // The card is frozen in the left column, which a narrow screen may have folded away.
+      setChosen('tools')
     },
     [lookup],
   )
