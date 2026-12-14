@@ -845,6 +845,18 @@ describe('Local persistence', () => {
     expect(localStorage.getItem(legacyKey(SLUG))).toBeNull()
   })
 
+  it('moves the saved route into the list once under StrictMode, which runs the initialiser twice', () => {
+    localStorage.setItem(legacyKey(SLUG), mdtString([{ color: nextColor(0), clones: packA }], 'Saved before'))
+    const { result } = renderHook(() => useRouteDoc(SLUG, MDT_INDEX), { wrapper: StrictMode })
+    expect(result.current.routeList.entries.map((e) => e.name)).toEqual(['Saved before'])
+    expect(result.current.route.name).toBe('Saved before')
+    expect(localStorage.getItem(legacyKey(SLUG))).toBeNull()
+    const routeKeys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)!).filter((key) =>
+      key.startsWith(`midnight-codex:routes:${SLUG}:`),
+    )
+    expect(routeKeys).toHaveLength(1)
+  })
+
   it('opens the list’s current route', () => {
     writeRouteString(SLUG, 'first000', mdtString([], 'First'))
     writeRouteString(SLUG, 'second00', mdtString([], 'Second'))
