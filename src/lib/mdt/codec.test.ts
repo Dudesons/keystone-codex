@@ -279,6 +279,25 @@ describe('MDT route', () => {
     expect(out.get('enemyAssignments')).toEqual(new Map())
   })
 
+  it('selects pull 1 on export, even for a preset that carried no selection', () => {
+    const out = asTable(routeToLua(luaToRoute(preset)).get('value'))!
+    expect(out.get('currentPull')).toBe(1)
+    expect(out.get('selection')).toEqual(seq(1))
+  })
+
+  runDrawn('replaces the selection MDT exported with pull 1, which every route has', () => {
+    // MDT reads the current pull from the selection's last entry, not from `currentPull`
+    // (`Modules/Pulls.lua:78-81`), and loading a preset never corrects a selection naming a pull
+    // that is gone (`Modules/Presets.lua:204-210`). This export selects its pull 10 of 14; three
+    // pulls are kept, as deleting or merging would leave them.
+    const preset = decodeMdtString(drawn).table
+    expect(asTable(preset.get('value'))!.get('selection')).toEqual(seq(10))
+    const route = luaToRoute(preset)
+    const out = asTable(routeToLua({ ...route, pulls: route.pulls.slice(0, 3) }).get('value'))!
+    expect(out.get('currentPull')).toBe(1)
+    expect(out.get('selection')).toEqual(seq(1))
+  })
+
   it('exports a marker set on the route', () => {
     const route = { ...luaToRoute(preset), markers: { '2:5': 3 } as const }
     const out = asTable(routeToLua(route).get('value'))!
