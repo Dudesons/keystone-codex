@@ -618,6 +618,12 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
                 onMarker={setChosenMarker}
                 canClearMarkers={Object.keys(route.markers).length > 0}
                 onClearMarkers={actions.clearMarkers}
+                canClearDrawings={route.objects.length > 0}
+                onClearDrawings={() => {
+                  actions.clearObjects()
+                  // Whatever was selected went with the rest.
+                  setSelectedObject(null)
+                }}
               />
               {/* Weighing a pack and marking the map are different tasks; 360px shared between
                   them would serve neither. What decides is whether there is an object to edit, not

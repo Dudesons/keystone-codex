@@ -187,6 +187,7 @@ export const fr: Dictionary = {
   'map.toolMarker': 'Marqueur de raid',
   'map.undo': 'Annuler',
   'map.redo': 'Rétablir',
+  'map.clearDrawings': 'Supprimer tous les dessins',
   'map.colour': 'Couleur',
   'map.thickness': 'Épaisseur',
   'map.colourRed': 'Rouge',

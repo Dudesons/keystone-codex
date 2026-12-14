@@ -1,4 +1,4 @@
-// ABOUTME: The route tab's tool strip: which object to place or marker to set, and undo for both.
+// ABOUTME: The route tab's tool strip: the tool, undo for objects and markers, and deleting every drawing.
 // ABOUTME: Stateless — the page owns the active tool and the brush and marker it uses.
 
 import { useI18n } from '../../lib/i18n/context'
@@ -37,6 +37,8 @@ export default function ObjectToolbar({
   onMarker,
   canClearMarkers,
   onClearMarkers,
+  canClearDrawings,
+  onClearDrawings,
 }: {
   tool: Tool | null
   onTool: (tool: Tool | null) => void
@@ -55,12 +57,15 @@ export default function ObjectToolbar({
   /** Whether the route carries any marker for *Clear all* to take off. */
   canClearMarkers: boolean
   onClearMarkers: () => void
+  /** Whether the route carries any object for *Delete all drawings* to remove. */
+  canClearDrawings: boolean
+  onClearDrawings: () => void
 }) {
   const { t } = useI18n()
 
   return (
     <div className="space-y-2 border-b border-ink-800 pb-2">
-      <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center gap-1">
         {TOOLS.map(({ tool: candidate, key, glyph }) => {
           const active = tool === candidate
           return (
@@ -80,6 +85,15 @@ export default function ObjectToolbar({
           )
         })}
         <span className="ml-auto flex gap-1">
+          <button
+            onClick={onClearDrawings}
+            disabled={!canClearDrawings}
+            title={t('map.clearDrawings')}
+            aria-label={t('map.clearDrawings')}
+            className="rounded px-2 py-1 text-sm text-ink-300 hover:bg-ink-800 disabled:opacity-40"
+          >
+            🗑
+          </button>
           <button
             onClick={onUndo}
             disabled={!canUndo}

@@ -1187,6 +1187,36 @@ describe('The drawing tools', () => {
 
     expect(container.querySelector('[data-testid="note-pin-0"]')).toBeTruthy()
   })
+
+  it('deletes every drawing at once, and Ctrl+Z brings them all back', async () => {
+    const { container } = await openEn(at('/d/murder-row/codex'))
+    fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
+    sizeMap(container)
+    const surface = () => container.querySelector('[data-testid="draw-surface"]')!
+    fireEvent.click(screen.getByRole('button', { name: 'Draw' }))
+    fireEvent.pointerDown(surface(), { clientX: 0, clientY: 0, pointerId: 1 })
+    for (const x of [20, 40, 60]) fireEvent.pointerMove(surface(), { clientX: x, clientY: x / 2, pointerId: 1 })
+    fireEvent.pointerUp(surface(), { clientX: 60, clientY: 30, pointerId: 1 })
+    // Placed last, so it is still selected and open in the editor when everything goes.
+    fireEvent.click(screen.getByRole('button', { name: 'Note' }))
+    fireEvent.pointerDown(surface(), { clientX: 120, clientY: 120, pointerId: 2 })
+    fireEvent.pointerUp(surface(), { clientX: 120, clientY: 120, pointerId: 2 })
+    expect(screen.getByLabelText('Note text')).toBeDefined()
+    const counts = () => [
+      container.querySelectorAll('[data-testid^="note-pin-"]').length,
+      container.querySelectorAll('[data-testid^="stroke-"]').length,
+    ]
+    expect(counts()).toEqual([1, 1])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete all drawings' }))
+    expect(counts()).toEqual([0, 0])
+    expect(screen.getByRole('button', { name: 'Delete all drawings' }).hasAttribute('disabled')).toBe(true)
+    // The selection went with the note: the column no longer edits an object that is not there.
+    expect(screen.queryByLabelText('Note text')).toBeNull()
+
+    fireEvent.keyDown(document, { key: 'z', ctrlKey: true })
+    expect(counts()).toEqual([1, 1])
+  })
 })
 
 describe('Raid markers', () => {

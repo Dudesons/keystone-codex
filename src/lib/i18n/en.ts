@@ -186,6 +186,7 @@ export const en = {
   'map.toolMarker': 'Raid marker',
   'map.undo': 'Undo',
   'map.redo': 'Redo',
+  'map.clearDrawings': 'Delete all drawings',
   'map.colour': 'Colour',
   'map.thickness': 'Thickness',
   'map.colourRed': 'Red',
