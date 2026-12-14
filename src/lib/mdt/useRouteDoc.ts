@@ -19,12 +19,12 @@ import { cloneKey } from '../data'
 import { MdtUserError } from './errors'
 import type { Point } from '../geometry'
 import { decodeMdtString, encodeMdtString } from './string'
-import { DEFAULT_ROUTE_NAME, insertColor, luaToRoute, nextColor, routeToLua, type Pull, type Route } from './route'
+import { DEFAULT_ROUTE_NAME, emptyRoute, insertColor, luaToRoute, nextColor, routeToLua, type Pull, type Route } from './route'
 import type { LuaTable } from './cbor'
 import { luaToObjects, type MdtObject } from './objects'
 import { luaToMarkers, type Markers, type RaidMarker } from './markers'
 import { readPeers, type Peer } from '../collab/presence'
-import { loadRoutes, readRouteString, saveRoute, type RouteEntry, type StoredRoutes } from './routeStore'
+import { deleteRouteString, loadRoutes, newRouteId, readRouteString, retitle, saveRoute, uniqueName, writeIndex, writeRouteString, type RouteEntry, type StoredRoutes } from './routeStore'
 
 /**
  * Where a session meets.
@@ -295,6 +295,27 @@ export interface RouteList {
   current: string
   /** True while a session is open, paused included: the route on screen is the room's. */
   locked: boolean
+}
+
+/**
+ * What can be done to the list. Each action returns the route on screen afterwards, which the panel
+ * picks its current pull from, as it does after an import.
+ */
+export interface RouteListActions {
+  open(id: string): Route
+  /** An empty route under a free name — `New route`, `New route 2` — opened. */
+  create(): Route
+  /** The route on screen under a free name, without its `uid` (MDT, `Modules/Presets.lua:350`), opened. */
+  duplicate(): Route
+  /** Deletes the current route and opens the one above it (MDT, `Presets.lua:254-260`), or the next. */
+  remove(): Route
+  /**
+   * Adds a route from an MDT string under a free name, keeping its `uid`, and opens it. Refuses another
+   * dungeon's, as `importRoute` does. During a session it is listed without being opened.
+   */
+  add(mdtString: string): Route
+  /** Lists the route on screen as a new route, without opening it: a guest's copy of the room's. */
+  keepCopy(): string
 }
 
 export interface RouteActions {
@@ -1004,6 +1025,95 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
     setCollab((c) => ({ ...c, status: 'off', room: null, peers: [], synced: false, mode: null }))
   }, [closeSession, slug, guest, stored.current])
 
+  /**
+   * The list's actions. Each writes before it shows: a new route's key before the index names it,
+   * and the index forgetting a route before its key goes (`routeStore.ts`). While a session holds the
+   * screen, nothing here opens another route: that would take the shared document away from the room.
+   */
+  const listActions = useMemo<RouteListActions>(() => {
+    const onScreen = () => readRoute(doc.getMap('route'), slug, mdtIndex)
+    const shown = (target: Y.Doc) => readRoute(target.getMap('route'), slug, mdtIndex)
+    const names = () => stored.entries.map((e) => e.name)
+
+    /**
+     * Writes the route on screen to its key before the list moves on, so every route the index names
+     * has one — a fresh dungeon's first route too, though nothing was drawn on it.
+     */
+    const keepCurrent = () => {
+      if (!guest) writeRouteString(slug, stored.current, encodeMdtString(routeToLua(onScreen())))
+    }
+
+    /** Writes `next`'s index, makes it the list, and shows `target` if there is one. */
+    const commit = (next: StoredRoutes, target: Y.Doc | null) => {
+      writeIndex(slug, { current: next.current, order: next.entries.map((e) => e.id) })
+      setStored(next)
+      if (target) setDoc(target)
+    }
+
+    /** Writes a new route, lists it last, and opens it if asked and no session holds the screen. */
+    const append = (mdt: string, name: string, open: boolean): Route => {
+      keepCurrent()
+      const id = newRouteId(stored.entries.map((e) => e.id))
+      writeRouteString(slug, id, mdt)
+      const target = open && !locked ? openDoc(mdt) : null
+      commit({ current: target ? id : stored.current, entries: [...stored.entries, { id, name }] }, target)
+      return target ? shown(target) : onScreen()
+    }
+
+    return {
+      open: (id) => {
+        if (locked || id === stored.current || !stored.entries.some((e) => e.id === id)) return onScreen()
+        keepCurrent()
+        const target = openDoc(readRouteString(slug, id))
+        commit({ current: id, entries: stored.entries }, target)
+        return shown(target)
+      },
+
+      create: () => {
+        if (locked) return onScreen()
+        const name = uniqueName(DEFAULT_ROUTE_NAME, names())
+        return append(encodeMdtString(routeToLua(emptyRoute(slug, mdtIndex, name))), name, true)
+      },
+
+      duplicate: () => {
+        if (locked) return onScreen()
+        const route = onScreen()
+        const name = uniqueName(route.name, names())
+        const table = routeToLua({ ...route, name })
+        // A copy is another route: MDT clears the uid of every route it copies.
+        table.delete('uid')
+        return append(encodeMdtString(table), name, true)
+      },
+
+      remove: () => {
+        if (locked || stored.entries.length < 2) return onScreen()
+        const at = stored.entries.findIndex((e) => e.id === stored.current)
+        const left = stored.entries.filter((e) => e.id !== stored.current)
+        const next = left[Math.max(0, at - 1)]
+        const target = openDoc(readRouteString(slug, next.id))
+        commit({ current: next.id, entries: left }, target)
+        deleteRouteString(slug, stored.current)
+        return shown(target)
+      },
+
+      add: (mdtString) => {
+        const decoded = decodeMdtString(mdtString)
+        const imported = luaToRoute(decoded.table)
+        // The same refusal as `importRoute`'s, before anything is written.
+        if (imported.slug !== slug) throw new MdtUserError('wrongDungeon', { slug: imported.slug })
+        const name = uniqueName(imported.name, names())
+        return append(name === imported.name ? mdtString : retitle(mdtString, name), name, true)
+      },
+
+      keepCopy: () => {
+        const route = onScreen()
+        const name = uniqueName(route.name, names())
+        append(encodeMdtString(routeToLua({ ...route, name })), name, false)
+        return name
+      },
+    }
+  }, [doc, slug, mdtIndex, stored, guest, locked])
+
   const setCursor = useCallback((point: Point | null) => {
     const state = cursorRef.current
     const write = (value: Point | null) => {
@@ -1101,6 +1211,7 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
     route,
     actions,
     routeList,
+    listActions,
     collab,
     joinRoom,
     leaveRoom,

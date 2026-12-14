@@ -1503,7 +1503,7 @@ describe('An idle session pauses itself', () => {
     vi.useFakeTimers()
     const route = emptyRoute(SLUG, MDT_INDEX)
     route.name = 'My own route'
-    localStorage.setItem(legacyKey(SLUG),encodeMdtString(routeToLua(route)))
+    localStorage.setItem(legacyKey(SLUG), encodeMdtString(routeToLua(route)))
 
     const { result, unmount } = mount()
     act(() => result.current.joinRoom('PAUSE8', 'guest'))
@@ -2368,5 +2368,183 @@ describe('Key level', () => {
 
     host.unmount()
     guest.unmount()
+  })
+})
+
+describe('The route list', () => {
+  const namesOf = (hook: ReturnType<typeof useRouteDoc>) => hook.routeList.entries.map((e) => e.name)
+  const note: MdtNote = { kind: 'note', at: { x: 10, y: 10 }, sublevel: 1, text: 'here' }
+
+  it('creates an empty route under a free name and opens it', () => {
+    const { result } = mount()
+    act(() => result.current.actions.toggleClones(0, packA))
+    let opened: Route | undefined
+    act(() => {
+      opened = result.current.listActions.create()
+    })
+    expect(opened!.name).toBe('New route 2')
+    expect(result.current.route.name).toBe('New route 2')
+    expect(result.current.route.pulls[0].clones).toEqual([])
+    expect(namesOf(result.current)).toEqual(['New route', 'New route 2'])
+    expect(result.current.routeList.current).toBe(result.current.routeList.entries[1].id)
+  })
+
+  it('keeps the route it leaves, though nothing was drawn on it', () => {
+    const first = mount()
+    act(() => void first.result.current.listActions.create())
+    first.unmount()
+
+    const { result } = mount()
+    expect(namesOf(result.current)).toEqual(['New route', 'New route 2'])
+    expect(result.current.route.name).toBe('New route 2')
+  })
+
+  it('duplicates the route on screen under a free name, and opens the copy', () => {
+    const { result } = mount()
+    act(() => result.current.actions.setName('Week 5'))
+    act(() => result.current.actions.toggleClones(0, packA))
+    act(() => void result.current.listActions.duplicate())
+    expect(result.current.route.name).toBe('Week 5 2')
+    expect(firstPullKeys(result.current.route)).toEqual(keysOf(packA))
+    expect(namesOf(result.current)).toEqual(['Week 5', 'Week 5 2'])
+  })
+
+  it('leaves the uid out of a copy, as MDT does, and keeps it on the original', () => {
+    const { result } = mount()
+    const fromMdt = encodeMdtString(routeToLua({ ...emptyRoute(SLUG, MDT_INDEX, 'From MDT'), uid: 'Abc(1)Def2G' }))
+    act(() => void result.current.listActions.add(fromMdt))
+    act(() => void result.current.listActions.duplicate())
+    const [, original, copy] = result.current.routeList.entries
+    const uidOf = (id: string) => decodeMdtString(readRouteString(SLUG, id)!).table.get('uid')
+    expect(uidOf(original.id)).toBe('Abc(1)Def2G')
+    expect(uidOf(copy.id)).toBeUndefined()
+  })
+
+  it('switches between routes, each keeping its own pulls', () => {
+    const { result } = mount()
+    act(() => result.current.actions.toggleClones(0, packA))
+    act(() => void result.current.listActions.create())
+    act(() => result.current.actions.toggleClones(0, packB))
+    const [first, second] = result.current.routeList.entries
+    act(() => void result.current.listActions.open(first.id))
+    expect(firstPullKeys(result.current.route)).toEqual(keysOf(packA))
+    act(() => void result.current.listActions.open(second.id))
+    expect(firstPullKeys(result.current.route)).toEqual(keysOf(packB))
+  })
+
+  it('gives each route its own undo history', () => {
+    const { result } = mount()
+    act(() => void result.current.actions.addObject(note))
+    expect(result.current.canUndo).toBe(true)
+    act(() => void result.current.listActions.create())
+    expect(result.current.canUndo).toBe(false)
+  })
+
+  it('deletes the current route and opens the one above it, as MDT does', () => {
+    const { result } = mount()
+    act(() => void result.current.listActions.create())
+    act(() => void result.current.listActions.create())
+    const [, second, third] = result.current.routeList.entries
+    act(() => void result.current.listActions.remove())
+    expect(result.current.routeList.current).toBe(second.id)
+    expect(namesOf(result.current)).toEqual(['New route', 'New route 2'])
+    expect(readRouteString(SLUG, third.id)).toBeNull()
+  })
+
+  it('opens the next route when the first one is deleted', () => {
+    const { result } = mount()
+    act(() => void result.current.listActions.create())
+    const [first, second] = result.current.routeList.entries
+    act(() => void result.current.listActions.open(first.id))
+    act(() => void result.current.listActions.remove())
+    expect(result.current.routeList.current).toBe(second.id)
+    expect(result.current.route.name).toBe('New route 2')
+  })
+
+  it('never deletes the last route', () => {
+    const { result } = mount()
+    act(() => result.current.actions.setName('Only'))
+    act(() => void result.current.listActions.remove())
+    expect(namesOf(result.current)).toEqual(['Only'])
+    expect(result.current.route.name).toBe('Only')
+  })
+
+  it('adds an imported route and opens it, keeping the one before', () => {
+    const { result } = mount()
+    act(() => result.current.actions.toggleClones(0, packA))
+    act(() => void result.current.listActions.add(mdtString([{ color: nextColor(0), clones: packB }], 'Thursday')))
+    expect(result.current.route.name).toBe('Thursday')
+    expect(firstPullKeys(result.current.route)).toEqual(keysOf(packB))
+    expect(namesOf(result.current)).toEqual(['New route', 'Thursday'])
+  })
+
+  it('gives an import a free name when its own is taken', () => {
+    const { result } = mount()
+    act(() => result.current.actions.setName('Thursday'))
+    act(() => void result.current.listActions.add(mdtString([], 'Thursday')))
+    expect(result.current.route.name).toBe('Thursday 2')
+    const added = readRouteString(SLUG, result.current.routeList.current)!
+    expect(decodeMdtString(added).table.get('text')).toBe('Thursday 2')
+  })
+
+  runDrawn('refuses another dungeon’s route, adding nothing', () => {
+    const { result } = mount()
+    expect(() => result.current.listActions.add(drawn)).toThrow(MdtUserError)
+    expect(result.current.routeList.entries).toHaveLength(1)
+  })
+
+  it('finds every change to the list again after a remount', () => {
+    const first = mount()
+    act(() => first.result.current.actions.setName('First'))
+    act(() => void first.result.current.listActions.create())
+    act(() => first.result.current.actions.setName('Second'))
+    act(() => void first.result.current.listActions.duplicate())
+    act(() => void first.result.current.listActions.open(first.result.current.routeList.entries[0].id))
+    first.unmount()
+
+    const { result } = mount()
+    expect(namesOf(result.current)).toEqual(['First', 'Second', 'Second 2'])
+    expect(result.current.route.name).toBe('First')
+  })
+
+  it('stays as it is while a session is open', () => {
+    const { result, unmount } = mount()
+    act(() => result.current.joinRoom('LIST01', 'host'))
+    act(() => void result.current.listActions.create())
+    act(() => void result.current.listActions.duplicate())
+    act(() => void result.current.listActions.remove())
+    expect(result.current.routeList.entries).toHaveLength(1)
+    unmount()
+  })
+
+  it('lists an import during a session without taking the shared route off the screen', () => {
+    const { result, unmount } = mount()
+    act(() => result.current.actions.toggleClones(0, packA))
+    act(() => result.current.joinRoom('LIST02', 'host'))
+    act(() => void result.current.listActions.add(mdtString([], 'Thursday')))
+    expect(namesOf(result.current)).toEqual(['New route', 'Thursday'])
+    expect(firstPullKeys(result.current.route)).toEqual(keysOf(packA))
+    unmount()
+  })
+
+  it('keeps a copy of the room’s route for a guest, and opens the reader’s own on leaving', () => {
+    const { result, unmount } = mount()
+    act(() => result.current.actions.setName('My own route'))
+    act(() => result.current.joinRoom('LIST03', 'guest'))
+    act(() => result.current.actions.toggleClones(0, packB))
+    let kept = ''
+    act(() => {
+      kept = result.current.listActions.keepCopy()
+    })
+    expect(kept).toBe('New route')
+    // Still the room's route on screen: a copy is kept, not opened.
+    expect(firstPullKeys(result.current.route)).toEqual(keysOf(packB))
+
+    act(() => result.current.leaveRoom())
+    expect(result.current.route.name).toBe('My own route')
+    expect(namesOf(result.current)).toEqual(['My own route', 'New route'])
+    act(() => void result.current.listActions.open(result.current.routeList.entries[1].id))
+    expect(firstPullKeys(result.current.route)).toEqual(keysOf(packB))
+    unmount()
   })
 })
