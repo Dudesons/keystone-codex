@@ -1,7 +1,8 @@
 // ABOUTME: Loading in a real browser: the home page fetches no dungeon, a dungeon its own bundles; a lost chunk offers a reload, the search's in its palette.
 // ABOUTME: Runs on the production build under the deployed sub-path, where chunk names and relative paths are real.
 
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
+import { requests } from './fixtures'
 
 const SLUG = 'altar-of-fangs'
 const NAME = 'Altar of Fangs'
@@ -12,13 +13,6 @@ const FRENCH_CHUNK = `/assets/codex-locale-fr-${SLUG}-`
 /** Rav'i, the first boss. Its French card opens with this sentence (`content/altar-of-fangs/259445-ravi.fr.md`). */
 const RAVI = 259445
 const FRENCH_CARD_TEXT = "Le combat est une boucle d'alimentation"
-
-/** Every URL the page requests from here on. */
-function requests(page: Page): string[] {
-  const urls: string[] = []
-  page.on('request', (request) => urls.push(request.url()))
-  return urls
-}
 
 test('the home page fetches no dungeon; pointing at a card starts its dungeon', async ({ page }) => {
   const urls = requests(page)

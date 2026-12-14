@@ -25,7 +25,7 @@ they run at different times and are held to different constraints.
 | Script | Input → output |
 | --- | --- |
 | `extract` — [extract-mdt.mjs](../../../scripts/extract-mdt.mjs) | `Midnight/*.lua` → `src/data/generated/*.json` (mobs, clones, packs, forces, spells) |
-| `build:maps` — [build-maps.mjs](../../../scripts/build-maps.mjs) | 150 PNG tiles (15×10 of 128 px) → one 1920×1280 WebP per dungeon |
+| `build:maps` — [build-maps.mjs](../../../scripts/build-maps.mjs) | 150 PNG tiles (15×10 of 128 px) → one 1920×1280 WebP per dungeon. The home cards' 640 px images are not its output: the site build derives them from the committed maps (`src/build/mapCards.ts`) |
 | `fetch:assets` — [fetch-assets.mjs](../../../scripts/fetch-assets.mjs) | Spell IDs from the extraction → names, icons, descriptions (Wowhead), per locale; mob portraits |
 | `scaffold` — [scaffold-content.mjs](../../../scripts/scaffold-content.mjs) | The mob list → missing `content/<dungeon>/*.md` entries |
 
@@ -73,7 +73,8 @@ The **only** file to edit when changing season or machine.
     ("MDT’s development version has no mobs for this dungeon yet.").
   - **No tiles:** a `textureFolder` of `null`, or a folder the checkout lacks, makes `build:maps`
     skip the dungeon with a warning (`missingTiles` in `map-cache.mjs`, tested), and the app
-    shows "Map coming". For the current season, missing tiles stay an error.
+    shows "Map coming" without asking for an image: the site build lists the committed maps.
+    For the current season, missing tiles stay an error.
   - **Its own MDT version:** `extract` writes `src/data/generated/mdt.json` with `version`, the
     current season's MDT, which the footer cites first, and, while a preview is declared,
     `preview.version`, read from the preview's own dungeon files (`previewRelease`,

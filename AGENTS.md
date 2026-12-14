@@ -208,12 +208,12 @@ exports Mythic Dungeon Tools (MDT) strings — collaboratively, over Y.js throug
 | --- | --- | --- |
 | `content/<dungeon>/*.md` | **The written content**: threat, role, spell notes, traps. One file per mob, YAML frontmatter plus prose. A `.fr.md` sibling holds the French version. | By hand |
 | `src/data/generated/*.json` | Mobs, clones, packs, forces — extracted from MDT; spell and creature labels per language, fetched from Wowhead. | **Generated, never by hand** |
-| `public/maps/` | WebP maps assembled from MDT tiles. | **Generated** |
+| `public/maps/` | WebP maps assembled from MDT tiles. The home cards' smaller images are derived from them at build time and never committed. | **Generated** |
 | `public/tips/<dungeon>/` | Screenshots a card's `tips:` names by bare filename. | By hand |
 | `scripts/*.mjs` | Extraction chain (`npm run data`): reads the local WoW install, writes the versioned files. | By hand |
 | `src/lib/mdt/` | MDT string codec (CBOR + raw deflate) and the route's Y.js document. | By hand |
 | `src/lib/i18n/` | Interface strings, language detection, formatting. | By hand |
-| `src/build/` | The `codexData` Vite plugin: serves each dungeon's data as lazily loaded modules, and computes the home cards and the search index at build time. | By hand |
+| `src/build/` | The `codexData` Vite plugin: serves each dungeon's data as lazily loaded modules, and computes the home cards and the search index at build time. The `mapCards` plugin: a card-sized image of each committed map, encoded with `sharp`, and the list of dungeons that have a map. | By hand |
 | `src/components/`, `src/routes/` | React UI. | By hand |
 | `relay/` | The Cloudflare Worker a session meets on: one durable object per room, storing nothing. | By hand |
 
@@ -244,7 +244,7 @@ exports Mythic Dungeon Tools (MDT) strings — collaboratively, over Y.js throug
 - **Nothing under `content/` ever reaches an MDT string.** The codec serialises the route
   document only; tips, traps and prose are ours and stay ours. A share string carries a route.
 - **A page loads only the dungeons it shows.** The main chunk holds code, `seasons.json`, `dungeons.json` and the home cards. A dungeon's data, cards and labels arrive through `loadDungeon` (`src/lib/codex.ts`): one base chunk per dungeon and one per translated language, served by the `codexData` plugin. A getter read before its dungeon is loaded throws rather than answering `undefined`.
-- **What the `codexData` plugin imports from `src/lib/` runs in Node.** No `import.meta.glob`, and no `import.meta.env` at module scope, in anything it reaches: Vite loads it with its config, so a violation breaks `npm run build` and `npm test`. Editing those files restarts the development server, since they are config dependencies.
+- **What the `codexData` plugin imports from `src/lib/` runs in Node.** No `import.meta.glob`, no virtual module, and no `import.meta.env` at module scope, in anything it reaches — `virtual:map-cards` is why `src/lib/maps.ts` stands apart from `data.ts`: Vite loads it with its config, so a violation breaks `npm run build` and `npm test`. Editing those files restarts the development server, since they are config dependencies.
 - **What a script imports from `src/lib/` runs under plain `node`, with no bundler.** `scripts/card-audit.mjs` reads `written.ts`, and through it `markdown.ts` and `tips.ts`: node strips their types, but resolves no relative import that leaves out its `.ts` extension, so `npm run mdt:report` breaks while `npm test` stays green. `card-audit.test.mjs` runs that path in a child process to catch it.
 - **Vitest stays on 4.x, and `@cloudflare/vitest-pool-workers` on 0.13.0 or later.** Vitest 3
   arms a hardcoded 60-second timeout on every worker-to-main RPC call, with no setting to raise

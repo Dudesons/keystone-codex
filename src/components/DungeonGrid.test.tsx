@@ -1,4 +1,4 @@
-// ABOUTME: Tests a dungeon card's "coming" states on a real dungeon — no map yet, no mobs yet — and its load on hover.
+// ABOUTME: Tests a dungeon card on a real dungeon: its card-sized map, its "coming" states — no map yet, no mobs yet — and its load on hover.
 // ABOUTME: The map's failure is dispatched by hand (jsdom loads no image); the empty dungeon is a real card with its mobs turned off.
 
 // @vitest-environment jsdom
@@ -8,6 +8,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it } from 'vitest'
 import { getHomeCard } from '../lib/codex'
 import { DungeonNotLoadedError, dungeonList, dungeonName, getLookup } from '../lib/data'
+import { mapSrc } from '../lib/maps'
 import { FIRST_LOAD, renderEn, renderFr } from '../test/render'
 import DungeonGrid, { DungeonCard } from './DungeonGrid'
 
@@ -23,6 +24,13 @@ const real = getHomeCard(summary.slug, 'en')!
  * this sentence to this test.
  */
 const empty = { ...real, hasMobs: false }
+
+describe('A card’s map', () => {
+  it('is the card-sized image, not the full map', () => {
+    const { container } = renderEn(<DungeonGrid slugs={[summary.slug]} />, inRouter)
+    expect(container.querySelector('img')!.getAttribute('src')).toBe(mapSrc(summary.slug, 'card'))
+  })
+})
 
 describe('A card whose map has not shipped', () => {
   it('says the map is coming once the image fails, and keeps the rest of the card', () => {
