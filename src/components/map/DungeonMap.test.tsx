@@ -2,8 +2,8 @@
 // ABOUTME: jsdom lays everything out at zero, so this asserts structure rather than geometry.
 
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, within } from '@testing-library/react'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadDungeon } from '../../lib/codex'
 import { getMobContent } from '../../lib/content'
 import {
@@ -19,6 +19,7 @@ import { en } from '../../lib/i18n/en'
 import type { Peer } from '../../lib/collab/presence'
 import type { Clone, CloneRef, Dungeon, Enemy } from '../../lib/types'
 import { renderEn, renderFr } from '../../test/render'
+import { installMatchMedia, layOutAt } from '../../test/viewport'
 import DungeonMap, { type PullMark, type PullShape } from './DungeonMap'
 
 afterEach(cleanup)
@@ -42,7 +43,12 @@ beforeAll(() => {
     captured.push(id)
   }
   Element.prototype.releasePointerCapture = () => {}
+  // Nor `matchMedia`, which the map asks whether the window has room for its legend.
+  installMatchMedia()
 })
+
+// 1280 × 720 unless a test says otherwise: a laptop window, where the legend opens by itself.
+beforeEach(() => layOutAt(1280))
 
 const SLUG = 'altar-of-fangs'
 // Awaited here rather than in a beforeAll: the lookups below are read while the file is collected.
@@ -761,6 +767,75 @@ describe('Heads-up display', () => {
     for (const label of ['Lethal threat', 'Dangerous', 'Watch out', 'Harmless', 'Boss']) {
       expect(container.textContent, label).toContain(label)
     }
+  })
+})
+
+/**
+ * The legend is 240 × 470 px. On a phone it would hide half the map it explains, and held sideways
+ * nearly all of its height, so it opens by itself only in a window of at least 640 × 500 px.
+ */
+describe('The legend and the window', () => {
+  /** Whether the legend is on screen, read off the heading of its first group. */
+  const legendShown = (container: HTMLElement) => /PIPS/.test(container.textContent ?? '')
+  const legendButton = () => screen.getByRole('button', { name: en['map.legend'] })
+
+  it.each([
+    [375, 812],
+    [812, 375],
+    [639, 500],
+    [640, 499],
+  ])('starts closed in a window of %i × %i px', (width, height) => {
+    layOutAt(width, height)
+    const { container } = mount()
+    expect(legendShown(container)).toBe(false)
+    expect(legendButton().getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it.each([
+    [640, 500],
+    [768, 1024],
+    [1024, 768],
+    [1280, 720],
+  ])('starts open in a window of %i × %i px', (width, height) => {
+    layOutAt(width, height)
+    const { container } = mount()
+    expect(legendShown(container)).toBe(true)
+    expect(legendButton().getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('still opens on its button in a small window', () => {
+    layOutAt(375, 812)
+    const { container } = mount()
+    fireEvent.click(legendButton())
+    expect(legendShown(container)).toBe(true)
+    expect(legendButton().getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('follows the window until the reader presses the button', () => {
+    const { container } = mount()
+    act(() => layOutAt(375, 812))
+    expect(legendShown(container)).toBe(false)
+    act(() => layOutAt(1280))
+    expect(legendShown(container)).toBe(true)
+  })
+
+  it('keeps open a legend the reader opened, whatever the window does next', () => {
+    layOutAt(375, 812)
+    const { container } = mount()
+    fireEvent.click(legendButton())
+    act(() => layOutAt(1280))
+    act(() => layOutAt(375, 812))
+    expect(legendShown(container)).toBe(true)
+    expect(legendButton().getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('keeps closed a legend the reader closed, whatever the window does next', () => {
+    const { container } = mount()
+    fireEvent.click(legendButton())
+    act(() => layOutAt(375, 812))
+    act(() => layOutAt(1280))
+    expect(legendShown(container)).toBe(false)
+    expect(legendButton().getAttribute('aria-pressed')).toBe('false')
   })
 })
 
