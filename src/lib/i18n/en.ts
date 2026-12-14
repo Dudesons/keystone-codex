@@ -328,6 +328,10 @@ export const en = {
     'Unrecognised format. Paste a string exported by MDT (it starts with “!~MDT2~” or “!”).',
   'mdtError.wrongDungeon':
     'This route is for {dungeon}. Open that dungeon to import it — loaded here, its pulls would point at different mobs.',
+  'mdtError.batchTooNew': 'This string comes from a newer version of MDT than this codex can read.',
+  'mdtError.batchEmpty': 'This string holds no route.',
+  'mdtError.batchInSession':
+    'This string carries several routes. In a session, an import replaces the shared route with a single route: leave the session to import them into your lists.',
 } as const
 
 export type TranslationKey = keyof typeof en

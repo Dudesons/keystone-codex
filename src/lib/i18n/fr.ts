@@ -325,4 +325,8 @@ export const fr: Dictionary = {
     'Format non reconnu. Colle une string exportée par MDT (elle commence par « !~MDT2~ » ou « ! »).',
   'mdtError.wrongDungeon':
     'Cette route concerne {dungeon}. Ouvre ce donjon pour l’importer — chargée ici, ses pulls pointeraient sur d’autres mobs.',
+  'mdtError.batchTooNew': 'Cette string vient d’une version de MDT plus récente que ce que ce codex sait lire.',
+  'mdtError.batchEmpty': 'Cette string ne contient aucune route.',
+  'mdtError.batchInSession':
+    'Cette string contient plusieurs routes. En session, un import remplace la route partagée par une seule route : quitte la session pour les importer dans tes listes.',
 }

@@ -61,7 +61,7 @@ export interface Route {
 
 const asTable = (v: LuaValue | undefined): LuaTable | undefined => (v instanceof Map ? v : undefined)
 
-const slugForMdtIndex = (idx: number) => dungeonList.find((d) => d.mdtIndex === idx)?.slug
+export const slugForMdtIndex =(idx: number) => dungeonList.find((d) => d.mdtIndex === idx)?.slug
 
 export function nextColor(index: number): string {
   return PULL_COLORS[index % PULL_COLORS.length]
@@ -90,6 +90,9 @@ export const toCssColor = (c: string) => (c.startsWith('#') ? c : `#${c.replace(
 // ---------------------------------------------------------------------------
 // Preset MDT -> Route
 // ---------------------------------------------------------------------------
+
+/** The name a preset without a `text` is given. */
+export const IMPORTED_ROUTE_NAME = 'Imported route'
 
 export function luaToRoute(table: LuaTable): Route {
   const value = asTable(table.get('value'))
@@ -133,7 +136,7 @@ export function luaToRoute(table: LuaTable): Route {
   const difficulty = table.get('difficulty')
 
   return {
-    name: typeof name === 'string' ? name : 'Imported route',
+    name: typeof name === 'string' ? name : IMPORTED_ROUTE_NAME,
     slug,
     mdtIndex,
     pulls,
