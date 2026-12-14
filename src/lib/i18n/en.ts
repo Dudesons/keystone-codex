@@ -242,6 +242,12 @@ export const en = {
   'route.hide': '▾ Hide',
   'route.moveUp': 'Move up',
   'route.moveDown': 'Move down',
+  'route.pullActions': 'Pull actions',
+  'route.insertBefore': 'Insert before',
+  'route.insertAfter': 'Insert after',
+  'route.mergeUp': 'Merge up',
+  'route.mergeDown': 'Merge down',
+  'route.clearPull': 'Clear pull',
   'route.hint':
     'Click a pack on the map to add it to the selected pull. Ctrl+click targets a single mob. Clicking again removes it.',
   'route.import': 'IMPORT',

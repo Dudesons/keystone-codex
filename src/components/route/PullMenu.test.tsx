@@ -1,0 +1,137 @@
+// ABOUTME: Tests a pull's menu: its entries, how it opens and closes, and the entry it reports.
+// ABOUTME: Mounted alone, its open state held by a small harness the way the route panel holds it.
+
+// @vitest-environment jsdom
+import { useState } from 'react'
+import { cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+import { renderEn, renderFr } from '../../test/render'
+import PullMenu, { type PullMenuAction } from './PullMenu'
+
+afterEach(cleanup)
+
+/** Holds the open state as `RoutePanel` does, and records the entries chosen. */
+function Harness({ index, count, chosen }: { index: number; count: number; chosen: PullMenuAction[] }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div>
+      <p>Somewhere else</p>
+      <PullMenu index={index} count={count} open={open} onOpenChange={setOpen} onAction={(a) => chosen.push(a)} />
+    </div>
+  )
+}
+
+const mount = (index = 1, count = 3, render: typeof renderEn = renderEn) => {
+  const chosen: PullMenuAction[] = []
+  render(<Harness index={index} count={count} chosen={chosen} />)
+  return chosen
+}
+
+const toggle = () => screen.getByRole('button', { name: 'Pull actions' })
+const menu = () => screen.getByTestId('pull-menu')
+const entryNames = () => within(menu()).getAllByRole('button').map((b) => b.textContent)
+
+describe('PullMenu', () => {
+  it('stays closed until its button is pressed', () => {
+    mount()
+    expect(screen.queryByTestId('pull-menu')).toBeNull()
+    expect(toggle().getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it("offers MDT's entries for a pull in the middle, in MDT's order", () => {
+    mount(1, 3)
+    fireEvent.click(toggle())
+    expect(toggle().getAttribute('aria-expanded')).toBe('true')
+    expect(entryNames()).toEqual(['Insert before', 'Insert after', 'Merge up', 'Merge down', 'Clear pull'])
+  })
+
+  it('offers no merge up on the first pull', () => {
+    mount(0, 3)
+    fireEvent.click(toggle())
+    expect(entryNames()).toEqual(['Insert before', 'Insert after', 'Merge down', 'Clear pull'])
+  })
+
+  it('offers no merge down on the last pull', () => {
+    mount(2, 3)
+    fireEvent.click(toggle())
+    expect(entryNames()).toEqual(['Insert before', 'Insert after', 'Merge up', 'Clear pull'])
+  })
+
+  it('offers no merge at all on a route of one pull', () => {
+    mount(0, 1)
+    fireEvent.click(toggle())
+    expect(entryNames()).toEqual(['Insert before', 'Insert after', 'Clear pull'])
+  })
+
+  it('reports each entry under its own name, and closes once one is chosen', () => {
+    const chosen = mount(1, 3)
+    const labels = ['Insert before', 'Insert after', 'Merge up', 'Merge down', 'Clear pull']
+    for (const label of labels) {
+      fireEvent.click(toggle())
+      fireEvent.click(within(menu()).getByRole('button', { name: label }))
+      expect(screen.queryByTestId('pull-menu')).toBeNull()
+    }
+    expect(chosen).toEqual(['insertBefore', 'insertAfter', 'mergeUp', 'mergeDown', 'clear'])
+  })
+
+  it('closes when its button is pressed again', () => {
+    mount()
+    fireEvent.click(toggle())
+    fireEvent.click(toggle())
+    expect(screen.queryByTestId('pull-menu')).toBeNull()
+  })
+
+  it('puts focus on its first entry when it opens', () => {
+    mount()
+    fireEvent.click(toggle())
+    expect(document.activeElement).toBe(within(menu()).getByRole('button', { name: 'Insert before' }))
+  })
+
+  it('closes on Escape, and gives focus back to its button', () => {
+    mount()
+    fireEvent.click(toggle())
+    fireEvent.keyDown(within(menu()).getByRole('button', { name: 'Insert before' }), { key: 'Escape' })
+    expect(screen.queryByTestId('pull-menu')).toBeNull()
+    expect(document.activeElement).toBe(toggle())
+  })
+
+  it('keeps its Escape from the page, whose own Escape drops the map tool', () => {
+    const reached: string[] = []
+    const listen = (e: KeyboardEvent) => reached.push(e.key)
+    document.addEventListener('keydown', listen)
+    try {
+      mount()
+      fireEvent.click(toggle())
+      fireEvent.keyDown(within(menu()).getByRole('button', { name: 'Insert before' }), { key: 'Escape' })
+    } finally {
+      document.removeEventListener('keydown', listen)
+    }
+    expect(reached).toEqual([])
+  })
+
+  it('closes on a press outside it', () => {
+    mount()
+    fireEvent.click(toggle())
+    fireEvent.pointerDown(screen.getByText('Somewhere else'))
+    expect(screen.queryByTestId('pull-menu')).toBeNull()
+  })
+
+  it('stays open on a press inside it', () => {
+    mount()
+    fireEvent.click(toggle())
+    fireEvent.pointerDown(within(menu()).getByRole('button', { name: 'Merge up' }))
+    expect(screen.queryByTestId('pull-menu')).not.toBeNull()
+  })
+
+  it('speaks French', () => {
+    mount(1, 3, renderFr)
+    fireEvent.click(screen.getByRole('button', { name: 'Actions du pull' }))
+    expect(entryNames()).toEqual([
+      'Insérer avant',
+      'Insérer après',
+      'Fusionner vers le haut',
+      'Fusionner vers le bas',
+      'Effacer le pull',
+    ])
+  })
+})
