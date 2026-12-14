@@ -27,6 +27,20 @@ async function roomOf(page: Page) {
   return room
 }
 
+/** The MDT string the Copy button puts on the clipboard, once it has replaced whatever was there. */
+async function copiedMdt(page: Page) {
+  await page.getByRole('button', { name: 'Copy MDT string' }).click()
+  // An MDT string starts with `!`; the share link `roomOf` copied earlier does not, and would stand
+  // in for it if the write lagged.
+  await expect
+    .poll(async () => {
+      const text = await page.evaluate(() => navigator.clipboard.readText())
+      return text.startsWith('!') && !text.includes('?room=')
+    })
+    .toBe(true)
+  return page.evaluate(() => navigator.clipboard.readText())
+}
+
 /** The first stroke's points, in map pixels, read off its own polyline: the last one in its group. */
 async function pointsOf(page: Page) {
   const points = await page.locator('[data-testid="stroke-0"] > polyline:last-of-type').getAttribute('points')
@@ -81,21 +95,21 @@ test('a line drawn and moved in one browser reaches the other, and leaves in the
   await page.mouse.move(grip!.x + 90, grip!.y + 45, { steps: 8 })
   await page.mouse.up()
 
+  await expect.poll(async () => (await pointsOf(page))[0].x).toBeGreaterThan(drawn[0].x)
   const moved = await pointsOf(page)
-  expect(moved[0].x).toBeGreaterThan(drawn[0].x)
   expect(moved[1].x - drawn[1].x).toBeCloseTo(moved[0].x - drawn[0].x, 6)
   expect(moved[1].y - drawn[1].y).toBeCloseTo(moved[0].y - drawn[0].y, 6)
   await expect.poll(() => pointsOf(watcher)).toEqual(moved)
 
   // Out through the string, into a third browser with no session at all.
-  await page.getByRole('button', { name: 'Copy MDT string' }).click()
-  const exported = await page.evaluate(() => navigator.clipboard.readText())
+  const exported = await copiedMdt(page)
   const readerContext = await newParticipant(browser)
   const reader = await readerContext.newPage()
   await importString(reader, slug, exported)
   await expect(strokesOn(reader)).toHaveCount(1)
   // `l` keeps a tenth of MDT's unit: a point lands within half of that, about a ninth of a map pixel.
   const read = await pointsOf(reader)
+  expect(read).toHaveLength(2)
   read.forEach((p, i) => {
     expect(Math.abs(p.x - moved[i].x)).toBeLessThan(0.2)
     expect(Math.abs(p.y - moved[i].y)).toBeLessThan(0.2)
@@ -120,17 +134,23 @@ test('Delete all drawings empties the map for the whole session and the string, 
   await expect(strokesOn(watcher)).toHaveCount(strokes)
   await expect(pinsOn(watcher)).toHaveCount(pins)
 
+  const pulls = await page.locator('[data-pull]').count()
+  expect(pulls, 'the route should keep pulls on the map').toBeGreaterThan(0)
+
   await page.getByRole('button', { name: 'Delete all drawings', exact: true }).click()
   for (const p of [page, watcher]) {
     await expect(strokesOn(p)).toHaveCount(0)
     await expect(pinsOn(p)).toHaveCount(0)
   }
+  await expect(page.locator('[data-pull]')).toHaveCount(pulls)
 
-  await page.getByRole('button', { name: 'Copy MDT string' }).click()
-  const exported = await page.evaluate(() => navigator.clipboard.readText())
+  const exported = await copiedMdt(page)
   const readerContext = await newParticipant(browser)
   const reader = await readerContext.newPage()
   await importString(reader, DRAWN_SLUG, exported)
+  // The cleared route keeps its pulls: seeing them all on the reader's map is the sign the import
+  // has landed, without which "no drawings" would hold of an empty map just as well.
+  await expect(reader.locator('[data-pull]')).toHaveCount(pulls)
   await expect(strokesOn(reader)).toHaveCount(0)
   await expect(pinsOn(reader)).toHaveCount(0)
 
