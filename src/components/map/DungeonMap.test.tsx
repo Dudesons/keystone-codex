@@ -16,6 +16,7 @@ import {
 } from '../../lib/data'
 import type { Point } from '../../lib/geometry'
 import { en } from '../../lib/i18n/en'
+import { getIndicators } from '../../lib/indicators'
 import type { Peer } from '../../lib/collab/presence'
 import type { Clone, CloneRef, Dungeon, Enemy } from '../../lib/types'
 import { renderEn, renderFr } from '../../test/render'
@@ -53,7 +54,7 @@ beforeEach(() => layOutAt(1280))
 const SLUG = 'altar-of-fangs'
 // Awaited here rather than in a beforeAll: the lookups below are read while the file is collected.
 await Promise.all(
-  [SLUG, 'temple-of-sethraliss', 'the-blinding-vale', 'murder-row'].flatMap((slug) => [
+  [SLUG, 'temple-of-sethraliss', 'the-blinding-vale', 'murder-row', 'den-of-nalorakk'].flatMap((slug) => [
     loadDungeon(slug, 'en'),
     loadDungeon(slug, 'fr'),
   ]),
@@ -128,6 +129,31 @@ describe('Blips', () => {
     if (!trash) return // no comparable pair in this dungeon
     const radii = [...container.querySelectorAll('svg circle')].map((c) => Number(c.getAttribute('r')))
     expect(Math.max(...radii)).toBeGreaterThan(14)
+  })
+
+  it("draws a boss's thicker outline from the card's rank, not MDT's isBoss", () => {
+    const den = getLookup('den-of-nalorakk')!
+    // Echo of Nalorakk: MDT flags it a boss, and its card ranks it a miniboss.
+    const echo = den.dungeon.enemies.find((e) => e.id === 247_301)!
+    expect(echo.isBoss).toBe(true)
+    const boss = den.dungeon.enemies.find((e) => getIndicators('den-of-nalorakk', e, 'en').rank === 'boss')!
+
+    /**
+     * The ring round a blip's portrait: the unfilled circle as wide as the portrait's own disc,
+     * which tells it apart from the priority ring drawn a little outside it.
+     */
+    const outlineWidth = (container: HTMLElement, enemy: Enemy) => {
+      const blip = container.querySelector(`g[data-clone="${cloneKey(enemy.mdtIdx, enemy.clones[0].mdtIdx)}"]`)!
+      const disc = blip.querySelector('circle[fill="#12161f"]')!
+      const ring = [...blip.querySelectorAll('circle[fill="none"]')].find(
+        (c) => c.getAttribute('r') === disc.getAttribute('r'),
+      )!
+      return ring.getAttribute('stroke-width')
+    }
+
+    const { container } = renderEn(<DungeonMap slug="den-of-nalorakk" lookup={den} />)
+    expect(outlineWidth(container, echo)).toBe('3')
+    expect(outlineWidth(container, boss)).toBe('4')
   })
 
   it('draws no patrol path in a dungeon that has none', () => {
