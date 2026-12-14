@@ -136,8 +136,9 @@ Expected: `text marked route`, a `currentDungeonIdx`, a pull count, then one lin
 Find the dungeon's slug: the row of `src/data/generated/dungeons.json` whose `mdtIndex` is that
 `currentDungeonIdx`.
 
-Check what the design's *A real export is required* section asks for: the eight markers, two of
-them on two clones of one enemy, and an enemy whose table is empty. Check too that the slug exists:
+Check what the design's *A real export is required* section asks for: seven of the eight markers
+(the skull was removed to make the empty table), markers on two clones of one enemy, and an enemy
+whose table is empty. Check too that the slug exists:
 `luaToRoute` throws on a dungeon outside the pool, and Task 5 calls it at module scope. If anything
 is missing, stop and ask Damien for another export. Do not continue on a fixture that cannot prove
 those cases.

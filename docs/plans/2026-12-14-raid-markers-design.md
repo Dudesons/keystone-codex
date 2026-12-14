@@ -188,9 +188,14 @@ Neither committed fixture carries a marker. The codec is tested against a new re
 `src/lib/mdt/__fixtures__/real-export-markers.txt`, made by Damien in game, in a dungeon of the
 current season. It carries:
 
-- the eight markers, two of them on two clones of the same enemy;
-- a ninth marker set and then removed with *None*, which leaves MDT's empty `{}` behind;
-- a pull or two.
+- seven of the eight markers, several of them on clones of the same enemy;
+- the skull set and then removed with *None*, as its enemy's only marker, which leaves MDT's empty
+  `{}` behind: the export confirms that it does;
+- a pull.
+
+The skull is the one marker it lacks, because removing it is what made the empty table. Its value,
+8, differs from the others only as a number: CBOR writes all eight as the same one-byte integer,
+and the unit tests built by hand cover it.
 
 Only its route name is rewritten, with `scripts/patch-fixture-name.mjs`, as for the other two
 fixtures. `__fixtures__/README.md` says what it holds and why.
