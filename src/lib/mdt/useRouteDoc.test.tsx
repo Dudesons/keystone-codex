@@ -21,7 +21,7 @@ import { luaToObjects, type MdtNote, type MdtObject } from './objects'
 import { MdtUserError } from './errors'
 import { decodeMdtString, encodeMdtString } from './string'
 import { emptyRoute, luaToRoute, nextColor, routeToLua, type Route } from './route'
-import { randomRoomCode, roomName, useRouteDoc } from './useRouteDoc'
+import { randomRoomCode, roomName, useRouteDoc, type RouteActions } from './useRouteDoc'
 
 /** A second, local copy of `objects.ts`'s module-private helper — `objects.test.ts` does the same. */
 const asTable = (v: LuaValue | undefined): LuaTable | undefined => (v instanceof Map ? v : undefined)
@@ -94,6 +94,7 @@ const storageKey = `midnight-codex:route:${SLUG}`
 const packs = [...lookup.packs.values()]
 const packA = packs[0].members
 const packB = packs[1].members
+const packC = packs[2].members
 
 const mount = () => renderHook(() => useRouteDoc(SLUG, MDT_INDEX))
 
@@ -101,6 +102,76 @@ const keysOf = (clones: { enemyIdx: number; cloneIdx: number }[]) =>
   clones.map((c) => cloneKey(c.enemyIdx, c.cloneIdx)).sort()
 
 const firstPullKeys = (route: Route) => keysOf(route.pulls[0].clones)
+
+/**
+ * Two peers in one room: a host whose route `setUp` builds before it opens the room, and a guest
+ * caught up with it. Room codes must stay unique across the file: see `SilentSocket`.
+ */
+async function twoPeers(room: string, setUp: (actions: RouteActions) => void) {
+  const host = mount()
+  act(() => setUp(host.result.current.actions))
+  act(() => host.result.current.joinRoom(room, 'host'))
+  const guest = mount()
+  act(() => guest.result.current.joinRoom(room, 'guest'))
+  const expected = host.result.current.route.pulls
+  await waitFor(() => expect(guest.result.current.route.pulls).toEqual(expected))
+  return { host, guest }
+}
+
+/**
+ * Has two peers in one room each make an edit before seeing the other's, then reconnects them and
+ * hands both routes to `check`.
+ *
+ * The peers meet over a channel that delivers within one process synchronously (see the note above
+ * 'leaves one object, not two, when two peers edit the same one at once'), so two edits written back
+ * to back are sequential, however close. Pausing both sessions takes them off that channel, and
+ * resuming has each publish its whole state to the other: that makes the two edits concurrent in
+ * Y.js's sense. The host builds its route with `setUp` once both are in the room. A test that
+ * needs to act on the converged document gives `afterwards`, which runs once both have resumed.
+ */
+function editAtOnce(
+  room: string,
+  setUp: (actions: RouteActions) => void,
+  hostEdit: (actions: RouteActions) => void,
+  guestEdit: (actions: RouteActions) => void,
+  check: (host: Route, guest: Route) => void,
+  afterwards?: (host: RouteActions, guest: RouteActions, converged: { host: Route; guest: Route }) => void,
+) {
+  vi.useFakeTimers()
+  const host = mount()
+  const guest = mount()
+  try {
+    act(() => host.result.current.joinRoom(room, 'host'))
+    act(() => guest.result.current.joinRoom(room, 'guest'))
+    act(() => setUp(host.result.current.actions))
+    expect(guest.result.current.route.pulls).toEqual(host.result.current.route.pulls)
+
+    act(() => setVisibility('hidden'))
+    act(() => void vi.advanceTimersByTime(5 * 60_000))
+    expect(host.result.current.collab.status).toBe('paused')
+    expect(guest.result.current.collab.status).toBe('paused')
+
+    act(() => hostEdit(host.result.current.actions))
+    act(() => guestEdit(guest.result.current.actions))
+
+    act(() => host.result.current.resumeRoom())
+    act(() => guest.result.current.resumeRoom())
+    if (afterwards) {
+      act(() =>
+        afterwards(host.result.current.actions, guest.result.current.actions, {
+          host: host.result.current.route,
+          guest: guest.result.current.route,
+        }),
+      )
+    }
+    check(host.result.current.route, guest.result.current.route)
+  } finally {
+    host.unmount()
+    guest.unmount()
+    setVisibility('visible')
+    vi.useRealTimers()
+  }
+}
 
 /**
  * `readPeers` sorts by client id, which is random, so "self" is never reliably the first
@@ -206,6 +277,70 @@ describe('Editing pulls', () => {
     expect(result.current.route.pulls[1].color).toBe(nextColor(1))
   })
 
+  it('inserts an empty pull before another, which moves down a place', () => {
+    const { result } = mount()
+    act(() => {
+      result.current.actions.addPull()
+      result.current.actions.toggleClones(0, packA)
+      result.current.actions.toggleClones(1, packB)
+    })
+
+    act(() => result.current.actions.addPull(1))
+
+    const pulls = result.current.route.pulls
+    expect(pulls).toHaveLength(3)
+    expect(keysOf(pulls[0].clones)).toEqual(keysOf(packA))
+    expect(pulls[1].clones).toEqual([])
+    expect(keysOf(pulls[2].clones)).toEqual(keysOf(packB))
+  })
+
+  it('gives an inserted pull a colour neither neighbour has', () => {
+    const { result } = mount()
+    act(() => result.current.actions.addPull())
+    act(() => result.current.actions.addPull(1))
+    // `nextColor(1)` belongs to the pull pushed down, `nextColor(0)` to the one before.
+    const [before, inserted, after] = result.current.route.pulls
+    expect(inserted.color).toBe(nextColor(2))
+    expect(inserted.color).not.toBe(before.color)
+    expect(inserted.color).not.toBe(after.color)
+  })
+
+  it('inserts at the top', () => {
+    const { result } = mount()
+    act(() => result.current.actions.toggleClones(0, packA))
+    act(() => result.current.actions.addPull(0))
+    expect(result.current.route.pulls[0].clones).toEqual([])
+    expect(keysOf(result.current.route.pulls[1].clones)).toEqual(keysOf(packA))
+  })
+
+  it('keeps a position outside the list inside it', () => {
+    const { result } = mount()
+    act(() => result.current.actions.toggleClones(0, packA))
+    act(() => result.current.actions.addPull(42))
+    act(() => result.current.actions.addPull(-1))
+    const pulls = result.current.route.pulls
+    expect(pulls).toHaveLength(3)
+    expect(pulls[0].clones).toEqual([])
+    expect(keysOf(pulls[1].clones)).toEqual(keysOf(packA))
+    expect(pulls[2].clones).toEqual([])
+  })
+
+  it('inserts a pull for every peer in the session', async () => {
+    const { host, guest } = await twoPeers('PULLINSERT', (actions) => {
+      actions.addPull()
+      actions.toggleClones(0, packA)
+      actions.toggleClones(1, packB)
+    })
+
+    act(() => host.result.current.actions.addPull(1))
+
+    await waitFor(() => expect(guest.result.current.route.pulls).toHaveLength(3))
+    expect(guest.result.current.route.pulls[1].clones).toEqual([])
+    expect(keysOf(guest.result.current.route.pulls[2].clones)).toEqual(keysOf(packB))
+    host.unmount()
+    guest.unmount()
+  })
+
   it('renames the route', () => {
     const { result } = mount()
     act(() => result.current.actions.setName('Week 12'))
@@ -302,6 +437,277 @@ describe('Assigning clones', () => {
     act(() => result.current.actions.toggleClones(0, packA))
     const got = result.current.route.pulls[0].clones.map((c) => cloneKey(c.enemyIdx, c.cloneIdx))
     expect(got.sort()).toEqual(packA.map((c) => cloneKey(c.enemyIdx, c.cloneIdx)).sort())
+  })
+})
+
+describe('Merging pulls', () => {
+  /** Three pulls holding packs A, B and C, coloured by position. */
+  const threePulls = () => {
+    const mounted = mount()
+    act(() => {
+      const { actions } = mounted.result.current
+      actions.addPull()
+      actions.addPull()
+      actions.toggleClones(0, packA)
+      actions.toggleClones(1, packB)
+      actions.toggleClones(2, packC)
+    })
+    return mounted
+  }
+
+  it('merges a pull down: the pull below takes its clones and keeps its own colour', () => {
+    const { result } = threePulls()
+    act(() => result.current.actions.mergePull(0, 1))
+    const pulls = result.current.route.pulls
+    expect(pulls).toHaveLength(2)
+    expect(keysOf(pulls[0].clones)).toEqual(keysOf([...packA, ...packB]))
+    expect(pulls[0].color).toBe(nextColor(1))
+    expect(keysOf(pulls[1].clones)).toEqual(keysOf(packC))
+  })
+
+  it('merges a pull up: the pull above takes its clones and keeps its own colour', () => {
+    const { result } = threePulls()
+    act(() => result.current.actions.mergePull(2, 1))
+    const pulls = result.current.route.pulls
+    expect(pulls).toHaveLength(2)
+    expect(keysOf(pulls[0].clones)).toEqual(keysOf(packA))
+    expect(keysOf(pulls[1].clones)).toEqual(keysOf([...packB, ...packC]))
+    expect(pulls[1].color).toBe(nextColor(1))
+  })
+
+  it('merges any two pulls, not only neighbours', () => {
+    const { result } = threePulls()
+    act(() => result.current.actions.mergePull(0, 2))
+    const pulls = result.current.route.pulls
+    expect(pulls).toHaveLength(2)
+    expect(keysOf(pulls[0].clones)).toEqual(keysOf(packB))
+    expect(keysOf(pulls[1].clones)).toEqual(keysOf([...packA, ...packC]))
+    expect(pulls[1].color).toBe(nextColor(2))
+  })
+
+  it('ignores a pull merged into itself', () => {
+    const { result } = threePulls()
+    act(() => result.current.actions.mergePull(1, 1))
+    expect(result.current.route.pulls).toHaveLength(3)
+    expect(keysOf(result.current.route.pulls[1].clones)).toEqual(keysOf(packB))
+  })
+
+  it('ignores an index outside the list', () => {
+    const { result } = threePulls()
+    act(() => result.current.actions.mergePull(2, 3))
+    act(() => result.current.actions.mergePull(-1, 0))
+    expect(result.current.route.pulls).toHaveLength(3)
+  })
+
+  it('merges for every peer in the session', async () => {
+    const { host, guest } = await twoPeers('PULLMERGE', (actions) => {
+      actions.addPull()
+      actions.toggleClones(0, packA)
+      actions.toggleClones(1, packB)
+    })
+
+    act(() => host.result.current.actions.mergePull(0, 1))
+
+    await waitFor(() => expect(guest.result.current.route.pulls).toHaveLength(1))
+    expect(firstPullKeys(guest.result.current.route)).toEqual(keysOf([...packA, ...packB]))
+    host.unmount()
+    guest.unmount()
+  })
+
+  it('keeps a pack a peer adds to the destination while the merge happens', () => {
+    editAtOnce(
+      'PULLMERGEADD',
+      (actions) => {
+        actions.addPull()
+        actions.toggleClones(0, packA)
+        actions.toggleClones(1, packB)
+      },
+      // Rebuilding the merged pull, rather than pouring into the destination, would lose pack C.
+      (actions) => actions.mergePull(0, 1),
+      (actions) => actions.toggleClones(1, packC),
+      (host, guest) => {
+        const merged = keysOf([...packA, ...packB, ...packC])
+        expect(host.pulls).toHaveLength(1)
+        expect(firstPullKeys(host)).toEqual(merged)
+        expect(firstPullKeys(guest)).toEqual(merged)
+      },
+    )
+  })
+})
+
+describe('One clone, one pull', () => {
+  it('counts every clone once when two peers merge the same pull at once', () => {
+    editAtOnce(
+      'PULLMERGETWICE',
+      (actions) => {
+        actions.addPull()
+        actions.toggleClones(0, packA)
+        actions.toggleClones(1, packB)
+      },
+      // Each peer merges on its own state, so both push pack A into the destination.
+      (actions) => actions.mergePull(0, 1),
+      (actions) => actions.mergePull(0, 1),
+      (host, guest) => {
+        // `keysOf` sorts but keeps duplicates, so a clone pushed twice shows twice here.
+        const merged = keysOf([...packA, ...packB])
+        expect(host.pulls).toHaveLength(1)
+        expect(firstPullKeys(host)).toEqual(merged)
+        expect(firstPullKeys(guest)).toEqual(merged)
+      },
+    )
+  })
+
+  it('shows a clone a preset lists twice once, in the first pull that lists it', () => {
+    const { result } = mount()
+    act(
+      () =>
+        void result.current.actions.importRoute(
+          mdtString([
+            { color: nextColor(0), clones: [...packA, packA[0]] },
+            { color: nextColor(1), clones: [packA[0], ...packB] },
+          ]),
+        ),
+    )
+    const [first, second] = result.current.route.pulls
+    expect(keysOf(first.clones)).toEqual(keysOf(packA))
+    expect(keysOf(second.clones)).toEqual(keysOf(packB))
+  })
+
+  it('takes off every copy of a clone it toggles off', () => {
+    // The read above relies on it: a hidden copy would surface once the first one is taken off.
+    const { result } = mount()
+    act(
+      () =>
+        void result.current.actions.importRoute(
+          mdtString([{ color: nextColor(0), clones: [...packA, packA[0]] }]),
+        ),
+    )
+    act(() => result.current.actions.toggleClones(0, [packA[0]]))
+    expect(keysOf(result.current.route.pulls[0].clones)).toEqual(keysOf(packA.slice(1)))
+  })
+})
+
+describe('A pull write acts on the route as it is read', () => {
+  /**
+   * Two peers add pack A to different pulls at once: once they converge, A is stored in both pulls
+   * and read in the first. `write` then runs on that document, and `check` sees both peers' routes.
+   */
+  function withPackAStoredTwice(
+    room: string,
+    write: (actions: RouteActions) => void,
+    check: (route: Route) => void,
+  ) {
+    editAtOnce(
+      room,
+      (actions) => actions.addPull(),
+      (actions) => actions.toggleClones(0, packA),
+      (actions) => actions.toggleClones(1, packA),
+      (host, guest) => {
+        check(host)
+        check(guest)
+      },
+      (host, _guest, converged) => {
+        for (const route of [converged.host, converged.guest]) {
+          expect(keysOf(route.pulls[0].clones)).toEqual(keysOf(packA))
+          expect(route.pulls[1].clones).toEqual([])
+        }
+        write(host)
+      },
+    )
+  }
+
+  const pullsHolding = (route: Route, members: typeof packA) =>
+    route.pulls.flatMap((pull, i) => (keysOf(pull.clones).includes(keysOf(members)[0]) ? [i] : []))
+
+  it('toggles a clone into the pull it is stored in but not read in', () => {
+    withPackAStoredTwice(
+      'ONECLONETOGGLE',
+      (actions) => actions.toggleClones(1, packA),
+      (route) => expect(pullsHolding(route, packA)).toEqual([1]),
+    )
+  })
+
+  it('does not bring a hidden copy back when the pull showing the clone is cleared', () => {
+    withPackAStoredTwice(
+      'ONECLONECLEAR',
+      (actions) => actions.clearPull(0),
+      (route) => expect(pullsHolding(route, packA)).toEqual([]),
+    )
+  })
+
+  it('keeps a clone in the pull that showed it when a later pull moves above it', () => {
+    withPackAStoredTwice(
+      'ONECLONEMOVE',
+      (actions) => actions.movePull(1, -1),
+      (route) => expect(pullsHolding(route, packA)).toEqual([1]),
+    )
+  })
+
+  it('does not bring a hidden copy back when the pull showing the clone is deleted', () => {
+    withPackAStoredTwice(
+      'ONECLONEDELETE',
+      (actions) => actions.removePull(0),
+      (route) => expect(pullsHolding(route, packA)).toEqual([]),
+    )
+  })
+})
+
+describe('Clearing a pull', () => {
+  it('empties a pull, which keeps its colour and its place', () => {
+    const { result } = mount()
+    act(() => {
+      const { actions } = result.current
+      actions.addPull()
+      actions.toggleClones(0, packA)
+      actions.toggleClones(1, packB)
+      actions.setPullColor(0, 'abcdef')
+    })
+
+    act(() => result.current.actions.clearPull(0))
+
+    const [first, second] = result.current.route.pulls
+    expect(first.clones).toEqual([])
+    expect(first.color).toBe('abcdef')
+    expect(keysOf(second.clones)).toEqual(keysOf(packB))
+  })
+
+  it('ignores an index outside the list', () => {
+    const { result } = mount()
+    act(() => result.current.actions.toggleClones(0, packA))
+    act(() => result.current.actions.clearPull(3))
+    expect(firstPullKeys(result.current.route)).toEqual(keysOf(packA))
+  })
+
+  it('clears for every peer in the session', async () => {
+    const { host, guest } = await twoPeers('PULLCLEAR', (actions) => {
+      actions.addPull()
+      actions.toggleClones(0, packA)
+      actions.toggleClones(1, packB)
+    })
+
+    act(() => host.result.current.actions.clearPull(0))
+
+    await waitFor(() => expect(guest.result.current.route.pulls[0].clones).toEqual([]))
+    expect(guest.result.current.route.pulls).toHaveLength(2)
+    expect(keysOf(guest.result.current.route.pulls[1].clones)).toEqual(keysOf(packB))
+    host.unmount()
+    guest.unmount()
+  })
+
+  it('keeps a pack a peer adds to the pull while it is cleared', () => {
+    editAtOnce(
+      'PULLCLEARADD',
+      (actions) => {
+        actions.addPull()
+        actions.toggleClones(0, packA)
+      },
+      (actions) => actions.clearPull(0),
+      (actions) => actions.toggleClones(0, packB),
+      (host, guest) => {
+        expect(firstPullKeys(host)).toEqual(keysOf(packB))
+        expect(firstPullKeys(guest)).toEqual(keysOf(packB))
+      },
+    )
   })
 })
 

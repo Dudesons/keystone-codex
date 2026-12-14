@@ -5,10 +5,11 @@
  * The route model, and the bridge to MDT presets.
  *
  * An MDT preset carries far more than pulls: drawings, notes, rift offsets, assignments. We keep
- * the original Lua table and rewrite only `value.pulls`, `objects`, `difficulty` once a level is
- * picked and, where a marker changed, `value.enemyAssignments`; everything else rides through
- * untouched. An object this app did not edit is re-emitted from its source entry byte for byte
- * rather than passed through wholesale — see `docs/plans/2026-08-18-mdt-object-editing-design.md`,
+ * the original Lua table and rewrite only `value.pulls`, `value.currentPull` and `value.selection`
+ * (both name pull 1), `objects`, `difficulty` once a level is picked and, where a marker changed,
+ * `value.enemyAssignments`; everything else rides through untouched. An object this app did not
+ * edit is re-emitted from its source entry byte for byte rather than passed through wholesale —
+ * see `docs/plans/2026-08-18-mdt-object-editing-design.md`,
  * "The invariant this changes, and what replaces it".
  */
 
@@ -64,6 +65,23 @@ const slugForMdtIndex = (idx: number) => dungeonList.find((d) => d.mdtIndex === 
 
 export function nextColor(index: number): string {
   return PULL_COLORS[index % PULL_COLORS.length]
+}
+
+/**
+ * The colour of a pull inserted at `at`, given the colours of the pulls already there, in order.
+ *
+ * The palette's colour from `nextColor(at)` on, skipping any that the pull before (`colors[at - 1]`)
+ * or the pull it pushes down (`colors[at]`) already has. `nextColor(at)` alone would give an insert
+ * into a route coloured by position the very colour of the pull it pushes down, and the map would
+ * draw two neighbouring outlines alike. At the end of such a route the answer is `nextColor(at)`,
+ * the colour adding a pull gives. The palette holds 15 colours and a pull 2 neighbours,
+ * so the search always ends.
+ */
+export function insertColor(colors: string[], at: number): string {
+  const neighbours = new Set([colors[at - 1], colors[at]])
+  let step = 0
+  while (neighbours.has(nextColor(at + step))) step++
+  return nextColor(at + step)
 }
 
 /** `#ff3eff` <-> `ff3eff`: MDT stores it without the hash, SVG needs one. */
@@ -169,6 +187,12 @@ export function routeToLua(route: Route): LuaTable {
   value.set('currentDungeonIdx', route.mdtIndex)
   value.set('currentSublevel', value.get('currentSublevel') ?? 1)
   value.set('currentPull', 1)
+  // MDT reads the current pull from the selection's last entry, not from `currentPull`
+  // (`Modules/Pulls.lua:78-81`), and loading a preset never corrects a selection that names a
+  // pull since deleted or merged (`Modules/Presets.lua:204-210`). Both name pull 1, which every
+  // route has.
+  const selection: LuaTable = new Map([[1, 1]])
+  value.set('selection', selection)
   value.set('pulls', pullsToLua(route.pulls))
   // Patched rather than rebuilt: an untouched table goes back out as the very one that came in,
   // and a preset that never carried one still gets the empty table MDT itself would create.

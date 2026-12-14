@@ -26,6 +26,7 @@ import type { Locale } from '../../lib/i18n/locales'
 import type { Enemy } from '../../lib/types'
 import ArrivalDialog from './ArrivalDialog'
 import NameField from './NameField'
+import PullMenu, { type PullMenuAction } from './PullMenu'
 
 /**
  * The forces readout is three elements deep — the running total, the percentage and the bar —
@@ -159,10 +160,49 @@ export default function RoutePanel({
   /** The pull being dragged, and the row it would land on. Both null when nothing is dragging. */
   const [dragFrom, setDragFrom] = useState<number | null>(null)
   const [dropOver, setDropOver] = useState<number | null>(null)
+  /** The pull whose menu is open, if any: one at a time. */
+  const [menuFor, setMenuFor] = useState<number | null>(null)
+  // The index names a row only while the list is as it was, so a change of length closes the menu.
+  // Done while rendering, so no commit shows a menu open on a row it was not opened on.
+  const [seenPulls, setSeenPulls] = useState(route.pulls.length)
+  if (seenPulls !== route.pulls.length) {
+    setSeenPulls(route.pulls.length)
+    setMenuFor(null)
+  }
 
   const endDrag = () => {
     setDragFrom(null)
     setDropOver(null)
+  }
+
+  /**
+   * What an entry of a pull's menu does to the document, and the pull current afterwards: the one
+   * MDT selects (`Modules/Pulls.lua:330`, `339`, `402`). A merged pull sits where the upper of the
+   * two was.
+   */
+  const runPullAction = (i: number, action: PullMenuAction) => {
+    switch (action) {
+      case 'insertBefore':
+        actions.addPull(i)
+        onCurrentPullChange(i)
+        break
+      case 'insertAfter':
+        actions.addPull(i + 1)
+        onCurrentPullChange(i + 1)
+        break
+      case 'mergeUp':
+        actions.mergePull(i, i - 1)
+        onCurrentPullChange(i - 1)
+        break
+      case 'mergeDown':
+        actions.mergePull(i, i + 1)
+        onCurrentPullChange(i)
+        break
+      case 'clear':
+        actions.clearPull(i)
+        onCurrentPullChange(i)
+        break
+    }
   }
 
   const stats = routeStats(route, lookup)
@@ -349,6 +389,7 @@ export default function RoutePanel({
             return (
               <li
                 key={i}
+                data-pull-row={i}
                 draggable
                 data-drop-target={isDropTarget ? 'true' : undefined}
                 onDragStart={(e) => {
@@ -375,6 +416,11 @@ export default function RoutePanel({
                   endDrag()
                 }}
                 onDragEnd={endDrag}
+                onContextMenu={(e) => {
+                  // As in MDT, a right-click on the row opens its menu, in place of the browser's.
+                  e.preventDefault()
+                  setMenuFor(i)
+                }}
                 onClick={() => onCurrentPullChange(i)}
                 onMouseEnter={() => onHoverPull(i)}
                 onMouseLeave={() => onHoverPull(null)}
@@ -456,6 +502,13 @@ export default function RoutePanel({
                   >
                     {t('common.delete')}
                   </button>
+                  <PullMenu
+                    index={i}
+                    count={route.pulls.length}
+                    open={menuFor === i}
+                    onOpenChange={(open) => setMenuFor(open ? i : null)}
+                    onAction={(action) => runPullAction(i, action)}
+                  />
                 </div>
               </li>
             )

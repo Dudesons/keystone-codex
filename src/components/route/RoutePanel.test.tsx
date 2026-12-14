@@ -2,7 +2,7 @@
 // ABOUTME: Passes a recorder in place of the actions and asserts a click reaches the document.
 
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { cleanup, createEvent, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { loadDungeon } from '../../lib/codex'
 import { getLookup, getNpcLabel } from '../../lib/data'
@@ -42,6 +42,8 @@ function recorder() {
     addPull: log('addPull'),
     removePull: log('removePull'),
     movePull: log('movePull'),
+    mergePull: log('mergePull'),
+    clearPull: log('clearPull'),
     setPullColor: log('setPullColor'),
     toggleClones: log('toggleClones'),
     importRoute: log('importRoute'),
@@ -352,6 +354,109 @@ describe('Pull actions', () => {
     mount({ onCurrentPullChange: (i: number) => picked.push(i) })
     fireEvent.click(screen.getAllByTitle('Move up')[1])
     expect(picked).toEqual([0]) // only the move's own correction, not the row click
+  })
+})
+
+describe('Pull menu', () => {
+  const rowOf = (container: HTMLElement, i: number) => container.querySelectorAll('ol > li')[i] as HTMLElement
+  const openMenu = (container: HTMLElement, i: number) =>
+    fireEvent.click(within(rowOf(container, i)).getByRole('button', { name: 'Pull actions' }))
+
+  it('gives every pull a menu', () => {
+    mount({ route: routeWith(3) })
+    expect(screen.getAllByRole('button', { name: 'Pull actions' })).toHaveLength(3)
+  })
+
+  it('names each row by its pull, for the end-to-end suite to find', () => {
+    const { container } = mount({ route: routeWith(3) })
+    expect([...container.querySelectorAll('[data-pull-row]')].map((r) => r.getAttribute('data-pull-row'))).toEqual([
+      '0',
+      '1',
+      '2',
+    ])
+  })
+
+  it('opens on a right-click anywhere on the row, in place of the browser’s own menu', () => {
+    const { container } = mount({ route: routeWith(3) })
+    const row = rowOf(container, 1)
+    const event = createEvent.contextMenu(row)
+    fireEvent(row, event)
+    expect(event.defaultPrevented).toBe(true)
+    expect(within(row).getByTestId('pull-menu')).toBeDefined()
+  })
+
+  it('keeps one menu open at a time', () => {
+    const { container } = mount({ route: routeWith(3) })
+    openMenu(container, 0)
+    openMenu(container, 2)
+    expect(screen.getAllByTestId('pull-menu')).toHaveLength(1)
+    expect(within(rowOf(container, 2)).getByTestId('pull-menu')).toBeDefined()
+  })
+
+  it('does not select the pull when its menu opens', () => {
+    const picked: number[] = []
+    const { container } = mount({ route: routeWith(3), onCurrentPullChange: (i: number) => picked.push(i) })
+    openMenu(container, 2)
+    expect(picked).toEqual([])
+  })
+
+  // The pull current afterwards is the one MDT selects (`Modules/Pulls.lua:330`, `339`, `402`):
+  // the inserted pull, the merged pull — which sits where the upper of the two was — or the
+  // cleared pull. Only that one: a row click on top would report the row's own index as well.
+  it.each([
+    ['Insert before', 'addPull(1)', 1],
+    ['Insert after', 'addPull(2)', 2],
+    ['Merge up', 'mergePull(1, 0)', 0],
+    ['Merge down', 'mergePull(1, 2)', 1],
+    ['Clear pull', 'clearPull(1)', 1],
+  ])('%s on the second pull reaches the document and makes the right pull current', (entry, call, current) => {
+    const picked: number[] = []
+    const { container, calls } = mount({ route: routeWith(3), onCurrentPullChange: (i: number) => picked.push(i) })
+    openMenu(container, 1)
+    fireEvent.click(within(rowOf(container, 1)).getByRole('button', { name: entry }))
+    expect(calls).toEqual([call])
+    expect(picked).toEqual([current])
+    expect(screen.queryByTestId('pull-menu')).toBeNull()
+  })
+
+  // The menu's index means a row only while the list stays as it was. A row removed without a press
+  // outside (a keyboard click on its Delete fires none) or by a peer must not leave the menu to open
+  // on whichever row next takes that place, and take focus from wherever the reader is typing.
+  it('does not reopen on a new row once the list has changed under it', () => {
+    const { actions } = recorder()
+    const panel = (pulls: number) => (
+      <RoutePanel
+        slug={SLUG}
+        lookup={lookup}
+        route={routeWith(pulls)}
+        actions={actions}
+        currentPull={0}
+        onCurrentPullChange={() => {}}
+        hoveredPull={null}
+        onHoverPull={() => {}}
+        onFocusMob={() => {}}
+        onHoverMob={() => {}}
+        collab={offline}
+        onJoinRoom={() => {}}
+        onLeaveRoom={() => {}}
+        onResumeRoom={() => {}}
+        onSetIdentity={() => {}}
+        pendingRoom={null}
+      />
+    )
+    const { container, rerender } = renderEn(panel(3))
+    openMenu(container, 2)
+    expect(screen.getAllByTestId('pull-menu')).toHaveLength(1)
+
+    const name = screen.getByLabelText(/your name/i) as HTMLInputElement
+    name.focus()
+    expect(document.activeElement).toBe(name)
+
+    rerender(panel(2))
+    rerender(panel(3))
+
+    expect(screen.queryByTestId('pull-menu')).toBeNull()
+    expect(document.activeElement).toBe(name)
   })
 })
 

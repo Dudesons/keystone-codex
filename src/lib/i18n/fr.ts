@@ -240,6 +240,12 @@ export const fr: Dictionary = {
   'route.hide': '▾ Masquer',
   'route.moveUp': 'Monter',
   'route.moveDown': 'Descendre',
+  'route.pullActions': 'Actions du pull',
+  'route.insertBefore': 'Insérer avant',
+  'route.insertAfter': 'Insérer après',
+  'route.mergeUp': 'Fusionner vers le haut',
+  'route.mergeDown': 'Fusionner vers le bas',
+  'route.clearPull': 'Effacer le pull',
   'route.hint':
     'Clique un pack sur la carte pour l’ajouter au pull sélectionné. Ctrl+clic ne vise qu’un seul mob. Cliquer à nouveau retire.',
   'route.import': 'IMPORTER',

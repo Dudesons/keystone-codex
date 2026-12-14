@@ -19,7 +19,7 @@ import { cloneKey } from '../data'
 import { MdtUserError } from './errors'
 import type { Point } from '../geometry'
 import { decodeMdtString, encodeMdtString } from './string'
-import { DEFAULT_ROUTE_NAME, luaToRoute, nextColor, routeToLua, type Pull, type Route } from './route'
+import { DEFAULT_ROUTE_NAME, insertColor, luaToRoute, nextColor, routeToLua, type Pull, type Route } from './route'
 import type { LuaTable } from './cbor'
 import { luaToObjects, type MdtObject } from './objects'
 import { luaToMarkers, type Markers, type RaidMarker } from './markers'
@@ -204,15 +204,46 @@ function readMarkers(root: Y.Map<unknown>, source: LuaTable | undefined): Marker
   return source ? luaToMarkers(source) : {}
 }
 
+/**
+ * Deletes every copy of a clone that `readRoute` skips: the later appearances of a key, in pull
+ * order and then position order. A write that runs after this acts on the route as the screen
+ * shows it, not on a hidden copy a peer's race left behind.
+ */
+function dropShadowedClones(pulls: Y.Array<PullMap>): void {
+  const seen = new Set<string>()
+  pulls.forEach((pull) => {
+    const clones = pull.get('clones') as Y.Array<string> | undefined
+    if (!clones) return
+    const shadowed: number[] = []
+    clones.forEach((key, i) => {
+      if (seen.has(key)) shadowed.push(i)
+      else seen.add(key)
+    })
+    for (let i = shadowed.length - 1; i >= 0; i--) clones.delete(shadowed[i], 1)
+  })
+}
+
 function readRoute(root: Y.Map<unknown>, slug: string, mdtIndex: number): Route {
   const pullsArr = root.get('pulls') as Y.Array<PullMap> | undefined
   const pulls: Pull[] = []
 
+  // A clone belongs to one pull, and is read in the first that holds it. No write can promise
+  // that between peers: two who merge the same pull at once each push its clones into the
+  // destination, and two who add one pack to a pull at once each push it there. Every peer
+  // converges on the same document, so every peer reads the same route from it. A read skips the
+  // later copies; the next pull write deletes them (`dropShadowedClones`).
+  const seen = new Set<string>()
   pullsArr?.forEach((pull, i) => {
     const clones = pull.get('clones') as PullShape['clones'] | undefined
+    const keys: string[] = []
+    for (const key of clones?.toArray() ?? []) {
+      if (seen.has(key)) continue
+      seen.add(key)
+      keys.push(key)
+    }
     pulls.push({
       color: (pull.get('color') as string) || nextColor(i),
-      clones: clones ? clones.toArray().map(parseRef) : [],
+      clones: keys.map(parseRef),
     })
   })
 
@@ -261,9 +292,25 @@ export interface RouteActions {
    * export. Outside the undo history, like the name.
    */
   setDifficulty(level: number): void
-  addPull(): void
+  /**
+   * Adds an empty pull at `at`, at the end by default, in a colour neither neighbour has. A
+   * position outside the list is kept inside it. MDT's `AddPull(index)` (`Modules/Pulls.lua:327`).
+   */
+  addPull(at?: number): void
   removePull(index: number): void
   movePull(index: number, delta: number): void
+  /**
+   * Merges pull `from` into pull `into`: `into` takes `from`'s clones and keeps its own colour, and
+   * `from` goes, so the merged pull keeps `into`'s place among the pulls left. That is MDT's merge
+   * (`Modules/Pulls.lua:212-270`), which keeps the destination's colour. Does nothing for an index
+   * outside the list, or for a pull merged into itself.
+   */
+  mergePull(from: number, into: number): void
+  /**
+   * Empties a pull, which keeps its colour and its place. MDT's `ClearPull` wipes the colour too
+   * (`Modules/Pulls.lua:334-340`), and with automatic colouring gives one back by position.
+   */
+  clearPull(index: number): void
   setPullColor(index: number, color: string): void
   /** Adds the clones to the pull, or removes them if they are all already in it. */
   toggleClones(pullIndex: number, refs: CloneRef[]): void
@@ -540,6 +587,7 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
           root.set('pulls', pulls)
         }
         if (pulls.length === 0) pulls.push([makePull(nextColor(0))])
+        dropShadowedClones(pulls)
         fn(pulls, root)
       })
     },
@@ -689,7 +737,12 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
 
       setDifficulty: (level) => doc.transact(() => doc.getMap('route').set('difficulty', level)),
 
-      addPull: () => withPulls((pulls) => pulls.push([makePull(nextColor(pulls.length))])),
+      addPull: (at) =>
+        withPulls((pulls) => {
+          const index = at === undefined ? pulls.length : Math.max(0, Math.min(at, pulls.length))
+          const colors = pulls.toArray().map((pull) => pull.get('color') as string)
+          pulls.insert(index, [makePull(insertColor(colors, index))])
+        }),
 
       removePull: (index) =>
         withPulls((pulls) => {
@@ -707,6 +760,28 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
           // Y.Array has no move operation: remove, then reinsert a copy.
           pulls.delete(index, 1)
           pulls.insert(target, [makePull(color, clones)])
+        }),
+
+      mergePull: (from, into) =>
+        withPulls((pulls) => {
+          const inRange = (i: number) => i >= 0 && i < pulls.length
+          if (from === into || !inRange(from) || !inRange(into)) return
+          // Poured into the destination's own array rather than rebuilt as `movePull` rebuilds:
+          // a pack a peer adds to the destination meanwhile survives, and the destination's
+          // colour stays without anything choosing it. A peer merging the destination the other
+          // way at the same moment deletes the pull this pours into, and both pulls' clones are
+          // lost: the same family as a peer deleting a pull someone else is editing.
+          const moving = (pulls.get(from).get('clones') as Y.Array<string>).toArray()
+          ;(pulls.get(into).get('clones') as Y.Array<string>).push(moving)
+          pulls.delete(from, 1)
+        }),
+
+      clearPull: (index) =>
+        withPulls((pulls) => {
+          if (index < 0 || index >= pulls.length) return
+          // Emptied in place: a pack a peer adds to it meanwhile stays.
+          const clones = pulls.get(index).get('clones') as Y.Array<string>
+          if (clones.length > 0) clones.delete(0, clones.length)
         }),
 
       setPullColor: (index, color) =>
