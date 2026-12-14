@@ -1,0 +1,92 @@
+// ABOUTME: The drag a pin and a stroke share under Select: a press, travel past a threshold, a release.
+// ABOUTME: Reports one translation in map pixels on release, and swallows the click that follows it.
+
+import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import type { Point } from '../../lib/geometry'
+
+/** How far a press must travel, in container pixels, before it reads as a drag rather than a
+    click. Matches `DungeonMap`'s own pan threshold, for the same reason: below it, a hand is not
+    yet steady enough to mean "move this", and a plain click must still land as one. */
+const DRAG_THRESHOLD = 4
+
+export interface ObjectDrag {
+  /** The object a confirmed drag carries, and how far so far, in map pixels. */
+  dragging: { id: string; by: Point } | null
+  /** A press on object `id`. Only the primary button starts a drag, and only with `onMove`. */
+  press(id: string, e: ReactPointerEvent<Element>): void
+  move(id: string, e: ReactPointerEvent<Element>): void
+  release(id: string, e: ReactPointerEvent<Element>): void
+  /** The browser took the gesture back, a touch interrupted say: nothing moves. */
+  cancel(id: string, e: ReactPointerEvent<Element>): void
+  /** Whether the `click` now arriving is the one a drag's release fires, which the caller drops. */
+  swallowClick(): boolean
+}
+
+/**
+ * The drag of `NoteLayer`'s pins and `ObjectLayer`'s strokes.
+ *
+ * The translation is the pointer's travel divided by the map's `scale`, so the object follows the
+ * hand at any zoom. It is reported once, on release: peers see a move once it is made, as MDT's do
+ * (`Modules/LiveSession.lua:155-164`). Meanwhile `dragging` carries it for the caller's own preview.
+ *
+ * One gesture at a time: the `id` each handler passes is checked against the press's, so a stray
+ * event from another object under the hand changes nothing.
+ */
+export function useObjectDrag(scale: number, onMove: ((id: string, by: Point) => void) | undefined): ObjectDrag {
+  const gesture = useRef<{ id: string; x: number; y: number; moved: boolean } | null>(null)
+  // A drag's own release also fires a `click`: the browser's own sequencing, not something a
+  // handler can opt out of. Left unguarded, that click would select, open or close the very object
+  // the drag just moved. Set once a drag moved, and cleared by the click it is there to catch.
+  const justDragged = useRef(false)
+  const [dragging, setDragging] = useState<{ id: string; by: Point } | null>(null)
+
+  const travel = (e: ReactPointerEvent<Element>, from: { x: number; y: number }): Point => ({
+    x: (e.clientX - from.x) / scale,
+    y: (e.clientY - from.y) / scale,
+  })
+
+  /** Ends the gesture on `id`, returning it if it was a confirmed drag. */
+  const end = (id: string, e: ReactPointerEvent<Element>) => {
+    const g = gesture.current
+    if (!g || g.id !== id) return null
+    gesture.current = null
+    if (!g.moved) return null
+    e.currentTarget.releasePointerCapture?.(e.pointerId)
+    setDragging(null)
+    return g
+  }
+
+  return {
+    dragging,
+    press: (id, e) => {
+      // A touch drag fires no click after it, so a flag left from the last drag would swallow this
+      // press's own click. A new press is a new gesture.
+      justDragged.current = false
+      if (!onMove || e.button !== 0) return
+      gesture.current = { id, x: e.clientX, y: e.clientY, moved: false }
+    },
+    move: (id, e) => {
+      const g = gesture.current
+      if (!g || g.id !== id) return
+      if (!g.moved && Math.hypot(e.clientX - g.x, e.clientY - g.y) > DRAG_THRESHOLD) {
+        g.moved = true
+        // Captured only once a drag is confirmed, as `DungeonMap`'s pan does: there is no reason to
+        // hold the pointer before there is a gesture to hold it for.
+        e.currentTarget.setPointerCapture(e.pointerId)
+      }
+      if (g.moved) setDragging({ id, by: travel(e, g) })
+    },
+    release: (id, e) => {
+      const g = end(id, e)
+      if (!g) return
+      justDragged.current = true
+      onMove?.(id, travel(e, g))
+    },
+    cancel: (id, e) => void end(id, e),
+    swallowClick: () => {
+      const swallow = justDragged.current
+      justDragged.current = false
+      return swallow
+    },
+  }
+}
