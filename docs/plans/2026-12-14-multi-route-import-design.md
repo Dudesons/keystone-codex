@@ -151,7 +151,8 @@ function decodeRoutes(input: string): IncomingRoutes
   - **a dungeon with no stored route** gets the imported routes as its whole list: the empty route
     `loadRoutes` keeps in memory for a fresh dungeon is not written;
   - each route's key is written before the index names it, as in #91;
-  - each outcome carries the slug, the id, the name and, when one was replaced, the name it replaced.
+  - each outcome carries the slug, the id, the name and, when one was replaced, the name it replaced;
+    when the route matched one it did not replace, that route's name, for the report's copy line.
 - A quota error stops the import and is thrown. Keys already written stay and are listed by the next
   `loadRoutes`, since the keys are the truth.
 
@@ -185,17 +186,20 @@ function decodeRoutes(input: string): IncomingRoutes
   parameter, as accepting does today. A link whose string does not decode keeps today's card, and
   accepting it shows the error. In a session, the route card stays, and accepting a batch is refused
   with `batchInSession`; the refused offer is dropped, as one is today.
-- **Matches** shown in the list are looked up with `loadRoutes` for each dungeon the string names:
-  the only writes are the migration and repair a visit to that dungeon would make.
+- **Matches** shown in the list are looked up with `findStoredMatch`, which reads each dungeon's list
+  without writing anything, so working out the list while rendering writes no storage. A route still
+  under the key from before #91 is not looked at there; the import migrates it and looks the match
+  up again, so at worst it turns into a copy the report names.
 
 ### The list: `src/components/route/RouteImportDialog.tsx`, new
 
 - **Frame:** centred over the map, as `ArrivalDialog` is, and for its reason. The frame — backdrop,
   Escape, focus placed on opening, its width — moves out of `ArrivalDialog` into a component both
   use, rather than being copied.
-- **Title** *Import routes*. **Summary:** "This string holds {n} routes for {m} dungeons. Pick the
-  ones to import." For a single route: "This route is for {dungeon}.", and "You already have it as
-  “{name}”." when it matches.
+- **Title** *Import routes*. **Summary:** "This string holds {n} routes. Pick the ones to import."
+  It counts routes only: `plural` takes one count, and the groups below already show the dungeons.
+  For a single route: "This route is for {dungeon}.", and "You already have it as “{name}”." when it
+  matches.
 - **Groups** in the order their dungeons first appear in the string, each headed by the dungeon's
   name in the reader's language.
 - **A row:** a ticked checkbox with the route's name and its pull count. A route that matches adds an
