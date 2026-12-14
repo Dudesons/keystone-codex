@@ -91,7 +91,9 @@ export const OBJECT_EDIT = 'object-edit'
 /**
  * The origin every marker edit passes to `doc.transact`. It joins `OBJECT_EDIT` in the
  * `UndoManager`'s `trackedOrigins`, so one stack takes back this session's own objects and markers,
- * in the order they were made, and nothing of a peer's or a pull's.
+ * in the order they were made, and nothing of a peer's or a pull's, with one exception: undoing the
+ * edit that adopted a key removes the key, along with any edit a peer has since made inside it
+ * (#97).
  */
 export const MARKER_EDIT = 'marker-edit'
 
@@ -597,7 +599,9 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
   }, [doc])
 
   /**
-   * Undo covers this session's own object and marker edits and nothing else.
+   * Undo covers this session's own object and marker edits and nothing else, with one exception:
+   * undoing the edit that adopted a key removes the key, along with any edit a peer has since made
+   * inside it (#97).
    *
    * Scoped to `root`, not to the object array: the array does not exist until the first edit, so
    * there would be nothing to scope to here, and the transaction that creates it must itself be

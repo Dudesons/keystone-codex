@@ -1147,7 +1147,7 @@ describe('Raid markers', () => {
   })
 
   it('draws each marker in MDT’s colour', () => {
-    // Clones the map actually draws: a clone on another floor has no blip to carry a marker.
+    // Eight clones taken from the blips the map renders, so each marker is set on a clone it draws.
     const keys = blips(mount().container)
       .slice(0, 8)
       .map((b) => b.getAttribute('data-clone')!)
