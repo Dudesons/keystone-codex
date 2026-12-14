@@ -201,7 +201,10 @@ A dungeon's **Route** tab lets you:
 - keep **several routes** for each dungeon, as MDT does: the button beside the route's name lists
   them, opens one, starts a new one, duplicates the one open or deletes it, after asking;
 - paste an MDT string to import it as a new route (current `!~MDT2~` and legacy `!` formats); a
-  link carrying a route adds it the same way, beside yours;
+  link carrying a route adds it the same way, beside yours. A string MDT exported with several
+  routes (its *Multiple Routes* export), another dungeon's route, or a route you already have opens
+  a list first: tick the routes to import, each joins its own dungeon's list, and *Replace* swaps
+  one you already have for the incoming one;
 - click a pack on the map to add it to the current pull (Ctrl+click targets a single mob,
   clicking again removes it);
 - reorder and color the pulls, following the cumulative forces;
@@ -273,7 +276,7 @@ leaving opens again the route you had open — or the next time you open the dun
 the tab first. *Keep a copy* adds the room's route to your routes. A host's document *is* the room:
 everyone's edits are saved to the host's route, there and after everyone else leaves. While a
 session is open the route list stays as it is, and an import replaces the shared route, for
-everyone.
+everyone; a string carrying several routes is refused there.
 
 Every participant's cursor is drawn on the map, as an arrow and a name pill; yours is not
 drawn a second time. Positions are shared in the map's own coordinates, so two people zoomed
