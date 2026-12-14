@@ -94,6 +94,7 @@ const storageKey = `midnight-codex:route:${SLUG}`
 const packs = [...lookup.packs.values()]
 const packA = packs[0].members
 const packB = packs[1].members
+const packC = packs[2].members
 
 const mount = () => renderHook(() => useRouteDoc(SLUG, MDT_INDEX))
 
@@ -381,6 +382,103 @@ describe('Assigning clones', () => {
     act(() => result.current.actions.toggleClones(0, packA))
     const got = result.current.route.pulls[0].clones.map((c) => cloneKey(c.enemyIdx, c.cloneIdx))
     expect(got.sort()).toEqual(packA.map((c) => cloneKey(c.enemyIdx, c.cloneIdx)).sort())
+  })
+})
+
+describe('Merging pulls', () => {
+  /** Three pulls holding packs A, B and C, coloured by position. */
+  const threePulls = () => {
+    const mounted = mount()
+    act(() => {
+      const { actions } = mounted.result.current
+      actions.addPull()
+      actions.addPull()
+      actions.toggleClones(0, packA)
+      actions.toggleClones(1, packB)
+      actions.toggleClones(2, packC)
+    })
+    return mounted
+  }
+
+  it('merges a pull down: the pull below takes its clones and keeps its own colour', () => {
+    const { result } = threePulls()
+    act(() => result.current.actions.mergePull(0, 1))
+    const pulls = result.current.route.pulls
+    expect(pulls).toHaveLength(2)
+    expect(keysOf(pulls[0].clones)).toEqual(keysOf([...packA, ...packB]))
+    expect(pulls[0].color).toBe(nextColor(1))
+    expect(keysOf(pulls[1].clones)).toEqual(keysOf(packC))
+  })
+
+  it('merges a pull up: the pull above takes its clones and keeps its own colour', () => {
+    const { result } = threePulls()
+    act(() => result.current.actions.mergePull(2, 1))
+    const pulls = result.current.route.pulls
+    expect(pulls).toHaveLength(2)
+    expect(keysOf(pulls[0].clones)).toEqual(keysOf(packA))
+    expect(keysOf(pulls[1].clones)).toEqual(keysOf([...packB, ...packC]))
+    expect(pulls[1].color).toBe(nextColor(1))
+  })
+
+  it('merges any two pulls, not only neighbours', () => {
+    const { result } = threePulls()
+    act(() => result.current.actions.mergePull(0, 2))
+    const pulls = result.current.route.pulls
+    expect(pulls).toHaveLength(2)
+    expect(keysOf(pulls[0].clones)).toEqual(keysOf(packB))
+    expect(keysOf(pulls[1].clones)).toEqual(keysOf([...packA, ...packC]))
+    expect(pulls[1].color).toBe(nextColor(2))
+  })
+
+  it('ignores a pull merged into itself', () => {
+    const { result } = threePulls()
+    act(() => result.current.actions.mergePull(1, 1))
+    expect(result.current.route.pulls).toHaveLength(3)
+    expect(keysOf(result.current.route.pulls[1].clones)).toEqual(keysOf(packB))
+  })
+
+  it('ignores an index outside the list', () => {
+    const { result } = threePulls()
+    act(() => result.current.actions.mergePull(2, 3))
+    act(() => result.current.actions.mergePull(-1, 0))
+    expect(result.current.route.pulls).toHaveLength(3)
+  })
+
+  it('merges for every peer in the session', async () => {
+    const { host, guest } = await twoPeers('PULLMERGE', (actions) => {
+      actions.addPull()
+      actions.toggleClones(0, packA)
+      actions.toggleClones(1, packB)
+    })
+
+    act(() => host.result.current.actions.mergePull(0, 1))
+
+    await waitFor(() => expect(guest.result.current.route.pulls).toHaveLength(1))
+    expect(firstPullKeys(guest.result.current.route)).toEqual(keysOf([...packA, ...packB]))
+    host.unmount()
+    guest.unmount()
+  })
+
+  it('keeps a pack a peer adds to the destination while the merge happens', async () => {
+    const { host, guest } = await twoPeers('PULLMERGEADD', (actions) => {
+      actions.addPull()
+      actions.toggleClones(0, packA)
+      actions.toggleClones(1, packB)
+    })
+
+    // One act: neither peer has seen the other's edit when it makes its own. Rebuilding the merged
+    // pull, rather than pouring into the destination, would lose pack C here.
+    act(() => {
+      host.result.current.actions.mergePull(0, 1)
+      guest.result.current.actions.toggleClones(1, packC)
+    })
+
+    const merged = keysOf([...packA, ...packB, ...packC])
+    await waitFor(() => expect(firstPullKeys(host.result.current.route)).toEqual(merged))
+    await waitFor(() => expect(firstPullKeys(guest.result.current.route)).toEqual(merged))
+    expect(host.result.current.route.pulls).toHaveLength(1)
+    host.unmount()
+    guest.unmount()
   })
 })
 

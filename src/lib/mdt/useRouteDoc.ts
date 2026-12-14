@@ -268,6 +268,13 @@ export interface RouteActions {
   addPull(at?: number): void
   removePull(index: number): void
   movePull(index: number, delta: number): void
+  /**
+   * Merges pull `from` into pull `into`: `into` takes `from`'s clones and keeps its own colour, and
+   * `from` goes, so the merged pull keeps `into`'s place among the pulls left. That is MDT's merge
+   * (`Modules/Pulls.lua:212-270`), which keeps the destination's colour. Does nothing for an index
+   * outside the list, or for a pull merged into itself.
+   */
+  mergePull(from: number, into: number): void
   setPullColor(index: number, color: string): void
   /** Adds the clones to the pull, or removes them if they are all already in it. */
   toggleClones(pullIndex: number, refs: CloneRef[]): void
@@ -716,6 +723,20 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
           // Y.Array has no move operation: remove, then reinsert a copy.
           pulls.delete(index, 1)
           pulls.insert(target, [makePull(color, clones)])
+        }),
+
+      mergePull: (from, into) =>
+        withPulls((pulls) => {
+          const inRange = (i: number) => i >= 0 && i < pulls.length
+          if (from === into || !inRange(from) || !inRange(into)) return
+          // Poured into the destination's own array rather than rebuilt as `movePull` rebuilds:
+          // a pack a peer adds to the destination meanwhile survives, and the destination's
+          // colour stays without anything choosing it. A peer merging the destination the other
+          // way at the same moment deletes the pull this pours into, and both pulls' clones are
+          // lost: the same family as a peer deleting a pull someone else is editing.
+          const moving = (pulls.get(from).get('clones') as Y.Array<string>).toArray()
+          ;(pulls.get(into).get('clones') as Y.Array<string>).push(moving)
+          pulls.delete(from, 1)
         }),
 
       setPullColor: (index, color) =>
