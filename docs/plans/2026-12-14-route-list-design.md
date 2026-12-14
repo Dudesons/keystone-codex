@@ -88,8 +88,9 @@ midnight-codex:routes:<slug>:<id>   the route, as an MDT string, as today
   collision with an id of the same dungeon.
 - **The index is a hint, the keys are the truth.** Reading the list scans `localStorage` for the
   dungeon's route keys. A key the index does not list is appended to the order; an id whose key is
-  missing, or whose string does not decode, is dropped; a `current` that is not in the order falls
-  back to the first route. What was repaired is written back. No route can become invisible: not by
+  missing, or whose string does not decode, is dropped from the order, and an undecodable key is
+  left where it is rather than deleted; a `current` that is not in the order falls back to the first
+  route. What was repaired is written back. No route can become invisible: not by
   a write cut short, not by two tabs of one browser each writing its own index.
 - **Write order.** A route's key is written before the index names it, and the index forgets an id
   before its key is removed.
@@ -143,15 +144,16 @@ interface RouteList {
   locked: boolean
 }
 
+/** Each returns the route on screen afterwards, for the panel to pick its current pull. */
 interface RouteListActions {
-  open(id: string): void
-  create(): void
-  duplicate(): void
+  open(id: string): Route
+  create(): Route
+  duplicate(): Route
   /** Deletes the current route, as MDT's Delete does. Does nothing to the last one left. */
-  remove(): void
+  remove(): Route
   /** Adds a route from an MDT string and opens it. Refuses another dungeon's, as importRoute does. */
   add(mdtString: string): Route
-  /** Adds the route on screen to the list without opening it: a guest's copy of the room's. */
+  /** Adds the route on screen to the list without opening it, and returns the copy's name. */
   keepCopy(): string
 }
 ```
@@ -164,7 +166,11 @@ interface RouteListActions {
   (`Presets.lua:350`). `add` keeps the string's own `uid`.
 - **`remove`** deletes the current route and opens the one above it, or the next one when it was the
   first.
-- **While `locked`**, `open`, `create`, `duplicate`, `remove` and `add` do nothing. `keepCopy` works.
+- **Before leaving a route** for another, the document is written to its key, so every route the
+  index names has a key: a fresh dungeon's first route included, though nothing was drawn on it.
+- **While `locked`**, `open`, `create`, `duplicate` and `remove` do nothing, and `add` lists the
+  route without opening it: opening would take the shared document away from the room. `keepCopy`
+  works.
 - **Saving.** The update handler writes the document to the current route's key, and adds the id to
   the index on a fresh dungeon's first edit. It writes nothing while this session is a guest's.
 - `actions` — the route's own editing, objects and undo — is unchanged: `actions.importRoute` still
@@ -207,8 +213,8 @@ The choice is the panel's, which already words the messages by state: `RoutePane
   disclosure on the same pattern as `PullMenu`: `aria-expanded`, ordinary buttons, focus on the first
   entry on opening, closed by Escape (focus back to the button), by a press outside it, or by a
   choice.
-- **Entries**: every route by name, the current one checked and `aria-current`; a separator; *New
-  route*; *Duplicate*; *Delete…*. *Delete…* turns the bottom of the list into "Delete “X”?" with
+- **Entries**: every route by name, the current one checked and `aria-current`; a separator;
+  *+ New route*, whose `+` keeps it apart from a route named *New route*; *Duplicate*; *Delete…*. *Delete…* turns the bottom of the list into "Delete “X”?" with
   *Delete* and *Cancel*. It is disabled when one route is left.
 - **In a session**, the button is disabled, its title saying to leave the session to change route.
 - **On a phone**, the panel is the full-width route tab; the list spans the card, under the name
