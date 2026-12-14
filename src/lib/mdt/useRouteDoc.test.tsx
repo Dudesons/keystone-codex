@@ -21,6 +21,7 @@ import { luaToObjects, type MdtNote, type MdtObject } from './objects'
 import { MdtUserError } from './errors'
 import { decodeMdtString, encodeMdtString } from './string'
 import { emptyRoute, luaToRoute, nextColor, routeToLua, type Route } from './route'
+import { legacyKey, legacyStashKey, readRouteString, writeIndex, writeRouteString } from './routeStore'
 import { randomRoomCode, roomName, useRouteDoc, type RouteActions } from './useRouteDoc'
 
 /** A second, local copy of `objects.ts`'s module-private helper — `objects.test.ts` does the same. */
@@ -89,7 +90,6 @@ const SLUG = 'altar-of-fangs'
 await loadDungeon(SLUG, 'en')
 const lookup = getLookup(SLUG)!
 const MDT_INDEX = lookup.dungeon.mdtIndex
-const storageKey = `midnight-codex:route:${SLUG}`
 
 const packs = [...lookup.packs.values()]
 const packA = packs[0].members
@@ -102,6 +102,12 @@ const keysOf = (clones: { enemyIdx: number; cloneIdx: number }[]) =>
   clones.map((c) => cloneKey(c.enemyIdx, c.cloneIdx)).sort()
 
 const firstPullKeys = (route: Route) => keysOf(route.pulls[0].clones)
+
+/** jsdom reports a visibility, but does not let a page change it. */
+const setVisibility = (state: 'visible' | 'hidden') => {
+  Object.defineProperty(document, 'visibilityState', { value: state, configurable: true })
+  document.dispatchEvent(new Event('visibilitychange'))
+}
 
 /**
  * Two peers in one room: a host whose route `setUp` builds before it opens the room, and a guest
@@ -802,7 +808,7 @@ describe('Local persistence', () => {
     const { result } = mount()
     act(() => result.current.actions.toggleClones(0, packA))
 
-    const saved = localStorage.getItem(storageKey)
+    const saved = readRouteString(SLUG, result.current.routeList.current)
     expect(saved).toBeTruthy()
     expect(saved!.startsWith('!~MDT2~')).toBe(true)
 
@@ -823,11 +829,47 @@ describe('Local persistence', () => {
   })
 
   it('starts over and purges storage when the save is unreadable', () => {
-    localStorage.setItem(storageKey, 'corrupted content')
+    localStorage.setItem(legacyKey(SLUG), 'corrupted content')
     const { result } = mount()
     expect(result.current.route.pulls).toHaveLength(1)
     expect(result.current.route.pulls[0].clones).toEqual([])
-    expect(localStorage.getItem(storageKey)).not.toBe('corrupted content')
+    expect(localStorage.getItem(legacyKey(SLUG))).not.toBe('corrupted content')
+  })
+
+  it('opens the route saved before routes had a list, and moves it into the list', () => {
+    localStorage.setItem(legacyKey(SLUG), mdtString([{ color: nextColor(0), clones: packA }], 'Saved before'))
+    const { result } = mount()
+    expect(result.current.route.name).toBe('Saved before')
+    expect(firstPullKeys(result.current.route)).toEqual(keysOf(packA))
+    expect(result.current.routeList.entries).toEqual([{ id: result.current.routeList.current, name: 'Saved before' }])
+    expect(localStorage.getItem(legacyKey(SLUG))).toBeNull()
+  })
+
+  it('opens the list’s current route', () => {
+    writeRouteString(SLUG, 'first000', mdtString([], 'First'))
+    writeRouteString(SLUG, 'second00', mdtString([], 'Second'))
+    writeIndex(SLUG, { current: 'second00', order: ['first000', 'second00'] })
+    const { result } = mount()
+    expect(result.current.route.name).toBe('Second')
+    expect(result.current.routeList.entries.map((e) => e.name)).toEqual(['First', 'Second'])
+  })
+
+  it('saves an edit to the current route alone', () => {
+    const first = mdtString([], 'First')
+    writeRouteString(SLUG, 'first000', first)
+    writeRouteString(SLUG, 'second00', mdtString([], 'Second'))
+    writeIndex(SLUG, { current: 'second00', order: ['first000', 'second00'] })
+    const { result } = mount()
+    act(() => result.current.actions.toggleClones(0, packA))
+    expect(readRouteString(SLUG, 'first000')).toBe(first)
+    const second = luaToRoute(decodeMdtString(readRouteString(SLUG, 'second00')!).table)
+    expect(firstPullKeys(second)).toEqual(keysOf(packA))
+  })
+
+  it('names the current route in the list as it is typed', () => {
+    const { result } = mount()
+    act(() => result.current.actions.setName('Typed'))
+    expect(result.current.routeList.entries[0].name).toBe('Typed')
   })
 })
 
@@ -951,21 +993,34 @@ describe('Sessions', () => {
   })
 })
 
-describe('The stashed local route', () => {
-  const stashKey = `midnight-codex:route:${SLUG}:stashed`
-
-  /** A saved local route, in the only form the app persists: an MDT string. */
+describe('A guest’s session and the reader’s own routes', () => {
+  /** A saved local route, as the build before the route list saved it. */
   const saveLocalRoute = () => {
     const route = emptyRoute(SLUG, MDT_INDEX)
     route.name = 'My own route'
-    localStorage.setItem(storageKey, encodeMdtString(routeToLua(route)))
+    localStorage.setItem(legacyKey(SLUG), encodeMdtString(routeToLua(route)))
   }
 
-  it('sets the local route aside when joining someone else’s room', () => {
+  /**
+   * Every route key and value in storage — the list's and the single key before it — to compare
+   * before and after. Route keys only: what else a session may keep there is not under test.
+   */
+  const storageNow = () =>
+    Object.fromEntries(
+      Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)!)
+        .filter((key) => key.startsWith('midnight-codex:route'))
+        .map((key) => [key, localStorage.getItem(key)]),
+    )
+
+  it('writes nothing of the room’s route over the reader’s own', () => {
     saveLocalRoute()
     const { result, unmount } = mount()
+    act(() => result.current.actions.toggleClones(0, packA))
+    const before = storageNow()
     act(() => result.current.joinRoom('GGGGGG', 'guest'))
-    expect(localStorage.getItem(stashKey)).not.toBeNull()
+    act(() => result.current.actions.toggleClones(0, packB))
+    act(() => result.current.actions.setName('The room’s route'))
+    expect(storageNow()).toEqual(before)
     unmount()
   })
 
@@ -973,58 +1028,107 @@ describe('The stashed local route', () => {
     saveLocalRoute()
     const { result, unmount } = mount()
     act(() => result.current.joinRoom('GGGGGG', 'guest'))
+    act(() => result.current.actions.setName('The room’s route'))
     act(() => result.current.leaveRoom())
     expect(result.current.route.name).toBe('My own route')
-    expect(localStorage.getItem(stashKey)).toBeNull()
     unmount()
   })
 
-  it('gives it back at startup when a tab was closed mid-session', () => {
+  it('needs nothing at startup when a tab was closed mid-session', () => {
     saveLocalRoute()
-    const stashed = localStorage.getItem(storageKey)!
-    localStorage.setItem(stashKey, stashed)
-    localStorage.setItem(storageKey, encodeMdtString(routeToLua(emptyRoute(SLUG, MDT_INDEX))))
+    const first = mount()
+    act(() => first.result.current.joinRoom('GGGGGG', 'guest'))
+    act(() => first.result.current.actions.setName('The room’s route'))
+    first.unmount()
 
     const { result } = mount()
     expect(result.current.route.name).toBe('My own route')
-    expect(localStorage.getItem(stashKey)).toBeNull()
   })
 
-  it('does not overwrite the stash when hopping from one room to another', () => {
+  it('honours a stash the previous build left when a tab was closed mid-session', () => {
+    saveLocalRoute()
+    const stashed = localStorage.getItem(legacyKey(SLUG))!
+    localStorage.setItem(legacyStashKey(SLUG), stashed)
+    localStorage.setItem(legacyKey(SLUG), encodeMdtString(routeToLua(emptyRoute(SLUG, MDT_INDEX))))
+
+    const { result } = mount()
+    expect(result.current.route.name).toBe('My own route')
+    expect(localStorage.getItem(legacyStashKey(SLUG))).toBeNull()
+  })
+
+  it('leaves the reader’s routes untouched when hopping from one room to another', () => {
     saveLocalRoute()
     const { result, unmount } = mount()
     act(() => result.current.joinRoom('GGGGGG', 'guest'))
-    const afterFirstJoin = localStorage.getItem(stashKey)
+    const before = storageNow()
     act(() => result.current.joinRoom('HHHHHH', 'guest'))
-    expect(localStorage.getItem(stashKey)).toBe(afterFirstJoin)
+    act(() => result.current.actions.setName('Another room’s route'))
+    expect(storageNow()).toEqual(before)
+    act(() => result.current.leaveRoom())
+    expect(result.current.route.name).toBe('My own route')
     unmount()
   })
 
-  it('stashes nothing for a host, whose document is the room', () => {
+  it('saves a host’s session to the host’s own route, whose document is the room', () => {
     saveLocalRoute()
     const { result, unmount } = mount()
     act(() => result.current.joinRoom('GGGGGG', 'host'))
-    expect(localStorage.getItem(stashKey)).toBeNull()
+    act(() => result.current.actions.setName('Hosted'))
+    const saved = readRouteString(SLUG, result.current.routeList.current)!
+    expect(luaToRoute(decodeMdtString(saved).table).name).toBe('Hosted')
+    unmount()
+  })
+
+  it('brings its own route, not the room’s, to a room it opens straight after being a guest', () => {
+    saveLocalRoute()
+    const { result, unmount } = mount()
+    act(() => result.current.joinRoom('GGGGGG', 'guest'))
+    act(() => result.current.actions.setName('The room’s route'))
+    act(() => result.current.joinRoom('IIIIII', 'host'))
+    expect(result.current.route.name).toBe('My own route')
     unmount()
   })
 
   it('does not let an undecodable stash destroy the route already on file', () => {
     saveLocalRoute()
-    localStorage.setItem(stashKey, 'corrupted content')
+    localStorage.setItem(legacyStashKey(SLUG), 'corrupted content')
 
     const { result } = mount()
-    // The stash is validated before it is committed: a corrupt one must not overwrite the
-    // route already sitting under the ordinary key, and must not survive to the next mount.
     expect(result.current.route.name).toBe('My own route')
-    expect(localStorage.getItem(stashKey)).toBeNull()
+    expect(localStorage.getItem(legacyStashKey(SLUG))).toBeNull()
   })
 
-  it('does not throw when leaving with an undecodable stash, and still clears it', () => {
+  it('still leaves when the route it would reopen no longer decodes', () => {
+    saveLocalRoute()
     const { result, unmount } = mount()
-    localStorage.setItem(stashKey, 'corrupted content')
+    act(() => result.current.joinRoom('GGGGGG', 'guest'))
+    writeRouteString(SLUG, result.current.routeList.current, 'corrupted content')
 
     expect(() => act(() => result.current.leaveRoom())).not.toThrow()
-    expect(localStorage.getItem(stashKey)).toBeNull()
+    expect(result.current.collab.status).toBe('off')
+    expect(result.current.route.pulls).toHaveLength(1)
+    unmount()
+  })
+})
+
+describe('The route list during a session', () => {
+  afterEach(() => {
+    setVisibility('visible')
+    vi.useRealTimers()
+  })
+
+  it('is locked from joining to leaving, paused included', () => {
+    vi.useFakeTimers()
+    const { result, unmount } = mount()
+    expect(result.current.routeList.locked).toBe(false)
+    act(() => result.current.joinRoom('LOCK01', 'host'))
+    expect(result.current.routeList.locked).toBe(true)
+    act(() => setVisibility('hidden'))
+    act(() => void vi.advanceTimersByTime(5 * 60_000))
+    expect(result.current.collab.status).toBe('paused')
+    expect(result.current.routeList.locked).toBe(true)
+    act(() => result.current.leaveRoom())
+    expect(result.current.routeList.locked).toBe(false)
     unmount()
   })
 })
@@ -1290,12 +1394,6 @@ describe('randomRoomCode', () => {
   })
 })
 
-/** jsdom reports a visibility, but does not let a page change it. */
-const setVisibility = (state: 'visible' | 'hidden') => {
-  Object.defineProperty(document, 'visibilityState', { value: state, configurable: true })
-  document.dispatchEvent(new Event('visibilitychange'))
-}
-
 describe('An idle session pauses itself', () => {
   afterEach(() => {
     setVisibility('visible')
@@ -1399,14 +1497,13 @@ describe('An idle session pauses itself', () => {
   })
 
   it('gives the local route back when leaving a paused guest session', () => {
-    // Mirrors the setup `describe('The stashed local route', …)` uses for its own leave test:
-    // a local route on file before a guest joins someone else's room, which stashes it. Decision
-    // 5 promises that a pause does not change this — "a pause is not a departure" — but every
-    // other pause test here joins as `'host'`, where there is no stash at all to give back.
+    // A local route on file before a guest joins someone else's room. Decision 5 promises that a
+    // pause does not change what leaving gives back — "a pause is not a departure" — but every
+    // other pause test here joins as `'host'`, whose own route is the room.
     vi.useFakeTimers()
     const route = emptyRoute(SLUG, MDT_INDEX)
     route.name = 'My own route'
-    localStorage.setItem(storageKey, encodeMdtString(routeToLua(route)))
+    localStorage.setItem(legacyKey(SLUG),encodeMdtString(routeToLua(route)))
 
     const { result, unmount } = mount()
     act(() => result.current.joinRoom('PAUSE8', 'guest'))

@@ -24,6 +24,7 @@ import type { LuaTable } from './cbor'
 import { luaToObjects, type MdtObject } from './objects'
 import { luaToMarkers, type Markers, type RaidMarker } from './markers'
 import { readPeers, type Peer } from '../collab/presence'
+import { loadRoutes, readRouteString, saveRoute, type RouteEntry, type StoredRoutes } from './routeStore'
 
 /**
  * Where a session meets.
@@ -43,17 +44,6 @@ import { readPeers, type Peer } from '../collab/presence'
  * a local relay and for the end-to-end harness.
  */
 const COLLAB_URL = import.meta.env.VITE_COLLAB_URL || 'wss://keystone-relay.damdam-gold.workers.dev'
-
-const storageKey = (slug: string) => `midnight-codex:route:${slug}`
-
-/**
- * Where the local route waits while you are in someone else's room.
- *
- * The invariant: a stash exists exactly when a local route is waiting, and **every** way out
- * of a session puts it back — leaving, and also closing the tab, which is why the initial
- * document consults it too.
- */
-const stashKey = (slug: string) => `${storageKey(slug)}:stashed`
 
 /** Namespaced by dungeon: the same code in two dungeons is two different rooms. */
 export const roomName = (slug: string, code: string) => `midnight-codex:${slug}:${code}`
@@ -285,6 +275,28 @@ function seed(doc: Y.Doc, route: Route, sourceString?: string) {
   })
 }
 
+/** A document holding a stored route, or an empty one for a route not written yet. */
+function openDoc(mdt: string | null): Y.Doc {
+  const doc = new Y.Doc()
+  if (mdt) {
+    try {
+      seed(doc, luaToRoute(decodeMdtString(mdt).table), mdt)
+    } catch {
+      // `loadRoutes` lists only what decodes; a route spoiled since opens empty rather than throwing.
+    }
+  }
+  return doc
+}
+
+/** A dungeon's routes, as the route panel lists them. */
+export interface RouteList {
+  /** In order, each under the name storage holds; the current one's follows its document as typed. */
+  entries: RouteEntry[]
+  current: string
+  /** True while a session is open, paused included: the route on screen is the room's. */
+  locked: boolean
+}
+
 export interface RouteActions {
   setName(name: string): void
   /**
@@ -350,8 +362,8 @@ export interface RouteActions {
 export interface CollabState {
   /**
    * `paused` is a decision, not a failure: the socket was closed because nobody was there.
-   * The room and the stash are kept, so `resumeRoom` puts the session back and `leaveRoom`
-   * still gives the local route back.
+   * The room is kept, so `resumeRoom` puts the session back, and `leaveRoom` still opens the
+   * reader's own route again.
    */
   status: CollabStatus
   room: string | null
@@ -377,39 +389,14 @@ export interface CollabState {
  * destroying it on unmount would backfire against StrictMode's double mount.
  */
 export function useRouteDoc(slug: string, mdtIndex: number) {
-  const [doc, setDoc] = useState(() => {
-    const fresh = new Y.Doc()
-
-    // A stash left behind means a session was interrupted rather than left. Closing a tab
-    // counts as leaving, so the route goes back before anything else reads storage. It is
-    // validated before it is committed, the same order `leaveRoom` uses: an undecodable
-    // stash is not a route waiting, and must not overwrite whatever the ordinary key holds.
-    // Either way it is cleared, so it cannot come back on a later mount.
-    const stashed = localStorage.getItem(stashKey(slug))
-    let restoredFromStash = false
-    if (stashed) {
-      try {
-        seed(fresh, luaToRoute(decodeMdtString(stashed).table), stashed)
-        localStorage.setItem(storageKey(slug), stashed)
-        restoredFromStash = true
-      } catch {
-        // Corrupt: nothing to restore, and the route already on file must survive it.
-      }
-      localStorage.removeItem(stashKey(slug))
-    }
-
-    if (!restoredFromStash) {
-      const saved = localStorage.getItem(storageKey(slug))
-      if (saved) {
-        try {
-          seed(fresh, luaToRoute(decodeMdtString(saved).table), saved)
-        } catch {
-          localStorage.removeItem(storageKey(slug))
-        }
-      }
-    }
-    return fresh
-  })
+  /**
+   * The dungeon's routes as storage holds them (`routeStore.ts`): read once at mount — migrating the
+   * single route a dungeon had before, and the stash a session left it under — then kept in step
+   * with storage by every save and every list action. `current` names the route the document
+   * holds, except during a guest's session, when the document is the room's.
+   */
+  const [stored, setStored] = useState<StoredRoutes>(() => loadRoutes(slug))
+  const [doc, setDoc] = useState(() => openDoc(readRouteString(slug, stored.current)))
 
   const [route, setRoute] = useState<Route>(() => ({
     name: DEFAULT_ROUTE_NAME,
@@ -440,6 +427,9 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
     synced: false,
     mode: null,
   }))
+  /** A guest's document is the room's route, which is no route of this reader's. */
+  const guest = collab.mode === 'guest'
+  const locked = collab.status !== 'off'
 
   /** Throttles cursor writes: at most one every `CURSOR_INTERVAL_MS`, always the latest. */
   const cursorRef = useRef<{ last: number; pending: Point | null; timer: ReturnType<typeof setTimeout> | null }>({
@@ -498,7 +488,7 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
     const open = sessionRef.current
     if (!open || pausedRef.current) return
     pausedRef.current = true
-    // Disconnect, not destroy: the document, the room and the stash all survive a pause, and
+    // Disconnect, not destroy: the document and the room both survive a pause, and
     // `connect()` is what makes the way back one click rather than a rejoin.
     open.provider.disconnect()
     setCollab((c) => ({ ...c, status: 'paused', peers: [], synced: false }))
@@ -562,20 +552,29 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
     return () => root.unobserveDeep(observer)
   }, [doc, slug, mdtIndex])
 
-  // Local save, as an MDT string: that format already carries everything, including what
-  // we cannot edit and hand back on re-export.
+  // Local save, as an MDT string: that format already carries everything, including what we cannot
+  // edit and hand back on re-export. Saved to the current route's key, never to a guest's: the room's
+  // route is saved nowhere, so a reader's own routes are never touched by someone else's session.
   useEffect(() => {
+    if (guest) return
+    const id = stored.current
     const handler = () => {
+      const current = readRoute(doc.getMap('route'), slug, mdtIndex)
       try {
-        const current = readRoute(doc.getMap('route'), slug, mdtIndex)
-        localStorage.setItem(storageKey(slug), encodeMdtString(routeToLua(current)))
+        saveRoute(slug, id, encodeMdtString(routeToLua(current)))
       } catch {
         // Quota exceeded or private browsing: must never interrupt editing.
       }
+      // The list names each route as storage does, so the current one follows its name as typed.
+      setStored((s) =>
+        s.entries.some((e) => e.id === id && e.name !== current.name)
+          ? { ...s, entries: s.entries.map((e) => (e.id === id ? { ...e, name: current.name } : e)) }
+          : s,
+      )
     }
     doc.on('update', handler)
     return () => doc.off('update', handler)
-  }, [doc, slug, mdtIndex])
+  }, [doc, slug, mdtIndex, guest, stored.current])
 
   const withPulls = useCallback(
     (fn: (pulls: Y.Array<PullMap>, root: Y.Map<unknown>) => void) => {
@@ -953,20 +952,15 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
       closeSession()
       pausedRef.current = false
 
-      // Only on the way in from local editing: hopping from one room to another must not
-      // bury the route you started with under the one you are leaving. A host stashes
-      // nothing — its document is the room.
-      if (mode === 'guest' && collab.status === 'off') {
-        const local = localStorage.getItem(storageKey(slug))
-        if (local) localStorage.setItem(stashKey(slug), local)
-      }
-
       // A guest adopts the room's document; it does not push its own into it. Two documents
       // that have each set `pulls` leave that one key to be arbitrated on merge, and the
       // loser's entire route is dropped — from the host's side, the route everyone came for.
       // Handing the provider an empty document leaves the merge nothing to arbitrate. The
       // host, by contrast, brings its route to the room, which is the point of opening one.
-      const target = mode === 'guest' ? new Y.Doc() : doc
+      // A host brings its own route — even straight after being a guest, when the document on
+      // screen is the room it is leaving, which is no route of this reader's.
+      const target =
+        mode === 'guest' ? new Y.Doc() : guest ? openDoc(readRouteString(slug, stored.current)) : doc
       setDoc(target)
 
       const provider = new WebsocketProvider(COLLAB_URL, roomName(slug, room), target)
@@ -998,26 +992,17 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
       setCollab((c) => ({ ...c, status: 'connecting', room, synced: false, mode }))
       update()
     },
-    [doc, slug, collab.identity, collab.status, closeSession],
+    [doc, slug, collab.identity, guest, stored.current, closeSession],
   )
 
   const leaveRoom = useCallback(() => {
     closeSession()
     pausedRef.current = false
-    const stashed = localStorage.getItem(stashKey(slug))
-    if (stashed) {
-      const restored = new Y.Doc()
-      try {
-        seed(restored, luaToRoute(decodeMdtString(stashed).table), stashed)
-        setDoc(restored)
-        localStorage.setItem(storageKey(slug), stashed)
-      } catch {
-        // An unreadable stash must not trap anyone inside a session they want to leave.
-      }
-      localStorage.removeItem(stashKey(slug))
-    }
+    // A guest's document was the room's route, and its own routes were never touched: leaving opens
+    // again the route it had open. A host's document is its own route, and stays.
+    if (guest) setDoc(openDoc(readRouteString(slug, stored.current)))
     setCollab((c) => ({ ...c, status: 'off', room: null, peers: [], synced: false, mode: null }))
-  }, [closeSession, slug])
+  }, [closeSession, slug, guest, stored.current])
 
   const setCursor = useCallback((point: Point | null) => {
     const state = cursorRef.current
@@ -1107,9 +1092,15 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
     sessionRef.current?.provider.awareness.setLocalStateField('user', { name: trimmed })
   }, [])
 
+  const routeList = useMemo<RouteList>(
+    () => ({ entries: stored.entries, current: stored.current, locked }),
+    [stored, locked],
+  )
+
   return {
     route,
     actions,
+    routeList,
     collab,
     joinRoom,
     leaveRoom,
