@@ -191,8 +191,8 @@ format. We **always** write MDT2, which is what the game produces today.
 A string can also be MDT's **multi-route wrapper**, `{ routeBatch = 1, routes = { … } }`, which its
 *Multiple Routes* export writes for two routes or more (`Modules/RouteBatch.lua:146-154`).
 [routeBatch.ts](../../../src/lib/mdt/routeBatch.ts)'s `decodeRoutes` reads both shapes and gives
-each route a string of its own, re-encoded; `real-export-batch.txt` proves each one's CBOR is the
-slice MDT wrote. The app itself still writes one route per string.
+each route of a batch a string of its own, re-encoded (a single route keeps the string given);
+`real-export-batch.txt` proves each one's CBOR is the slice MDT wrote. The app itself still writes one route per string.
 
 ### Three quirks of the game's serializer
 
@@ -263,8 +263,8 @@ The invariant that matters is that the serialized bytes match.
 
 The identifying strings in the fixture were anonymized **surgically** by
 [patch-fixture-name.mjs](../../../scripts/patch-fixture-name.mjs): only the `text` field and,
-where present, `createdBy.name` and `createdBy.realm` were rewritten — every route's, in a batch; every other byte is the
-one the game emitted.
+where present, `createdBy.name` and `createdBy.realm` were rewritten — every route's, in a batch; every other byte
+is the one the game emitted.
 
 Decoding and re-encoding the whole fixture with our own encoder would compare our code to
 itself and prove nothing. If you must touch the fixture, patch it in place.

@@ -1,5 +1,5 @@
-// ABOUTME: A dungeon's routes in localStorage: one key per route, an index naming their order and
-// ABOUTME: the current one, a read that repairs the index, and the migration from the single key before it.
+// ABOUTME: A dungeon's routes in localStorage: one key per route, an index naming their order and the
+// ABOUTME: current one, a repairing read, the old single-key migration, and importing routes by uid across dungeons.
 
 import { DEFAULT_ROUTE_NAME, luaToRoute } from './route'
 import type { CoveredRoute } from './routeBatch'
@@ -304,7 +304,9 @@ export interface ImportOutcome {
  * repaired as a visit would, and its matches looked up there. A route replacing its match takes the
  * match's key and place, under a name free among the others; any other route is added at the end
  * under a free name, without its `uid` when it matched. Each dungeon opens on its first imported
- * route. Outcomes come dungeon by dungeon, in the order the picks first name each dungeon.
+ * route. Outcomes come dungeon by dungeon, in the order the picks first name each dungeon. The picks
+ * are expected to carry distinct `uid`s, as `decodeRoutes` guarantees: two sharing one would match
+ * each other.
  *
  * Keys are written before the index names them. A quota error is thrown as it comes; the keys
  * already written are listed by the next read, since the keys are the truth.

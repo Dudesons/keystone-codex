@@ -61,7 +61,7 @@ export interface Route {
 
 const asTable = (v: LuaValue | undefined): LuaTable | undefined => (v instanceof Map ? v : undefined)
 
-export const slugForMdtIndex =(idx: number) => dungeonList.find((d) => d.mdtIndex === idx)?.slug
+export const slugForMdtIndex = (idx: number) => dungeonList.find((d) => d.mdtIndex === idx)?.slug
 
 export function nextColor(index: number): string {
   return PULL_COLORS[index % PULL_COLORS.length]

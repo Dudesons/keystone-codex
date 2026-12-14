@@ -1,5 +1,5 @@
-// ABOUTME: Tests the route list's storage: ids, free names, the index and its repair, and the
-// ABOUTME: migration from the single key each dungeon had before. Real localStorage, under jsdom.
+// ABOUTME: Tests the route list's storage: ids, free names, the index and its repair, the migration, and
+// ABOUTME: importing routes across dungeons, matched by uid. Real localStorage, under jsdom.
 
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest'
