@@ -800,6 +800,9 @@ describe('The drawing tools', () => {
     // A plain stroke is a `<polyline>` alone; the `<polygon>` head is what an arrow adds, and
     // what would disappear if `isArrow: true` were ever dropped from the committed object.
     expect(stroke!.querySelector('polygon')).toBeTruthy()
+    // MDT's arrow carries no `smooth`: its shaft has butt caps, where a line's are round.
+    const drawn = stroke!.querySelectorAll('polyline')
+    expect(drawn[drawn.length - 1].getAttribute('stroke-linecap')).toBe('butt')
   })
 
   it('draws no arrow when the tool is pressed and released without moving', async () => {
@@ -832,6 +835,10 @@ describe('The drawing tools', () => {
     expect(points).toHaveLength(2)
     expect(points.flat().every(Number.isFinite)).toBe(true)
     expect(stroke.querySelector('polygon')).toBeNull()
+    // A line is smoothed as MDT's pencil stroke is; an arrow's own defaults (see the arrow test)
+    // leave `smooth` off, and the layer draws that as butt caps. Read off the page's own commit.
+    const drawn = stroke.querySelectorAll('polyline')
+    expect(drawn[drawn.length - 1].getAttribute('stroke-linecap')).toBe('round')
   })
 
   it('draws no line when the tool is pressed and released without moving', async () => {
