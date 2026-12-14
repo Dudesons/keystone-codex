@@ -151,21 +151,25 @@ reapplies it.
 
 - **Undoing a move leaves a peer's later move alone.** Undo restores a `Y.Map` key only while no
   other client has written it since: Yjs refuses the restore as a conflict
-  (`node_modules/yjs/src/structs/Item.js:207-222`).
+  (`node_modules/yjs/src/structs/Item.js:209-221`).
 - **Undoing a clear brings back what the clear deleted, and only that.** A stroke a peer draws
   during or after the clear stays through the undo, and through a redo of the clear.
 - **A peer's colour change survives a move**, because a move writes `points` or `at` alone.
 - **Undo never empties an object's field.** When two peers set one key of a `Y.Map` at the same
   instant, the losing value is deleted as the two merge. If the winner then undoes, Yjs deletes the
   winning value and refuses to restore the one before it, because the loser stands in the way
-  (`Item.js:207-222`): the key is left with no value on both peers. For a move that is a stroke
+  (`Item.js:209-221`): the key is left with no value on both peers. For a move that is a stroke
   with no `points`, which the map and the export cannot draw. A probe on a real `Y.Doc` showed it,
   and showed the same hole in `updateObject`, which writes every field. The `UndoManager` therefore
   takes a `deleteFilter` (`node_modules/yjs/src/utils/UndoManager.js:106`) that refuses one
   deletion: a field of a stored object that overwrote an earlier value and is still the field's
-  value. Undo puts earlier values back before it deletes anything (`UndoManager.js:98-109`), so it
+  value. Undo puts earlier values back before it deletes anything (`UndoManager.js:99-109`), so it
   reaches that case only when Yjs could not put the earlier value back, and the filter keeps the
-  winner's value instead of nothing. A field an edit created from nothing still goes on undo.
+  winner's value instead of nothing. A field an edit created from nothing still goes on undo. The
+  filter rests on one assumption: no tracked edit deletes an object's key and then sets it again. A
+  key set again after a delete would have an earlier item to its left while being current, so the
+  filter would keep it on undo. Today `updateObject` deletes absent keys, but no UI path changes an
+  object's set of keys.
 - **Markers keep Yjs's own undo.** A marker key with no value is a mob with no marker, a state any
   route can be in, so the same race there removes the mob's marker and breaks nothing. The filter
   stays off markers for a reason a second probe showed: applied to every key, it also keeps a value

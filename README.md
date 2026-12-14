@@ -224,8 +224,8 @@ highlights its mobs on the map.
 
 ### Drawing on the map
 
-The toolbar over the map carries six tools — *Select*, *Note*, *Arrow*, *Draw*, *Raid marker* and *Erase* —
-and draws what MDT itself draws, so everything here survives a round trip through the game.
+The toolbar over the map carries seven tools — *Select*, *Note*, *Arrow*, *Line*, *Draw*, *Raid marker* and
+*Erase* — and draws what MDT itself draws, so everything here survives a round trip through the game.
 
 *Raid marker* puts one of the game's eight markers on a single mob, as MDT's own right-click menu
 does. Pick a marker, then tap a mob to set it and tap again to take it off; *None* takes off
@@ -233,12 +233,14 @@ whatever is there, and *Clear all markers* takes off every one, which `Ctrl+Z` b
 planning note: nothing marks the mob in game. Markers show for everyone in a session as they are
 set, and a route imported from MDT shows the ones it carries.
 
-*Arrow* and *Draw* take one of eight colours and three widths; the choice is yours alone and is
-not part of the route, so two people in a session each keep their own. *Note* drops a pin
-carrying text. *Select* moves and edits what is already there, *Erase* removes it, and
-`Ctrl+Z` / `Ctrl+Shift+Z` undo and redo. `Escape` drops both the selection and the tool. Undo
-takes back markers and drawings only: what happens to a pull — the pull menu's entries, *Clear pull*
-included, like deleting and moving a pull — is not undone.
+*Arrow*, *Line* and *Draw* take one of eight colours and three widths; the choice is yours alone and is
+not part of the route, so two people in a session each keep their own. *Line* draws straight from where you
+press to where you let go. *Note* drops a pin carrying text. *Select* edits what is already there, and drag
+moves a stroke, an arrow, a line or a pin; a session sees the move once you let go. *Erase* removes one
+object, and *Delete all drawings* removes every stroke and note at once, everyone's in a session.
+`Ctrl+Z` / `Ctrl+Shift+Z` undo and redo, a deletion of every drawing included. `Escape` drops both the
+selection and the tool. Undo takes back markers and drawings only: what happens to a pull — the pull menu's
+entries, *Clear pull* included, like deleting and moving a pull — is not undone.
 
 Every route is saved to `localStorage`, each under its own key, encoded as an MDT string — that
 format already carries everything, drawings and notes included, so what an imported route drew
