@@ -125,6 +125,12 @@ async function twoPeers(room: string, setUp: (actions: RouteActions) => void) {
   return { host, guest }
 }
 
+/** The Y.js client ids of the two peers of `editAtOnce`. */
+interface PeerIds {
+  host: number
+  guest: number
+}
+
 /**
  * Has two peers in one room each make an edit before seeing the other's, then reconnects them and
  * hands both routes to `check`.
@@ -135,13 +141,14 @@ async function twoPeers(room: string, setUp: (actions: RouteActions) => void) {
  * resuming has each publish its whole state to the other: that makes the two edits concurrent in
  * Y.js's sense. The host builds its route with `setUp` once both are in the room. Each edit is
  * handed its own peer's route as it stands, for the ids it needs. A test that
- * needs to act on the converged document gives `afterwards`, which runs once both have resumed.
+ * needs to act on the converged document gives `afterwards`, which runs once both have resumed. An
+ * edit that must know which peer Y.js will favour reads the client ids from `ids`.
  */
 function editAtOnce(
   room: string,
   setUp: (actions: RouteActions) => void,
-  hostEdit: (actions: RouteActions, route: Route) => void,
-  guestEdit: (actions: RouteActions, route: Route) => void,
+  hostEdit: (actions: RouteActions, route: Route, ids: PeerIds) => void,
+  guestEdit: (actions: RouteActions, route: Route, ids: PeerIds) => void,
   check: (host: Route, guest: Route) => void,
   afterwards?: (host: RouteActions, guest: RouteActions, converged: { host: Route; guest: Route }) => void,
 ) {
@@ -154,13 +161,16 @@ function editAtOnce(
     act(() => setUp(host.result.current.actions))
     expect(guest.result.current.route.pulls).toEqual(host.result.current.route.pulls)
 
+    const idOf = (peer: typeof host) => self(peer.result.current.collab.peers).clientId
+    const ids = { host: idOf(host), guest: idOf(guest) }
+
     act(() => setVisibility('hidden'))
     act(() => void vi.advanceTimersByTime(5 * 60_000))
     expect(host.result.current.collab.status).toBe('paused')
     expect(guest.result.current.collab.status).toBe('paused')
 
-    act(() => hostEdit(host.result.current.actions, host.result.current.route))
-    act(() => guestEdit(guest.result.current.actions, guest.result.current.route))
+    act(() => hostEdit(host.result.current.actions, host.result.current.route, ids))
+    act(() => guestEdit(guest.result.current.actions, guest.result.current.route, ids))
 
     act(() => host.result.current.resumeRoom())
     act(() => guest.result.current.resumeRoom())
@@ -2410,40 +2420,39 @@ describe('Undoing an edit a peer made at the same instant', () => {
     )
   })
 
-  // Y.js picks the winner of two concurrent writes by client id, which is random. A move that wrote
-  // the whole object would overwrite the colour only when the mover wins, so the race runs in both
-  // directions: whichever way the draw falls, one of them has the mover winning.
-  const moveWhileRecolouring = (room: string, mover: 'host' | 'guest') => {
+  runBothFixtures('keeps a peer’s colour change made while I moved the stroke', () => {
+    // For two concurrent sets of one key, Y.js puts the item of the higher client id to the right
+    // (`yjs/src/structs/Item.js:466-470`), and the rightmost item is the key's value (`:508-511`).
+    // The peer with the higher id therefore wins every field both wrote. Making it the mover means a
+    // move that wrote the whole object would overwrite the colour every time, where a move that writes
+    // `points` alone leaves it be.
+    const by = { x: 50, y: 0 }
     let id = ''
+    let original: MdtStroke['points'] = []
     const move = (actions: RouteActions, route: Route) => {
-      id = firstStroke(route).id!
-      actions.moveObject(id, { x: 50, y: 0 })
+      const stroke = firstStroke(route)
+      id = stroke.id!
+      original = stroke.points
+      actions.moveObject(id, by)
     }
     const recolour = (actions: RouteActions, route: Route) => {
       const stroke = firstStroke(route)
       actions.updateObject(stroke.id!, { ...stroke, color: '4ade80' })
     }
     editAtOnce(
-      room,
+      'MOVECOLR',
       adoptDrawn,
-      mover === 'host' ? move : recolour,
-      mover === 'host' ? recolour : move,
+      (actions, route, ids) => (ids.host > ids.guest ? move : recolour)(actions, route),
+      (actions, route, ids) => (ids.host > ids.guest ? recolour : move)(actions, route),
       (host, guest) => {
-        // `updateObject` writes every field, `points` too, so which points win is Y.js's call. The
-        // colour is the recolouring peer's alone, because the move wrote `points` and nothing else.
-        expect((objectById(host, id) as MdtStroke).color).toBe('4ade80')
+        const stroke = objectById(host, id) as MdtStroke
+        // The mover won the draw: if Y.js's rule ever changes, this fails rather than pass emptily.
+        expect(stroke.points).toEqual(original.map((p) => ({ x: p.x + by.x, y: p.y + by.y })))
+        expect(stroke.color).toBe('4ade80')
         expect(guest.objects).toEqual(host.objects)
       },
     )
-  }
-
-  runBothFixtures('keeps a peer’s colour change made while I moved the stroke', () =>
-    moveWhileRecolouring('MOVECOLR', 'host'),
-  )
-
-  runBothFixtures('keeps my colour change made while a peer moved the stroke', () =>
-    moveWhileRecolouring('MOVECOL2', 'guest'),
-  )
+  })
 
   it('still takes back, in one undo, a marker set again after None', () => {
     // The filter is scoped to objects: applied to every key, it would keep this marker, whose key
