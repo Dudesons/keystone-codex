@@ -22,7 +22,7 @@ import { decodeMdtString, encodeMdtString } from './string'
 import { DEFAULT_ROUTE_NAME, luaToRoute, nextColor, routeToLua, type Pull, type Route } from './route'
 import type { LuaTable } from './cbor'
 import { luaToObjects, type MdtObject } from './objects'
-import { luaToMarkers } from './markers'
+import { luaToMarkers, type Markers, type RaidMarker } from './markers'
 import { readPeers, type Peer } from '../collab/presence'
 
 /**
@@ -88,6 +88,13 @@ const IDLE_PAUSE_MS = 15 * 60_000
  */
 export const OBJECT_EDIT = 'object-edit'
 
+/**
+ * The origin every marker edit passes to `doc.transact`. It joins `OBJECT_EDIT` in the
+ * `UndoManager`'s `trackedOrigins`, so one stack takes back this session's own objects and markers,
+ * in the order they were made, and nothing of a peer's or a pull's.
+ */
+export const MARKER_EDIT = 'marker-edit'
+
 interface PullShape {
   color: string
   clones: Y.Array<string>
@@ -98,6 +105,9 @@ type PullMap = Y.Map<string | Y.Array<string>>
 /** One object in the document. Y.js stores plain JSON, so the model's own fields go in as they are. */
 type ObjectMap = Y.Map<unknown>
 
+/** The markers in the document: MDT's 1..8 by `cloneKey`, merged clone by clone between peers. */
+type MarkerMap = Y.Map<number>
+
 /**
  * A key of the route's map that starts life as a reading of the imported preset.
  *
@@ -107,9 +117,9 @@ type ObjectMap = Y.Map<unknown>
  * the key in their own transactions: an adopted key is a reading of the previous preset and must
  * not outlive it.
  *
- * `objects` is one such key. A feature that edits something else the preset carries describes
- * its key the same way and goes through `withAdopted`, so adoption, undo and the deletions above
- * keep one shape. See `docs/plans/2026-12-14-raid-markers-design.md`, decision 3.
+ * `objects` and `markers` are two such keys. A feature that edits something else the preset
+ * carries describes its key the same way and goes through `withAdopted`, so adoption, undo and the
+ * deletions above keep one shape. See `docs/plans/2026-12-14-raid-markers-design.md`, decision 3.
  */
 interface Adopted<T> {
   key: string
@@ -174,6 +184,16 @@ const readObjects = (stored: Y.Array<ObjectMap>): MdtObject[] =>
 const indexOfObject = (objects: Y.Array<ObjectMap>, id: string): number =>
   objects.toArray().findIndex((map) => map.get('id') === id)
 
+/**
+ * The route's markers: the document's own once a marker edit has adopted them, and until then a
+ * reading of `source`, exactly as `objects` is read.
+ */
+function readMarkers(root: Y.Map<unknown>, source: LuaTable | undefined): Markers {
+  const stored = root.get('markers') as MarkerMap | undefined
+  if (stored) return stored.toJSON() as Markers
+  return source ? luaToMarkers(source) : {}
+}
+
 function readRoute(root: Y.Map<unknown>, slug: string, mdtIndex: number): Route {
   const pullsArr = root.get('pulls') as Y.Array<PullMap> | undefined
   const pulls: Pull[] = []
@@ -200,7 +220,7 @@ function readRoute(root: Y.Map<unknown>, slug: string, mdtIndex: number): Route 
     pulls: pulls.length ? pulls : [{ color: nextColor(0), clones: [] }],
     source,
     objects,
-    markers: source ? luaToMarkers(source) : {},
+    markers: readMarkers(root, source),
   }
 }
 
@@ -238,6 +258,16 @@ export interface RouteActions {
   /** Replaces one object by identity. */
   updateObject(id: string, object: MdtObject): void
   removeObject(id: string): void
+  /**
+   * Sets one clone's raid marker, or takes it off with `null`. Adopts the preset's markers into the
+   * document first, if that has not happened yet. An edit that changes nothing writes nothing.
+   */
+  setMarker(ref: CloneRef, marker: RaidMarker | null): void
+  /**
+   * Takes off every marker the route shows. A value `luaToMarkers` cannot read stays in `source`,
+   * untouched: we do not delete what we cannot show.
+   */
+  clearMarkers(): void
   /** Takes back this session's own last object edit. Does nothing to a peer's or a pull's. */
   undo(): void
   /** Reapplies this session's own last undone object edit. */
@@ -499,8 +529,7 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
 
   /**
    * Runs `fn` against one adopted key of the route's map, creating it from `source` on the first
-   * call. Set under the key before it is filled, the order the object array has always been
-   * adopted in.
+   * call. Sets the key in the document before `adopt` fills it.
    */
   const withAdopted = useCallback(
     <T>(spec: Adopted<T>, fn: (stored: T) => void) => {
@@ -540,16 +569,40 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
     [withAdopted, nextObjectId],
   )
 
+  /** Runs `fn` against the document's markers, adopting the preset's on the first call. */
+  const withMarkers = useCallback(
+    (fn: (markers: MarkerMap) => void) =>
+      withAdopted<MarkerMap>(
+        {
+          key: 'markers',
+          origin: MARKER_EDIT,
+          create: () => new Y.Map<number>(),
+          adopt: (stored, source) => {
+            for (const [key, marker] of Object.entries(luaToMarkers(source))) stored.set(key, marker)
+          },
+        },
+        fn,
+      ),
+    [withAdopted],
+  )
+
+  /** The markers as the route shows them right now, read from the document rather than from state. */
+  const currentMarkers = useCallback(() => {
+    const root = doc.getMap('route')
+    return readMarkers(root, decodeSource(root.get('source') as string | undefined))
+  }, [doc])
+
   /**
-   * Undo covers this session's own object edits and nothing else.
+   * Undo covers this session's own object and marker edits and nothing else.
    *
    * Scoped to `root`, not to the object array: the array does not exist until the first edit, so
    * there would be nothing to scope to here, and the transaction that creates it must itself be
    * undoable — undoing the very first edit has to remove the adoption along with it, which falls
    * out for free once the manager watches the document root rather than a key that might not
    * exist yet. Isolation therefore comes from the origin, not the scope: `trackedOrigins` names
-   * `OBJECT_EDIT` explicitly, because the default, `new Set([null])`, would also capture every
-   * pull action and every peer's incoming change, none of which pass an origin at all.
+   * `OBJECT_EDIT` and `MARKER_EDIT` explicitly, because the default, `new Set([null])`, would also
+   * capture every pull action and every peer's incoming change, none of which pass an origin at
+   * all.
    *
    * `captureTimeout: 0` turns off the default merging of same-origin transactions that land
    * within 500ms of each other into a single undo step. That default suits a text editor's
@@ -560,7 +613,7 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
   const undoManager = useMemo(
     () =>
       new Y.UndoManager(doc.getMap('route'), {
-        trackedOrigins: new Set([OBJECT_EDIT]),
+        trackedOrigins: new Set([OBJECT_EDIT, MARKER_EDIT]),
         captureTimeout: 0,
       }),
     [doc],
@@ -685,6 +738,9 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
           // from the new `source`, exactly as it would for a document that had never adopted at
           // all.
           root.delete('objects')
+          // The same reasoning holds for adopted markers: they are a reading of the previous
+          // `source`, and must give way to the new one's.
+          root.delete('markers')
         })
         // The stacks outlive the transaction above: this hook's `UndoManager` is memoised on
         // `[doc]`, and importing does not replace the document. A stack item recorded against a
@@ -711,6 +767,7 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
           // anyway (there is no `source` left for it to claim a key in), but silently — this
           // makes the model agree with that outcome instead of disagreeing with it.
           root.delete('objects')
+          root.delete('markers')
         })
         // And for the same reason as `importRoute`: the stacks are about a route that no longer
         // exists, and redoing one of them would put its objects back under a source that is gone.
@@ -758,10 +815,25 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
           if (index >= 0) objects.delete(index, 1)
         }),
 
+      setMarker: (ref, marker) => {
+        // Nothing to change means nothing written: no adoption, and no undo step that takes back
+        // nothing. `None` on a clone with no marker is the common case.
+        if ((currentMarkers()[refKey(ref)] ?? null) === marker) return
+        withMarkers((markers) => {
+          if (marker === null) markers.delete(refKey(ref))
+          else markers.set(refKey(ref), marker)
+        })
+      },
+
+      clearMarkers: () => {
+        if (Object.keys(currentMarkers()).length === 0) return
+        withMarkers((markers) => markers.clear())
+      },
+
       undo: () => undoManager.undo(),
       redo: () => undoManager.redo(),
     }),
-    [doc, withPulls, withObjects, nextObjectId, undoManager],
+    [doc, withPulls, withObjects, withMarkers, currentMarkers, nextObjectId, undoManager],
   )
 
   const joinRoom = useCallback(
