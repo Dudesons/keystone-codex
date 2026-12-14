@@ -700,7 +700,7 @@ function Blip({
         fill={mark ? mark.color : 'none'}
         fillOpacity={mark ? 0.55 : 0}
         stroke={mark ? mark.color : emphasised || inActivePack ? '#e0b552' : ind.ring}
-        strokeWidth={enemy.isBoss ? 4 : 3}
+        strokeWidth={ind.rank === 'boss' ? 4 : 3}
       />
 
       {/* No pull number here: it belongs to the pull, once, at its outline — see the route
