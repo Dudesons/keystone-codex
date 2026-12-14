@@ -51,9 +51,9 @@ export default function ArrivalDialog({
   // it alone this would sit over the session it had just opened. A route is not gated the same
   // way — one can be offered during a session, and joining a peer is what would discard it.
   const room = collab.status === 'off' ? pendingRoom : null
-  // A room outranks a route. Joining replaces the document from the peer anyway, so applying a
-  // route first is work immediately thrown away. The page already nulls one of the two; the
-  // precedence is repeated here so the component answers for itself rather than for its caller.
+  // A room outranks a route: two cards at once is a choice nobody asked for. The page already
+  // nulls one of the two; the precedence is repeated here so the component answers for itself
+  // rather than for its caller.
   const offeredRoute = room ? null : pendingRoute ?? null
   /** What is on offer, so a link naming a different room or route places focus afresh. */
   const offer = room ?? offeredRoute

@@ -74,9 +74,7 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
 
   // The route a share link carries, held the same way `room` is and for the same reason: a
   // reader who declined must not be offered it again by the next render, while a reload should
-  // offer it. A room outranks it — joining replaces the document from the peer anyway, so
-  // applying a route first would be work immediately thrown away, and two cards at once is a
-  // choice nobody asked for.
+  // offer it. A room outranks it: two cards at once is a choice nobody asked for.
   const [declinedRoute, setDeclinedRoute] = useState<string | null>(null)
   const routeParam = searchParams.get('route')
   const pendingRoute = routeParam && routeParam !== declinedRoute && !pendingRoom ? routeParam : null
@@ -105,8 +103,8 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
    *
    * The parameter is removed rather than left in place, which is the one thing here that differs
    * from `?room=`. A room stays in the URL so a reload offers it again, and rejoining is
-   * harmless. A route is not: after loading it you start editing, and a reload offering the same
-   * import again would be offering to destroy those edits.
+   * harmless. A route is not: outside a session, accepting the same import again would add a
+   * second copy of it to the list, and in a session it would replace the shared route.
    */
   const routeLoaded = useCallback(() => {
     navigate(`/d/${slug}/route`, { replace: true })

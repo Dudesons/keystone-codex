@@ -843,8 +843,9 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
         // across the two fixtures, 57 of 114 references land on *some* mob in the wrong dungeon
         // and the other 57 dangle.
         //
-        // Every way a route enters the app comes through this function, so refusing here is what
-        // makes the answer the same however it arrived.
+        // A route enters the app through this function or, outside a session, through
+        // `listActions.add`, which applies the same refusal, so the answer is the same however it
+        // arrived.
         if (imported.slug !== slug) {
           // The slug rather than a name: the panel that shows the refusal names it in the
           // reader's language, which this document does not know.

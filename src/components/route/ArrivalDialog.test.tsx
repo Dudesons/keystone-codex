@@ -152,9 +152,8 @@ describe('An invitation carried by a link', () => {
   })
 
   it('outranks a route on a link carrying both', () => {
-    // Joining replaces the document from the peer, so applying a route first is work thrown
-    // away. The page already nulls one of them; the precedence lives here too so the component
-    // is answerable on its own terms.
+    // Two cards at once is a choice nobody asked for. The page already nulls one of them; the
+    // precedence lives here too so the component is answerable on its own terms.
     mount({ pendingRoom: 'ABC123', pendingRoute: 'PAYLOAD' })
     expect(screen.getByRole('dialog').textContent).not.toContain('This link carries a route')
     expect(screen.getByRole('dialog').textContent).toContain('ABC123')
