@@ -93,7 +93,7 @@ one gesture is one too many.
 - **Erase is unchanged.** Under Erase a press on a band or a pin still erases, and nothing drags.
 
 Rejected: **`updateObject` with a translated copy.** It writes every field of the object
-(`src/lib/mdt/useRouteDoc.ts:913-915`), and each field of a `Y.Map` is last-writer-wins. A move
+(`src/lib/mdt/useRouteDoc.ts:934-936`), and each field of a `Y.Map` is last-writer-wins. A move
 landing at the same moment as a peer's colour change could therefore put the old colour back. The
 copy would also come from React state, which can lag behind the document.
 
@@ -135,7 +135,7 @@ one floor at a time, clearing narrows to the floor shown, as MDT's does.
 
 What we do not read stays in the export: MDT's text boxes until #57 reads them, and strokes hidden
 by an undo in MDT (`d[4] = false`, skipped at `objects.ts:93`, re-emitted at `objects.ts:198`).
-This is `clearMarkers`'s rule (`useRouteDoc.ts:336-340`): we do not delete what we cannot show.
+This is `clearMarkers`'s rule (`useRouteDoc.ts:369-372`): we do not delete what we cannot show.
 One consequence: after our clear, MDT's redo can show again a stroke MDT had hidden.
 
 Rejected:
@@ -155,25 +155,29 @@ reapplies it.
 - **Undoing a clear brings back what the clear deleted, and only that.** A stroke a peer draws
   during or after the clear stays through the undo, and through a redo of the clear.
 - **A peer's colour change survives a move**, because a move writes `points` or `at` alone.
-- **Undo never empties a key.** When two peers set one key of a `Y.Map` at the same instant, the
-  losing value is deleted as the two merge. If the winner then undoes, Yjs deletes the winning
-  value and refuses to restore the one before it, because the loser stands in the way
+- **Undo never empties an object's field.** When two peers set one key of a `Y.Map` at the same
+  instant, the losing value is deleted as the two merge. If the winner then undoes, Yjs deletes the
+  winning value and refuses to restore the one before it, because the loser stands in the way
   (`Item.js:207-222`): the key is left with no value on both peers. For a move that is a stroke
   with no `points`, which the map and the export cannot draw. A probe on a real `Y.Doc` showed it,
   and showed the same hole in `updateObject`, which writes every field. The `UndoManager` therefore
   takes a `deleteFilter` (`node_modules/yjs/src/utils/UndoManager.js:106`) that refuses one
-  deletion: a value that overwrote another and is still its key's value. Undo reaches that case
-  only when Yjs could not put the older value back, so the filter keeps the winner's value instead
-  of nothing. A key an edit created from nothing still goes on undo. The filter serves markers
-  too: two peers marking one mob at once, then the winner undoing, now keeps the winner's marker,
-  where it used to remove the mob's marker altogether.
+  deletion: a field of a stored object that overwrote an earlier value and is still the field's
+  value. Undo puts earlier values back before it deletes anything (`UndoManager.js:98-109`), so it
+  reaches that case only when Yjs could not put the earlier value back, and the filter keeps the
+  winner's value instead of nothing. A field an edit created from nothing still goes on undo.
+- **Markers keep Yjs's own undo.** A marker key with no value is a mob with no marker, a state any
+  route can be in, so the same race there removes the mob's marker and breaks nothing. The filter
+  stays off markers for a reason a second probe showed: applied to every key, it also keeps a value
+  set again after its key was deleted. A marker set after *None* or *Clear all markers* could then
+  no longer be undone.
 - **An undo with nothing to take back passes to the edit before it.** Yjs pops stack items until
   one changes something (`UndoManager.js:63-111`). When a peer's edit makes mine impossible to take
   back, one `Ctrl+Z` therefore takes back my previous edit. This was already true of every object
   and marker edit, and stays true.
 - **The accepted cost.** A peer who moves an object at the same instant as a clear loses that
   move, since the clear deletes the object. It is the family `mergePull` already records
-  (`useRouteDoc.ts:769-773`): a peer deleting what someone else is editing.
+  (`useRouteDoc.ts:789-793`): a peer deleting what someone else is editing.
 
 ### 8. Words
 
@@ -210,8 +214,9 @@ The glyphs follow the strip's: `╱` for the line, `🗑` for the button.
     after a clear, then the clear undone and redone.
   - A peer's colour change survives a concurrent move.
   - Two peers moving one stroke at once, then the winner undoing, leaves the stroke drawable on
-    both; the same for two note edits at once, and for two markers set on one mob at once.
-  - A solo move still undoes and redoes, and an edit that added a key still loses it on undo.
+    both; the same for two note edits at once.
+  - A solo move still undoes and redoes, an edit that added a key still loses it on undo, and a
+    marker set after *None* still comes off in one undo.
 - **Components, jsdom.**
   - `ObjectToolbar`: the Line tool, the brush under it, and the clear button disabled with nothing
     to clear.
