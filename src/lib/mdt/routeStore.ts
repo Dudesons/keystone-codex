@@ -1,5 +1,5 @@
 // ABOUTME: A dungeon's routes in localStorage: one key per route, an index naming their order and
-// ABOUTME: the current one, and a read that repairs the index from the keys. Plain functions, no React.
+// ABOUTME: the current one, a read that repairs the index, and the migration from the single key before it.
 
 import { DEFAULT_ROUTE_NAME, luaToRoute } from './route'
 import { decodeMdtString, encodeMdtString } from './string'
@@ -8,13 +8,17 @@ import { decodeMdtString, encodeMdtString } from './string'
  * Where a dungeon's routes live.
  *
  * `midnight-codex:routes:<slug>` is the index; `midnight-codex:routes:<slug>:<id>` is one route, as
- * the MDT string the app has always saved. The index is a hint and the keys are the truth: a key
+ * the MDT string the app saves. The index is a hint and the keys are the truth: a key
  * the index does not name is listed anyway, so no route that a write cut short — or a second tab
  * writing its own index — left unnamed can drop out of sight.
  */
 const PREFIX = 'midnight-codex:routes:'
 export const indexKey = (slug: string) => `${PREFIX}${slug}`
 export const routeKey = (slug: string, id: string) => `${indexKey(slug)}:${id}`
+
+/** The one key each dungeon had before it could hold several routes, and its session stash. */
+export const legacyKey = (slug: string) => `midnight-codex:route:${slug}`
+export const legacyStashKey = (slug: string) => `${legacyKey(slug)}:stashed`
 
 export interface RouteEntry {
   id: string
@@ -127,10 +131,58 @@ function scanRouteStrings(slug: string): Map<string, string> {
 }
 
 /**
- * The dungeon's routes, ready to open: the index reconciled with the keys, and what was reconciled
- * written back. A route that does not decode is left out of the list and left in storage: what
- * cannot be read is not deleted. A dungeon with no route yet gets one empty route that exists only
- * in memory until its first edit (`saveRoute`), so a visit alone writes nothing.
+ * The route the build before this one would have opened: its stash if it decodes — the reader's own
+ * route, set aside in a session the tab was closed during — else the key beside it. A string that
+ * does not decode is discarded, as that build's mount discarded it.
+ */
+function readLegacy(slug: string): { mdt: string; name: string } | null {
+  for (const key of [legacyStashKey(slug), legacyKey(slug)]) {
+    const mdt = localStorage.getItem(key)
+    if (mdt === null) continue
+    const name = routeName(mdt)
+    if (name !== null) return { mdt, name }
+    localStorage.removeItem(key)
+  }
+  return null
+}
+
+/**
+ * Moves the route a dungeon had before it could hold several into the list: copied under a key of
+ * its own, named by the index, and only then are the old keys removed. Returns it, or null when
+ * there was none or storage refused the copy — the old keys then stay, for the next mount to try
+ * again. Runs whenever the old key exists: once for nearly everybody, and again only if a tab still
+ * running the build before this one wrote it afterwards.
+ */
+function migrateLegacy(
+  slug: string,
+  list: { current: string | undefined; order: string[] },
+  names: Map<string, string>,
+  taken: Iterable<string>,
+): RouteEntry | null {
+  const legacy = readLegacy(slug)
+  if (!legacy) return null
+  const id = newRouteId(taken)
+  // Alone it keeps its name; beside routes the list already holds, it takes a free one.
+  const name = list.order.length ? uniqueName(legacy.name, names.values()) : legacy.name
+  try {
+    writeRouteString(slug, id, name === legacy.name ? legacy.mdt : retitle(legacy.mdt, name))
+    writeIndex(slug, { current: list.current ?? id, order: [...list.order, id] })
+  } catch {
+    // A copy the index does not name would be listed next mount beside a second copy: it goes.
+    deleteRouteString(slug, id)
+    return null
+  }
+  localStorage.removeItem(legacyStashKey(slug))
+  localStorage.removeItem(legacyKey(slug))
+  return { id, name }
+}
+
+/**
+ * The dungeon's routes, ready to open: the route saved before the list existed migrated in, the
+ * index reconciled with the keys, and what was reconciled written back. A route that does not decode
+ * is left out of the list and left in storage: what cannot be read is not deleted. A dungeon with no
+ * route yet gets one empty route that exists only in memory until its first edit (`saveRoute`), so a
+ * visit alone writes nothing.
  */
 export function loadRoutes(slug: string): StoredRoutes {
   const index = readIndex(slug)
@@ -145,12 +197,21 @@ export function loadRoutes(slug: string): StoredRoutes {
   const order = (index?.order ?? []).filter((id) => names.has(id))
   for (const id of [...names.keys()].sort()) if (!order.includes(id)) order.push(id)
 
-  if (order.length === 0) {
+  // Undefined when no route decodes yet: a migrated route, or a fresh one, becomes current then.
+  let current: string | undefined = index && order.includes(index.current) ? index.current : order[0]
+
+  const migrated = migrateLegacy(slug, { current, order }, names, strings.keys())
+  if (migrated) {
+    order.push(migrated.id)
+    names.set(migrated.id, migrated.name)
+    current ??= migrated.id
+  }
+
+  if (current === undefined) {
     const id = newRouteId(strings.keys())
     return { current: id, entries: [{ id, name: DEFAULT_ROUTE_NAME }] }
   }
 
-  const current = index && order.includes(index.current) ? index.current : order[0]
   if (!index || index.current !== current || index.order.join() !== order.join()) {
     try {
       writeIndex(slug, { current, order })

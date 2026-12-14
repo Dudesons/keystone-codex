@@ -9,6 +9,8 @@ import { emptyRoute, routeToLua } from './route'
 import { decodeMdtString, encodeMdtString } from './string'
 import {
   indexKey,
+  legacyKey,
+  legacyStashKey,
   loadRoutes,
   newRouteId,
   readRouteString,
@@ -145,5 +147,90 @@ describe('Saving a route', () => {
     writeIndex(SLUG, { current: 'second00', order: ['first000', 'second00'] })
     saveRoute(SLUG, 'first000', routeNamed('First'))
     expect(indexNow()).toEqual({ current: 'second00', order: ['first000', 'second00'] })
+  })
+})
+
+const FILLER = 'filler'
+
+/**
+ * Fills what is left of jsdom's real storage quota, which refuses a write past it with
+ * `QuotaExceededError` (`jsdom/lib/jsdom/living/webstorage/Storage-impl.js`), so the next write of
+ * any size is refused as a full browser refuses it.
+ */
+function fillStorage() {
+  let low = 0
+  let high = 10_000_000
+  while (high - low > 1) {
+    const size = Math.floor((low + high) / 2)
+    try {
+      localStorage.setItem(FILLER, 'x'.repeat(size))
+      low = size
+    } catch {
+      high = size
+    }
+  }
+  localStorage.setItem(FILLER, 'x'.repeat(low))
+}
+
+/** Every key storage holds under the dungeon's route prefix. */
+const routeKeysNow = () =>
+  Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)!).filter((k) =>
+    k.startsWith(indexKey(SLUG)),
+  )
+
+describe('Migrating the route saved before routes had a list', () => {
+  it('makes it the only route and the current one, its string unchanged, and drops the old key', () => {
+    const before = routeNamed('Saved before')
+    localStorage.setItem(legacyKey(SLUG), before)
+    const list = loadRoutes(SLUG)
+    expect(list.entries).toEqual([{ id: list.current, name: 'Saved before' }])
+    expect(readRouteString(SLUG, list.current)).toBe(before)
+    expect(indexNow()).toEqual({ current: list.current, order: [list.current] })
+    expect(localStorage.getItem(legacyKey(SLUG))).toBeNull()
+  })
+
+  it('takes a stash that decodes over the key beside it, as the mount before it did', () => {
+    localStorage.setItem(legacyKey(SLUG), routeNamed('The room’s route'))
+    localStorage.setItem(legacyStashKey(SLUG), routeNamed('My own route'))
+    expect(loadRoutes(SLUG).entries.map((e) => e.name)).toEqual(['My own route'])
+    expect(localStorage.getItem(legacyKey(SLUG))).toBeNull()
+    expect(localStorage.getItem(legacyStashKey(SLUG))).toBeNull()
+  })
+
+  it('takes the key when the stash beside it does not decode', () => {
+    localStorage.setItem(legacyKey(SLUG), routeNamed('My own route'))
+    localStorage.setItem(legacyStashKey(SLUG), 'corrupted content')
+    expect(loadRoutes(SLUG).entries.map((e) => e.name)).toEqual(['My own route'])
+    expect(localStorage.getItem(legacyStashKey(SLUG))).toBeNull()
+  })
+
+  it('discards a saved route that does not decode, as the mount before it did', () => {
+    localStorage.setItem(legacyKey(SLUG), 'corrupted content')
+    expect(loadRoutes(SLUG).entries.map((e) => e.name)).toEqual(['New route'])
+    expect(localStorage.getItem(legacyKey(SLUG))).toBeNull()
+  })
+
+  it('adds a route an older tab saved after the migration, under a free name', () => {
+    writeRouteString(SLUG, 'first000', routeNamed('Week 5'))
+    writeIndex(SLUG, { current: 'first000', order: ['first000'] })
+    localStorage.setItem(legacyKey(SLUG), routeNamed('Week 5'))
+    const list = loadRoutes(SLUG)
+    expect(list.entries.map((e) => e.name)).toEqual(['Week 5', 'Week 5 2'])
+    expect(list.current).toBe('first000')
+    const added = list.entries[1].id
+    expect(decodeMdtString(readRouteString(SLUG, added)!).table.get('text')).toBe('Week 5 2')
+    expect(localStorage.getItem(legacyKey(SLUG))).toBeNull()
+  })
+
+  it('leaves the old key where it is when storage refuses the copy, and migrates on the next try', () => {
+    const before = routeNamed('Saved before')
+    localStorage.setItem(legacyKey(SLUG), before)
+    fillStorage()
+    expect(loadRoutes(SLUG).entries.map((e) => e.name)).toEqual(['New route'])
+    expect(localStorage.getItem(legacyKey(SLUG))).toBe(before)
+    expect(routeKeysNow()).toEqual([])
+
+    localStorage.removeItem(FILLER)
+    expect(loadRoutes(SLUG).entries.map((e) => e.name)).toEqual(['Saved before'])
   })
 })
