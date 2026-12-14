@@ -1,4 +1,4 @@
-// ABOUTME: The route side panel: forces, pull list and briefings, MDT import/export, sharing.
+// ABOUTME: The route side panel: forces, pull list and briefings, MDT import/export of one or several routes, sharing.
 // ABOUTME: Owns no route state — every change goes through the actions of useRouteDoc.
 
 import { useMemo, useState } from 'react'
@@ -10,8 +10,9 @@ import { frontalList, getIndicators, kickList } from '../../lib/indicators'
 import { useKeyLevel } from '../../lib/keyLevel'
 import { encodeMdtString } from '../../lib/mdt/string'
 import { MdtUserError } from '../../lib/mdt/errors'
-import { decodeRoutes, type IncomingRoutes } from '../../lib/mdt/routeBatch'
-import { findStoredMatch, type ImportOutcome, type ImportPick } from '../../lib/mdt/routeStore'
+import { decodeRoutes, encodeRoutes, type IncomingRoutes } from '../../lib/mdt/routeBatch'
+import { findStoredMatch, shareableRoutes, type ImportOutcome, type ImportPick } from '../../lib/mdt/routeStore'
+import { seasonOf } from '../../lib/seasons'
 import {
   forcesStanding,
   routeStats,
@@ -31,6 +32,7 @@ import NameField from './NameField'
 import ImportReport from './ImportReport'
 import PullMenu, { type PullMenuAction } from './PullMenu'
 import RouteImportDialog, { type ImportRow } from './RouteImportDialog'
+import RouteExportDialog, { type ExportGroup } from './RouteExportDialog'
 import RouteSwitcher from './RouteSwitcher'
 
 /**
@@ -173,6 +175,8 @@ export default function RoutePanel({
   >(null)
   /** A pasted string's routes, while the list asks which to import. */
   const [pasted, setPasted] = useState<{ rows: ImportRow[]; batch: boolean } | null>(null)
+  /** The routes worth sharing of this dungeon's season, while the export list is open. */
+  const [exportGroups, setExportGroups] = useState<ExportGroup[] | null>(null)
   const [expanded, setExpanded] = useState<number | null>(null)
   /** The pull being dragged, and the row it would land on. Both null when nothing is dragging. */
   const [dragFrom, setDragFrom] = useState<number | null>(null)
@@ -412,6 +416,30 @@ export default function RoutePanel({
     }
   }
 
+  /**
+   * The export list, opened on the routes worth sharing of every dungeon of this one's season, as MDT's
+   * *Multiple Routes* export lists the season selected in MDT (`Modules/RouteBatch.lua:454`). Read on the
+   * click, never while rendering: `shareableRoutes` migrates what a visit would.
+   */
+  const openExport = () => {
+    const slugs = seasonOf(slug)?.dungeons ?? [slug]
+    setExportGroups(slugs.map((s) => ({ slug: s, routes: shareableRoutes(s) })).filter((g) => g.routes.length > 0))
+  }
+
+  /** The ticked routes as one MDT string on the clipboard: a lone route as its own string (`encodeRoutes`). */
+  const handleExportSeveral = async (mdts: string[]) => {
+    setExportGroups(null)
+    try {
+      await navigator.clipboard.writeText(encodeRoutes(mdts))
+      setMessage({
+        kind: 'ok',
+        text: mdts.length === 1 ? t('route.copied') : plural('routeExport.copied', mdts.length),
+      })
+    } catch (err) {
+      setMessage({ kind: 'error', text: errorText(err, t, locale) })
+    }
+  }
+
   return (
     <div className="space-y-4">
       {/* Not a card in this column: what a shared link asks has to be answered before anything
@@ -437,6 +465,17 @@ export default function RoutePanel({
           batch={importOffer.batch}
           onImport={handlePicks}
           onCancel={cancelImport}
+        />
+      )}
+
+      {exportGroups && (
+        <RouteExportDialog
+          groups={exportGroups}
+          // A guest's screen shows the room's route, which is none of theirs. A host's room route is
+          // saved to their own current key.
+          startTicked={collab.mode === 'guest' ? null : { slug, id: routeList.current }}
+          onCopy={handleExportSeveral}
+          onCancel={() => setExportGroups(null)}
         />
       )}
 
@@ -484,6 +523,12 @@ export default function RoutePanel({
             className="flex-1 rounded border border-gold-500/60 bg-gold-500/10 px-2 py-1.5 text-xs font-semibold text-gold-400 hover:bg-gold-500/20"
           >
             {t('route.copy')}
+          </button>
+          <button
+            onClick={openExport}
+            className="flex-1 rounded border border-ink-700 px-2 py-1.5 text-xs text-ink-300 hover:border-gold-500 hover:text-gold-400"
+          >
+            {t('route.copySeveral')}
           </button>
           <button
             onClick={handleCopyRouteLink}
