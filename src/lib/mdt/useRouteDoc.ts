@@ -92,9 +92,16 @@ export const MARKER_EDIT = 'marker-edit'
  *
  * Undo puts earlier values back before it deletes anything (`yjs/src/utils/UndoManager.js:99-109`),
  * and putting one back overwrites `item`. So `item` is still the value here only when Yjs refused to
- * put the earlier one back, because another peer wrote the field since or at the same instant
- * (`yjs/src/structs/Item.js:209-221`). Deleting it then would leave the field with no value on every
- * peer: a stroke with no `points`, which neither the map nor the export can draw.
+ * put the earlier one back, because another peer wrote the field at the same instant
+ * (`yjs/src/structs/Item.js:209-221`). A peer's later write, made after mine and not concurrently,
+ * deletes `item` before the undo, so only the concurrent case reaches the keep branch. Deleting it
+ * then would leave the field with no value on every peer: a stroke with no `points`, which neither
+ * the map nor the export can draw.
+ *
+ * It rests on one assumption: no tracked edit deletes an object's key and then sets it again. If one
+ * did, a key set again after a delete would also have `left !== null` while being current, and the
+ * filter would keep it on undo. `updateObject` does delete absent keys, but no UI path changes an
+ * object's set of keys today.
  *
  * Objects only. A marker key with no value is a mob with no marker, which is a state a route can be
  * in, and the same test on a marker would also keep a marker set again after *None* deleted its

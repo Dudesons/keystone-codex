@@ -2410,27 +2410,40 @@ describe('Undoing an edit a peer made at the same instant', () => {
     )
   })
 
-  runBothFixtures('keeps a peer’s colour change made while I moved the stroke', () => {
+  // Y.js picks the winner of two concurrent writes by client id, which is random. A move that wrote
+  // the whole object would overwrite the colour only when the mover wins, so the race runs in both
+  // directions: whichever way the draw falls, one of them has the mover winning.
+  const moveWhileRecolouring = (room: string, mover: 'host' | 'guest') => {
     let id = ''
+    const move = (actions: RouteActions, route: Route) => {
+      id = firstStroke(route).id!
+      actions.moveObject(id, { x: 50, y: 0 })
+    }
+    const recolour = (actions: RouteActions, route: Route) => {
+      const stroke = firstStroke(route)
+      actions.updateObject(stroke.id!, { ...stroke, color: '4ade80' })
+    }
     editAtOnce(
-      'MOVECOLR',
+      room,
       adoptDrawn,
-      (actions, route) => {
-        id = firstStroke(route).id!
-        actions.moveObject(id, { x: 50, y: 0 })
-      },
-      (actions, route) => {
-        const stroke = firstStroke(route)
-        actions.updateObject(stroke.id!, { ...stroke, color: '4ade80' })
-      },
+      mover === 'host' ? move : recolour,
+      mover === 'host' ? recolour : move,
       (host, guest) => {
         // `updateObject` writes every field, `points` too, so which points win is Y.js's call. The
-        // colour is the guest's alone, because the move wrote `points` and nothing else.
+        // colour is the recolouring peer's alone, because the move wrote `points` and nothing else.
         expect((objectById(host, id) as MdtStroke).color).toBe('4ade80')
         expect(guest.objects).toEqual(host.objects)
       },
     )
-  })
+  }
+
+  runBothFixtures('keeps a peer’s colour change made while I moved the stroke', () =>
+    moveWhileRecolouring('MOVECOLR', 'host'),
+  )
+
+  runBothFixtures('keeps my colour change made while a peer moved the stroke', () =>
+    moveWhileRecolouring('MOVECOL2', 'guest'),
+  )
 
   it('still takes back, in one undo, a marker set again after None', () => {
     // The filter is scoped to objects: applied to every key, it would keep this marker, whose key
