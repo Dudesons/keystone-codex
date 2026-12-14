@@ -2342,6 +2342,109 @@ describe('Undoing my own object edits', () => {
   })
 })
 
+describe('Undoing an edit a peer made at the same instant', () => {
+  /** Every object still drawable: a stroke with its points, a note with its place and its text. */
+  const whole = (route: Route) =>
+    route.objects.every((o) =>
+      o.kind === 'stroke'
+        ? Array.isArray(o.points) && o.points.length >= 2
+        : o.kind === 'note' && o.at != null && typeof o.text === 'string',
+    )
+  const firstStroke = (route: Route) => route.objects.find((o): o is MdtStroke => o.kind === 'stroke')!
+  const firstNote = (route: Route) => route.objects.find((o): o is MdtNote => o.kind === 'note')!
+
+  runBothFixtures('keeps a stroke drawable when whoever won two moves at once undoes', () => {
+    const hostBy = { x: 100, y: 0 }
+    const guestBy = { x: 0, y: 100 }
+    let original: MdtStroke | undefined
+    let kept: MdtStroke['points'] = []
+    editAtOnce(
+      'MOVEBOTH',
+      adoptDrawn,
+      (actions, route) => {
+        original = firstStroke(route)
+        actions.moveObject(original.id!, hostBy)
+      },
+      (actions, route) => actions.moveObject(firstStroke(route).id!, guestBy),
+      (host, guest) => {
+        expect(whole(host)).toBe(true)
+        expect(whole(guest)).toBe(true)
+        expect((objectById(host, original!.id!) as MdtStroke).points).toEqual(kept)
+        expect(guest.objects).toEqual(host.objects)
+      },
+      (host, guest, converged) => {
+        // Y.js picks the winner by client id, which is random: read it off the merged document.
+        const merged = (objectById(converged.host, original!.id!) as MdtStroke).points
+        const hostWon = merged[0].x === original!.points[0].x + hostBy.x
+        kept = merged
+        ;(hostWon ? host : guest).undo()
+      },
+    )
+  })
+
+  runBothFixtures('keeps a note readable when whoever won two edits at once undoes', () => {
+    let id = ''
+    let kept = ''
+    editAtOnce(
+      'NOTEBOTH',
+      adoptDrawn,
+      (actions, route) => {
+        const note = firstNote(route)
+        id = note.id!
+        actions.updateObject(id, { ...note, text: 'mine' })
+      },
+      (actions, route) => {
+        const note = firstNote(route)
+        actions.updateObject(note.id!, { ...note, text: 'theirs' })
+      },
+      (host, guest) => {
+        expect(whole(host)).toBe(true)
+        expect(whole(guest)).toBe(true)
+        expect((objectById(host, id) as MdtNote).text).toBe(kept)
+        expect(guest.objects).toEqual(host.objects)
+      },
+      (host, guest, converged) => {
+        kept = (objectById(converged.host, id) as MdtNote).text
+        ;(kept === 'mine' ? host : guest).undo()
+      },
+    )
+  })
+
+  runBothFixtures('keeps a peer’s colour change made while I moved the stroke', () => {
+    let id = ''
+    editAtOnce(
+      'MOVECOLR',
+      adoptDrawn,
+      (actions, route) => {
+        id = firstStroke(route).id!
+        actions.moveObject(id, { x: 50, y: 0 })
+      },
+      (actions, route) => {
+        const stroke = firstStroke(route)
+        actions.updateObject(stroke.id!, { ...stroke, color: '4ade80' })
+      },
+      (host, guest) => {
+        // `updateObject` writes every field, `points` too, so which points win is Y.js's call. The
+        // colour is the guest's alone, because the move wrote `points` and nothing else.
+        expect((objectById(host, id) as MdtStroke).color).toBe('4ade80')
+        expect(guest.objects).toEqual(host.objects)
+      },
+    )
+  })
+
+  it('still takes back, in one undo, a marker set again after None', () => {
+    // The filter is scoped to objects: applied to every key, it would keep this marker, whose key
+    // had a value before None deleted it.
+    const ref = packA[0]
+    const { result } = mount()
+    act(() => result.current.actions.setMarker(ref, 8))
+    act(() => result.current.actions.setMarker(ref, null))
+    act(() => result.current.actions.setMarker(ref, 3))
+    act(() => result.current.actions.undo())
+    expect(result.current.route.markers).toEqual({})
+  })
+})
+
 describe('Undoing my own marker edits', () => {
   const ref = packA[0]
   const key = cloneKey(ref.enemyIdx, ref.cloneIdx)

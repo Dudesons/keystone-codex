@@ -86,6 +86,29 @@ export const OBJECT_EDIT = 'object-edit'
  */
 export const MARKER_EDIT = 'marker-edit'
 
+/**
+ * Whether undo may delete `item`, the `UndoManager`'s `deleteFilter`. It may not when `item` is a
+ * field of a stored object, overwrote an earlier value, and is still the field's value.
+ *
+ * Undo puts earlier values back before it deletes anything (`yjs/src/utils/UndoManager.js:99-109`),
+ * and putting one back overwrites `item`. So `item` is still the value here only when Yjs refused to
+ * put the earlier one back, because another peer wrote the field since or at the same instant
+ * (`yjs/src/structs/Item.js:209-221`). Deleting it then would leave the field with no value on every
+ * peer: a stroke with no `points`, which neither the map nor the export can draw.
+ *
+ * Objects only. A marker key with no value is a mob with no marker, which is a state a route can be
+ * in, and the same test on a marker would also keep a marker set again after *None* deleted its
+ * key, which undo must take off.
+ */
+export function undoMayDelete(item: Y.Item): boolean {
+  if (item.parentSub === null || item.left === null) return true
+  const object = item.parent
+  if (!(object instanceof Y.Map)) return true
+  const objects = object._item?.parent
+  if (!(objects instanceof Y.Array) || objects._item?.parentSub !== 'objects') return true
+  return object._map.get(item.parentSub) !== item
+}
+
 interface PullShape {
   color: string
   clones: Y.Array<string>
@@ -716,12 +739,15 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
    * keystrokes; it is wrong for a drawing tool, where each add, move or delete is its own
    * deliberate act and toolbar clicks or a drawing gesture can easily land two edits inside that
    * window — merging them would make one undo press take back two.
+   *
+   * `deleteFilter` keeps a field of an object that an undo could not take back: see `undoMayDelete`.
    */
   const undoManager = useMemo(
     () =>
       new Y.UndoManager(doc.getMap('route'), {
         trackedOrigins: new Set([OBJECT_EDIT, MARKER_EDIT]),
         captureTimeout: 0,
+        deleteFilter: undoMayDelete,
       }),
     [doc],
   )
