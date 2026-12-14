@@ -34,6 +34,11 @@ test('a link carries a route into another browser', async ({ page, browser }) =>
     await second.getByRole('button', { name: 'Load this route' }).click()
     await expect(second.getByText('PULLS · 2')).toBeVisible()
     await expect(second.getByText('This link carries a route')).toHaveCount(0)
+
+    // Added beside the route the second browser had, not over it.
+    await second.getByRole('button', { name: 'Routes', exact: true }).click()
+    await expect(second.getByTestId('route-list').getByRole('button', { name: 'New route', exact: true })).toBeVisible()
+    await expect(second.getByTestId('route-list').getByRole('button', { name: 'New route 2' })).toHaveAttribute('aria-current', 'true')
   } finally {
     await context.close()
   }
@@ -52,7 +57,7 @@ test('a link declined leaves the local route alone', async ({ page, browser }) =
   const second = await context.newPage()
   try {
     await second.goto(link)
-    await second.getByRole('button', { name: 'Keep mine' }).click()
+    await second.getByRole('button', { name: 'Not now' }).click()
     await expect(second.getByText('This link carries a route')).toHaveCount(0)
     // Still the fresh document it arrived with.
     await expect(second.getByText('PULLS · 1')).toBeVisible()

@@ -85,7 +85,7 @@ describe('A route carried by a link', () => {
     const onAcceptRoute = vi.fn()
     const onDeclineRoute = vi.fn()
     mount({ pendingRoute: 'PAYLOAD', onAcceptRoute, onDeclineRoute })
-    fireEvent.click(screen.getByRole('button', { name: 'Keep mine' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }))
     expect(onDeclineRoute).toHaveBeenCalledOnce()
     expect(onAcceptRoute).not.toHaveBeenCalled()
   })
@@ -94,14 +94,24 @@ describe('A route carried by a link', () => {
     mount({ pendingRoute: 'PAYLOAD', collab: connected })
     expect(screen.getByRole('dialog')).toBeDefined()
   })
+
+  it('says a route loaded outside a session joins the reader’s routes', () => {
+    mount({ pendingRoute: 'PAYLOAD' })
+    expect(screen.getByRole('dialog').textContent).toMatch(/adds it to your routes/)
+  })
+
+  it('says a route loaded during a session replaces the shared one, for everyone', () => {
+    mount({ pendingRoute: 'PAYLOAD', collab: connected })
+    expect(screen.getByRole('dialog').textContent).toMatch(/replaces the session’s route, for everyone/)
+  })
 })
 
 describe('An invitation carried by a link', () => {
-  it('names the room and warns that the local route is set aside', () => {
+  it("names the room and says the reader's routes stay as they are", () => {
     mount({ pendingRoom: 'ABC123' })
     const dialog = screen.getByRole('dialog')
     expect(dialog.textContent).toContain('ABC123')
-    expect(dialog.textContent).toMatch(/set aside/i)
+    expect(dialog.textContent).toMatch(/stay as they are/i)
   })
 
   it('carries the name field, so joining needs no hunt through the panel', () => {
@@ -142,9 +152,8 @@ describe('An invitation carried by a link', () => {
   })
 
   it('outranks a route on a link carrying both', () => {
-    // Joining replaces the document from the peer, so applying a route first is work thrown
-    // away. The page already nulls one of them; the precedence lives here too so the component
-    // is answerable on its own terms.
+    // Two cards at once is a choice nobody asked for. The page already nulls one of them; the
+    // precedence lives here too so the component is answerable on its own terms.
     mount({ pendingRoom: 'ABC123', pendingRoute: 'PAYLOAD' })
     expect(screen.getByRole('dialog').textContent).not.toContain('This link carries a route')
     expect(screen.getByRole('dialog').textContent).toContain('ABC123')

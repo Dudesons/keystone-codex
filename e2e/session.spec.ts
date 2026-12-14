@@ -121,7 +121,7 @@ test('two viewports of different sizes agree where a cursor points', async ({ br
   await narrow.close()
 })
 
-test('a local route is set aside on joining and given back on leaving', async ({ page }) => {
+test('a local route is untouched by a session joined, and a kept copy is there after leaving', async ({ page }) => {
   const slug = await firstDungeonSlug(page)
   const room = roomCode()
 
@@ -136,12 +136,20 @@ test('a local route is set aside on joining and given back on leaving', async ({
 
   await acceptInvitation(page, slug, room, 'Guest')
 
-  // The room is empty, so its own fresh route replaces the draft — name cleared, one pull again.
-  // Losing this is losing someone's work.
+  // The room is empty, so its own fresh route is on screen in place of the draft — name cleared,
+  // one pull again. Losing this is losing someone's work.
   await expect(page.getByPlaceholder('Route name')).not.toHaveValue('LOCAL DRAFT')
   await expect(page.getByText('PULLS · 1')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Keep a copy' }).click()
+  await expect(page.getByText('“New route” added to your routes.')).toBeVisible()
 
   await page.getByRole('button', { name: 'Leave' }).click()
   await expect(page.getByPlaceholder('Route name')).toHaveValue('LOCAL DRAFT')
   await expect(page.getByText('PULLS · 2')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Routes', exact: true }).click()
+  const routes = page.getByTestId('route-list')
+  await expect(routes.getByRole('button', { name: 'LOCAL DRAFT' })).toHaveAttribute('aria-current', 'true')
+  await expect(routes.getByRole('button', { name: 'New route', exact: true })).toBeVisible()
 })

@@ -49,11 +49,11 @@ export default function ArrivalDialog({
   // `?room=` stays in the address after joining, so a reload offers the invitation again rather
   // than reconnecting silently. That is right for the parameter and wrong for a dialog: keyed on
   // it alone this would sit over the session it had just opened. A route is not gated the same
-  // way — one can be offered during a session, and joining a peer is what would discard it.
+  // way: one can be offered during a session, where loading it replaces the session's route.
   const room = collab.status === 'off' ? pendingRoom : null
-  // A room outranks a route. Joining replaces the document from the peer anyway, so applying a
-  // route first is work immediately thrown away. The page already nulls one of the two; the
-  // precedence is repeated here so the component answers for itself rather than for its caller.
+  // A room outranks a route: two cards at once is a choice nobody asked for. The page already
+  // nulls one of the two; the precedence is repeated here so the component answers for itself
+  // rather than for its caller.
   const offeredRoute = room ? null : pendingRoute ?? null
   /** What is on offer, so a link naming a different room or route places focus afresh. */
   const offer = room ?? offeredRoute
@@ -131,7 +131,7 @@ export default function ArrivalDialog({
           </>
         ) : (
           <>
-            <p className="mt-2 text-xs text-ink-300">{t('route.routeOffer')}</p>
+            <p className="mt-2 text-xs text-ink-300">{t(collab.status === 'off' ? 'route.routeOffer' : 'route.routeOfferInSession')}</p>
             <div className="mt-3 flex gap-2">
               <button
                 ref={primaryRef}

@@ -254,14 +254,14 @@ describe('Arriving with an invitation link', () => {
     expect(await screen.findByRole('dialog')).toBeDefined()
     expect(screen.queryByRole('heading', { name: 'BOSSES' })).toBeNull()
     expect(container.textContent).toContain('ABC123')
-    expect(container.textContent).toMatch(/set aside/i)
+    expect(container.textContent).toMatch(/stay as they are/i)
   })
 
   it('shows the invitation straight away when the link already points at the route address', async () => {
     const { container } = await openEn(at(`/d/${SLUG}/route?room=ABC123`))
     expect(await screen.findByRole('dialog')).toBeDefined()
     expect(container.textContent).toContain('ABC123')
-    expect(container.textContent).toMatch(/set aside/i)
+    expect(container.textContent).toMatch(/stay as they are/i)
   })
 })
 
@@ -1378,14 +1378,13 @@ describe('Arriving with a route link', () => {
 
   it('drops the offer when it is declined, and loads nothing', async () => {
     const { container } = await openEn(withRoute(`/d/${SLUG}/route`))
-    fireEvent.click(await screen.findByRole('button', { name: 'Keep mine' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Not now' }))
     expect(container.textContent).not.toContain('This link carries a route')
     expect(screen.getByText('PULLS · 1')).toBeDefined()
   })
 
   it('shows only the room invitation when the link carries both', async () => {
-    // Joining replaces the document from the peer, so applying a route first is work thrown
-    // away — and two cards at once is a choice nobody asked for.
+    // Two cards at once is a choice nobody asked for, and joining is what the link is for.
     const { container } = await openEn(withRoute(`/d/${SLUG}/route?room=ABC123`))
     expect(await screen.findByRole('dialog')).toBeDefined()
     expect(container.textContent).not.toContain('This link carries a route')
@@ -1393,8 +1392,9 @@ describe('Arriving with a route link', () => {
   })
 
   it('refuses a route meant for another dungeon, naming it', async () => {
-    // Inherited from the guard in `importRoute`, not added here — the offer is accepted and the
-    // import refuses it. Kept because it is the test that would notice that guard being moved.
+    // The guard is the route list's own: outside a session the offer is accepted through
+    // `add`, which refuses it as `importRoute` does inside one. This is the test that would
+    // notice `add`'s copy of that guard being moved.
     const other = [...getLookup('murder-row')!.packs.values()].slice(0, 2)
     const foreign = encodeMdtString(
       routeToLua({
@@ -1677,5 +1677,15 @@ describe('On the route page, what brings the mob column forward', () => {
       expect(pressed(group, 'Mob & tools')).toBe('true')
       expect(screen.getByTestId('mob-panel').hidden).toBe(false)
     })
+  })
+})
+
+describe('The route list', () => {
+  it('makes a new route from the route panel and opens it', async () => {
+    await openEn(at(`/d/${SLUG}/route`))
+    await loaded()
+    fireEvent.click(screen.getByRole('button', { name: 'Routes' }))
+    fireEvent.click(screen.getByRole('button', { name: '+ New route' }))
+    expect(screen.getByDisplayValue('New route 2')).toBeDefined()
   })
 })
