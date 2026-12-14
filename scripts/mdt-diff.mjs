@@ -13,7 +13,7 @@
 const META_FIELDS = ['mdtIndex', 'mapID', 'teleportId', 'totalCount', 'sublevelCount', 'englishName']
 
 /** The per-mob scalar fields diffOneMob compares directly, field by field. */
-const MOB_SCALAR_FIELDS = ['count', 'health', 'level', 'isBoss', 'scale']
+const MOB_SCALAR_FIELDS = ['count', 'health', 'level', 'isBoss', 'scale', 'ignoreFortified']
 
 /**
  * Distance, in MDT map units, above which a moved clone is worth naming rather than folded
