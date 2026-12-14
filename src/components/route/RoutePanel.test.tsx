@@ -1125,6 +1125,23 @@ describe('The route list', () => {
     expect(calls).toEqual(expect.arrayContaining(['create()', 'duplicate()', 'remove()']))
   })
 
+  it('shows the message of a list action that refuses', () => {
+    const { actions, listActions } = recorder()
+    mount({
+      routeList: twoRoutes,
+      actions,
+      listActions: {
+        ...listActions,
+        create: () => {
+          throw new MdtUserError('wrongDungeon', { slug: 'murder-row' })
+        },
+      },
+    })
+    openList()
+    fireEvent.click(inList('+ New route'))
+    expect(screen.getByText(/This route is for Murder Row\./)).toBeDefined()
+  })
+
   it('is frozen during a session', () => {
     mount({ routeList: { ...twoRoutes, locked: true } })
     expect((screen.getByRole('button', { name: 'Routes' }) as HTMLButtonElement).disabled).toBe(true)
@@ -1139,6 +1156,22 @@ describe('Keeping a copy of the room’s route', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Keep a copy' }))
     expect(calls).toContain('keepCopy()')
     expect(await screen.findByText('“Kept route” added to your routes.')).toBeDefined()
+  })
+
+  it('is not offered before the room’s route has arrived', () => {
+    mount({
+      collab: { ...asGuest, status: 'connecting', synced: false },
+      route: emptyRoute(SLUG, MDT_INDEX),
+    })
+    expect(screen.queryByRole('button', { name: 'Keep a copy' })).toBeNull()
+  })
+
+  it('is offered to a paused guest, who holds the route though not synced', () => {
+    mount({
+      collab: { ...asGuest, status: 'paused', synced: false },
+      route: emptyRoute(SLUG, MDT_INDEX),
+    })
+    expect(screen.getByRole('button', { name: 'Keep a copy' })).toBeDefined()
   })
 
   it('is not offered to a host, whose route is already its own', () => {

@@ -217,6 +217,12 @@ export default function RoutePanel({
   /** Whether anything has been pulled yet — a route with no clones is nothing to show. */
   const hasRoute = route.pulls.some((pull) => pull.clones.length > 0)
 
+  /**
+   * A guest whose room's route has not arrived holds an empty document. A paused guest is not
+   * waiting: it holds the route, though pausing leaves it unsynced.
+   */
+  const awaitingRoom = collab.status !== 'paused' && collab.mode === 'guest' && !collab.synced && !hasRoute
+
   /** Distinct mobs in a pull, with their unit count. */
   const pullMobs = useMemo(() => {
     return route.pulls.map((pull) => {
@@ -403,7 +409,7 @@ export default function RoutePanel({
 
       {/* A pause is a decision, not a failure: "fetching the route" would be a lie while the
           socket is closed on purpose. */}
-      {collab.status !== 'paused' && collab.mode === 'guest' && !collab.synced && !hasRoute && (
+      {awaitingRoom && (
         <p className="rounded border border-ink-700 bg-ink-850 px-3 py-2 text-xs text-ink-400">
           {t('collab.awaitingRoom')}
         </p>
@@ -560,7 +566,7 @@ export default function RoutePanel({
         onResumeRoom={onResumeRoom}
         onSetIdentity={onSetIdentity}
         onKeepCopy={
-          collab.mode === 'guest'
+          collab.mode === 'guest' && !awaitingRoom
             ? () => {
                 try {
                   setMessage({ kind: 'ok', text: t('collab.copyKept', { name: listActions.keepCopy() }) })
