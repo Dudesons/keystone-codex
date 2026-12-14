@@ -89,7 +89,7 @@ Taken with Damien, 2026-12-14.
    `uid` it has: an imported route keeps the one it came with, and a route made here has none. The
    export stays read-only. Giving a route a `uid` on export, as `GetRouteExportData` does, would apply
    to both exports and has to write to storage and to the Y.js document, in a session too. It is filed
-   as its own issue.
+   as #110.
 
 ## Design
 
@@ -229,7 +229,7 @@ in-game re-import after a codec change, and only Damien can run it.
 ## Not here
 
 - Giving a route a `uid` (and an author) on export, as `GetRouteExportData` does. That covers both
-  exports and is filed as its own issue.
+  exports: #110.
 - A search box over the routes, and ticks kept between two openings.
 - A `?route=` link carrying a batch. The import reads one, but a batch string is long, and links are
   already measured against Discord's limit (`LINK_LIMIT`).
