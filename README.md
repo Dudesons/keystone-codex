@@ -235,7 +235,7 @@ set, and a route imported from MDT shows the ones it carries.
 
 *Arrow*, *Line* and *Draw* take one of eight colours and three widths; the choice is yours alone and is
 not part of the route, so two people in a session each keep their own. *Line* draws straight from where you
-press to where you let go. *Note* drops a pin carrying text. *Select* edits what is already there, and drag
+press to where you let go. *Note* drops a pin carrying text. *Select* edits what is already there, and a drag
 moves a stroke, an arrow, a line or a pin; a session sees the move once you let go. *Erase* removes one
 object, and *Delete all drawings* removes every stroke and note at once, everyone's in a session.
 `Ctrl+Z` / `Ctrl+Shift+Z` undo and redo, a deletion of every drawing included. `Escape` drops both the
