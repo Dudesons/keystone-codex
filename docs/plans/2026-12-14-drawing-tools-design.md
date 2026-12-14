@@ -49,7 +49,8 @@ Read at `ptr-12.2` (c5c9ceb), in the read-only clone.
 
 ## Decisions
 
-Damien chose each of decisions 2, 3, 5 and 6 over the alternatives listed with it.
+Damien chose each of decisions 2, 3, 5 and 6 over the alternatives listed with it, and chose to
+close the undo hole of decision 7 here rather than in an issue of its own.
 
 ### 1. A line tool
 
@@ -154,6 +155,22 @@ reapplies it.
 - **Undoing a clear brings back what the clear deleted, and only that.** A stroke a peer draws
   during or after the clear stays through the undo, and through a redo of the clear.
 - **A peer's colour change survives a move**, because a move writes `points` or `at` alone.
+- **Undo never empties a key.** When two peers set one key of a `Y.Map` at the same instant, the
+  losing value is deleted as the two merge. If the winner then undoes, Yjs deletes the winning
+  value and refuses to restore the one before it, because the loser stands in the way
+  (`Item.js:207-222`): the key is left with no value on both peers. For a move that is a stroke
+  with no `points`, which the map and the export cannot draw. A probe on a real `Y.Doc` showed it,
+  and showed the same hole in `updateObject`, which writes every field. The `UndoManager` therefore
+  takes a `deleteFilter` (`node_modules/yjs/src/utils/UndoManager.js:106`) that refuses one
+  deletion: a value that overwrote another and is still its key's value. Undo reaches that case
+  only when Yjs could not put the older value back, so the filter keeps the winner's value instead
+  of nothing. A key an edit created from nothing still goes on undo. The filter serves markers
+  too: two peers marking one mob at once, then the winner undoing, now keeps the winner's marker,
+  where it used to remove the mob's marker altogether.
+- **An undo with nothing to take back passes to the edit before it.** Yjs pops stack items until
+  one changes something (`UndoManager.js:63-111`). When a peer's edit makes mine impossible to take
+  back, one `Ctrl+Z` therefore takes back my previous edit. This was already true of every object
+  and marker edit, and stays true.
 - **The accepted cost.** A peer who moves an object at the same instant as a clear loses that
   move, since the clear deletes the object. It is the family `mergePull` already records
   (`useRouteDoc.ts:769-773`): a peer deleting what someone else is editing.
@@ -174,6 +191,8 @@ The glyphs follow the strip's: `╱` for the line, `🗑` for the button.
 
 - Text boxes: #57.
 - Floors: #19.
+- Selecting, moving or erasing an imported object before any edit has adopted the preset's
+  objects: #106. Until then an imported object has no id, and no gesture can name it.
 - A peer seeing a move while it is dragged. MDT shows none either.
 - Selecting several objects, or moving several at once.
 
@@ -190,6 +209,9 @@ The glyphs follow the strip's: `╱` for the line, `🗑` for the button.
   - Undo never takes back a peer's edit: a peer's move over mine, a stroke a peer draws during and
     after a clear, then the clear undone and redone.
   - A peer's colour change survives a concurrent move.
+  - Two peers moving one stroke at once, then the winner undoing, leaves the stroke drawable on
+    both; the same for two note edits at once, and for two markers set on one mob at once.
+  - A solo move still undoes and redoes, and an edit that added a key still loses it on undo.
 - **Components, jsdom.**
   - `ObjectToolbar`: the Line tool, the brush under it, and the clear button disabled with nothing
     to clear.
@@ -204,7 +226,8 @@ The glyphs follow the strip's: `╱` for the line, `🗑` for the button.
   Select. The built-in browser serves the main checkout rather than this worktree, so it cannot
   check this branch.
 - **In the game, by Damien.** The steps go in the pull request: a line drawn here, a preset's stroke
-  moved here, and a cleared map, each exported and imported into MDT.
+  moved here, and a cleared map, each exported and imported into MDT. Until #106, moving a preset's
+  stroke needs an edit first, such as drawing a line, so that the preset's objects carry ids.
 - **Docs.** The README's *Drawing on the map* names the line, the move and the clear. The testing
   skill names the new end-to-end scenario.
 
@@ -213,7 +236,7 @@ The glyphs follow the strip's: `╱` for the line, `🗑` for the button.
 | File | Change |
 | --- | --- |
 | `src/lib/mdt/objects.ts` | the pure translation |
-| `src/lib/mdt/useRouteDoc.ts` | `moveObject`, `clearObjects` |
+| `src/lib/mdt/useRouteDoc.ts` | `moveObject`, `clearObjects`, the `UndoManager`'s `deleteFilter` |
 | `src/components/map/useObjectDrag.ts` (new) | the drag gesture shared by pins and bands |
 | `src/components/map/NoteLayer.tsx` | the shared drag, reporting a translation |
 | `src/components/map/ObjectLayer.tsx` | the drag on a band, the translated preview, `scale` |
