@@ -84,6 +84,7 @@ export const fr: Dictionary = {
   'dungeon.backHome': 'Retour à l’accueil',
   'dungeon.noMobs': 'La version de développement de MDT n’a encore aucun mob pour ce donjon.',
   'dungeon.route': 'route « {name} »',
+  'dungeon.keyLevel': 'Niveau de clé',
   'tab.overview': 'Résumé',
   'tab.codex': 'Codex',
   'tab.route': 'Route',

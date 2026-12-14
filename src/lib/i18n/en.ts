@@ -82,6 +82,7 @@ export const en = {
   'dungeon.backHome': 'Back to home',
   'dungeon.noMobs': 'MDT’s development version has no mobs for this dungeon yet.',
   'dungeon.route': 'route “{name}”',
+  'dungeon.keyLevel': 'Key level',
   'tab.overview': 'Overview',
   'tab.codex': 'Codex',
   'tab.route': 'Route',
