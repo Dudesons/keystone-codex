@@ -17,7 +17,8 @@ import { cloneKey, getLookup } from '../data'
 import type { Peer } from '../collab/presence'
 import type { LuaTable, LuaValue } from './cbor'
 import { luaToMarkers } from './markers'
-import { luaToObjects, type MdtNote, type MdtObject } from './objects'
+import { luaToObjects, type MdtNote, type MdtObject, type MdtStroke } from './objects'
+import { toPixels } from '../geometry'
 import { MdtUserError } from './errors'
 import { decodeMdtString, encodeMdtString } from './string'
 import { emptyRoute, luaToRoute, nextColor, routeToLua, type Route } from './route'
@@ -132,14 +133,15 @@ async function twoPeers(room: string, setUp: (actions: RouteActions) => void) {
  * 'leaves one object, not two, when two peers edit the same one at once'), so two edits written back
  * to back are sequential, however close. Pausing both sessions takes them off that channel, and
  * resuming has each publish its whole state to the other: that makes the two edits concurrent in
- * Y.js's sense. The host builds its route with `setUp` once both are in the room. A test that
+ * Y.js's sense. The host builds its route with `setUp` once both are in the room. Each edit is
+ * handed its own peer's route as it stands, for the ids it needs. A test that
  * needs to act on the converged document gives `afterwards`, which runs once both have resumed.
  */
 function editAtOnce(
   room: string,
   setUp: (actions: RouteActions) => void,
-  hostEdit: (actions: RouteActions) => void,
-  guestEdit: (actions: RouteActions) => void,
+  hostEdit: (actions: RouteActions, route: Route) => void,
+  guestEdit: (actions: RouteActions, route: Route) => void,
   check: (host: Route, guest: Route) => void,
   afterwards?: (host: RouteActions, guest: RouteActions, converged: { host: Route; guest: Route }) => void,
 ) {
@@ -157,8 +159,8 @@ function editAtOnce(
     expect(host.result.current.collab.status).toBe('paused')
     expect(guest.result.current.collab.status).toBe('paused')
 
-    act(() => hostEdit(host.result.current.actions))
-    act(() => guestEdit(guest.result.current.actions))
+    act(() => hostEdit(host.result.current.actions, host.result.current.route))
+    act(() => guestEdit(guest.result.current.actions, guest.result.current.route))
 
     act(() => host.result.current.resumeRoom())
     act(() => guest.result.current.resumeRoom())
@@ -236,6 +238,37 @@ const drawnHere = (() => {
   table.set('objects', objects)
   return encodeMdtString(table)
 })()
+
+/** A line as the Line tool draws one: two points, MDT's stroke defaults. */
+const aLine = (): MdtStroke => ({
+  kind: 'stroke',
+  points: [
+    { x: 10, y: 20 },
+    { x: 30, y: 40 },
+  ],
+  sublevel: 1,
+  color: 'ff365c',
+  size: 7,
+  smooth: true,
+  layer: -8,
+  isArrow: false,
+})
+
+const aNote = (text = 'here'): MdtNote => ({ kind: 'note', at: { x: 5, y: 6 }, sublevel: 1, text })
+
+const objectById = (route: Route, id: string) => route.objects.find((o) => o.id === id)
+
+/**
+ * Imports `drawnHere` and adopts its objects, so that each carries an id, with this session's undo
+ * stack left empty: the note added to adopt them is undone at once. Where a test's undo must reach
+ * one edit and nothing before it, a stack holding the edit that made the object would let an undo
+ * that changes nothing pass on to that edit and delete the object (`UndoManager.js:63-111`).
+ */
+function adoptDrawn(actions: RouteActions) {
+  actions.importRoute(drawnHere)
+  actions.addObject(aNote('adopt'))
+  actions.undo()
+}
 
 /**
  * A real MDT export carrying raid target markers: see `__fixtures__/README.md`. It is mounted on
@@ -1826,6 +1859,127 @@ describe('Objects in the document', () => {
 
     // No source, therefore none: a stale adopted array must not outlive the source it came from.
     expect(result.current.route.objects).toEqual([])
+  })
+})
+
+describe('Moving an object', () => {
+  it('moves a stroke’s points, and nothing else', () => {
+    const { result } = mount()
+    let id = ''
+    act(() => void (id = result.current.actions.addObject(aLine())))
+    act(() => result.current.actions.moveObject(id, { x: 3, y: -4 }))
+    expect(objectById(result.current.route, id)).toEqual({
+      ...aLine(),
+      id,
+      points: [
+        { x: 13, y: 16 },
+        { x: 33, y: 36 },
+      ],
+    })
+  })
+
+  it('moves a note’s position, and nothing else', () => {
+    const { result } = mount()
+    let id = ''
+    act(() => void (id = result.current.actions.addObject(aNote())))
+    act(() => result.current.actions.moveObject(id, { x: -5, y: 10 }))
+    expect(objectById(result.current.route, id)).toEqual({ ...aNote(), id, at: { x: 0, y: 16 } })
+  })
+
+  it('takes a move back in one undo, and puts it back in one redo', () => {
+    const { result } = mount()
+    let id = ''
+    act(() => void (id = result.current.actions.addObject(aLine())))
+    act(() => result.current.actions.moveObject(id, { x: 3, y: -4 }))
+    act(() => result.current.actions.undo())
+    expect((objectById(result.current.route, id) as MdtStroke).points).toEqual(aLine().points)
+    act(() => result.current.actions.redo())
+    expect((objectById(result.current.route, id) as MdtStroke).points).toEqual([
+      { x: 13, y: 16 },
+      { x: 33, y: 36 },
+    ])
+  })
+
+  it('writes nothing for a move that went nowhere', () => {
+    const { result } = mount()
+    let id = ''
+    act(() => void (id = result.current.actions.addObject(aLine())))
+    act(() => result.current.actions.moveObject(id, { x: 0, y: 0 }))
+    // One undo reaches the add: the move left no step of its own.
+    act(() => result.current.actions.undo())
+    expect(result.current.route.objects).toEqual([])
+  })
+
+  it('does nothing for an object that is not there', () => {
+    const { result } = mount()
+    act(() => void result.current.actions.addObject(aLine()))
+    const before = result.current.route.objects
+    act(() => result.current.actions.moveObject('nobody:0', { x: 1, y: 1 }))
+    expect(result.current.route.objects).toEqual(before)
+    act(() => result.current.actions.undo())
+    expect(result.current.route.objects).toEqual([])
+  })
+
+  runBothFixtures('exports a moved preset stroke where the move put it', () => {
+    const { result } = mount()
+    act(() => adoptDrawn(result.current.actions))
+    const stroke = result.current.route.objects.find((o): o is MdtStroke => o.kind === 'stroke' && !o.isArrow)!
+    // Whole MDT units, so the reread lands on the moved points to six places.
+    act(() => result.current.actions.moveObject(stroke.id!, toPixels(10, -5)))
+
+    const out = routeToLua(result.current.route)
+    const original = asTable(result.current.route.source!.get('objects'))!
+    expect([...asTable(out.get('objects'))!.values()]).not.toContain(original.get(stroke.from!))
+    const moved = (objectById(result.current.route, stroke.id!) as MdtStroke).points
+    const reread = luaToObjects(out).find(
+      (o): o is MdtStroke => o.kind === 'stroke' && Math.abs(o.points[0].x - moved[0].x) < 1e-6,
+    )!
+    reread.points.forEach((p, i) => {
+      expect(p.x).toBeCloseTo(moved[i].x, 6)
+      expect(p.y).toBeCloseTo(moved[i].y, 6)
+    })
+  })
+
+  it('moves an object for a peer in the session', async () => {
+    let id = ''
+    const { host, guest } = await twoPeers('MOVESYNC', (actions) => void (id = actions.addObject(aLine())))
+    await waitFor(() => expect(guest.result.current.route.objects).toHaveLength(1))
+
+    act(() => host.result.current.actions.moveObject(id, { x: 3, y: -4 }))
+
+    await waitFor(() =>
+      expect((objectById(guest.result.current.route, id) as MdtStroke).points).toEqual([
+        { x: 13, y: 16 },
+        { x: 33, y: 36 },
+      ]),
+    )
+    host.unmount()
+    guest.unmount()
+  })
+
+  it('leaves a peer’s later move alone when I undo mine', async () => {
+    // The guest draws the line, so the host's stack holds the host's move and nothing else.
+    const { host, guest } = await twoPeers('MOVEOVER', () => {})
+    let id = ''
+    act(() => void (id = guest.result.current.actions.addObject(aLine())))
+    await waitFor(() => expect(host.result.current.route.objects).toHaveLength(1))
+    const pointsOf = (route: Route) => (objectById(route, id) as MdtStroke).points
+
+    act(() => host.result.current.actions.moveObject(id, { x: 100, y: 0 }))
+    await waitFor(() => expect(pointsOf(guest.result.current.route)[0]).toEqual({ x: 110, y: 20 }))
+    act(() => guest.result.current.actions.moveObject(id, { x: 0, y: 50 }))
+    const theirs = [
+      { x: 110, y: 70 },
+      { x: 130, y: 90 },
+    ]
+    await waitFor(() => expect(pointsOf(host.result.current.route)).toEqual(theirs))
+
+    act(() => host.result.current.actions.undo())
+
+    expect(pointsOf(host.result.current.route)).toEqual(theirs)
+    await waitFor(() => expect(pointsOf(guest.result.current.route)).toEqual(theirs))
+    host.unmount()
+    guest.unmount()
   })
 })
 

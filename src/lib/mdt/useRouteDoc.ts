@@ -21,7 +21,7 @@ import type { Point } from '../geometry'
 import { decodeMdtString, encodeMdtString } from './string'
 import { DEFAULT_ROUTE_NAME, emptyRoute, insertColor, luaToRoute, nextColor, routeToLua, type Pull, type Route } from './route'
 import type { LuaTable } from './cbor'
-import { luaToObjects, type MdtObject } from './objects'
+import { luaToObjects, translateObject, type MdtObject } from './objects'
 import { luaToMarkers, type Markers, type RaidMarker } from './markers'
 import { readPeers, type Peer } from '../collab/presence'
 import { deleteRouteString, loadRoutes, newRouteId, readRouteString, retitle, saveRoute, uniqueName, writeIndex, writeRouteString, type RouteEntry, type StoredRoutes } from './routeStore'
@@ -178,8 +178,9 @@ const storeObject = (object: MdtObject, id: string): ObjectMap => {
  * schema check here would guard against a bug that would have to be in `storeObject` itself, not
  * against anything a peer or a malformed document can actually produce.
  */
-const readObjects = (stored: Y.Array<ObjectMap>): MdtObject[] =>
-  stored.toArray().map((map) => Object.fromEntries(map.entries()) as unknown as MdtObject)
+const readObject = (map: ObjectMap): MdtObject => Object.fromEntries(map.entries()) as unknown as MdtObject
+
+const readObjects = (stored: Y.Array<ObjectMap>): MdtObject[] => stored.toArray().map(readObject)
 
 const indexOfObject = (objects: Y.Array<ObjectMap>, id: string): number =>
   objects.toArray().findIndex((map) => map.get('id') === id)
@@ -361,6 +362,12 @@ export interface RouteActions {
   /** Replaces one object by identity. */
   updateObject(id: string, object: MdtObject): void
   removeObject(id: string): void
+  /**
+   * Moves one object by `by`, in map pixels. It writes a stroke's `points` or a note's `at` and no
+   * other field, so a peer's change to another field at the same moment survives it. A move of
+   * nothing writes nothing, and an id no object carries does nothing.
+   */
+  moveObject(id: string, by: Point): void
   /**
    * Sets one clone's raid marker, or takes it off with `null`. Adopts the preset's markers into the
    * document first, if that has not happened yet. An edit that changes nothing writes nothing.
@@ -947,6 +954,22 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
           const index = indexOfObject(objects, id)
           if (index >= 0) objects.delete(index, 1)
         }),
+
+      moveObject: (id, by) => {
+        // A press that never travelled is a click: no edit, and no undo step that takes back nothing.
+        if (by.x === 0 && by.y === 0) return
+        withObjects((objects) => {
+          const stored = objects.toArray().find((map) => map.get('id') === id)
+          if (!stored) return
+          // Read from the document, not from React state, which can lag behind a peer's edit.
+          const moved = translateObject(readObject(stored), by)
+          // One field, not the whole object as `updateObject` writes it: each field of a `Y.Map` is
+          // last-writer-wins, so writing the colour back too could undo a peer's colour change
+          // landing at the same moment.
+          if (moved.kind === 'note') stored.set('at', moved.at)
+          else stored.set('points', moved.points)
+        })
+      },
 
       setMarker: (ref, marker) => {
         // Nothing to change means nothing written: no adoption, and no undo step that takes back
