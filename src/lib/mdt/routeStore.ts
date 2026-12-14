@@ -1,8 +1,8 @@
 // ABOUTME: A dungeon's routes in localStorage: one key per route, an index naming their order and the
-// ABOUTME: current one, a repairing read, the old single-key migration, and importing routes by uid across dungeons.
+// ABOUTME: current one, a repairing read, the old single-key migration, imports by uid across dungeons, and the routes worth sharing.
 
 import { DEFAULT_ROUTE_NAME, luaToRoute } from './route'
-import type { CoveredRoute } from './routeBatch'
+import { hasContent, type CoveredRoute } from './routeBatch'
 import { decodeMdtString, encodeMdtString } from './string'
 
 /**
@@ -339,4 +339,36 @@ export function importRoutes(picks: ImportPick[]): ImportOutcome[] {
     writeIndex(slug, { current: current!, order: entries.map((e) => e.id) })
   }
   return outcomes
+}
+
+/** A stored route worth sharing, as the export list shows it. */
+export interface ShareableRoute {
+  id: string
+  name: string
+  /** How many pulls the route has, empty ones included, as the import list counts them. */
+  pulls: number
+  /** The route's stored MDT string. */
+  mdt: string
+}
+
+/**
+ * The dungeon's routes worth sharing, in list order: those `hasContent` passes, as MDT's *Multiple
+ * Routes* export lists them (`Modules/RouteBatch.lua:117-122`).
+ *
+ * Read through `loadRoutes`, so a route still under the key from before the list is migrated and
+ * listed. A reader has one in every dungeon not opened since the list arrived, and leaving it out would
+ * hide it from the export. That read writes what a visit writes, so call this from an event, never
+ * while rendering. A fresh dungeon's route, kept in memory until its first edit, has no key and is not
+ * listed. Neither is a key that does not decode, which `loadRoutes` already leaves out.
+ */
+export function shareableRoutes(slug: string): ShareableRoute[] {
+  const routes: ShareableRoute[] = []
+  for (const { id, name } of loadRoutes(slug).entries) {
+    const mdt = readRouteString(slug, id)
+    if (mdt === null) continue
+    const table = decodeMdtString(mdt).table
+    if (!hasContent(table)) continue
+    routes.push({ id, name, pulls: luaToRoute(table).pulls.length, mdt })
+  }
+  return routes
 }
