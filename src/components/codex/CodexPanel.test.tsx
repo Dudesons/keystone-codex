@@ -9,7 +9,8 @@ import { MemoryRouter } from 'react-router-dom'
 import { loadDungeon } from '../../lib/codex'
 import { getLookup } from '../../lib/data'
 import { getIndicators } from '../../lib/indicators'
-import { renderEn as renderEnBare } from '../../test/render'
+import { emptyHeadings } from '../../test/headings'
+import { renderEn as renderEnBare, renderFr as renderFrBare } from '../../test/render'
 import CodexPanel, { type PullRef } from './CodexPanel'
 
 afterEach(cleanup)
@@ -19,6 +20,8 @@ afterEach(cleanup)
 // unchanged; only the binding gains the router.
 const renderEn = (ui: ReactElement, options?: RenderOptions) =>
   renderEnBare(ui, { ...options, wrapper: MemoryRouter })
+const renderFr = (ui: ReactElement, options?: RenderOptions) =>
+  renderFrBare(ui, { ...options, wrapper: MemoryRouter })
 
 beforeAll(() => {
   // jsdom does not implement scrollIntoView; the panel calls it to follow the map.
@@ -27,7 +30,7 @@ beforeAll(() => {
 
 const SLUG = 'altar-of-fangs'
 // Awaited here rather than in a beforeAll: the lookup below is read while the file is collected.
-await Promise.all([loadDungeon(SLUG, 'en'), loadDungeon('den-of-nalorakk', 'en')])
+await Promise.all([loadDungeon(SLUG, 'en'), loadDungeon(SLUG, 'fr'), loadDungeon('den-of-nalorakk', 'en')])
 const lookup = getLookup(SLUG)!
 
 const props = (over: Partial<React.ComponentProps<typeof CodexPanel>> = {}) => ({
@@ -44,9 +47,17 @@ const props = (over: Partial<React.ComponentProps<typeof CodexPanel>> = {}) => (
 })
 
 describe('Default view', () => {
-  it("shows the dungeon's route plan", () => {
+  // Altar of Fangs' plan still holds what the scaffold wrote in both languages, two headings over
+  // help comments. Asking what is under each heading, rather than whether the box is there, keeps
+  // this true the day someone writes the plan.
+  it("shows no heading of the dungeon's plan with nothing under it", () => {
     const { container } = renderEn(<CodexPanel {...props()} />)
-    expect(container.textContent).toContain('Route plan')
+    expect(emptyHeadings(container.querySelector('section.prose-codex')?.innerHTML ?? '')).toEqual([])
+  })
+
+  it('shows none in French either, where the plan has its own template', () => {
+    const { container } = renderFr(<CodexPanel {...props()} />)
+    expect(emptyHeadings(container.querySelector('section.prose-codex')?.innerHTML ?? '')).toEqual([])
   })
 
   it('separates bosses from trash', () => {

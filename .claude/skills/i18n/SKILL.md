@@ -154,8 +154,19 @@ than from the pool. The subjects used to be *found* by scanning for content nobo
 translated, which works only while the translation is unfinished — the one thing it is meant to
 stop being. `263109-*` there is a written base with a deliberately half-finished `.fr.md` (trap
 translated, one of two notes translated, no prose), and `_dungeon.md` is a plan with no
-translation. **Keep them partial.** `270306-ritual-chieftain.md` in the same folder is a
-different fixture — the untouched scaffold stub, byte-checked by `content-stub.test.mjs`.
+translation — its route plan written, its affixes as the scaffold left them, and beside it a
+`.fr.md` that is the French template untouched. **Keep them partial.**
+`270306-ritual-chieftain.md` in the same folder is a different fixture — the untouched scaffold
+stub, byte-checked by `content-stub.test.mjs`.
+
+### A heading over nothing is no writing
+
+The plan template carries `## Route plan` and `## Affixes` over help comments, and every
+`_dungeon.fr.md` its French pair. `renderBlock` ([markdown.ts](../../../src/lib/markdown.ts))
+leaves out a heading with nothing under it, and `registerCards` counts a body of headings alone
+as no prose. That second half is the one the translation needs: headings in French are not a
+translation, so a French plan still left as the template falls back to a written English one
+instead of hiding it.
 
 ### A closed frontmatter vocabulary gets keys; free text does not
 

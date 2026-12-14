@@ -58,7 +58,9 @@ browser or locally, with a recipe per task ([en français](CONTRIBUTING.fr.md)).
 `content/<dungeon>/_dungeon.md` carries the timer, the summary, the route plan, and — where
 MDT's own encounter order is not usable — a `bosses:` list of npc ids giving the boss cards
 their reading order (King's Rest needs one: its Council of Tribes was re-added with new ids,
-so MDT's index alone would put King Dazar in the wrong place).
+so MDT's index alone would put King Dazar in the wrong place). A section of the plan still
+holding only the scaffold's help comment stays off the page, heading and all, until someone
+writes under it.
 
 ## Seasons
 

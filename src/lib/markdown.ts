@@ -1,5 +1,5 @@
-// ABOUTME: The one place a card's markdown becomes HTML, and the two things it refuses to emit.
-// ABOUTME: Raw HTML is escaped; a link or image with a scheme we do not serve loses its tag.
+// ABOUTME: The one place a card's markdown becomes HTML, and the three things it refuses to emit.
+// ABOUTME: Raw HTML is escaped; a link or image with an unserved scheme loses its tag; an empty section loses its heading.
 
 /**
  * Why a card's markdown is not rendered by `marked` alone.
@@ -23,7 +23,7 @@
  * markdown we render ourselves, and these two rules are the whole of what marked lets through.
  */
 
-import { Marked } from 'marked'
+import { Marked, type Token, type Tokens } from 'marked'
 
 const escapeHtml = (raw: string): string =>
   raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -65,13 +65,38 @@ export function isSafeHref(href: string): boolean {
   return !scheme || SERVED.has(scheme[1].toLowerCase())
 }
 
+/** A block that puts something on the page: anything but a heading or the space between blocks. */
+const isWriting = (token: Token): boolean => token.type !== 'heading' && token.type !== 'space'
+
+/**
+ * Whether the heading at `at` has anything under it, up to the next heading of its own level or
+ * above. A deeper heading on the way does not count, but the writing under it does.
+ */
+function sectionHoldsWriting(tokens: Token[], at: number): boolean {
+  const { depth } = tokens[at] as Tokens.Heading
+  for (const token of tokens.slice(at + 1)) {
+    if (token.type === 'heading' && (token as Tokens.Heading).depth <= depth) return false
+    if (isWriting(token)) return true
+  }
+  return false
+}
+
 /**
  * `false` hands the token back to marked's own renderer, so every link and image we do serve
  * is rendered by the default path and cannot drift from it — the refusals are the only code
  * here that produces output.
+ *
+ * A heading with nothing under it is a section nobody has written yet — the plan the scaffold
+ * writes is two of them over help comments — so it is left out of the tokens before they render.
+ * The tokens are marked's own, which is what keeps a `#` line inside a code block a line of code.
+ * The hook sees inline tokens too, for the one-line fields, and none of those is a heading.
  */
 const md = new Marked({ async: false })
 md.use({
+  hooks: {
+    processAllTokens: (tokens) =>
+      tokens.filter((token, i) => token.type !== 'heading' || sectionHoldsWriting(tokens, i)),
+  },
   renderer: {
     html(token) {
       return escapeHtml(token.text)
@@ -87,6 +112,9 @@ md.use({
 
 /** Block markdown: the prose under a card's frontmatter, and a dungeon's plan. */
 export const renderBlock = (body: string): string => md.parse(body.trim(), { async: false })
+
+/** Whether a body holds any writing: headings alone, whatever their number, hold none. */
+export const holdsWriting = (body: string): boolean => md.lexer(body).some(isWriting)
 
 /** Inline markdown: `trap`, a spell's `note`, a text tip — sentences inside a paragraph. */
 export const renderInline = (text: string): string => md.parseInline(text.trim(), { async: false })

@@ -2,7 +2,7 @@
 // ABOUTME: Every hostile case here is something a pull request could plausibly carry.
 
 import { describe, expect, it } from 'vitest'
-import { renderBlock, renderInline } from './markdown'
+import { holdsWriting, renderBlock, renderInline } from './markdown'
 
 /**
  * These tests are the barrier itself.
@@ -100,5 +100,47 @@ describe('Leaving legitimate markdown untouched', () => {
 
   it('renders the prose as blocks, not as one inline run', () => {
     expect(renderBlock('## Route plan\n\nPull it wide.')).toContain('<h2>Route plan</h2>')
+  })
+
+  it('leaves a code block alone, even a line in it that reads like a heading', () => {
+    expect(renderBlock('```\n# one\n# two\n```')).toBe('<pre><code># one\n# two\n</code></pre>\n')
+  })
+})
+
+/**
+ * A heading with nothing under it announces a section nobody has written. The plan the scaffold
+ * writes is two of them over help comments, which the content store strips before rendering.
+ */
+describe('Leaving out a heading with nothing under it', () => {
+  it('leaves out headings whose sections are empty', () => {
+    expect(renderBlock('## Route plan\n\n## Affixes\n')).toBe('')
+  })
+
+  it('keeps a written section and leaves out the empty one beside it', () => {
+    expect(renderBlock('## Route plan\n\nPull it wide.\n\n## Affixes\n')).toBe(
+      '<h2>Route plan</h2>\n<p>Pull it wide.</p>\n',
+    )
+  })
+
+  it('keeps a heading whose writing sits under a deeper one', () => {
+    expect(renderBlock('## Route plan\n\n### First pull\n\nPull it wide.')).toBe(
+      '<h2>Route plan</h2>\n<h3>First pull</h3>\n<p>Pull it wide.</p>\n',
+    )
+  })
+
+  it('leaves out a heading whose only subsection is empty', () => {
+    expect(renderBlock('## Route plan\n\n### First pull\n\n## Affixes\n\nFortified.')).toBe(
+      '<h2>Affixes</h2>\n<p>Fortified.</p>\n',
+    )
+  })
+})
+
+describe('holdsWriting', () => {
+  it('finds nothing in headings over empty sections', () => {
+    expect(holdsWriting('## Route plan\n\n## Affixes\n')).toBe(false)
+  })
+
+  it('finds a sentence under any of them', () => {
+    expect(holdsWriting('## Route plan\n\n## Affixes\n\nFortified.')).toBe(true)
   })
 })
