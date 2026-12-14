@@ -22,6 +22,10 @@ const mount = (over: Partial<React.ComponentProps<typeof ObjectToolbar>> = {}) =
       canRedo={false}
       onUndo={() => {}}
       onRedo={() => {}}
+      marker={8}
+      onMarker={() => {}}
+      canClearMarkers={false}
+      onClearMarkers={() => {}}
       {...over}
     />,
   )
@@ -29,7 +33,7 @@ const mount = (over: Partial<React.ComponentProps<typeof ObjectToolbar>> = {}) =
 describe('ObjectToolbar', () => {
   it('offers every tool', () => {
     mount()
-    for (const name of ['Note', 'Arrow', 'Draw', 'Select', 'Erase']) {
+    for (const name of ['Note', 'Arrow', 'Draw', 'Raid marker', 'Select', 'Erase']) {
       expect(screen.getByRole('button', { name })).toBeDefined()
     }
   })
@@ -50,11 +54,30 @@ describe('ObjectToolbar', () => {
   })
 
   it('hides the brush under the tools that place, pick up and rub out', () => {
-    for (const tool of ['note', 'select', 'erase'] as const) {
+    for (const tool of ['note', 'select', 'erase', 'marker'] as const) {
       cleanup()
       mount({ tool })
       expect(screen.queryByTestId('colour-ff365c')).toBeNull()
     }
+  })
+
+  it('shows the marker palette under the marker tool only', () => {
+    mount({ tool: 'freehand' })
+    expect(screen.queryByRole('button', { name: 'Skull' })).toBeNull()
+
+    cleanup()
+    mount({ tool: 'marker' })
+    expect(screen.getByRole('button', { name: 'Skull' }).getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('reports the marker picked and Clear all', () => {
+    const picked: (number | null)[] = []
+    let cleared = 0
+    mount({ tool: 'marker', canClearMarkers: true, onMarker: (m) => picked.push(m), onClearMarkers: () => (cleared += 1) })
+    fireEvent.click(screen.getByRole('button', { name: 'Cross' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all markers' }))
+    expect(picked).toEqual([7])
+    expect(cleared).toBe(1)
   })
 
   it('reports the brush a drawing tool was given', () => {

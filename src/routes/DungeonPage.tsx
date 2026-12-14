@@ -14,9 +14,11 @@ import MobPanel from '../components/route/MobPanel'
 import ObjectToolbar, { type Tool } from '../components/route/ObjectToolbar'
 import ObjectEditor from '../components/route/ObjectEditor'
 import { DEFAULT_COLOUR, DEFAULT_SIZE } from '../components/route/BrushControls'
+import { DEFAULT_MARKER } from '../components/route/MarkerPalette'
 import { loadDungeon } from '../lib/codex'
 import { cloneKey, getLookup, isDungeon } from '../lib/data'
 import { inFront, switchViews, useDocked, type PageMode, type View } from '../lib/docking'
+import type { RaidMarker } from '../lib/mdt/markers'
 import { MDT_ARROW_DEFAULTS, MDT_STROKE_DEFAULTS } from '../lib/mdt/objects'
 import { toCssColor } from '../lib/mdt/route'
 import { useRouteDoc } from '../lib/mdt/useRouteDoc'
@@ -141,6 +143,11 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
    */
   const [colour, setColour] = useState(DEFAULT_COLOUR)
   const [size, setSize] = useState(DEFAULT_SIZE)
+  /**
+   * The marker the next tap sets, or `null` for *None*. Local, as the brush is, and for the same
+   * reason: a preference about the next tap, not part of the route.
+   */
+  const [chosenMarker, setChosenMarker] = useState<RaidMarker | null>(DEFAULT_MARKER)
   /** The object being edited, by the id plan 1 puts on a stored object. */
   const [selectedObject, setSelectedObject] = useState<string | null>(null)
   /** The gesture in flight, in map pixels. Empty between gestures. */
@@ -589,6 +596,10 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
               canRedo={canRedo}
               onUndo={actions.undo}
               onRedo={actions.redo}
+              marker={chosenMarker}
+              onMarker={setChosenMarker}
+              canClearMarkers={Object.keys(route.markers).length > 0}
+              onClearMarkers={actions.clearMarkers}
             />
             {/* Weighing a pack and marking the map are different tasks; 360px shared between
                 them would serve neither. What decides is whether there is an object to edit, not

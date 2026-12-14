@@ -1,17 +1,20 @@
 // ABOUTME: The route tab's tool strip: which object to place, and undo for the ones you placed.
-// ABOUTME: Stateless — the page owns the active tool, because the map gesture needs it too.
+// ABOUTME: Stateless — the page owns the active tool and the brush and marker it uses.
 
 import { useI18n } from '../../lib/i18n/context'
 import type { TranslationKey } from '../../lib/i18n/en'
+import type { RaidMarker } from '../../lib/mdt/markers'
 import BrushControls from './BrushControls'
+import MarkerPalette from './MarkerPalette'
 
-export type Tool = 'note' | 'arrow' | 'freehand' | 'select' | 'erase'
+export type Tool = 'note' | 'arrow' | 'freehand' | 'select' | 'erase' | 'marker'
 
 const TOOLS: { tool: Tool; key: TranslationKey; glyph: string }[] = [
   { tool: 'select', key: 'map.toolSelect', glyph: '✥' },
   { tool: 'note', key: 'map.toolNote', glyph: '!' },
   { tool: 'arrow', key: 'map.toolArrow', glyph: '↗' },
   { tool: 'freehand', key: 'map.toolFreehand', glyph: '✎' },
+  { tool: 'marker', key: 'map.toolMarker', glyph: '☠' },
   { tool: 'erase', key: 'map.toolErase', glyph: '⌫' },
 ]
 
@@ -29,6 +32,10 @@ export default function ObjectToolbar({
   canRedo,
   onUndo,
   onRedo,
+  marker,
+  onMarker,
+  canClearMarkers,
+  onClearMarkers,
 }: {
   tool: Tool | null
   onTool: (tool: Tool | null) => void
@@ -41,6 +48,12 @@ export default function ObjectToolbar({
   canRedo: boolean
   onUndo: () => void
   onRedo: () => void
+  /** The marker the next tap sets, or `null` for *None*. */
+  marker: RaidMarker | null
+  onMarker: (marker: RaidMarker | null) => void
+  /** Whether the route carries any marker for *Clear all* to take off. */
+  canClearMarkers: boolean
+  onClearMarkers: () => void
 }) {
   const { t } = useI18n()
 
@@ -90,6 +103,10 @@ export default function ObjectToolbar({
           object up or rubbing one out, and a control that cannot affect the next click is noise. */}
       {tool && DRAWS.has(tool) && (
         <BrushControls colour={colour} size={size} onColour={onColour} onSize={onSize} />
+      )}
+      {/* Only under the marker tool: the palette says what the next tap on a mob sets. */}
+      {tool === 'marker' && (
+        <MarkerPalette marker={marker} onMarker={onMarker} canClear={canClearMarkers} onClear={onClearMarkers} />
       )}
     </div>
   )

@@ -179,6 +179,7 @@ export const en = {
   'map.toolFreehand': 'Draw',
   'map.toolSelect': 'Select',
   'map.toolErase': 'Erase',
+  'map.toolMarker': 'Raid marker',
   'map.undo': 'Undo',
   'map.redo': 'Redo',
   'map.colour': 'Colour',
@@ -196,6 +197,20 @@ export const en = {
   'map.sizeLarge': 'Thick',
   'map.noteText': 'Note text',
   'map.notePlaceHint': 'Click the map to place a note.',
+  'map.markerNone': 'None',
+  'map.markersClear': 'Clear all markers',
+  'map.markerNote': 'A planning note: nothing marks the mob in game.',
+  // Interface words, not pipeline labels: MDT reads these names from the game client's globals
+  // (`RAID_TARGET_<n>`), which no MDT locale file or Wowhead label carries. See the raid markers
+  // design, decision 7.
+  'marker.star': 'Star',
+  'marker.circle': 'Circle',
+  'marker.diamond': 'Diamond',
+  'marker.triangle': 'Triangle',
+  'marker.moon': 'Moon',
+  'marker.square': 'Square',
+  'marker.cross': 'Cross',
+  'marker.skull': 'Skull',
   'legend.pips': 'PIPS',
   'legend.ring': 'RING',
   'legend.kick': 'Spell to interrupt (from MDT)',
