@@ -1516,10 +1516,9 @@ describe('Arriving with a route link', () => {
     expect(container.textContent).toContain('ABC123')
   })
 
-  it('refuses a route meant for another dungeon, naming it', async () => {
-    // The guard is the route list's own: outside a session the offer is accepted through
-    // `add`, which refuses it as `importRoute` does inside one. This is the test that would
-    // notice `add`'s copy of that guard being moved.
+  it('offers a route meant for another dungeon in the import list, naming it', async () => {
+    // Outside a session another dungeon's route is picked from the import list and written into
+    // its own dungeon's list; the refusal is a session's (`RoutePanel.test.tsx`).
     const other = [...getLookup('murder-row')!.packs.values()].slice(0, 2)
     const foreign = encodeMdtString(
       routeToLua({
@@ -1528,8 +1527,9 @@ describe('Arriving with a route link', () => {
       }),
     )
     await openEn(withRoute(`/d/${SLUG}/route`, foreign))
-    fireEvent.click(await screen.findByRole('button', { name: 'Load this route' }))
-    expect(screen.getByText(/for another dungeon|Murder Row/)).toBeDefined()
+    expect(await screen.findByRole('dialog', { name: 'Import a route' })).toBeDefined()
+    expect(screen.getByRole('heading', { level: 3, name: 'Murder Row' })).toBeDefined()
+    expect(screen.queryByRole('button', { name: 'Load this route' })).toBeNull()
     expect(screen.getByText('PULLS · 1')).toBeDefined()
   })
 })

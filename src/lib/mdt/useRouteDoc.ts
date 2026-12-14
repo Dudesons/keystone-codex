@@ -24,7 +24,7 @@ import type { LuaTable } from './cbor'
 import { luaToObjects, translateObject, type MdtObject } from './objects'
 import { luaToMarkers, type Markers, type RaidMarker } from './markers'
 import { readPeers, type Peer } from '../collab/presence'
-import { deleteRouteString, loadRoutes, newRouteId, readRouteString, retitle, saveRoute, uniqueName, writeIndex, writeRouteString, type RouteEntry, type StoredRoutes } from './routeStore'
+import { deleteRouteString, importRoutes as importIntoLists, loadRoutes, newRouteId, readRouteString, retitle, saveRoute, uniqueName, writeIndex, writeRouteString, type ImportOutcome, type ImportPick, type RouteEntry, type StoredRoutes } from './routeStore'
 
 /**
  * Where a session meets.
@@ -338,6 +338,13 @@ export interface RouteList {
   locked: boolean
 }
 
+/** What `importRoutes` did. */
+export interface ImportResult {
+  /** The route the page opened: its dungeon's first imported route. Null when it received none. */
+  opened: Route | null
+  outcomes: ImportOutcome[]
+}
+
 /**
  * What can be done to the list. Each action returns the route on screen afterwards, which the panel
  * picks its current pull from, as it does after an import.
@@ -355,6 +362,12 @@ export interface RouteListActions {
    * dungeon's, as `importRoute` does. During a session it is listed without being opened.
    */
   add(mdtString: string): Route
+  /**
+   * Writes routes into their dungeons' lists (`routeStore.ts`'s `importRoutes`), and opens the page's
+   * dungeon's first imported route when it received one. Does nothing while a session is open: the
+   * panel refuses a batch there before it gets here.
+   */
+  importRoutes(picks: ImportPick[]): ImportResult
   /** Lists the route on screen as a new route, without opening it: a guest's copy of the room's. */
   keepCopy(): string
 }
@@ -1200,6 +1213,22 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
         if (imported.slug !== slug) throw new MdtUserError('wrongDungeon', { slug: imported.slug })
         const name = uniqueName(imported.name, names())
         return append(name === imported.name ? mdtString : retitle(mdtString, name), name, true)
+      },
+
+      importRoutes: (picks) => {
+        if (locked) return { opened: null, outcomes: [] }
+        const mine = picks.some((p) => p.route.slug === slug)
+        // The route on screen keeps its key before the list moves on, but only if it has one: the save
+        // handler writes the current route's key on every edit, so a current route with no key was
+        // never edited and holds nothing to keep. A fresh dungeon then gets the imports as its whole list.
+        if (mine && readRouteString(slug, stored.current) !== null) keepCurrent()
+        const outcomes = importIntoLists(picks)
+        if (!mine) return { opened: null, outcomes }
+        const next = loadRoutes(slug)
+        const target = openDoc(readRouteString(slug, next.current))
+        setStored(next)
+        setDoc(target)
+        return { opened: shown(target), outcomes }
       },
 
       keepCopy: () => {

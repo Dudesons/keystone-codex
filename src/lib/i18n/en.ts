@@ -330,6 +330,33 @@ export const en = {
     'Unrecognised format. Paste a string exported by MDT (it starts with “!~MDT2~” or “!”).',
   'mdtError.wrongDungeon':
     'This route is for {dungeon}. Open that dungeon to import it — loaded here, its pulls would point at different mobs.',
+  'mdtError.batchTooNew': 'This string comes from a newer version of MDT than this codex can read.',
+  'mdtError.batchEmpty': 'This string holds no route.',
+  'mdtError.batchInSession':
+    'This string carries several routes. In a session, an import replaces the shared route with a single route: leave the session to import them into your lists.',
+  'routeImport.title.one': 'Import a route',
+  'routeImport.title.other': 'Import routes',
+  'routeImport.summary.one': 'This string holds {n} route.',
+  'routeImport.summary.other': 'This string holds {n} routes. Pick the ones to import.',
+  'routeImport.single': 'This route is for {dungeon}.',
+  'routeImport.singleMatch': 'You already have it as “{name}”.',
+  'routeImport.pulls.one': '{n} pull',
+  'routeImport.pulls.other': '{n} pulls',
+  'routeImport.replace': 'Replace “{name}”',
+  'routeImport.replaceTitle': 'Replaces your route “{name}”. Unticked, the route is imported as a copy.',
+  'routeImport.unknownDungeon': 'MDT dungeon {mdtIndex}',
+  'routeImport.notCovered': 'This codex does not cover this dungeon.',
+  'routeImport.import': 'Import ({n})',
+  'routeImport.cancel': 'Cancel',
+  'routeImport.added': '“{name}” added.',
+  'routeImport.replaced': '“{name}” replaced “{old}”.',
+  'routeImport.copy': '“{name}” added as a copy: you already had “{match}”.',
+  'routeImport.open': 'Open {dungeon}',
+  'routeImport.leftOut': 'Not imported: {parts}.',
+  'routeImport.unticked.one': '{n} unticked',
+  'routeImport.unticked.other': '{n} unticked',
+  'routeImport.uncovered.one': '{n} for a dungeon this codex does not cover',
+  'routeImport.uncovered.other': '{n} for dungeons this codex does not cover',
 } as const
 
 export type TranslationKey = keyof typeof en

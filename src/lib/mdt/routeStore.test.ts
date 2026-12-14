@@ -1,13 +1,18 @@
-// ABOUTME: Tests the route list's storage: ids, free names, the index and its repair, and the
-// ABOUTME: migration from the single key each dungeon had before. Real localStorage, under jsdom.
+// ABOUTME: Tests the route list's storage: ids, free names, the index and its repair, the migration, and
+// ABOUTME: importing routes across dungeons, matched by uid. Real localStorage, under jsdom.
 
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadDungeon } from '../codex'
-import { getLookup } from '../data'
+import { dungeonList, getLookup } from '../data'
 import { emptyRoute, routeToLua } from './route'
+import { decodeRoutes, type CoveredRoute } from './routeBatch'
 import { decodeMdtString, encodeMdtString } from './string'
 import {
+  dropUid,
+  findMatch,
+  findStoredMatch,
+  importRoutes,
   indexKey,
   legacyKey,
   legacyStashKey,
@@ -15,6 +20,7 @@ import {
   newRouteId,
   readRouteString,
   retitle,
+  routeInfo,
   routeKey,
   saveRoute,
   uniqueName,
@@ -232,5 +238,165 @@ describe('Migrating the route saved before routes had a list', () => {
 
     localStorage.removeItem(FILLER)
     expect(loadRoutes(SLUG).entries.map((e) => e.name)).toEqual(['Saved before'])
+  })
+})
+
+const OTHER = 'murder-row'
+const OTHER_INDEX = dungeonList.find((d) => d.slug === OTHER)!.mdtIndex
+
+/** A route as MDT exports it: a name, and the uid MDT gives every exported route. */
+const exported = (slug: string, mdtIndex: number, name: string, uid?: string) =>
+  encodeMdtString(routeToLua({ ...emptyRoute(slug, mdtIndex, name), ...(uid && { uid }) }))
+/** The route a string carries, read as an import reads it. */
+const incoming = (mdt: string) => decodeRoutes(mdt).routes[0] as CoveredRoute
+/** A dungeon's list as storage holds it: each route's name, and the uid its string carries. */
+const stored = (slug: string) => loadRoutes(slug).entries.map((e) => [e.name, e.uid])
+
+describe('Matching by uid', () => {
+  it('reads a stored route’s uid with its name', () => {
+    expect(routeInfo(exported(SLUG, MDT_INDEX, 'Mine', 'Abc(1)Def2G'))).toEqual({ name: 'Mine', uid: 'Abc(1)Def2G' })
+    expect(routeInfo(routeNamed('Plain'))).toEqual({ name: 'Plain' })
+    expect(routeInfo('not a route')).toBeNull()
+  })
+
+  it('lists each route with its uid', () => {
+    writeRouteString(SLUG, 'aaaaaaaa', exported(SLUG, MDT_INDEX, 'Mine', 'Abc(1)Def2G'))
+    expect(loadRoutes(SLUG).entries).toEqual([{ id: 'aaaaaaaa', name: 'Mine', uid: 'Abc(1)Def2G' }])
+  })
+
+  it('matches the first route of the list with the uid, as MDT’s findByUID does', () => {
+    const entries = [
+      { id: 'a', name: 'No uid' },
+      { id: 'b', name: 'First', uid: 'U' },
+      { id: 'c', name: 'Second', uid: 'U' },
+    ]
+    expect(findMatch(entries, 'U')?.name).toBe('First')
+    expect(findMatch(entries, undefined)).toBeNull()
+  })
+
+  it('finds a stored match in the list’s order, and writes nothing', () => {
+    writeRouteString(SLUG, 'bbbbbbbb', exported(SLUG, MDT_INDEX, 'Later', 'U'))
+    writeRouteString(SLUG, 'aaaaaaaa', exported(SLUG, MDT_INDEX, 'Earlier', 'U'))
+    // The index leaves a route out, which loadRoutes would write back: findStoredMatch must not.
+    writeIndex(SLUG, { current: 'bbbbbbbb', order: ['bbbbbbbb'] })
+    const before = JSON.stringify({ ...localStorage })
+    expect(findStoredMatch(SLUG, 'U')?.name).toBe('Later')
+    expect(findStoredMatch(SLUG, undefined)).toBeNull()
+    expect(JSON.stringify({ ...localStorage })).toBe(before)
+  })
+
+  it('drops a string’s uid and keeps the rest', () => {
+    const withUid = exported(SLUG, MDT_INDEX, 'Mine', 'U')
+    const without = decodeMdtString(dropUid(withUid)).table
+    expect(without.has('uid')).toBe(false)
+    expect(without.get('value')).toEqual(decodeMdtString(withUid).table.get('value'))
+  })
+})
+
+describe('Importing routes', () => {
+  it('adds a route after the others, with its uid, and makes it current', () => {
+    saveRoute(SLUG, 'aaaaaaaa', routeNamed('Mine'))
+    const [outcome] = importRoutes([{ route: incoming(exported(SLUG, MDT_INDEX, 'Theirs', 'U')), overwrite: false }])
+    expect(outcome).toEqual({ slug: SLUG, id: outcome.id, name: 'Theirs' })
+    expect(stored(SLUG)).toEqual([['Mine', undefined], ['Theirs', 'U']])
+    expect(indexNow().current).toBe(outcome.id)
+  })
+
+  it('gives an added route a free name', () => {
+    saveRoute(SLUG, 'aaaaaaaa', routeNamed('Same'))
+    const [outcome] = importRoutes([{ route: incoming(exported(SLUG, MDT_INDEX, 'Same')), overwrite: false }])
+    expect(outcome.name).toBe('Same 2')
+    expect(routeInfo(readRouteString(SLUG, outcome.id)!)?.name).toBe('Same 2')
+  })
+
+  it('replaces the matching route in its place when asked', () => {
+    saveRoute(SLUG, 'aaaaaaaa', exported(SLUG, MDT_INDEX, 'Old', 'U'))
+    saveRoute(SLUG, 'bbbbbbbb', routeNamed('After'))
+    const theirs = exported(SLUG, MDT_INDEX, 'New', 'U')
+    const [outcome] = importRoutes([{ route: incoming(theirs), overwrite: true }])
+    expect(outcome).toEqual({ slug: SLUG, id: 'aaaaaaaa', name: 'New', replaced: 'Old' })
+    expect(readRouteString(SLUG, 'aaaaaaaa')).toBe(theirs)
+    expect(stored(SLUG)).toEqual([['New', 'U'], ['After', undefined]])
+  })
+
+  it('replaces the first of two routes sharing the uid', () => {
+    saveRoute(SLUG, 'aaaaaaaa', exported(SLUG, MDT_INDEX, 'First', 'U'))
+    saveRoute(SLUG, 'bbbbbbbb', exported(SLUG, MDT_INDEX, 'Second', 'U'))
+    const [outcome] = importRoutes([{ route: incoming(exported(SLUG, MDT_INDEX, 'New', 'U')), overwrite: true }])
+    expect(outcome.replaced).toBe('First')
+  })
+
+  it('adds a copy without its uid when the match is not replaced', () => {
+    saveRoute(SLUG, 'aaaaaaaa', exported(SLUG, MDT_INDEX, 'Mine', 'U'))
+    const [outcome] = importRoutes([{ route: incoming(exported(SLUG, MDT_INDEX, 'Mine', 'U')), overwrite: false }])
+    expect(outcome).toEqual({ slug: SLUG, id: outcome.id, name: 'Mine 2', copyOf: 'Mine' })
+    expect(stored(SLUG)).toEqual([['Mine', 'U'], ['Mine 2', undefined]])
+  })
+
+  it('adds a route whose match is gone, though asked to replace it, as MDT does', () => {
+    saveRoute(SLUG, 'aaaaaaaa', routeNamed('Mine'))
+    const [outcome] = importRoutes([{ route: incoming(exported(SLUG, MDT_INDEX, 'Theirs', 'U')), overwrite: true }])
+    expect(outcome.replaced).toBeUndefined()
+    expect(stored(SLUG)).toEqual([['Mine', undefined], ['Theirs', 'U']])
+  })
+
+  it('gives a dungeon with nothing stored the imports as its whole list', () => {
+    const [outcome] = importRoutes([{ route: incoming(exported(OTHER, OTHER_INDEX, 'Theirs', 'U')), overwrite: false }])
+    // Read raw, and before the list is read: a read drops an id with no key and rewrites the index,
+    // which would hide a stray empty route.
+    expect(JSON.parse(localStorage.getItem(indexKey(OTHER))!)).toEqual({ current: outcome.id, order: [outcome.id] })
+    expect(stored(OTHER)).toEqual([['Theirs', 'U']])
+  })
+
+  it('keeps a replaced route’s name when no other route holds it', () => {
+    saveRoute(SLUG, 'aaaaaaaa', exported(SLUG, MDT_INDEX, 'Mine', 'U'))
+    const [outcome] = importRoutes([{ route: incoming(exported(SLUG, MDT_INDEX, 'Mine', 'U')), overwrite: true }])
+    expect(outcome).toEqual({ slug: SLUG, id: 'aaaaaaaa', name: 'Mine', replaced: 'Mine' })
+  })
+
+  it('gives a replacing route a free name when another route holds its own', () => {
+    saveRoute(SLUG, 'aaaaaaaa', exported(SLUG, MDT_INDEX, 'Old', 'U'))
+    saveRoute(SLUG, 'bbbbbbbb', routeNamed('Taken'))
+    const [outcome] = importRoutes([{ route: incoming(exported(SLUG, MDT_INDEX, 'Taken', 'U')), overwrite: true }])
+    expect(outcome).toEqual({ slug: SLUG, id: 'aaaaaaaa', name: 'Taken 2', replaced: 'Old' })
+    expect(routeInfo(readRouteString(SLUG, 'aaaaaaaa')!)?.name).toBe('Taken 2')
+  })
+
+  it('opens on the route it replaced, though another was current', () => {
+    saveRoute(SLUG, 'aaaaaaaa', routeNamed('Current'))
+    saveRoute(SLUG, 'bbbbbbbb', exported(SLUG, MDT_INDEX, 'Old', 'U'))
+    importRoutes([{ route: incoming(exported(SLUG, MDT_INDEX, 'New', 'U')), overwrite: true }])
+    expect(loadRoutes(SLUG).current).toBe('bbbbbbbb')
+  })
+
+  it('writes to every dungeon at once, each opening on its first imported route', () => {
+    saveRoute(SLUG, 'aaaaaaaa', routeNamed('Mine'))
+    const outcomes = importRoutes([
+      { route: incoming(exported(OTHER, OTHER_INDEX, 'There 1')), overwrite: false },
+      { route: incoming(exported(SLUG, MDT_INDEX, 'Here')), overwrite: false },
+      { route: incoming(exported(OTHER, OTHER_INDEX, 'There 2')), overwrite: false },
+    ])
+    expect(outcomes.map((o) => [o.slug, o.name])).toEqual([[OTHER, 'There 1'], [OTHER, 'There 2'], [SLUG, 'Here']])
+    expect(stored(OTHER).map(([name]) => name)).toEqual(['There 1', 'There 2'])
+    expect(loadRoutes(OTHER).current).toBe(outcomes[0].id)
+    expect(loadRoutes(SLUG).current).toBe(outcomes[2].id)
+  })
+
+  it('writes a route’s key before the index names it', () => {
+    const record = vi.spyOn(Storage.prototype, 'setItem')
+    importRoutes([{ route: incoming(exported(OTHER, OTHER_INDEX, 'Theirs')), overwrite: false }])
+    const keys = record.mock.calls.map(([key]) => key)
+    record.mockRestore()
+    const routeAt = keys.findIndex((k) => k.startsWith(`${indexKey(OTHER)}:`))
+    expect(routeAt).toBeGreaterThan(-1)
+    expect(keys.indexOf(indexKey(OTHER))).toBeGreaterThan(routeAt)
+  })
+
+  it('migrates a dungeon still on the key before the list, then matches against it', () => {
+    localStorage.setItem(legacyKey(SLUG), exported(SLUG, MDT_INDEX, 'Saved before', 'U'))
+    const [outcome] = importRoutes([{ route: incoming(exported(SLUG, MDT_INDEX, 'New', 'U')), overwrite: true }])
+    expect(outcome.replaced).toBe('Saved before')
+    expect(localStorage.getItem(legacyKey(SLUG))).toBeNull()
+    expect(stored(SLUG)).toEqual([['New', 'U']])
   })
 })

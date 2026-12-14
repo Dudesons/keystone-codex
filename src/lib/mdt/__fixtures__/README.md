@@ -1,7 +1,7 @@
 # In-game compatibility fixtures
 
-`real-export.txt`, `real-export-strokes.txt` and `real-export-markers.txt` each hold a string
-exported from MDT in game.
+`real-export.txt`, `real-export-strokes.txt`, `real-export-markers.txt` and
+`real-export-batch.txt` each hold a string exported from MDT in game.
 They are the only thing that proves a string produced here will be accepted by the game — the
 other tests only validate our own internal consistency and RFC 8949 conformance.
 
@@ -25,6 +25,18 @@ holds it empty and `real-export-strokes.txt` not at all. It is the fixture behin
   route listed enemy 11's clones in another order. That is why a rebuilt table is compared by
   shape, never by bytes.
 
+`real-export-batch.txt` exists because the others each carry one route: it is a string of MDT's
+*Multiple Routes* export (`Modules/RouteBatch.lua:146-154`), `{ routeBatch = 1, routes = { … } }`,
+exported from MDT 6.3.35 (`addonVersion` 6335). It is the fixture behind `routeBatch.test.ts` and
+`e2e/batch.spec.ts`.
+
+- Routes, in the string's order: `batch route 1` (`murder-row`, 14 pulls), `batch route 2`
+  (`murder-row`, 14 pulls), `batch route 3` (`murder-row`, 14 pulls), `batch route 4`
+  (`murder-row`, 1 pull), `batch route 5` (`den-of-nalorakk`, 14 pulls), `batch route 6`
+  (`den-of-nalorakk`, 14 pulls), `batch route 7` (`the-blinding-vale`, 12 pulls) and
+  `batch route 8` (`the-blinding-vale`, 13 pulls).
+- Every route carries a `uid`, as MDT's export gives each one (`RouteBatch.lua:136-139`).
+
 The test compares the **decompressed CBOR**, not the final string: two correct deflate
 compressors produce different streams for the same input, and the game decompresses both.
 The invariant that matters is that the serialized bytes coincide.
@@ -34,7 +46,8 @@ The invariant that matters is that the serialized bytes coincide.
 Only the bytes of the `text` field (the route's own name) and, where present, the
 `createdBy` table's `name` and `realm` fields were rewritten, by
 `scripts/patch-fixture-name.mjs`. Those three string values are the only bytes that differ
-from the game's export; every other byte is exactly what the game emitted.
+from the game's export; every other byte is exactly what the game emitted. A batch holds one `text` and one
+`createdBy` per route; every one of them was rewritten, the names numbered in the string's order.
 
 The patch is surgical on purpose. Decoding then re-encoding the whole fixture with our own
 encoder would have made the test **circular** — it would have compared our code to itself and

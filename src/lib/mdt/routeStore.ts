@@ -1,7 +1,8 @@
-// ABOUTME: A dungeon's routes in localStorage: one key per route, an index naming their order and
-// ABOUTME: the current one, a read that repairs the index, and the migration from the single key before it.
+// ABOUTME: A dungeon's routes in localStorage: one key per route, an index naming their order and the
+// ABOUTME: current one, a repairing read, the old single-key migration, and importing routes by uid across dungeons.
 
 import { DEFAULT_ROUTE_NAME, luaToRoute } from './route'
+import type { CoveredRoute } from './routeBatch'
 import { decodeMdtString, encodeMdtString } from './string'
 
 /**
@@ -23,6 +24,8 @@ export const legacyStashKey = (slug: string) => `${legacyKey(slug)}:stashed`
 export interface RouteEntry {
   id: string
   name: string
+  /** The `uid` the route's string carries, which an import matches against. */
+  uid?: string
 }
 
 /** The index as stored: the order of the list, and the route open. */
@@ -71,14 +74,25 @@ export function uniqueName(name: string, taken: Iterable<string>): string {
   return `${name} ${n}`
 }
 
-/** The name a stored route carries, or null when it is no route this app can open. */
-export function routeName(mdt: string): string | null {
+/** What a stored route's string says of it: its name, and its `uid` when it has one. */
+export interface RouteInfo {
+  name: string
+  uid?: string
+}
+
+/** The name and `uid` a stored route carries, or null when it is no route this app can open. */
+export function routeInfo(mdt: string): RouteInfo | null {
   try {
-    return luaToRoute(decodeMdtString(mdt).table).name
+    const { name, uid } = luaToRoute(decodeMdtString(mdt).table)
+    return uid === undefined ? { name } : { name, uid }
   } catch {
     return null
   }
 }
+
+/** A list entry, carrying the uid only when the route has one. */
+const entryOf = (id: string, info: RouteInfo): RouteEntry =>
+  info.uid === undefined ? { id, name: info.name } : { id, name: info.name, uid: info.uid }
 
 /** The same route under another name, re-encoded with the deflate variant it came with. */
 export function retitle(mdt: string, name: string): string {
@@ -135,12 +149,12 @@ function scanRouteStrings(slug: string): Map<string, string> {
  * route, set aside in a session the tab was closed during — else the key beside it. A string that
  * does not decode is discarded, as that build's mount discarded it.
  */
-function readLegacy(slug: string): { mdt: string; name: string } | null {
+function readLegacy(slug: string): { mdt: string; info: RouteInfo } | null {
   for (const key of [legacyStashKey(slug), legacyKey(slug)]) {
     const mdt = localStorage.getItem(key)
     if (mdt === null) continue
-    const name = routeName(mdt)
-    if (name !== null) return { mdt, name }
+    const info = routeInfo(mdt)
+    if (info !== null) return { mdt, info }
     localStorage.removeItem(key)
   }
   return null
@@ -156,16 +170,18 @@ function readLegacy(slug: string): { mdt: string; name: string } | null {
 function migrateLegacy(
   slug: string,
   list: { current: string | undefined; order: string[] },
-  names: Map<string, string>,
+  infos: Map<string, RouteInfo>,
   taken: Iterable<string>,
 ): RouteEntry | null {
   const legacy = readLegacy(slug)
   if (!legacy) return null
   const id = newRouteId(taken)
   // Alone it keeps its name; beside routes the list already holds, it takes a free one.
-  const name = list.order.length ? uniqueName(legacy.name, names.values()) : legacy.name
+  const name = list.order.length
+    ? uniqueName(legacy.info.name, [...infos.values()].map((i) => i.name))
+    : legacy.info.name
   try {
-    writeRouteString(slug, id, name === legacy.name ? legacy.mdt : retitle(legacy.mdt, name))
+    writeRouteString(slug, id, name === legacy.info.name ? legacy.mdt : retitle(legacy.mdt, name))
     writeIndex(slug, { current: list.current ?? id, order: [...list.order, id] })
   } catch {
     // A copy the index does not name would be listed next mount beside a second copy: it goes.
@@ -174,7 +190,25 @@ function migrateLegacy(
   }
   localStorage.removeItem(legacyStashKey(slug))
   localStorage.removeItem(legacyKey(slug))
-  return { id, name }
+  return entryOf(id, { ...legacy.info, name })
+}
+
+/**
+ * A dungeon's stored routes as they stand, read and never written: the index, the keys, what each
+ * decodable route says of itself, and the list's order.
+ */
+function readList(slug: string) {
+  const index = readIndex(slug)
+  const strings = scanRouteStrings(slug)
+  const infos = new Map<string, RouteInfo>()
+  for (const [id, mdt] of strings) {
+    const info = routeInfo(mdt)
+    if (info !== null) infos.set(id, info)
+  }
+  // The index's order first, then every route it does not name, so none drops out of sight.
+  const order = (index?.order ?? []).filter((id) => infos.has(id))
+  for (const id of [...infos.keys()].sort()) if (!order.includes(id)) order.push(id)
+  return { index, strings, infos, order }
 }
 
 /**
@@ -185,25 +219,15 @@ function migrateLegacy(
  * visit alone writes nothing.
  */
 export function loadRoutes(slug: string): StoredRoutes {
-  const index = readIndex(slug)
-  const strings = scanRouteStrings(slug)
-  const names = new Map<string, string>()
-  for (const [id, mdt] of strings) {
-    const name = routeName(mdt)
-    if (name !== null) names.set(id, name)
-  }
-
-  // The index's order first, then every route it does not name, so none drops out of sight.
-  const order = (index?.order ?? []).filter((id) => names.has(id))
-  for (const id of [...names.keys()].sort()) if (!order.includes(id)) order.push(id)
+  const { index, strings, infos, order } = readList(slug)
 
   // Undefined when no route decodes yet: a migrated route, or a fresh one, becomes current then.
   let current: string | undefined = index && order.includes(index.current) ? index.current : order[0]
 
-  const migrated = migrateLegacy(slug, { current, order }, names, strings.keys())
+  const migrated = migrateLegacy(slug, { current, order }, infos, strings.keys())
   if (migrated) {
     order.push(migrated.id)
-    names.set(migrated.id, migrated.name)
+    infos.set(migrated.id, migrated)
     current ??= migrated.id
   }
 
@@ -219,7 +243,7 @@ export function loadRoutes(slug: string): StoredRoutes {
       // Storage refused it: the same repair runs on the next mount.
     }
   }
-  return { current, entries: order.map((id) => ({ id, name: names.get(id)! })) }
+  return { current, entries: order.map((id) => entryOf(id, infos.get(id)!)) }
 }
 
 /**
@@ -231,4 +255,88 @@ export function saveRoute(slug: string, id: string, mdt: string): void {
   const index = readIndex(slug)
   if (!index) writeIndex(slug, { current: id, order: [id] })
   else if (!index.order.includes(id)) writeIndex(slug, { current: index.current, order: [...index.order, id] })
+}
+
+/** The first entry, in list order, with that `uid`: MDT's `findByUID` (`Modules/RouteBatch.lua:67-72`). */
+export function findMatch(entries: RouteEntry[], uid: string | undefined): RouteEntry | null {
+  if (uid === undefined) return null
+  return entries.find((e) => e.uid === uid) ?? null
+}
+
+/**
+ * The stored route of a dungeon that a route with `uid` matches, read without writing anything, for
+ * the import list to offer *Replace* while it renders. A route still under the key before the list
+ * is not looked at: it joins the list at the import, which looks the match up again.
+ */
+export function findStoredMatch(slug: string, uid: string | undefined): RouteEntry | null {
+  const { infos, order } = readList(slug)
+  return findMatch(order.map((id) => entryOf(id, infos.get(id)!)), uid)
+}
+
+/** The same route without its `uid`, re-encoded with the deflate variant it came with. */
+export function dropUid(mdt: string): string {
+  const decoded = decodeMdtString(mdt)
+  const table = new Map(decoded.table)
+  table.delete('uid')
+  return encodeMdtString(table, decoded.deflate)
+}
+
+/** A route of an import, and whether it replaces the stored route its `uid` matches. */
+export interface ImportPick {
+  route: CoveredRoute
+  overwrite: boolean
+}
+
+/** What an import did with one route. */
+export interface ImportOutcome {
+  slug: string
+  id: string
+  name: string
+  /** The name of the route this one replaced. */
+  replaced?: string
+  /** The name of the route this one matched without replacing: it was added as a copy. */
+  copyOf?: string
+}
+
+/**
+ * Writes the picked routes into their dungeons' lists, as MDT's `ImportRouteBatch` does
+ * (`Modules/RouteBatch.lua:209-245`). Each dungeon is read once with `loadRoutes`, migrated and
+ * repaired as a visit would, and its matches looked up there. A route replacing its match takes the
+ * match's key and place, under a name free among the others; any other route is added at the end
+ * under a free name, without its `uid` when it matched. Each dungeon opens on its first imported
+ * route. Outcomes come dungeon by dungeon, in the order the picks first name each dungeon. The picks
+ * are expected to carry distinct `uid`s, as `decodeRoutes` guarantees: two sharing one would match
+ * each other.
+ *
+ * Keys are written before the index names them. A quota error is thrown as it comes; the keys
+ * already written are listed by the next read, since the keys are the truth.
+ */
+export function importRoutes(picks: ImportPick[]): ImportOutcome[] {
+  const outcomes: ImportOutcome[] = []
+  for (const slug of new Set(picks.map((p) => p.route.slug))) {
+    const listed = loadRoutes(slug)
+    // A dungeon with nothing stored lists one empty route kept in memory: the imports replace it.
+    let entries = readRouteString(slug, listed.current) === null ? [] : listed.entries
+    let current: string | undefined
+    for (const { route, overwrite } of picks.filter((p) => p.route.slug === slug)) {
+      const match = findMatch(entries, route.uid)
+      if (match && overwrite) {
+        const name = uniqueName(route.name, entries.filter((e) => e !== match).map((e) => e.name))
+        writeRouteString(slug, match.id, name === route.name ? route.mdt : retitle(route.mdt, name))
+        entries = entries.map((e) => (e === match ? entryOf(match.id, { name, uid: route.uid }) : e))
+        outcomes.push({ slug, id: match.id, name, replaced: match.name })
+        current ??= match.id
+        continue
+      }
+      const name = uniqueName(route.name, entries.map((e) => e.name))
+      const own = match ? dropUid(route.mdt) : route.mdt
+      const id = newRouteId(entries.map((e) => e.id))
+      writeRouteString(slug, id, name === route.name ? own : retitle(own, name))
+      entries = [...entries, entryOf(id, { name, uid: match ? undefined : route.uid })]
+      outcomes.push(match ? { slug, id, name, copyOf: match.name } : { slug, id, name })
+      current ??= id
+    }
+    writeIndex(slug, { current: current!, order: entries.map((e) => e.id) })
+  }
+  return outcomes
 }
