@@ -204,6 +204,25 @@ function readMarkers(root: Y.Map<unknown>, source: LuaTable | undefined): Marker
   return source ? luaToMarkers(source) : {}
 }
 
+/**
+ * Deletes every copy of a clone that `readRoute` skips: the later appearances of a key, in pull
+ * order and then position order. A write that runs after this acts on the route as the screen
+ * shows it, not on a hidden copy a peer's race left behind.
+ */
+function dropShadowedClones(pulls: Y.Array<PullMap>): void {
+  const seen = new Set<string>()
+  pulls.forEach((pull) => {
+    const clones = pull.get('clones') as Y.Array<string> | undefined
+    if (!clones) return
+    const shadowed: number[] = []
+    clones.forEach((key, i) => {
+      if (seen.has(key)) shadowed.push(i)
+      else seen.add(key)
+    })
+    for (let i = shadowed.length - 1; i >= 0; i--) clones.delete(shadowed[i], 1)
+  })
+}
+
 function readRoute(root: Y.Map<unknown>, slug: string, mdtIndex: number): Route {
   const pullsArr = root.get('pulls') as Y.Array<PullMap> | undefined
   const pulls: Pull[] = []
@@ -211,8 +230,8 @@ function readRoute(root: Y.Map<unknown>, slug: string, mdtIndex: number): Route 
   // A clone belongs to one pull, and is read in the first that holds it. No write can promise
   // that between peers: two who merge the same pull at once each push its clones into the
   // destination, and two who add one pack to a pull at once each push it there. Every peer
-  // converges on the same document, so every peer reads the same route from it. `toggleClones`
-  // takes every copy out of the document when it removes a clone.
+  // converges on the same document, so every peer reads the same route from it. A read skips the
+  // later copies; the next pull write deletes them (`dropShadowedClones`).
   const seen = new Set<string>()
   pullsArr?.forEach((pull, i) => {
     const clones = pull.get('clones') as PullShape['clones'] | undefined
@@ -568,6 +587,7 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
           root.set('pulls', pulls)
         }
         if (pulls.length === 0) pulls.push([makePull(nextColor(0))])
+        dropShadowedClones(pulls)
         fn(pulls, root)
       })
     },

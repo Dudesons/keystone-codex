@@ -126,7 +126,8 @@ async function twoPeers(room: string, setUp: (actions: RouteActions) => void) {
  * 'leaves one object, not two, when two peers edit the same one at once'), so two edits written back
  * to back are sequential, however close. Pausing both sessions takes them off that channel, and
  * resuming has each publish its whole state to the other: that makes the two edits concurrent in
- * Y.js's sense. The host builds its route with `setUp` once both are in the room.
+ * Y.js's sense. The host builds its route with `setUp` once both are in the room. A test that
+ * needs to act on the converged document gives `afterwards`, which runs once both have resumed.
  */
 function editAtOnce(
   room: string,
@@ -134,6 +135,7 @@ function editAtOnce(
   hostEdit: (actions: RouteActions) => void,
   guestEdit: (actions: RouteActions) => void,
   check: (host: Route, guest: Route) => void,
+  afterwards?: (host: RouteActions, guest: RouteActions, converged: { host: Route; guest: Route }) => void,
 ) {
   vi.useFakeTimers()
   const host = mount()
@@ -154,6 +156,14 @@ function editAtOnce(
 
     act(() => host.result.current.resumeRoom())
     act(() => guest.result.current.resumeRoom())
+    if (afterwards) {
+      act(() =>
+        afterwards(host.result.current.actions, guest.result.current.actions, {
+          host: host.result.current.route,
+          guest: guest.result.current.route,
+        }),
+      )
+    }
     check(host.result.current.route, guest.result.current.route)
   } finally {
     host.unmount()
@@ -564,8 +574,7 @@ describe('One clone, one pull', () => {
   })
 
   it('takes off every copy of a clone it toggles off', () => {
-    // A guard rather than a change: `toggleClones` already removed a clone from every pull. The
-    // read above relies on it, or a hidden copy would surface once the first one is taken off.
+    // The read above relies on it: a hidden copy would surface once the first one is taken off.
     const { result } = mount()
     act(
       () =>
@@ -575,6 +584,71 @@ describe('One clone, one pull', () => {
     )
     act(() => result.current.actions.toggleClones(0, [packA[0]]))
     expect(keysOf(result.current.route.pulls[0].clones)).toEqual(keysOf(packA.slice(1)))
+  })
+})
+
+describe('A pull write acts on the route as it is read', () => {
+  /**
+   * Two peers add pack A to different pulls at once: once they converge, A is stored in both pulls
+   * and read in the first. `write` then runs on that document, and `check` sees both peers' routes.
+   */
+  function withPackAStoredTwice(
+    room: string,
+    write: (actions: RouteActions) => void,
+    check: (route: Route) => void,
+  ) {
+    editAtOnce(
+      room,
+      (actions) => actions.addPull(),
+      (actions) => actions.toggleClones(0, packA),
+      (actions) => actions.toggleClones(1, packA),
+      (host, guest) => {
+        check(host)
+        check(guest)
+      },
+      (host, _guest, converged) => {
+        for (const route of [converged.host, converged.guest]) {
+          expect(keysOf(route.pulls[0].clones)).toEqual(keysOf(packA))
+          expect(route.pulls[1].clones).toEqual([])
+        }
+        write(host)
+      },
+    )
+  }
+
+  const pullsHolding = (route: Route, members: typeof packA) =>
+    route.pulls.flatMap((pull, i) => (keysOf(pull.clones).includes(keysOf(members)[0]) ? [i] : []))
+
+  it('toggles a clone into the pull it is stored in but not read in', () => {
+    withPackAStoredTwice(
+      'ONECLONETOGGLE',
+      (actions) => actions.toggleClones(1, packA),
+      (route) => expect(pullsHolding(route, packA)).toEqual([1]),
+    )
+  })
+
+  it('does not bring a hidden copy back when the pull showing the clone is cleared', () => {
+    withPackAStoredTwice(
+      'ONECLONECLEAR',
+      (actions) => actions.clearPull(0),
+      (route) => expect(pullsHolding(route, packA)).toEqual([]),
+    )
+  })
+
+  it('keeps a clone in the pull that showed it when a later pull moves above it', () => {
+    withPackAStoredTwice(
+      'ONECLONEMOVE',
+      (actions) => actions.movePull(1, -1),
+      (route) => expect(pullsHolding(route, packA)).toEqual([1]),
+    )
+  })
+
+  it('does not bring a hidden copy back when the pull showing the clone is deleted', () => {
+    withPackAStoredTwice(
+      'ONECLONEDELETE',
+      (actions) => actions.removePull(0),
+      (route) => expect(pullsHolding(route, packA)).toEqual([]),
+    )
   })
 })
 
@@ -618,6 +692,22 @@ describe('Clearing a pull', () => {
     expect(keysOf(guest.result.current.route.pulls[1].clones)).toEqual(keysOf(packB))
     host.unmount()
     guest.unmount()
+  })
+
+  it('keeps a pack a peer adds to the pull while it is cleared', () => {
+    editAtOnce(
+      'PULLCLEARADD',
+      (actions) => {
+        actions.addPull()
+        actions.toggleClones(0, packA)
+      },
+      (actions) => actions.clearPull(0),
+      (actions) => actions.toggleClones(0, packB),
+      (host, guest) => {
+        expect(firstPullKeys(host)).toEqual(keysOf(packB))
+        expect(firstPullKeys(guest)).toEqual(keysOf(packB))
+      },
+    )
   })
 })
 

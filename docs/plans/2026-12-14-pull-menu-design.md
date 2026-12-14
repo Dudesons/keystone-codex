@@ -113,8 +113,13 @@ destination, so every clone lands there twice: the forces count it twice and the
 twice. `toggleClones` can already race the same way, two peers adding one pack to a pull at once.
 No write can prevent it, since each peer acts on its own state; the read can. `readRoute` keeps each
 clone's first appearance only, in pull order, and drops the rest. Every peer converges on the same
-document, so every peer reads the same route. The next `toggleClones` touching a clone removes its
-every copy from the document, as it already does.
+document, so every peer reads the same route. `toggleClones` removes every copy of a clone it
+touches from the document.
+
+A read skips later copies of a clone; every pull write first deletes them (`dropShadowedClones`,
+called by `withPulls`), so a write acts on the route as it is read. Without that, clearing,
+deleting or moving the pull that shows a clone would bring its hidden copy into view, and toggling
+a clone into the pull holding a hidden copy would remove it from every pull.
 
 A preset that itself lists a clone in two pulls now shows and exports it once, in the first.
 
