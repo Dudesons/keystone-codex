@@ -32,25 +32,25 @@ export default function MobStats({
   if (cardBelow && count === 0) return null
 
   return (
-    <div className="flex items-baseline gap-2 text-xs">
+    <div className="flex flex-wrap items-baseline gap-x-2 text-xs">
       {!cardBelow &&
         (count > 0 ? (
-          <span className="font-semibold text-ink-100 tabular-nums">{plural('common.forces', count)}</span>
+          <span className="font-semibold whitespace-nowrap text-ink-100 tabular-nums">{plural('common.forces', count)}</span>
         ) : (
-          <span className="text-ink-400">{t('common.noForce')}</span>
+          <span className="whitespace-nowrap text-ink-400">{t('common.noForce')}</span>
         ))}
       {count > 0 && (
-        <span data-testid="mob-share" className="text-ink-400 tabular-nums">
+        <span data-testid="mob-share" className="whitespace-nowrap text-ink-400 tabular-nums">
           {formatPercent(share, 2)} {t('map.share')}
         </span>
       )}
       {!cardBelow && (
-        <span data-testid="mob-health" className="text-ink-400 tabular-nums">
+        <span data-testid="mob-health" className="whitespace-nowrap text-ink-400 tabular-nums">
           {t('common.health', { n: formatHealth(enemyHealth(enemy, level)) })}
         </span>
       )}
       {score != null && (
-        <span className="ml-auto text-ink-400">
+        <span className="ml-auto whitespace-nowrap text-ink-400">
           {t('map.score')}{' '}
           <span
             data-testid="mob-score"

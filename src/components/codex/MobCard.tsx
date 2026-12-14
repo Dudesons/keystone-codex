@@ -125,7 +125,7 @@ export default function MobCard({
             {enemy.count > 0 ? plural('common.forces', enemy.count) : t('common.noForce')} ·{' '}
             {plural('common.units', enemy.clones.length)}
             {' · '}
-            <span data-testid="mob-health" className="tabular-nums">
+            <span data-testid="mob-health" className="whitespace-nowrap tabular-nums">
               {t('common.health', { n: formatHealth(enemyHealth(enemy, level)) })}
             </span>
             {label.type ? ` · ${label.type}` : ''}
