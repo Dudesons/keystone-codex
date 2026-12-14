@@ -287,6 +287,7 @@ export function parseDungeon(src, file, onWarn = console.warn, strings) {
     displayId: enemy.displayId,
     creatureType: enemy.creatureType,
     isBoss: enemy.isBoss === true ? true : undefined,
+    ignoreFortified: enemy.ignoreFortified === true ? true : undefined,
     encounterID: enemy.encounterID,
     instanceID: enemy.instanceID,
     stealth: enemy.stealth === true ? true : undefined,
