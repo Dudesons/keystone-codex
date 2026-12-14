@@ -36,8 +36,11 @@ sits at the top level: no `addonVersion` or `text` on the wrapper.
 `currentDungeonIdx`, `currentPull`, `currentSublevel` and a `pulls` table (`Presets.lua:379-391`).
 Nothing on the import path reads `addonVersion`: MDT's own code reads it only to drop it before a
 comparison (`RouteBatch.lua:618-622`). `routeToLua` writes `text`, `currentDungeonIdx`,
-`currentSublevel`, `currentPull` and `pulls` on every route (`src/lib/mdt/route.ts:184-205`), so every
-route this app stores passes.
+`currentSublevel`, `currentPull` and `pulls` on every route (`src/lib/mdt/route.ts:184-205`), so a
+route the app writes passes. A route stored verbatim from an import is not rebuilt by `routeToLua`
+until it is edited: it passes when MDT itself wrote it. `decodeRoutes` is deliberately looser than MDT
+(`routeBatch.ts:67`), so only a hand-built batch could hold a route this check rejects, and MDT then
+drops it (`RouteBatch.lua:171-173`).
 
 **Picking the routes.** The *Multiple Routes* tab of the export dialog (`Modules/PresetDialogs.lua:249`,
 built by `BuildMultipleRoutesExport`, `RouteBatch.lua:453-513`) works as follows:

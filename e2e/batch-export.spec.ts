@@ -63,8 +63,8 @@ test.describe('on a phone', () => {
   test('the list fits the screen and copies by touch', async ({ page }) => {
     await fillFromBatch(page)
     const button = page.getByRole('button', { name: 'Copy several…' })
-    const row = (await button.boundingBox())!
-    expect(row.x + row.width).toBeLessThanOrEqual(375)
+    const bounds = (await button.boundingBox())!
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(375)
     await button.tap()
     const list = exportList(page)
     const box = (await list.boundingBox())!

@@ -29,7 +29,7 @@ holds it empty and `real-export-strokes.txt` not at all. It is the fixture behin
 *Multiple Routes* export (`Modules/RouteBatch.lua:146-154`), `{ routeBatch = 1, routes = { … } }`,
 exported from MDT 6.3.35 (`addonVersion` 6335). It is the fixture behind `routeBatch.test.ts`,
 `e2e/batch.spec.ts` and `e2e/batch-export.spec.ts`, and the proof that `encodeRoutes` writes MDT's
-wrapper: its eight routes, each encoded alone, wrap back into these very bytes.
+wrapper: its eight routes, each encoded alone, wrap back into the same CBOR bytes.
 
 - Routes, in the string's order: `batch route 1` (`murder-row`, 14 pulls), `batch route 2`
   (`murder-row`, 14 pulls), `batch route 3` (`murder-row`, 14 pulls), `batch route 4`

@@ -1,5 +1,5 @@
 // ABOUTME: Tests reading and writing MDT's multi-route strings, on a real batch exported from MDT.
-// ABOUTME: The wrappers built here cover only what MDT's own export dialog cannot produce.
+// ABOUTME: The wrappers built by hand here cover only what MDT's own export dialog cannot produce.
 
 import fs from 'node:fs'
 import path from 'node:path'
