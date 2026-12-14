@@ -694,6 +694,23 @@ describe('The pull briefing and the mob panel', () => {
 })
 
 describe('The drawing tools', () => {
+  /**
+   * jsdom lays the map out at zero, so its fit has scale zero and every point a gesture reports is
+   * `NaN`. The size the session test below gives the map, then a fit to it.
+   */
+  const sizeMap = (container: HTMLElement) => {
+    const surface = container.querySelector('.map-surface')!
+    Object.defineProperty(surface, 'clientWidth', { configurable: true, value: 2000 })
+    Object.defineProperty(surface, 'clientHeight', { configurable: true, value: 1000 })
+    fireEvent.click(screen.getByTitle('Fit'))
+  }
+
+  /** Where a pin sits, read off its transform. */
+  const pinAt = (pin: Element) => {
+    const [, x, y] = /translate\(([-\d.e]+)px, ([-\d.e]+)px\)/.exec((pin as HTMLElement).style.transform)!
+    return { x: Number(x), y: Number(y) }
+  }
+
   it('are absent from the codex tab', async () => {
     await openEn(at('/d/murder-row/codex'))
     await loaded()
@@ -1036,25 +1053,28 @@ describe('The drawing tools', () => {
     expect(container.querySelector('[data-testid="note-pin-0"]')).toBeTruthy()
   })
 
-  it('moves a note by dragging its pin with the select tool active', async () => {
+  it('moves a note as far as the hand carried it, wherever on the pin the hand pressed', async () => {
     const { container } = await openEn(at('/d/murder-row/codex'))
     fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
+    sizeMap(container)
     fireEvent.click(screen.getByRole('button', { name: 'Note' }))
     const surface = container.querySelector('[data-testid="draw-surface"]')!
     fireEvent.pointerDown(surface, { clientX: 20, clientY: 20, pointerId: 1 })
     fireEvent.pointerUp(surface, { clientX: 20, clientY: 20, pointerId: 1 })
 
     fireEvent.click(screen.getByRole('button', { name: 'Select' }))
-    const pin = container.querySelector('[data-testid="note-pin-0"]') as HTMLElement
-    const before = pin.style.transform
+    const pin = () => container.querySelector('[data-testid="note-pin-0"]')!
+    const before = pinAt(pin())
 
-    fireEvent.pointerDown(pin, { clientX: 20, clientY: 20, pointerId: 2 })
-    fireEvent.pointerMove(pin, { clientX: 90, clientY: 20, pointerId: 2 })
-    fireEvent.pointerUp(pin, { clientX: 90, clientY: 20, pointerId: 2 })
+    // Five pixels inside the pin, not on its corner: the pin's corner must land seventy pixels on,
+    // not under the release point.
+    fireEvent.pointerDown(pin(), { clientX: 25, clientY: 25, pointerId: 2 })
+    fireEvent.pointerMove(pin(), { clientX: 95, clientY: 25, pointerId: 2, buttons: 1 })
+    fireEvent.pointerUp(pin(), { clientX: 95, clientY: 25, pointerId: 2 })
 
-    expect(container.querySelector('[data-testid="note-pin-0"]')!.getAttribute('style')).not.toBe(
-      `transform: ${before};`,
-    )
+    const after = pinAt(pin())
+    expect(after.x - before.x).toBeCloseTo(70, 6)
+    expect(after.y - before.y).toBeCloseTo(0, 6)
   })
 
   it('has no object selectable outside the select tool', async () => {

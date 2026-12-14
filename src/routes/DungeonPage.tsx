@@ -670,14 +670,7 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
               suppressCloneTooltip={mode === 'route' && (frozenNpc == null || cursorNpc === frozenNpc)}
               selectedObjectId={tool === 'select' ? selectedObject : null}
               onSelectObject={tool === 'select' || tool === 'erase' ? handleObjectClick : undefined}
-              onMoveObject={
-                tool === 'select'
-                  ? (id: string, at: Point) => {
-                      const object = route.objects.find((o) => o.id === id)
-                      if (object?.kind === 'note') actions.updateObject(id, { ...object, at })
-                    }
-                  : undefined
-              }
+              onMoveObject={tool === 'select' ? actions.moveObject : undefined}
               drawing={drawing}
               previewStroke={
                 progress.length > 1
