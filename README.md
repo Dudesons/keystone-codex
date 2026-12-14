@@ -185,6 +185,13 @@ card it happens to be written on is only where the sentence lives.
 Hovering a mob in the codex highlights it on the map and dims the others; clicking a unit on
 the map opens its pack and scrolls the panel to its card.
 
+On a screen narrower than 1024 px, the codex and the route panel fold into a drawer over the map,
+and a bar above the map says which is in front; the route page's left column folds the same way
+under 1280 px. On a phone a drawer covers the whole map, and the side panel, not the map, is what opens first,
+again whenever you switch between the Codex and Route tabs. Clicking a mob on the map brings the
+codex back at its entry, and a link to a pull brings the map. On the route page, placing a note or
+long-pressing a mob brings "Mob & tools" forward.
+
 ## Routes
 
 A dungeon's **Route** tab lets you:

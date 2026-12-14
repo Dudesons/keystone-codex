@@ -57,7 +57,9 @@ export default function DungeonHeader({
   return (
     <>
       <SeasonBanner slug={slug} version={lookup.dungeon.mdtVersion} seasons={seasons} />
-      <header className="flex shrink-0 items-center gap-4 border-b border-ink-800 px-4 py-2.5">
+      {/* Wraps rather than crushing the title: on a narrow screen the controls drop under the
+          dungeon's name, and wrap among themselves when a session badge joins them. */}
+      <header className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-ink-800 px-4 py-2.5">
         <Link to={`/${season ? seasonSearch(season) : ''}`} className="text-sm text-ink-400 hover:text-gold-400">
           ←
         </Link>
@@ -77,7 +79,7 @@ export default function DungeonHeader({
             {note ? ` · ${note}` : ''}
           </p>
         </div>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           {children}
           <button
             onClick={openSearch}

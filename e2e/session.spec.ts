@@ -50,6 +50,28 @@ test('a join link carries the sub-path, and opens the invitation in another brow
   await guest.close()
 })
 
+test('on a phone too, the invitation lands in the viewport', async ({ page, browser }) => {
+  const slug = await firstDungeonSlug(page)
+  await openSession(page, slug, 'Host')
+  await page.getByRole('button', { name: 'Copy the link' }).click()
+  const link = await page.evaluate(() => navigator.clipboard.readText())
+  const room = link.slice(link.indexOf('?room=') + '?room='.length)
+
+  // The invitation lives inside the route panel, which a phone folds into a drawer over the map:
+  // this is what notices the drawer hiding it.
+  const guest = await browser.newContext({
+    baseURL: APP,
+    viewport: { width: 375, height: 812 },
+    isMobile: true,
+    hasTouch: true,
+  })
+  const guestPage = await guest.newPage()
+  await guestPage.goto(link)
+  const invitation = guestPage.getByRole('dialog').getByRole('button', { name: `Join room ${room}` })
+  await expect(invitation).toBeInViewport()
+  await guest.close()
+})
+
 test('two viewports of different sizes agree where a cursor points', async ({ browser }) => {
   const room = roomCode()
 

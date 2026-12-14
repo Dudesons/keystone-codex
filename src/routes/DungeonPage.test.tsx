@@ -8,13 +8,14 @@ import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Awareness } from 'y-protocols/awareness'
 import { loadDungeon } from '../lib/codex'
-import { dungeonName, getLookup } from '../lib/data'
+import { cloneKey, dungeonName, getLookup } from '../lib/data'
 import { MAP_SCALE } from '../lib/geometry'
 import { useRouteDoc } from '../lib/mdt/useRouteDoc'
 import { emptyRoute, nextColor, routeToLua } from '../lib/mdt/route'
 import { encodeMdtString } from '../lib/mdt/string'
 import { SearchProvider } from '../components/SearchPalette'
 import { openEn, openFr } from '../test/render'
+import { installMatchMedia, layOutAt } from '../test/viewport'
 import DungeonPage from './DungeonPage'
 
 afterEach(cleanup)
@@ -64,11 +65,15 @@ beforeAll(() => {
   // the gesture is confirmed, the same way the map's own pan does (see `DungeonMap.test.tsx`).
   Element.prototype.setPointerCapture = () => {}
   Element.prototype.releasePointerCapture = () => {}
+  // jsdom implements no media queries. The page asks which panels dock; a test that sets no width
+  // lays out at 1280 px, which docks both.
+  installMatchMedia()
 })
 
 beforeEach(() => {
   // The route lives in localStorage between mounts, which would leak across tests.
   localStorage.clear()
+  layOutAt(1280)
 })
 
 const SLUG = 'altar-of-fangs'
@@ -1277,5 +1282,276 @@ describe('Arriving with a route link', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Load this route' }))
     expect(screen.getByText(/for another dungeon|Murder Row/)).toBeDefined()
     expect(screen.getByText('PULLS · 1')).toBeDefined()
+  })
+})
+
+/** The view switch, once the page has loaded. Absent while every panel docks. */
+const viewSwitch = () => screen.findByRole('group', { name: 'Show' })
+const pressed = (group: HTMLElement, name: string) =>
+  within(group).getByRole('button', { name }).getAttribute('aria-pressed')
+const labelsOf = (group: HTMLElement) => within(group).getAllByRole('button').map((b) => b.textContent)
+
+describe('On a phone', () => {
+  beforeEach(() => layOutAt(375))
+
+  it('opens the codex in front of the map', async () => {
+    await openEn(at(`/d/${SLUG}/codex`))
+    const group = await viewSwitch()
+    expect(labelsOf(group)).toEqual(['Map', 'Codex'])
+    expect(pressed(group, 'Codex')).toBe('true')
+    expect(screen.getByRole('heading', { name: 'BOSSES' })).toBeDefined()
+  })
+
+  it('puts the map in front when it is chosen, keeping the codex mounted behind it', async () => {
+    const { container } = await openEn(at(`/d/${SLUG}/codex`))
+    const group = await viewSwitch()
+    fireEvent.click(within(group).getByRole('button', { name: 'Map' }))
+
+    expect(pressed(group, 'Map')).toBe('true')
+    // Out of the accessibility tree, but still mounted: its scroll and its state survive.
+    expect(screen.queryByRole('heading', { name: 'BOSSES' })).toBeNull()
+    expect(container.querySelector('aside')!.hidden).toBe(true)
+    expect(container.querySelectorAll('aside article').length).toBeGreaterThan(0)
+  })
+
+  it('brings the codex back at the entry of a mob clicked on the map', async () => {
+    const { container } = await openEn(at(`/d/${SLUG}/codex`))
+    const group = await viewSwitch()
+    fireEvent.click(within(group).getByRole('button', { name: 'Map' }))
+
+    // A mob in a pack, since the codex opens the pack a clicked mob belongs to.
+    const entryOf = (blip: Element) => {
+      const [enemyIdx, cloneIdx] = blip.getAttribute('data-clone')!.split(':').map(Number)
+      return lookup.cloneByKey.get(cloneKey(enemyIdx, cloneIdx))!
+    }
+    const blip = [...container.querySelectorAll('[data-clone]')].find((b) => entryOf(b).clone.g != null)!
+    const { enemy, clone } = entryOf(blip)
+    fireEvent.click(blip)
+
+    expect(pressed(group, 'Codex')).toBe('true')
+    expect(container.querySelector('aside')!.hidden).toBe(false)
+    // The pack's heading is what a click changes: the mob's entry is on the page before it.
+    expect(screen.getByRole('heading', { name: `Pack ${clone.g}` })).toBeDefined()
+    expect(container.querySelector(`aside [data-npc="${enemy.id}"]`)).not.toBeNull()
+  })
+
+  it('offers the mob column, the map and the route panel, with the route panel in front', async () => {
+    const { container } = await openEn(at(`/d/${SLUG}/route`))
+    const group = await viewSwitch()
+    expect(labelsOf(group)).toEqual(['Mob & tools', 'Map', 'Route'])
+    expect(pressed(group, 'Route')).toBe('true')
+    expect(screen.getByTestId('mob-panel').hidden).toBe(true)
+    expect(container.querySelectorAll('aside')[1].hidden).toBe(false)
+  })
+
+  it('swaps the route panel for the mob column when that is chosen', async () => {
+    const { container } = await openEn(at(`/d/${SLUG}/route`))
+    fireEvent.click(within(await viewSwitch()).getByRole('button', { name: 'Mob & tools' }))
+    expect(screen.getByTestId('mob-panel').hidden).toBe(false)
+    expect(container.querySelectorAll('aside')[1].hidden).toBe(true)
+  })
+
+  it('keeps a half-typed import across a trip to the map and back', async () => {
+    await openEn(at(`/d/${SLUG}/route`))
+    const group = await viewSwitch()
+    fireEvent.change(screen.getByPlaceholderText(/Paste an MDT string here/), { target: { value: '!half' } })
+
+    fireEvent.click(within(group).getByRole('button', { name: 'Map' }))
+    fireEvent.click(within(group).getByRole('button', { name: 'Route' }))
+
+    expect((screen.getByPlaceholderText(/Paste an MDT string here/) as HTMLTextAreaElement).value).toBe('!half')
+  })
+})
+
+describe('At 1024 px', () => {
+  beforeEach(() => layOutAt(1024))
+
+  it('docks the codex beside the map, with no switch', async () => {
+    await openEn(at(`/d/${SLUG}/codex`))
+    await loaded()
+    expect(screen.queryByRole('group', { name: 'Show' })).toBeNull()
+    expect(screen.getByRole('heading', { name: 'BOSSES' })).toBeDefined()
+  })
+
+  it('docks the route panel and folds only the mob column, the map in front', async () => {
+    const { container } = await openEn(at(`/d/${SLUG}/route`))
+    const group = await viewSwitch()
+    expect(labelsOf(group)).toEqual(['Mob & tools', 'Map'])
+    // The route panel is "in front" by default, but docked beside the map: what is in front is the map.
+    expect(pressed(group, 'Map')).toBe('true')
+    expect(screen.getByTestId('mob-panel').hidden).toBe(true)
+    expect(container.querySelectorAll('aside')[1].hidden).toBe(false)
+  })
+})
+
+describe('At 1280 px', () => {
+  it('docks both panels, with no switch', async () => {
+    const { container } = await openEn(at(`/d/${SLUG}/route`))
+    await loaded()
+    expect(screen.queryByRole('group', { name: 'Show' })).toBeNull()
+    expect([...container.querySelectorAll('aside')].map((a) => a.hidden)).toEqual([false, false])
+  })
+})
+
+describe('A window that changes width', () => {
+  it('docks the codex as it widens past 1024 px, and folds it back as it narrows', async () => {
+    layOutAt(375)
+    const { container } = await openEn(at(`/d/${SLUG}/codex`))
+    fireEvent.click(within(await viewSwitch()).getByRole('button', { name: 'Map' }))
+    expect(container.querySelector('aside')!.hidden).toBe(true)
+
+    await act(async () => layOutAt(1024))
+    expect(container.querySelector('aside')!.hidden).toBe(false)
+    expect(screen.queryByRole('group', { name: 'Show' })).toBeNull()
+
+    await act(async () => layOutAt(375))
+    // The reader's choice outlives the trip: the map is still what they asked to have in front.
+    expect(container.querySelector('aside')!.hidden).toBe(true)
+  })
+})
+
+/** A button that navigates without remounting the page, the way a pasted link changes only the hash. */
+function FollowLink({ to }: { to: string }) {
+  const navigate = useNavigate()
+  return <button onClick={() => navigate(to)}>follow link</button>
+}
+
+/** The page at `start`, beside a button that follows `to`. */
+const withLink = (start: string, to: string) => (
+  <MemoryRouter initialEntries={[start]}>
+    <SearchProvider>
+      <Routes>
+        <Route path="/d/:slug/codex" element={<><FollowLink to={to} />{page('codex')}</>} />
+        <Route path="/d/:slug/codex/mob/:npcId" element={<><FollowLink to={to} />{page('codex')}</>} />
+        <Route path="/d/:slug/route" element={<><FollowLink to={to} />{page('route')}</>} />
+      </Routes>
+    </SearchProvider>
+  </MemoryRouter>
+)
+
+describe('On a phone, what comes to the front on its own', () => {
+  beforeEach(() => layOutAt(375))
+
+  // The same pull of the same dungeon `Focusing the map from the URL` uses.
+  const FOCUS_AT = '/d/the-blinding-vale/codex/mob/254850'
+
+  it('opens on the map when the address asks for a place on it', async () => {
+    await openEn(at(`${FOCUS_AT}?focus=44`))
+    expect(pressed(await viewSwitch(), 'Map')).toBe('true')
+  })
+
+  it('brings the map to the front when a link asks for a place on it', async () => {
+    await openEn(withLink(FOCUS_AT, `${FOCUS_AT}?focus=44`))
+    const group = await viewSwitch()
+    expect(pressed(group, 'Codex')).toBe('true')
+
+    fireEvent.click(screen.getByRole('button', { name: 'follow link' }))
+    expect(pressed(group, 'Map')).toBe('true')
+  })
+
+  it('opens the route panel for an invitation, even with a place asked of the map', async () => {
+    await openEn(at(`/d/${SLUG}/route?room=ABC123&focus=1`))
+    expect(await screen.findByRole('dialog')).toBeDefined()
+    expect(pressed(await viewSwitch(), 'Route')).toBe('true')
+  })
+
+  it('brings the route panel back for an invitation followed while the map is in front', async () => {
+    await openEn(withLink(`/d/${SLUG}/route`, `/d/${SLUG}/route?room=PASTED`))
+    const group = await viewSwitch()
+    fireEvent.click(within(group).getByRole('button', { name: 'Map' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'follow link' }))
+    expect(await screen.findByRole('dialog')).toBeDefined()
+    expect(pressed(group, 'Route')).toBe('true')
+  })
+
+  it('lets the reader go to the map once in the session a link opened', async () => {
+    const { container } = await openEn(at(`/d/${SLUG}/route?room=ABC123`))
+    fireEvent.change(within(await screen.findByRole('dialog')).getByLabelText(/your name/i), {
+      target: { value: 'Rwl' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /join room abc123/i }))
+
+    // `?room=` stays in the address for the whole session; only a new value may pull the panel forward.
+    const group = await viewSwitch()
+    fireEvent.click(within(group).getByRole('button', { name: 'Map' }))
+    expect(pressed(group, 'Map')).toBe('true')
+    expect(container.querySelectorAll('aside')[1].hidden).toBe(true)
+  })
+
+  it('brings the route panel forward when the Route tab is followed from the map', async () => {
+    await openEn(at(`/d/${SLUG}/codex`))
+    const group = await viewSwitch()
+    fireEvent.click(within(group).getByRole('button', { name: 'Map' }))
+
+    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+    expect(pressed(await viewSwitch(), 'Route')).toBe('true')
+  })
+
+  it('brings the codex forward when the Codex tab is followed from the map', async () => {
+    await openEn(at(`/d/${SLUG}/route`))
+    const group = await viewSwitch()
+    fireEvent.click(within(group).getByRole('button', { name: 'Map' }))
+
+    fireEvent.click(screen.getByRole('link', { name: 'Codex' }))
+    expect(pressed(await viewSwitch(), 'Codex')).toBe('true')
+  })
+})
+
+describe('On the route page, what brings the mob column forward', () => {
+  const firstBlip = (container: HTMLElement) => container.querySelector('[data-clone]')!
+  const enemyOfBlip = (blip: Element) => {
+    const [enemyIdx, cloneIdx] = blip.getAttribute('data-clone')!.split(':').map(Number)
+    return lookup.cloneByKey.get(cloneKey(enemyIdx, cloneIdx))!.enemy
+  }
+
+  describe('on a phone', () => {
+    beforeEach(() => layOutAt(375))
+
+    it('shows the card of a mob frozen by a right-click on the map', async () => {
+      const { container } = await openEn(at(`/d/${SLUG}/route`))
+      const group = await viewSwitch()
+      fireEvent.click(within(group).getByRole('button', { name: 'Map' }))
+      const blip = firstBlip(container)
+
+      fireEvent.contextMenu(blip)
+
+      expect(pressed(group, 'Mob & tools')).toBe('true')
+      const panel = screen.getByTestId('mob-panel')
+      expect(panel.hidden).toBe(false)
+      expect(panel.textContent).toContain(enemyOfBlip(blip).name)
+    })
+
+    it('shows the editor of a note placed on the map', async () => {
+      const { container } = await openEn(at(`/d/${SLUG}/route`))
+      const group = await viewSwitch()
+      // The toolbar lives in the left column, which has to be in front to be reached.
+      fireEvent.click(within(group).getByRole('button', { name: 'Mob & tools' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Note' }))
+      fireEvent.click(within(group).getByRole('button', { name: 'Map' }))
+
+      const surface = container.querySelector('[data-testid="draw-surface"]')!
+      fireEvent.pointerDown(surface, { clientX: 40, clientY: 60 })
+      fireEvent.pointerUp(surface, { clientX: 40, clientY: 60 })
+
+      expect(pressed(group, 'Mob & tools')).toBe('true')
+      expect(screen.getByTestId('mob-panel').hidden).toBe(false)
+      expect(screen.getByLabelText('Note text')).toBeDefined()
+    })
+  })
+
+  describe('at 1024 px, where the route panel stays docked', () => {
+    beforeEach(() => layOutAt(1024))
+
+    it('shows the card of a mob frozen by a right-click on the map', async () => {
+      const { container } = await openEn(at(`/d/${SLUG}/route`))
+      const group = await viewSwitch()
+      expect(pressed(group, 'Map')).toBe('true')
+
+      fireEvent.contextMenu(firstBlip(container))
+
+      expect(pressed(group, 'Mob & tools')).toBe('true')
+      expect(screen.getByTestId('mob-panel').hidden).toBe(false)
+    })
   })
 })

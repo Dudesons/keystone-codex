@@ -84,6 +84,10 @@ export const en = {
   'tab.overview': 'Overview',
   'tab.codex': 'Codex',
   'tab.route': 'Route',
+  // The bar that brings a view to the front on a screen too narrow to dock the side panels.
+  'view.label': 'Show',
+  'view.map': 'Map',
+  'view.tools': 'Mob & tools',
 
   // Highlights page
   'highlights.mobs': 'MOBS TO KNOW',

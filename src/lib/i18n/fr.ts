@@ -86,6 +86,9 @@ export const fr: Dictionary = {
   'tab.overview': 'Résumé',
   'tab.codex': 'Codex',
   'tab.route': 'Route',
+  'view.label': 'Afficher',
+  'view.map': 'Carte',
+  'view.tools': 'Fiche & outils',
 
   // Highlights page
   'highlights.mobs': 'MOBS À CONNAÎTRE',
