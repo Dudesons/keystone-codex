@@ -1718,3 +1718,83 @@ describe('Undoing under the StrictMode the app actually mounts in', () => {
     expect(result.current.route.objects.some((o) => o.kind === 'note' && o.text === 'gone')).toBe(false)
   })
 })
+
+describe('Key level', () => {
+  /** A real MDT string for this dungeon, carrying `difficulty` when given one. */
+  const withDifficulty = (difficulty?: number) =>
+    encodeMdtString(routeToLua({ ...emptyRoute(SLUG, MDT_INDEX, 'Levelled'), difficulty }))
+  const exportedDifficulty = (route: Route) => decodeMdtString(encodeMdtString(routeToLua(route))).table.get('difficulty')
+
+  it('reads an imported route’s difficulty', () => {
+    const { result } = mount()
+    act(() => void result.current.actions.importRoute(withDifficulty(17)))
+    expect(result.current.route.difficulty).toBe(17)
+  })
+
+  it('leaves a fresh route without one, and exports none', () => {
+    const { result } = mount()
+    expect(result.current.route.difficulty).toBeUndefined()
+    expect(exportedDifficulty(result.current.route)).toBeUndefined()
+  })
+
+  it('exports an untouched import’s difficulty unchanged', () => {
+    const { result } = mount()
+    act(() => void result.current.actions.importRoute(withDifficulty(17)))
+    expect(exportedDifficulty(result.current.route)).toBe(17)
+  })
+
+  it('exports the level set here', () => {
+    const { result } = mount()
+    act(() => void result.current.actions.importRoute(withDifficulty(17)))
+    act(() => result.current.actions.setDifficulty(12))
+    expect(result.current.route.difficulty).toBe(12)
+    expect(exportedDifficulty(result.current.route)).toBe(12)
+  })
+
+  it('lets a new import replace the level set here', () => {
+    const { result } = mount()
+    act(() => result.current.actions.setDifficulty(12))
+    act(() => void result.current.actions.importRoute(withDifficulty(17)))
+    expect(result.current.route.difficulty).toBe(17)
+    act(() => result.current.actions.setDifficulty(12))
+    act(() => void result.current.actions.importRoute(withDifficulty()))
+    expect(result.current.route.difficulty).toBeUndefined()
+  })
+
+  it('drops the level on reset', () => {
+    const { result } = mount()
+    act(() => result.current.actions.setDifficulty(12))
+    act(() => result.current.actions.reset())
+    expect(result.current.route.difficulty).toBeUndefined()
+  })
+
+  it('leaves the level outside undo, like the name', () => {
+    const { result } = mount()
+    act(() => void result.current.actions.addObject({ kind: 'note', at: { x: 1, y: 1 }, sublevel: 1, text: 'kept' }))
+    act(() => result.current.actions.setDifficulty(12))
+    // Undo takes back the note, the last edit it tracks, and leaves the level picked after it.
+    act(() => result.current.actions.undo())
+    expect(result.current.route.objects).toHaveLength(0)
+    expect(result.current.route.difficulty).toBe(12)
+  })
+
+  it('keeps the level across a reload', () => {
+    const first = mount()
+    act(() => first.result.current.actions.setDifficulty(14))
+    first.unmount()
+    const { result } = mount()
+    expect(result.current.route.difficulty).toBe(14)
+  })
+
+  it('shares the level with the session', async () => {
+    const host = mount()
+    act(() => host.result.current.joinRoom('LEVEL1', 'host'))
+    const guest = mount()
+    act(() => guest.result.current.joinRoom('LEVEL1', 'guest'))
+    act(() => host.result.current.actions.setDifficulty(16))
+    await waitFor(() => expect(guest.result.current.route.difficulty).toBe(16))
+
+    host.unmount()
+    guest.unmount()
+  })
+})

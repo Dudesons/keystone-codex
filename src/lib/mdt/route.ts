@@ -5,11 +5,11 @@
  * The route model, and the bridge to MDT presets.
  *
  * An MDT preset carries far more than pulls: drawings, notes, rift offsets, assignments. We keep
- * the original Lua table and rewrite only `value.pulls`, `objects` and, where a marker changed,
- * `value.enemyAssignments`; everything else rides through untouched. An object this app did not
- * edit is re-emitted from its source entry byte for byte rather than passed through wholesale —
- * see `docs/plans/2026-08-18-mdt-object-editing-design.md`, "The invariant this changes, and what
- * replaces it".
+ * the original Lua table and rewrite only `value.pulls`, `objects`, `difficulty` once a level is
+ * picked and, where a marker changed, `value.enemyAssignments`; everything else rides through
+ * untouched. An object this app did not edit is re-emitted from its source entry byte for byte
+ * rather than passed through wholesale — see `docs/plans/2026-08-18-mdt-object-editing-design.md`,
+ * "The invariant this changes, and what replaces it".
  */
 
 import type { CloneRef } from '../types'
