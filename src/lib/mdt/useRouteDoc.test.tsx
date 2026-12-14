@@ -13,7 +13,7 @@ import { Awareness } from 'y-protocols/awareness'
 import { messageSync } from 'y-websocket'
 import * as Y from 'yjs'
 import { loadDungeon } from '../codex'
-import { cloneKey, getLookup } from '../data'
+import { cloneKey, dungeonList, getLookup } from '../data'
 import type { Peer } from '../collab/presence'
 import type { LuaTable, LuaValue } from './cbor'
 import { luaToMarkers } from './markers'
@@ -21,7 +21,8 @@ import { luaToObjects, type MdtNote, type MdtObject } from './objects'
 import { MdtUserError } from './errors'
 import { decodeMdtString, encodeMdtString } from './string'
 import { emptyRoute, luaToRoute, nextColor, routeToLua, type Route } from './route'
-import { legacyKey, legacyStashKey, readRouteString, writeIndex, writeRouteString } from './routeStore'
+import { decodeRoutes, type CoveredRoute } from './routeBatch'
+import { legacyKey, legacyStashKey, loadRoutes, readRouteString, writeIndex, writeRouteString } from './routeStore'
 import { randomRoomCode, roomName, useRouteDoc, type RouteActions } from './useRouteDoc'
 
 /** A second, local copy of `objects.ts`'s module-private helper — `objects.test.ts` does the same. */
@@ -2558,5 +2559,80 @@ describe('The route list', () => {
     act(() => void result.current.listActions.open(result.current.routeList.entries[1].id))
     expect(firstPullKeys(result.current.route)).toEqual(keysOf(packB))
     unmount()
+  })
+
+  describe('importing several routes', () => {
+    const OTHER = 'murder-row'
+    const OTHER_INDEX = dungeonList.find((d) => d.slug === OTHER)!.mdtIndex
+    const pick = (mdt: string, overwrite = false) => ({ route: decodeRoutes(mdt).routes[0] as CoveredRoute, overwrite })
+    const withUid = (name: string, uid: string, pulls: Route['pulls'] = []) =>
+      encodeMdtString(routeToLua({ ...emptyRoute(SLUG, MDT_INDEX, name), pulls, uid }))
+
+    it('opens the page’s first imported route and keeps the one before', () => {
+      const { result } = mount()
+      act(() => result.current.actions.toggleClones(0, packA))
+      let opened: Route | null = null
+      act(() => {
+        opened = result.current.listActions.importRoutes([
+          pick(mdtString([{ color: nextColor(0), clones: packB }], 'Thursday')),
+          pick(mdtString([], 'Friday')),
+        ]).opened
+      })
+      expect(opened!.name).toBe('Thursday')
+      expect(result.current.route.name).toBe('Thursday')
+      expect(firstPullKeys(result.current.route)).toEqual(keysOf(packB))
+      expect(namesOf(result.current)).toEqual(['New route', 'Thursday', 'Friday'])
+    })
+
+    it('opens the route on screen afresh when it is replaced', () => {
+      const { result } = mount()
+      act(() => void result.current.listActions.add(withUid('Mine', 'Abc(1)Def2G')))
+      // A marker is an undoable edit; pull edits are not tracked by the undo manager.
+      act(() => result.current.actions.setMarker(packA[0], 8))
+      expect(result.current.canUndo).toBe(true)
+      act(() => void result.current.listActions.importRoutes([
+        pick(withUid('Theirs', 'Abc(1)Def2G', [{ color: nextColor(0), clones: packC }]), true),
+      ]))
+      expect(result.current.route.name).toBe('Theirs')
+      expect(firstPullKeys(result.current.route)).toEqual(keysOf(packC))
+      expect(result.current.canUndo).toBe(false)
+      expect(namesOf(result.current)).toEqual(['New route', 'Theirs'])
+    })
+
+    it('leaves the page alone when its dungeon receives nothing', () => {
+      const { result } = mount()
+      act(() => result.current.actions.setName('Mine'))
+      let opened: Route | null | undefined
+      act(() => {
+        opened = result.current.listActions.importRoutes([
+          pick(encodeMdtString(routeToLua(emptyRoute(OTHER, OTHER_INDEX, 'There')))),
+        ]).opened
+      })
+      expect(opened).toBeNull()
+      expect(result.current.route.name).toBe('Mine')
+      expect(namesOf(result.current)).toEqual(['Mine'])
+      expect(loadRoutes(OTHER).entries.map((e) => e.name)).toEqual(['There'])
+    })
+
+    it('does nothing while a session is open', () => {
+      const { result, unmount } = mount()
+      act(() => result.current.joinRoom('LIST04', 'host'))
+      let outcomes: unknown[] = []
+      act(() => {
+        outcomes = result.current.listActions.importRoutes([pick(mdtString([], 'Thursday'))]).outcomes
+      })
+      expect(outcomes).toEqual([])
+      expect(result.current.routeList.entries).toHaveLength(1)
+      unmount()
+    })
+
+    it('finds the imported routes again after a remount', () => {
+      const first = mount()
+      act(() => void first.result.current.listActions.importRoutes([pick(mdtString([], 'Thursday'))]))
+      first.unmount()
+      const { result } = mount()
+      expect(namesOf(result.current)).toEqual(['New route', 'Thursday'])
+      expect(result.current.route.name).toBe('Thursday')
+    })
   })
 })

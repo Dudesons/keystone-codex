@@ -60,6 +60,10 @@ function recorder() {
     duplicate: answer('duplicate'),
     remove: answer('remove'),
     add: answer('add'),
+    importRoutes: (...args: unknown[]) => {
+      log('importRoutes')(...args)
+      return { opened: emptyRoute(SLUG, MDT_INDEX), outcomes: [] }
+    },
     keepCopy: (...args: unknown[]) => {
       log('keepCopy')(...args)
       return 'Kept route'
