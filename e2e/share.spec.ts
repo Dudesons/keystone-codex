@@ -34,6 +34,11 @@ test('a link carries a route into another browser', async ({ page, browser }) =>
     await second.getByRole('button', { name: 'Load this route' }).click()
     await expect(second.getByText('PULLS · 2')).toBeVisible()
     await expect(second.getByText('This link carries a route')).toHaveCount(0)
+
+    // Added beside the route the second browser had, not over it.
+    await second.getByRole('button', { name: 'Routes', exact: true }).click()
+    await expect(second.getByTestId('route-list').getByRole('button', { name: 'New route', exact: true })).toBeVisible()
+    await expect(second.getByTestId('route-list').getByRole('button', { name: 'New route 2' })).toHaveAttribute('aria-current', 'true')
   } finally {
     await context.close()
   }
