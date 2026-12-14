@@ -192,7 +192,10 @@ A string can also be MDT's **multi-route wrapper**, `{ routeBatch = 1, routes = 
 *Multiple Routes* export writes for two routes or more (`Modules/RouteBatch.lua:146-154`).
 [routeBatch.ts](../../../src/lib/mdt/routeBatch.ts)'s `decodeRoutes` reads both shapes and gives
 each route of a batch a string of its own, re-encoded (a single route keeps the string given);
-`real-export-batch.txt` proves each one's CBOR is the slice MDT wrote. The app itself still writes one route per string.
+`real-export-batch.txt` proves each one's CBOR is the slice MDT wrote. `encodeRoutes` writes it too, for the route panel's *Copy several…*: one route as its own string, two
+or more wrapped around the tables their stored strings carry, with nothing added (no `uid`, no
+`addonVersion`; #110). `routeBatch.test.ts` proves the wrapper against `real-export-batch.txt` byte for
+byte.
 
 ### Three quirks of the game's serializer
 
@@ -253,7 +256,8 @@ bespoke JSON: the format already carries everything.
 - a **route actually exported from the game**, `__fixtures__/real-export.txt` — in-game
   compatibility. It is the only thing proving a string produced here will be accepted by WoW;
 - a **batch actually exported from the game**, `__fixtures__/real-export-batch.txt` — MDT's
-  multi-route wrapper, read by [routeBatch.test.ts](../../../src/lib/mdt/routeBatch.test.ts).
+  multi-route wrapper, read by [routeBatch.test.ts](../../../src/lib/mdt/routeBatch.test.ts) and
+  written back by `encodeRoutes` to the same bytes.
 
 The test compares the **decompressed CBOR**, not the final string: two correct deflate
 implementations produce different streams for the same input, and the game decompresses both.
