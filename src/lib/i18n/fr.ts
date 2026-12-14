@@ -329,4 +329,18 @@ export const fr: Dictionary = {
   'mdtError.batchEmpty': 'Cette string ne contient aucune route.',
   'mdtError.batchInSession':
     'Cette string contient plusieurs routes. En session, un import remplace la route partagée par une seule route : quitte la session pour les importer dans tes listes.',
+  'routeImport.title.one': 'Importer une route',
+  'routeImport.title.other': 'Importer des routes',
+  'routeImport.summary.one': 'Cette string contient {n} route.',
+  'routeImport.summary.other': 'Cette string contient {n} routes. Choisis celles à importer.',
+  'routeImport.single': 'Cette route concerne {dungeon}.',
+  'routeImport.singleMatch': 'Tu l’as déjà : « {name} ».',
+  'routeImport.pulls.one': '{n} pull',
+  'routeImport.pulls.other': '{n} pulls',
+  'routeImport.replace': 'Remplacer « {name} »',
+  'routeImport.replaceTitle': 'Remplace ta route « {name} ». Décochée, la route est importée comme copie.',
+  'routeImport.unknownDungeon': 'Donjon MDT {mdtIndex}',
+  'routeImport.notCovered': 'Ce codex ne couvre pas ce donjon.',
+  'routeImport.import': 'Importer ({n})',
+  'routeImport.cancel': 'Annuler',
 }

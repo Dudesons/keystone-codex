@@ -332,6 +332,20 @@ export const en = {
   'mdtError.batchEmpty': 'This string holds no route.',
   'mdtError.batchInSession':
     'This string carries several routes. In a session, an import replaces the shared route with a single route: leave the session to import them into your lists.',
+  'routeImport.title.one': 'Import a route',
+  'routeImport.title.other': 'Import routes',
+  'routeImport.summary.one': 'This string holds {n} route.',
+  'routeImport.summary.other': 'This string holds {n} routes. Pick the ones to import.',
+  'routeImport.single': 'This route is for {dungeon}.',
+  'routeImport.singleMatch': 'You already have it as “{name}”.',
+  'routeImport.pulls.one': '{n} pull',
+  'routeImport.pulls.other': '{n} pulls',
+  'routeImport.replace': 'Replace “{name}”',
+  'routeImport.replaceTitle': 'Replaces your route “{name}”. Unticked, the route is imported as a copy.',
+  'routeImport.unknownDungeon': 'MDT dungeon {mdtIndex}',
+  'routeImport.notCovered': 'This codex does not cover this dungeon.',
+  'routeImport.import': 'Import ({n})',
+  'routeImport.cancel': 'Cancel',
 } as const
 
 export type TranslationKey = keyof typeof en
