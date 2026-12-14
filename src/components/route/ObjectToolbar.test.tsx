@@ -26,6 +26,8 @@ const mount = (over: Partial<React.ComponentProps<typeof ObjectToolbar>> = {}) =
       onMarker={() => {}}
       canClearMarkers={false}
       onClearMarkers={() => {}}
+      canClearDrawings={false}
+      onClearDrawings={() => {}}
       {...over}
     />,
   )
@@ -33,7 +35,7 @@ const mount = (over: Partial<React.ComponentProps<typeof ObjectToolbar>> = {}) =
 describe('ObjectToolbar', () => {
   it('offers every tool', () => {
     mount()
-    for (const name of ['Note', 'Arrow', 'Draw', 'Raid marker', 'Select', 'Erase']) {
+    for (const name of ['Note', 'Arrow', 'Line', 'Draw', 'Raid marker', 'Select', 'Erase']) {
       expect(screen.getByRole('button', { name })).toBeDefined()
     }
   })
@@ -50,6 +52,10 @@ describe('ObjectToolbar', () => {
 
     cleanup()
     mount({ tool: 'arrow' })
+    expect(screen.getByTestId('colour-ff365c')).toBeTruthy()
+
+    cleanup()
+    mount({ tool: 'line' })
     expect(screen.getByTestId('colour-ff365c')).toBeTruthy()
   })
 
@@ -114,6 +120,17 @@ describe('ObjectToolbar', () => {
     mount()
     expect(screen.getByRole('button', { name: 'Undo' }).hasAttribute('disabled')).toBe(true)
     expect(screen.getByRole('button', { name: 'Redo' }).hasAttribute('disabled')).toBe(true)
+  })
+
+  it('deletes every drawing on request, and only when there is one', () => {
+    mount()
+    expect(screen.getByRole('button', { name: 'Delete all drawings' }).hasAttribute('disabled')).toBe(true)
+
+    cleanup()
+    let cleared = 0
+    mount({ canClearDrawings: true, onClearDrawings: () => (cleared += 1) })
+    fireEvent.click(screen.getByRole('button', { name: 'Delete all drawings' }))
+    expect(cleared).toBe(1)
   })
 
   it('undoes when there is something to undo', () => {

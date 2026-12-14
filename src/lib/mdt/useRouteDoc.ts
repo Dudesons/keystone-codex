@@ -21,7 +21,7 @@ import type { Point } from '../geometry'
 import { decodeMdtString, encodeMdtString } from './string'
 import { DEFAULT_ROUTE_NAME, emptyRoute, insertColor, luaToRoute, nextColor, routeToLua, type Pull, type Route } from './route'
 import type { LuaTable } from './cbor'
-import { luaToObjects, type MdtObject } from './objects'
+import { luaToObjects, translateObject, type MdtObject } from './objects'
 import { luaToMarkers, type Markers, type RaidMarker } from './markers'
 import { readPeers, type Peer } from '../collab/presence'
 import { deleteRouteString, loadRoutes, newRouteId, readRouteString, retitle, saveRoute, uniqueName, writeIndex, writeRouteString, type RouteEntry, type StoredRoutes } from './routeStore'
@@ -85,6 +85,37 @@ export const OBJECT_EDIT = 'object-edit'
  * and passes neither: see `withAdopted`.
  */
 export const MARKER_EDIT = 'marker-edit'
+
+/**
+ * Whether undo may delete `item`, the `UndoManager`'s `deleteFilter`. It may not when `item` is a
+ * field of a stored object, overwrote an earlier value, and is still the field's value.
+ *
+ * Undo puts earlier values back before it deletes anything (`yjs/src/utils/UndoManager.js:99-109`),
+ * and putting one back overwrites `item`. So `item` is still the value here only when Yjs refused to
+ * put the earlier one back, because another peer wrote the field at the same instant
+ * (`yjs/src/structs/Item.js:209-221`). A peer's later write, made after mine and not concurrently,
+ * deletes `item` before the undo, so only the concurrent case reaches the keep branch. Deleting it
+ * then would leave the field with no value on every peer: a stroke with no `points`, which neither
+ * the map nor the export can draw.
+ *
+ * It rests on one assumption: no tracked edit deletes an object's key and then sets it again. If one
+ * did, a key set again after a delete would also have `left !== null` while being current, and the
+ * filter would keep it on undo. A key that `updateObject` deleted, undo brought back and redo
+ * deletes again is current with `left !== null` too, so the filter keeps it on redo as well.
+ * `updateObject` does delete absent keys, but no UI path changes an object's set of keys today.
+ *
+ * Objects only. A marker key with no value is a mob with no marker, which is a state a route can be
+ * in, and the same test on a marker would also keep a marker set again after *None* deleted its
+ * key, which undo must take off.
+ */
+export function undoMayDelete(item: Y.Item): boolean {
+  if (item.parentSub === null || item.left === null) return true
+  const object = item.parent
+  if (!(object instanceof Y.Map)) return true
+  const objects = object._item?.parent
+  if (!(objects instanceof Y.Array) || objects._item?.parentSub !== 'objects') return true
+  return object._map.get(item.parentSub) !== item
+}
 
 interface PullShape {
   color: string
@@ -178,8 +209,9 @@ const storeObject = (object: MdtObject, id: string): ObjectMap => {
  * schema check here would guard against a bug that would have to be in `storeObject` itself, not
  * against anything a peer or a malformed document can actually produce.
  */
-const readObjects = (stored: Y.Array<ObjectMap>): MdtObject[] =>
-  stored.toArray().map((map) => Object.fromEntries(map.entries()) as unknown as MdtObject)
+const readObject = (map: ObjectMap): MdtObject => Object.fromEntries(map.entries()) as unknown as MdtObject
+
+const readObjects = (stored: Y.Array<ObjectMap>): MdtObject[] => stored.toArray().map(readObject)
 
 const indexOfObject = (objects: Y.Array<ObjectMap>, id: string): number =>
   objects.toArray().findIndex((map) => map.get('id') === id)
@@ -192,6 +224,18 @@ function readMarkers(root: Y.Map<unknown>, source: LuaTable | undefined): Marker
   const stored = root.get('markers') as MarkerMap | undefined
   if (stored) return stored.toJSON() as Markers
   return source ? luaToMarkers(source) : {}
+}
+
+/**
+ * The route's objects: the document's own once an object edit has adopted them, and until then a
+ * reading of `source`, as `readMarkers` reads the markers.
+ */
+function readRouteObjects(root: Y.Map<unknown>, source: LuaTable | undefined): MdtObject[] {
+  // Absent until the first object edit: while it is, `objects` stays derived from `source`
+  // exactly as before this key existed at all, so a session that never draws never writes it.
+  const stored = root.get('objects') as Y.Array<ObjectMap> | undefined
+  if (stored) return readObjects(stored)
+  return source ? luaToObjects(source) : []
 }
 
 /**
@@ -246,10 +290,7 @@ function readRoute(root: Y.Map<unknown>, slug: string, mdtIndex: number): Route 
   const difficulty =
     typeof storedDifficulty === 'number' ? storedDifficulty : typeof fromSource === 'number' ? fromSource : undefined
 
-  // Absent until the first object edit: while it is, `objects` stays derived from `source`
-  // exactly as before this key existed at all, so a session that never draws never writes it.
-  const stored = root.get('objects') as Y.Array<ObjectMap> | undefined
-  const objects = stored ? readObjects(stored) : source ? luaToObjects(source) : []
+  const objects = readRouteObjects(root, source)
 
   return {
     name: (root.get('name') as string) || DEFAULT_ROUTE_NAME,
@@ -361,6 +402,18 @@ export interface RouteActions {
   /** Replaces one object by identity. */
   updateObject(id: string, object: MdtObject): void
   removeObject(id: string): void
+  /**
+   * Moves one object by `by`, in map pixels. It writes a stroke's `points` or a note's `at` and no
+   * other field, so a peer's change to another field at the same moment survives it. A move of
+   * nothing writes nothing, and an id no object carries does nothing.
+   */
+  moveObject(id: string, by: Point): void
+  /**
+   * Deletes every object the route shows, everyone's, in one undo step. An entry of the preset that
+   * `luaToObjects` cannot read stays in `source`, untouched: we do not delete what we cannot show.
+   * A route with no object writes nothing.
+   */
+  clearObjects(): void
   /**
    * Sets one clone's raid marker, or takes it off with `null`. Adopts the preset's markers into the
    * document first, if that has not happened yet. An edit that changes nothing writes nothing.
@@ -692,6 +745,12 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
     return readMarkers(root, decodeSource(root.get('source') as string | undefined))
   }, [doc])
 
+  /** The objects as the route shows them right now, read from the document rather than from state. */
+  const currentObjects = useCallback(() => {
+    const root = doc.getMap('route')
+    return readRouteObjects(root, decodeSource(root.get('source') as string | undefined))
+  }, [doc])
+
   /**
    * Undo covers this session's own object and marker edits and nothing else: not a peer's, not a
    * pull's, and not the adoption a first edit makes (`withAdopted`).
@@ -709,23 +768,29 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
    * keystrokes; it is wrong for a drawing tool, where each add, move or delete is its own
    * deliberate act and toolbar clicks or a drawing gesture can easily land two edits inside that
    * window — merging them would make one undo press take back two.
+   *
+   * `deleteFilter` keeps a field of an object that an undo could not take back: see `undoMayDelete`.
    */
   const undoManager = useMemo(
     () =>
       new Y.UndoManager(doc.getMap('route'), {
         trackedOrigins: new Set([OBJECT_EDIT, MARKER_EDIT]),
         captureTimeout: 0,
+        deleteFilter: undoMayDelete,
       }),
     [doc],
   )
 
   const [undoState, setUndoState] = useState({ canUndo: false, canRedo: false })
-  useEffect(() => {
-    const sync = () =>
+  const sync = useCallback(
+    () =>
       setUndoState({
         canUndo: undoManager.undoStack.length > 0,
         canRedo: undoManager.redoStack.length > 0,
-      })
+      }),
+    [undoManager],
+  )
+  useEffect(() => {
     undoManager.on('stack-item-added', sync)
     undoManager.on('stack-item-popped', sync)
     // `clear()` — which `importRoute` and `reset` call — empties the stacks without popping
@@ -749,7 +814,7 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
       // on `doc`, this memo is keyed on `doc`, and a superseded doc is abandoned rather than
       // destroyed by the policy above — so the two become garbage together.
     }
-  }, [undoManager])
+  }, [undoManager, sync])
 
   const actions = useMemo<RouteActions>(
     () => ({
@@ -948,6 +1013,29 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
           if (index >= 0) objects.delete(index, 1)
         }),
 
+      moveObject: (id, by) => {
+        // A press that never travelled is a click: no edit, and no undo step that takes back nothing.
+        if (by.x === 0 && by.y === 0) return
+        withObjects((objects) => {
+          const stored = objects.toArray().find((map) => map.get('id') === id)
+          if (!stored) return
+          // Read from the document, not from React state, which can lag behind a peer's edit.
+          const moved = translateObject(readObject(stored), by)
+          // One field, not the whole object as `updateObject` writes it: each field of a `Y.Map` is
+          // last-writer-wins, so writing the colour back too could undo a peer's colour change
+          // landing at the same moment.
+          if (moved.kind === 'note') stored.set('at', moved.at)
+          else stored.set('points', moved.points)
+        })
+      },
+
+      clearObjects: () => {
+        // Nothing to clear means nothing written: no adoption, and no undo step that takes back
+        // nothing, as `clearMarkers` does.
+        if (currentObjects().length === 0) return
+        withObjects((objects) => objects.delete(0, objects.length))
+      },
+
       setMarker: (ref, marker) => {
         // Nothing to change means nothing written: no adoption, and no undo step that takes back
         // nothing. `None` on a clone with no marker is the common case.
@@ -963,10 +1051,18 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
         withMarkers((markers) => markers.clear())
       },
 
-      undo: () => undoManager.undo(),
-      redo: () => undoManager.redo(),
+      // An undo or a redo that a peer's edit made impossible pops its step and changes nothing, so
+      // it fires none of the events `sync` listens to: the stacks are read again after it.
+      undo: () => {
+        undoManager.undo()
+        sync()
+      },
+      redo: () => {
+        undoManager.redo()
+        sync()
+      },
     }),
-    [doc, withPulls, withObjects, withMarkers, currentMarkers, nextObjectId, undoManager],
+    [doc, withPulls, withObjects, withMarkers, currentMarkers, currentObjects, nextObjectId, undoManager, sync],
   )
 
   const joinRoom = useCallback(

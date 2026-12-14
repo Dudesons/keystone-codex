@@ -115,8 +115,8 @@ interface Props {
   selectedObjectId?: string | null
   /** Clicking an object. Supplied only while something can select one — see the note on hit targets. */
   onSelectObject?: (id: string) => void
-  /** Dragging an object to a new position, in map pixels. */
-  onMoveObject?: (id: string, at: Point) => void
+  /** Dragging an object, by how far in map pixels. Fires once, on release. */
+  onMoveObject?: (id: string, by: Point) => void
   /** The gesture a tool wants, or absent when the map is just a map. */
   drawing?: {
     mode: 'point' | 'line' | 'freehand'
@@ -417,6 +417,8 @@ export default function DungeonMap({
               strokes={objects.filter((o): o is MdtStroke => o.kind === 'stroke')}
               selectedId={selectedObjectId}
               onSelect={onSelectObject}
+              scale={transform.scale}
+              onMove={onMoveObject}
             />
           )}
 

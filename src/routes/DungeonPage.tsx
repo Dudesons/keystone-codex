@@ -223,7 +223,8 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
     if (tool === 'note') {
       return { mode: 'point' as const, onCommit: (points: Point[]) => placeNote(points[0]) }
     }
-    if (tool === 'arrow') {
+    if (tool === 'arrow' || tool === 'line') {
+      const isArrow = tool === 'arrow'
       return {
         mode: 'line' as const,
         onProgress: (points: Point[]) => {
@@ -231,17 +232,18 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
           publishDrawing?.(points)
         },
         onCommit: (points: Point[]) => {
-          // A press that never moved has no direction, so there is no arrow to make.
+          // A press that never moved has no direction and no length: nothing to draw.
           if (points.length < 2) return
           actions.addObject({
             kind: 'stroke',
             points,
             sublevel: 1,
             color: colour,
-            isArrow: true,
-            // MDT's own defaults still decide `smooth` and `layer` — an arrow it wrote carries no
-            // `smooth` key at all — but the width is the one the brush is for.
-            ...MDT_ARROW_DEFAULTS,
+            isArrow,
+            // MDT's own defaults still decide `smooth` and `layer`: an arrow it wrote carries no
+            // `smooth` key at all, and its line is smoothed as its pencil stroke is
+            // (`Modules/Toolbar.lua:451-459`). The width is the one the brush is for.
+            ...(isArrow ? MDT_ARROW_DEFAULTS : MDT_STROKE_DEFAULTS),
             size,
           })
         },
@@ -616,6 +618,12 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
                 onMarker={setChosenMarker}
                 canClearMarkers={Object.keys(route.markers).length > 0}
                 onClearMarkers={actions.clearMarkers}
+                canClearDrawings={route.objects.length > 0}
+                onClearDrawings={() => {
+                  actions.clearObjects()
+                  // Whatever was selected went with the rest.
+                  setSelectedObject(null)
+                }}
               />
               {/* Weighing a pack and marking the map are different tasks; 360px shared between
                   them would serve neither. What decides is whether there is an object to edit, not
@@ -670,14 +678,7 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
               suppressCloneTooltip={mode === 'route' && (frozenNpc == null || cursorNpc === frozenNpc)}
               selectedObjectId={tool === 'select' ? selectedObject : null}
               onSelectObject={tool === 'select' || tool === 'erase' ? handleObjectClick : undefined}
-              onMoveObject={
-                tool === 'select'
-                  ? (id: string, at: Point) => {
-                      const object = route.objects.find((o) => o.id === id)
-                      if (object?.kind === 'note') actions.updateObject(id, { ...object, at })
-                    }
-                  : undefined
-              }
+              onMoveObject={tool === 'select' ? actions.moveObject : undefined}
               drawing={drawing}
               previewStroke={
                 progress.length > 1
