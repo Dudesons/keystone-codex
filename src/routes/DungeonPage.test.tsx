@@ -1081,7 +1081,12 @@ describe('Raid markers', () => {
   const forcesRow = (container: HTMLElement) =>
     container.querySelector('[data-standing]')!.parentElement!.previousElementSibling as HTMLElement
   const blipsOf = (container: HTMLElement) => container.querySelectorAll('[data-clone]')
-  const markersOn = (container: HTMLElement) => container.querySelectorAll('[data-clone] [data-marker]')
+  /** Every marker the map draws, in the layer above its blips: the palette's glyphs are not among them. */
+  const markersOn = (container: HTMLElement) => container.querySelectorAll('[data-marker-clone]')
+  /** The marker drawn for one blip, as MDT numbers it, or `null` when it carries none. */
+  const markerOf = (container: HTMLElement, blip: Element) =>
+    container.querySelector(`[data-marker-clone="${blip.getAttribute('data-clone')}"]`)?.getAttribute('data-marker') ??
+    null
 
   const openWithTool = async () => {
     const view = await openEn(at('/d/murder-row/codex'))
@@ -1094,7 +1099,7 @@ describe('Raid markers', () => {
     const { container } = await openWithTool()
     const before = forcesRow(container).textContent
     fireEvent.click(blipsOf(container)[0])
-    expect(blipsOf(container)[0].querySelector('[data-marker="8"]')).toBeTruthy()
+    expect(markerOf(container, blipsOf(container)[0])).toBe('8')
     // One clone, not its pack: MDT stores a marker per clone.
     expect(markersOn(container)).toHaveLength(1)
     expect(forcesRow(container).textContent).toBe(before)
@@ -1111,7 +1116,7 @@ describe('Raid markers', () => {
     const { container } = await openWithTool()
     fireEvent.click(screen.getByRole('button', { name: 'Star' }))
     fireEvent.click(blipsOf(container)[0])
-    expect(blipsOf(container)[0].querySelector('[data-marker="1"]')).toBeTruthy()
+    expect(markerOf(container, blipsOf(container)[0])).toBe('1')
   })
 
   it('swaps one marker for another on a mob that already carries one', async () => {
@@ -1119,7 +1124,7 @@ describe('Raid markers', () => {
     fireEvent.click(blipsOf(container)[0])
     fireEvent.click(screen.getByRole('button', { name: 'Moon' }))
     fireEvent.click(blipsOf(container)[0])
-    expect(blipsOf(container)[0].querySelector('[data-marker="5"]')).toBeTruthy()
+    expect(markerOf(container, blipsOf(container)[0])).toBe('5')
     expect(markersOn(container)).toHaveLength(1)
   })
 

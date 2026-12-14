@@ -152,9 +152,15 @@ Rejected:
 outline: star, circle, diamond, triangle, moon, square, cross, skull. The palette and the map use
 the same component.
 
-On a blip, the glyph sits at the centre and spans 60 % of the blip's diameter, as MDT's does. It
-draws over the pull's colour and under the indicator pips, and carries `data-marker="<n>"`. Markers
-show in route mode only, as the drawn objects do: they belong to the route.
+On a blip, the glyph sits at the centre and spans 60 % of the blip's diameter, as MDT's does. The
+map draws every glyph in a layer of its own, after every blip and every pull number, over the
+pull's colour and the indicator pips alike. Each carries `data-marker="<n>"` and
+`data-marker-clone="<cloneKey>"`, and fades with its blip while another mob is highlighted. In a
+dense pack a later blip can cover an earlier one whole, as clone 11:16 covers 11:13 in the real
+export, so a glyph drawn inside its own blip can vanish. MDT stacks overlapping blips too, but
+raises the hovered one, which a touch screen cannot do. A layer above every blip and every pull
+number keeps each marker visible, at the cost of a little of a neighbour's portrait or pips.
+Markers show in route mode only, as the drawn objects do: they belong to the route.
 
 Rejected: **the game's textures**. They live in the client's CASC storage, not in the addon, so
 shipping them needs a fetching step and a licensing decision about Blizzard art. The research for
@@ -234,7 +240,7 @@ fixtures. `__fixtures__/README.md` says what it holds and why.
   - `ObjectToolbar` shows the palette under the marker tool only.
   - `MarkerPalette` reports the chosen marker, *None* and *Clear all*, which is disabled with no
     marker.
-  - `DungeonMap` draws `data-marker` on a marked blip.
+  - `DungeonMap` draws `data-marker` for a marked blip, after every blip and every pull number.
   - `DungeonPage`:
     - with the tool up, a tap marks one clone and changes no pull;
     - a second tap removes the marker;
@@ -262,7 +268,7 @@ fixtures. `__fixtures__/README.md` says what it holds and why.
 | `src/lib/mdt/route.ts` | `Route.markers`, read in `luaToRoute`, written in `routeToLua` |
 | `src/lib/mdt/useRouteDoc.ts` | `withAdopted`, the `markers` key, `setMarker`, `clearMarkers`, `MARKER_EDIT` |
 | `src/components/map/MarkerGlyph.tsx` (new) | the eight glyphs |
-| `src/components/map/DungeonMap.tsx` | a `markers` prop, the glyph in `Blip` |
+| `src/components/map/DungeonMap.tsx` | a `markers` prop, the glyphs in a layer above every blip |
 | `src/components/route/ObjectToolbar.tsx` | the `marker` tool and its palette |
 | `src/components/route/MarkerPalette.tsx` (new) | the palette |
 | `src/routes/DungeonPage.tsx` | the chosen marker, the tap, the props |

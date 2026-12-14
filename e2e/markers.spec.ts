@@ -19,7 +19,11 @@ const MARKERS: Record<string, number> = {
   '17:5': 3,
 }
 
-const markersOn = (page: Page) => page.locator('[data-clone] [data-marker]')
+/** Every marker the map draws, in its layer above the blips. */
+const markersOn = (page: Page) => page.locator('[data-marker-clone]')
+/** The marker drawn for one clone, if it is the one named. */
+const markerOn = (page: Page, key: string, marker: number) =>
+  page.locator(`[data-marker-clone="${key}"][data-marker="${marker}"]`)
 
 async function importString(page: Page, slug: string, mdt: string) {
   await page.goto(`./#/d/${slug}/route`)
@@ -30,7 +34,7 @@ async function importString(page: Page, slug: string, mdt: string) {
 test('a route imported from MDT shows its raid markers on the right mobs', async ({ page }) => {
   await importString(page, SLUG, EXPORT)
   for (const [key, marker] of Object.entries(MARKERS)) {
-    await expect(page.locator(`[data-clone="${key}"] [data-marker="${marker}"]`)).toHaveCount(1)
+    await expect(markerOn(page, key, marker)).toHaveCount(1)
   }
   await expect(markersOn(page)).toHaveCount(Object.keys(MARKERS).length)
 })
@@ -66,8 +70,8 @@ test('a marker set in one browser reaches the other, and leaves in the MDT strin
   })
   await page.locator(`[data-clone="${key}"]`).click()
 
-  await expect(page.locator(`[data-clone="${key}"] [data-marker="1"]`)).toHaveCount(1)
-  await expect(watcher.locator(`[data-clone="${key}"] [data-marker="1"]`)).toHaveCount(1)
+  await expect(markerOn(page, key, 1)).toHaveCount(1)
+  await expect(markerOn(watcher, key, 1)).toHaveCount(1)
 
   // The string the first browser copies carries it into a third browser, with no session at all.
   await page.getByRole('button', { name: 'Copy MDT string' }).click()
@@ -75,7 +79,7 @@ test('a marker set in one browser reaches the other, and leaves in the MDT strin
   const readerContext = await newParticipant(browser)
   const reader = await readerContext.newPage()
   await importString(reader, slug, exported)
-  await expect(reader.locator(`[data-clone="${key}"] [data-marker="1"]`)).toHaveCount(1)
+  await expect(markerOn(reader, key, 1)).toHaveCount(1)
   await expect(markersOn(reader)).toHaveCount(1)
 
   await watcherContext.close()
