@@ -11,21 +11,38 @@ import PullMenu, { type PullMenuAction } from './PullMenu'
 afterEach(cleanup)
 
 /** Holds the open state as `RoutePanel` does, and records the entries chosen. */
-function Harness({ index, count, chosen }: { index: number; count: number; chosen: PullMenuAction[] }) {
+function Harness({
+  index,
+  count,
+  several,
+  chosen,
+}: {
+  index: number
+  count: number
+  several: boolean
+  chosen: PullMenuAction[]
+}) {
   const [open, setOpen] = useState(false)
   return (
     <div>
       <p>Somewhere else</p>
       {/* Stops its presses the way the map's drawing surface does. */}
       <p onPointerDown={(e) => e.stopPropagation()}>A surface that keeps its presses</p>
-      <PullMenu index={index} count={count} open={open} onOpenChange={setOpen} onAction={(a) => chosen.push(a)} />
+      <PullMenu
+        index={index}
+        count={count}
+        several={several}
+        open={open}
+        onOpenChange={setOpen}
+        onAction={(a) => chosen.push(a)}
+      />
     </div>
   )
 }
 
-const mount = (index = 1, count = 3, render: typeof renderEn = renderEn) => {
+const mount = (index = 1, count = 3, render: typeof renderEn = renderEn, several = false) => {
   const chosen: PullMenuAction[] = []
-  render(<Harness index={index} count={count} chosen={chosen} />)
+  render(<Harness index={index} count={count} several={several} chosen={chosen} />)
   return chosen
 }
 
@@ -155,5 +172,26 @@ describe('PullMenu', () => {
       'Fusionner vers le bas',
       'Effacer le pull',
     ])
+  })
+
+  it('offers, for several pulls, MDT’s shorter list, wherever the pull sits', () => {
+    mount(0, 3, renderEn, true)
+    fireEvent.click(toggle())
+    expect(entryNames()).toEqual(['Insert before', 'Insert after', 'Merge', 'Clear pulls', 'Delete'])
+  })
+
+  it('reports each entry of the list for several pulls under its own name', () => {
+    const chosen = mount(1, 3, renderEn, true)
+    for (const label of ['Insert before', 'Insert after', 'Merge', 'Clear pulls', 'Delete']) {
+      fireEvent.click(toggle())
+      fireEvent.click(within(menu()).getByRole('button', { name: label }))
+    }
+    expect(chosen).toEqual(['insertBefore', 'insertAfter', 'merge', 'clear', 'delete'])
+  })
+
+  it('names the list for several pulls as MDT does in French', () => {
+    mount(1, 3, renderFr, true)
+    fireEvent.click(screen.getByRole('button', { name: 'Actions du pull' }))
+    expect(entryNames()).toEqual(['Insérer avant', 'Insérer après', 'Fusionner', 'Effacer les pulls', 'Supprimer'])
   })
 })

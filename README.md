@@ -211,6 +211,10 @@ A dungeon's **Route** tab lets you:
 - open a pull's menu, from its `⋯` button or a right-click on its row, to insert an empty pull
   before or after it, merge it into the pull above or below, or clear it, as MDT's pull menu does.
   A merged pull keeps the colour of the pull it merged into;
+- select several pulls in the list to merge, clear or delete them at once from that menu:
+  Ctrl+click adds or removes one, Shift+click adds a range, and *Select several* does it by plain
+  clicks or taps. The last one selected is the current pull, the one the map adds to. In a
+  session, each person has a selection of their own;
 - pick the **key level**, +1 to +35, in the dungeon's header, which the Codex tab shows too
   (+10 until you pick one, or the imported route's own level): every health on the page — a
   mob's on its card and on the map, a pull's total in its row — is the one MDT shows at that

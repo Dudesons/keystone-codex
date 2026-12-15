@@ -1805,6 +1805,183 @@ describe('On the route page, what brings the mob column forward', () => {
   })
 })
 
+describe('Selecting several pulls', () => {
+  const EMPTY = 'empty — click a pack on the map'
+  const packs = [...lookup.packs.values()]
+
+  const rows = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>('[data-pull-row]')]
+  const row = (container: HTMLElement, i: number) => rows(container)[i]
+  const indices = (container: HTMLElement, selector: string) =>
+    [...container.querySelectorAll(selector)].map((r) => Number(r.getAttribute('data-pull-row')))
+  /** The selected rows, in the list's order. */
+  const selected = (container: HTMLElement) => indices(container, '[data-pull-row][data-selected]')
+  const current = (container: HTMLElement) => indices(container, '[data-pull-row][aria-current]')
+  const clickPack = (container: HTMLElement, i: number) => {
+    const { enemyIdx, cloneIdx } = packs[i].members[0]
+    fireEvent.click(container.querySelector(`[data-clone="${cloneKey(enemyIdx, cloneIdx)}"]`)!)
+  }
+
+  /** The route page with three empty pulls, the last one current, as `+ Pull` leaves it. */
+  async function openThreePulls() {
+    const { container } = await openEn(at(`/d/${SLUG}/route`))
+    await loaded()
+    fireEvent.click(screen.getByText('+ Pull'))
+    fireEvent.click(screen.getByText('+ Pull'))
+    expect(rows(container)).toHaveLength(3)
+    expect(selected(container)).toEqual([2])
+    return container
+  }
+
+  it('feeds a pack clicked on the map to the pull selected last', async () => {
+    const container = await openThreePulls()
+    fireEvent.click(row(container, 0), { ctrlKey: true })
+    expect(selected(container)).toEqual([0, 2])
+    expect(current(container)).toEqual([0])
+    clickPack(container, 0)
+    expect(row(container, 0).textContent).not.toContain(EMPTY)
+    expect(row(container, 2).textContent).toContain(EMPTY)
+
+    // Taken off the selection, it no longer takes what the map is clicked for.
+    fireEvent.click(row(container, 0), { ctrlKey: true })
+    expect(current(container)).toEqual([2])
+    const before = row(container, 0).textContent
+    clickPack(container, 1)
+    expect(row(container, 2).textContent).not.toContain(EMPTY)
+    expect(row(container, 0).textContent).toBe(before)
+  })
+
+  it('selects one pull when its outline is clicked on the map', async () => {
+    const container = await openThreePulls()
+    fireEvent.click(row(container, 0), { ctrlKey: true })
+    clickPack(container, 0)
+    fireEvent.click(row(container, 1), { ctrlKey: true })
+    expect(selected(container)).toEqual([0, 1, 2])
+
+    fireEvent.click(container.querySelector('[data-pull="0"]')!)
+    expect(selected(container)).toEqual([0])
+  })
+
+  it('keeps the current pull alone on joining a session and on leaving it', async () => {
+    const container = await openThreePulls()
+    fireEvent.click(row(container, 0), { ctrlKey: true })
+    fireEvent.change(screen.getByLabelText(/your name/i), { target: { value: 'Rwl' } })
+    fireEvent.click(screen.getByText('Open a session with this route'))
+    expect(selected(container)).toEqual([0])
+
+    fireEvent.click(row(container, 1), { ctrlKey: true })
+    expect(selected(container)).toEqual([0, 1])
+    fireEvent.click(screen.getByText('Leave'))
+    expect(selected(container)).toEqual([1])
+  })
+
+  it('keeps the pull on screen current on leaving, when a peer has deleted a selected one', async () => {
+    const container = await openThreePulls()
+    fireEvent.change(screen.getByLabelText(/your name/i), { target: { value: 'Rwl' } })
+    fireEvent.click(screen.getByText('Open a session with this route'))
+    // This page is the host: the route it leaves with is its own three pulls. The room's code is
+    // what its header shows.
+    const room = container.querySelector('header')!.textContent!.match(/([A-Z2-9]{6}) · \d+/)![1]
+    const peer = renderHook(() => useRouteDoc(SLUG, lookup.dungeon.mdtIndex))
+    act(() => peer.result.current.joinRoom(room, 'guest'))
+    await waitFor(() => expect(peer.result.current.route.pulls).toHaveLength(3))
+
+    fireEvent.click(row(container, 0))
+    fireEvent.click(row(container, 2), { ctrlKey: true })
+    expect(selected(container)).toEqual([0, 2])
+
+    act(() => peer.result.current.actions.removePull(2))
+    await waitFor(() => expect(rows(container)).toHaveLength(2))
+    expect(selected(container)).toEqual([0])
+    expect(current(container)).toEqual([0])
+
+    fireEvent.click(screen.getByText('Leave'))
+    expect(rows(container)).toHaveLength(2)
+    expect(selected(container)).toEqual([0])
+    expect(current(container)).toEqual([0])
+
+    clickPack(container, 0)
+    expect(row(container, 0).textContent).not.toContain(EMPTY)
+    expect(row(container, 1).textContent).toContain(EMPTY)
+    peer.unmount()
+  })
+
+  it('never shows a pull a peer has deleted as selected', async () => {
+    // A real peer over the in-process channel, as in 'is withdrawn from a peer when Escape drops the
+    // tool mid-drag' above.
+    const peer = renderHook(() => useRouteDoc(SLUG, lookup.dungeon.mdtIndex))
+    act(() => {
+      peer.result.current.actions.addPull()
+      peer.result.current.actions.addPull()
+    })
+    act(() => peer.result.current.joinRoom('SELDEL', 'host'))
+
+    const { container } = await openEn(at(`/d/${SLUG}/route?room=SELDEL`))
+    fireEvent.change(within(await screen.findByRole('dialog')).getByLabelText(/your name/i), { target: { value: 'Rwl' } })
+    fireEvent.click(screen.getByRole('button', { name: /join room seldel/i }))
+    await waitFor(() => expect(rows(container)).toHaveLength(3))
+    fireEvent.click(row(container, 1))
+    fireEvent.click(row(container, 2), { ctrlKey: true })
+    expect(selected(container)).toEqual([1, 2])
+
+    act(() => peer.result.current.actions.removePull(2))
+    await waitFor(() => expect(rows(container)).toHaveLength(2))
+    expect(selected(container)).toEqual([1])
+    expect(current(container)).toEqual([1])
+
+    act(() => peer.result.current.actions.removePull(1))
+    await waitFor(() => expect(rows(container)).toHaveLength(1))
+    expect(current(container)).toEqual([0])
+    peer.unmount()
+  })
+
+  // The opened route reaches the screen one render after the selection naming its last pull is set,
+  // so for that render the page holds five pulls' worth of selection over one pull.
+  it('makes the last pull of a longer route current and alone selected once it is opened', async () => {
+    const { container } = await openEn(at(`/d/${SLUG}/route`))
+    await loaded()
+    for (let i = 0; i < 4; i++) fireEvent.click(screen.getByText('+ Pull'))
+    expect(rows(container)).toHaveLength(5)
+
+    const openList = () => fireEvent.click(screen.getByRole('button', { name: 'Routes' }))
+    openList()
+    fireEvent.click(screen.getByRole('button', { name: '+ New route' }))
+    expect(rows(container)).toHaveLength(1)
+
+    openList()
+    fireEvent.click(within(screen.getByTestId('route-list')).getAllByRole('button')[0])
+    expect(rows(container)).toHaveLength(5)
+    expect(selected(container)).toEqual([4])
+    expect(current(container)).toEqual([4])
+  })
+
+  it('closes the menu of several when a peer moves a pull, though the number of rows stays', async () => {
+    // Each pull holds a pack of its own: a move then changes what the rows hold, not just a colour.
+    const peer = renderHook(() => useRouteDoc(SLUG, lookup.dungeon.mdtIndex))
+    act(() => {
+      peer.result.current.actions.addPull()
+      peer.result.current.actions.addPull()
+    })
+    act(() => {
+      for (let i = 0; i < 3; i++) peer.result.current.actions.toggleClones(i, packs[i].members)
+    })
+    act(() => peer.result.current.joinRoom('MENUMV', 'host'))
+
+    const { container } = await openEn(at(`/d/${SLUG}/route?room=MENUMV`))
+    fireEvent.change(within(await screen.findByRole('dialog')).getByLabelText(/your name/i), { target: { value: 'Rwl' } })
+    fireEvent.click(screen.getByRole('button', { name: /join room menumv/i }))
+    await waitFor(() => expect(rows(container)).toHaveLength(3))
+    fireEvent.click(row(container, 1))
+    fireEvent.click(row(container, 2), { ctrlKey: true })
+    fireEvent.click(within(row(container, 1)).getByRole('button', { name: 'Pull actions' }))
+    expect(within(screen.getByTestId('pull-menu')).getByRole('button', { name: 'Merge' })).toBeDefined()
+
+    act(() => peer.result.current.actions.movePull(0, 2))
+    await waitFor(() => expect(screen.queryByTestId('pull-menu')).toBeNull())
+    expect(rows(container)).toHaveLength(3)
+    peer.unmount()
+  })
+})
+
 describe('The route list', () => {
   it('makes a new route from the route panel and opens it', async () => {
     await openEn(at(`/d/${SLUG}/route`))
