@@ -113,9 +113,10 @@ landed on, if any, answers as to a right-click, which freezes its card. A number
 opens nothing, nor does a gesture called off.
 
 After a number was caught, the click that may follow the release is dropped, however the gesture ended, so no
-mob joins or leaves a pull. A finger's is never sent at all: the map cancels the `touchend`. On a phone the card
-comes over the map, and Chromium aims that click at whatever is under the finger by then, a button of the panel
-included. The browser's own context menu of a held finger is dropped too. After a cancel, the hand still down
+mob joins or leaves a pull. A finger's is not even sent: the map cancels the `touchend`, unless what the finger
+landed on has left the page since. On a phone the card comes over the map, and Chromium aims that click at
+whatever is under the finger by then, a button of the panel included. The browser's own context menu of a held
+finger is dropped too, and catches the number if it comes before the 400 ms. After a cancel, the hand still down
 does nothing until it lifts.
 
 ### In a session

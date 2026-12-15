@@ -1004,9 +1004,9 @@ describe('Dragging a pull’s number', () => {
 
     describe('let go without having moved', () => {
       const first: CloneRef = { enemyIdx: firstEnemy.mdtIdx, cloneIdx: firstClone.mdtIdx }
-      const mountMenus = () => {
+      const mountMenus = (over: Parameters<typeof mountPulls>[0] = {}) => {
         const menus: CloneRef[] = []
-        return { menus, ...mountPulls({ onCloneContextMenu: (ref) => void menus.push(ref) }) }
+        return { menus, ...mountPulls({ onCloneContextMenu: (ref) => void menus.push(ref), ...over }) }
       }
 
       it('gives its long press to the mob beneath, once it lifts', () => {
@@ -1033,6 +1033,36 @@ describe('Dragging a pull’s number', () => {
         expect(fireEvent.touchEnd(blip)).toBe(true)
       })
 
+      it('takes the browser’s own long press for a hold, when it comes first', () => {
+        const { press, release, blip, menus } = mountMenus()
+        press(finger)
+        wait(HOLD_MS - 100)
+        expect(fireEvent.contextMenu(blip)).toBe(false)
+        expect(label()).toBe('Pull 1')
+        release(MOB, finger)
+        expect(menus).toEqual([first])
+
+        press(finger)
+        fireEvent.contextMenu(blip)
+        fireEvent.keyDown(document.body, { key: 'Escape' })
+        // The wait is over for good: the number must not come back to a hand still down.
+        wait(HOLD_MS)
+        expect(label()).toBeNull()
+      })
+
+      it('moves the hover to that mob, off the one a tap had left it on', () => {
+        const hovered: (CloneRef | null)[] = []
+        const { press, release, container } = mountMenus({ onHoverClone: (ref) => void hovered.push(ref) })
+        const other = lookup.dungeon.enemies[1]
+        const otherRef = { enemyIdx: other.mdtIdx, cloneIdx: other.clones[0].mdtIdx }
+        fireEvent.mouseEnter(container.querySelector(`[data-clone="${cloneKey(otherRef.enemyIdx, otherRef.cloneIdx)}"]`)!)
+        press(finger)
+        wait(HOLD_MS)
+        release(MOB, finger)
+        expect(hovered).toEqual([otherRef, first])
+        expect(screen.getByTestId('clone-tooltip').textContent).toContain(firstEnemy.name)
+      })
+
       it('opens nothing where it holds no mob', () => {
         const { release, container, menus } = mountMenus()
         fireEvent.pointerDown(container.querySelector('[data-map-canvas]')!, { ...finger, clientX: OTHER.x, clientY: OTHER.y })
@@ -1055,6 +1085,8 @@ describe('Dragging a pull’s number', () => {
           ({ press, release }) => (press({ ...finger, pointerId: 6, isPrimary: false }, THIRD), release(MOB, finger)),
         ],
         ['taken back by the browser', ({ surface }) => fireEvent.pointerCancel(surface, { pointerId: finger.pointerId })],
+        ['its pull is gone', ({ show, release }) => (show(pulls.slice(1)), release(MOB, finger))],
+        ['a tool is picked', ({ show, release }) => (show(pulls, { onMergePull: undefined }), release(MOB, finger))],
       ])('opens nothing once %s', (_, end) => {
         const map = mountMenus()
         map.press(finger)

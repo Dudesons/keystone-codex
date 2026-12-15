@@ -48,7 +48,10 @@ export interface PullDrag {
   cancel(e: ReactPointerEvent<HTMLElement>): void
   /** Whether a click on the map is the one a carried number's release fired, which nothing must hear. */
   swallowsClick(): boolean
-  /** Whether a context menu asked of the map comes from a finger holding a number, or follows one carried. */
+  /**
+   * Whether a context menu asked of the map comes from a finger holding a number, or follows one carried. One that
+   * comes before `HOLD_MS` ends the wait: the phone has its own idea of how long a hold is.
+   */
   swallowsMenu(): boolean
   /**
    * Whether the finger just lifted had caught a number. The browser must then send no click for it: the click would
@@ -150,6 +153,7 @@ export function usePullDrag(
   }
 
   const lift = (g: Gesture) => {
+    clearTimeout(g.hold)
     g.phase = 'carrying'
     wasCarried.current = true
     // From here on the pointer is the map's, wherever it goes. A finger's was captured by what it landed on:
@@ -265,7 +269,11 @@ export function usePullDrag(
       wasCarried.current = false
       return swallow
     },
-    swallowsMenu: () => gesture.current?.finger === true || wasCarried.current,
+    swallowsMenu: () => {
+      const g = gesture.current
+      if (g?.finger && g.phase === 'waiting') lift(g)
+      return wasCarried.current
+    },
     swallowsTap: () => wasCarried.current,
   }
 }

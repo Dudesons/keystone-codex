@@ -105,7 +105,7 @@ interface Props {
   onCloneClick?: (ref: CloneRef, additive: boolean) => void
   /** The mob under the cursor, or null when it leaves. Fires on every blip enter and leave. */
   onHoverClone?: (ref: CloneRef | null) => void
-  /** Right-click on a mob. The map neither freezes nor knows what freezing means. */
+  /** Right-click on a mob, or a finger's long press. The map neither freezes nor knows what freezing means. */
   onCloneContextMenu?: (ref: CloneRef) => void
   onPullClick?: (index: number) => void
   /** A pull's number was dragged onto another pull. Supplied only while one can be: Route mode, no tool. */
@@ -216,6 +216,13 @@ export default function DungeonMap({
     [slug, lookup, locale],
   )
 
+  /** The pointer is on this mob, by its `cloneKey`. */
+  const enterClone = (key: string) => {
+    setHoverClone(key)
+    setHoverPack(lookup.cloneByKey.get(key)!.clone.g)
+    onHoverClone?.(parseCloneKey(key))
+  }
+
   const drag = useRef<{ x: number; y: number; tx: number; ty: number; moved: boolean } | null>(null)
   const pullDrag = usePullDrag(
     pullShapes ?? NO_PULLS,
@@ -224,7 +231,10 @@ export default function DungeonMap({
     (target) => {
       // As a long press anywhere else: the mob beneath, if there is one, answers it like a right-click.
       const key = target.closest('[data-clone]')?.getAttribute('data-clone')
-      if (key) onCloneContextMenu?.(parseCloneKey(key))
+      if (!key) return
+      // A tap may have left the hover on another mob, and no mouse event follows a number held.
+      enterClone(key)
+      onCloneContextMenu?.(parseCloneKey(key))
     },
   )
   const { carried } = pullDrag
@@ -530,11 +540,7 @@ export default function DungeonMap({
               isHovered={hoverClone === key}
               dimmed={isDimmed(key)}
               inActivePack={clone.g != null && (clone.g === hoverPack || clone.g === selectedPack)}
-              onEnter={() => {
-                setHoverClone(key)
-                setHoverPack(clone.g)
-                onHoverClone?.({ enemyIdx: enemy.mdtIdx, cloneIdx: clone.mdtIdx })
-              }}
+              onEnter={() => enterClone(key)}
               onLeave={() => {
                 setHoverClone(null)
                 setHoverPack(null)
