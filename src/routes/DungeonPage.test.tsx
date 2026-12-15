@@ -1805,21 +1805,59 @@ describe('On the route page, what brings the mob column forward', () => {
   })
 })
 
+/** The dungeon’s packs: those the pulls below are filled with. */
+const packs = [...lookup.packs.values()]
+/** The pull rows of the route panel. */
+const rows = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>('[data-pull-row]')]
+const row = (container: HTMLElement, i: number) => rows(container)[i]
+const clickPack = (container: HTMLElement, i: number) => {
+  const { enemyIdx, cloneIdx } = packs[i].members[0]
+  fireEvent.click(container.querySelector(`[data-clone="${cloneKey(enemyIdx, cloneIdx)}"]`)!)
+}
+
+/**
+ * A peer hosting `room`, whose route holds `count` pulls, one pack in each: pull `i` holds pack `i`.
+ * A real one, over the in-process channel, as in 'is withdrawn from a peer when Escape drops the tool
+ * mid-drag' above.
+ */
+function hostPeer(room: string, count: number) {
+  const peer = renderHook(() => useRouteDoc(SLUG, lookup.dungeon.mdtIndex))
+  act(() => {
+    const { actions } = peer.result.current
+    for (let i = 1; i < count; i++) actions.addPull()
+  })
+  act(() => {
+    for (let i = 0; i < count; i++) peer.result.current.actions.toggleClones(i, packs[i].members)
+  })
+  act(() => peer.result.current.joinRoom(room, 'host'))
+  const edit = (run: (actions: RouteActions) => void) => act(() => run(peer.result.current.actions))
+  /** Where the pull holding pack `i` is now, in the document as the peer reads it. */
+  const placeOf = (i: number) => {
+    const [{ enemyIdx, cloneIdx }] = packs[i].members
+    return peer.result.current.route.pulls.findIndex((pull) =>
+      pull.clones.some((ref) => ref.enemyIdx === enemyIdx && ref.cloneIdx === cloneIdx),
+    )
+  }
+  return { peer, edit, placeOf }
+}
+
+/** The page as a guest of that peer, caught up with its route. */
+async function joinPeer(room: string, count: number) {
+  const host = hostPeer(room, count)
+  const { container } = await openEn(at(`/d/${SLUG}/route?room=${room}`))
+  fireEvent.change(within(await screen.findByRole('dialog')).getByLabelText(/your name/i), { target: { value: 'Rwl' } })
+  fireEvent.click(screen.getByRole('button', { name: `Join room ${room}` }))
+  await waitFor(() => expect(rows(container)).toHaveLength(count))
+  return { container, ...host }
+}
+
 describe('Selecting several pulls', () => {
   const EMPTY = 'empty — click a pack on the map'
-  const packs = [...lookup.packs.values()]
-
-  const rows = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>('[data-pull-row]')]
-  const row = (container: HTMLElement, i: number) => rows(container)[i]
   const indices = (container: HTMLElement, selector: string) =>
     [...container.querySelectorAll(selector)].map((r) => Number(r.getAttribute('data-pull-row')))
   /** The selected rows, in the list's order. */
   const selected = (container: HTMLElement) => indices(container, '[data-pull-row][data-selected]')
   const current = (container: HTMLElement) => indices(container, '[data-pull-row][aria-current]')
-  const clickPack = (container: HTMLElement, i: number) => {
-    const { enemyIdx, cloneIdx } = packs[i].members[0]
-    fireEvent.click(container.querySelector(`[data-clone="${cloneKey(enemyIdx, cloneIdx)}"]`)!)
-  }
 
   /** The route page with three empty pulls, the last one current, as `+ Pull` leaves it. */
   async function openThreePulls() {
@@ -1830,42 +1868,6 @@ describe('Selecting several pulls', () => {
     expect(rows(container)).toHaveLength(3)
     expect(selected(container)).toEqual([2])
     return container
-  }
-
-  /**
-   * A peer hosting `room`, whose route holds `count` pulls, one pack in each: pull `i` holds pack `i`.
-   * A real one, over the in-process channel, as in 'is withdrawn from a peer when Escape drops the tool
-   * mid-drag' above.
-   */
-  function hostPeer(room: string, count: number) {
-    const peer = renderHook(() => useRouteDoc(SLUG, lookup.dungeon.mdtIndex))
-    act(() => {
-      const { actions } = peer.result.current
-      for (let i = 1; i < count; i++) actions.addPull()
-    })
-    act(() => {
-      for (let i = 0; i < count; i++) peer.result.current.actions.toggleClones(i, packs[i].members)
-    })
-    act(() => peer.result.current.joinRoom(room, 'host'))
-    const edit = (run: (actions: RouteActions) => void) => act(() => run(peer.result.current.actions))
-    /** Where the pull holding pack `i` is now, in the document as the peer reads it. */
-    const placeOf = (i: number) => {
-      const [{ enemyIdx, cloneIdx }] = packs[i].members
-      return peer.result.current.route.pulls.findIndex((pull) =>
-        pull.clones.some((ref) => ref.enemyIdx === enemyIdx && ref.cloneIdx === cloneIdx),
-      )
-    }
-    return { peer, edit, placeOf }
-  }
-
-  /** The page as a guest of that peer, caught up with its route. */
-  async function joinPeer(room: string, count: number) {
-    const host = hostPeer(room, count)
-    const { container } = await openEn(at(`/d/${SLUG}/route?room=${room}`))
-    fireEvent.change(within(await screen.findByRole('dialog')).getByLabelText(/your name/i), { target: { value: 'Rwl' } })
-    fireEvent.click(screen.getByRole('button', { name: `Join room ${room}` }))
-    await waitFor(() => expect(rows(container)).toHaveLength(count))
-    return { container, ...host }
   }
 
   it('feeds the pull selected, once a peer has added one above it', async () => {
@@ -2109,6 +2111,149 @@ describe('Selecting several pulls', () => {
     await waitFor(() => expect(screen.queryByTestId('pull-menu')).toBeNull())
     expect(rows(container)).toHaveLength(3)
     peer.unmount()
+  })
+})
+
+describe('Dragging a pull while a peer edits the list', () => {
+  const dropTarget = (container: HTMLElement) => container.querySelector('[data-drop-target]')
+  const current = (container: HTMLElement) => row(container, 0).parentElement!.querySelector('[aria-current]')
+
+  it('moves the pull picked up, when a peer adds one above it', async () => {
+    const { container, peer, edit, placeOf } = await joinPeer('DRGADD', 4)
+    fireEvent.dragStart(row(container, 1))
+    edit((actions) => actions.addPull(0))
+    await waitFor(() => expect(rows(container)).toHaveLength(5))
+
+    // Its own row is where it already is, so nothing is marked there.
+    fireEvent.dragOver(row(container, 2))
+    expect(dropTarget(container)).toBeNull()
+    fireEvent.dragOver(row(container, 4))
+    expect(dropTarget(container)).toBe(row(container, 4))
+    fireEvent.drop(row(container, 4))
+
+    await waitFor(() => expect(placeOf(1)).toBe(4))
+    expect([0, 2, 3].map(placeOf)).toEqual([1, 2, 3])
+    expect(current(container)).toBe(row(container, 4))
+    expect(dropTarget(container)).toBeNull()
+    peer.unmount()
+  })
+
+  it('moves the pull picked up, when a peer’s deletions leave fewer rows than its own number', async () => {
+    const { container, peer, edit, placeOf } = await joinPeer('DRGEND', 4)
+    fireEvent.dragStart(row(container, 3))
+    edit((actions) => actions.removePulls([0, 1]))
+    await waitFor(() => expect(rows(container)).toHaveLength(2))
+
+    fireEvent.dragOver(row(container, 0))
+    fireEvent.drop(row(container, 0))
+    await waitFor(() => expect(placeOf(3)).toBe(0))
+    expect(placeOf(2)).toBe(1)
+    expect(dropTarget(container)).toBeNull()
+    peer.unmount()
+  })
+
+  // A browser fires `dragend` on the element the drag started from, even once it has left the page. The list
+  // has fewer rows here than the number that one had, so it has.
+  it('forgets a drag abandoned outside the list, when a peer has shortened it meanwhile', async () => {
+    const { container, peer, edit } = await joinPeer('DRGOUT', 4)
+    const held = row(container, 3)
+    fireEvent.dragStart(held)
+    edit((actions) => actions.removePulls([0, 1]))
+    await waitFor(() => expect(rows(container)).toHaveLength(2))
+
+    fireEvent.dragEnd(held)
+    // With no drag going on, a row lets the event through.
+    expect(fireEvent.dragOver(row(container, 0))).toBe(true)
+    peer.unmount()
+  })
+
+  it('moves nothing when a peer deletes the pull picked up', async () => {
+    const { container, peer, edit, placeOf } = await joinPeer('DRGDEL', 4)
+    fireEvent.click(row(container, 0))
+    fireEvent.dragStart(row(container, 1))
+    fireEvent.dragOver(row(container, 2))
+    edit((actions) => actions.removePull(1))
+    await waitFor(() => expect(rows(container)).toHaveLength(3))
+    expect(dropTarget(container)).toBeNull()
+
+    // A row with nothing to take lets the event through, which is how a browser knows to refuse the drop.
+    expect(fireEvent.dragOver(row(container, 2))).toBe(true)
+    fireEvent.drop(row(container, 2))
+    expect([0, 2, 3].map(placeOf)).toEqual([0, 1, 2])
+    expect(current(container)).toBe(row(container, 0))
+    peer.unmount()
+  })
+
+  // As in Firefox, which fires no `dragend` for a row that has left the page.
+  it('marks no row of a drag whose end was never heard, once another pull is picked up', async () => {
+    const { container, peer, edit } = await joinPeer('DRGNXT', 4)
+    fireEvent.dragStart(row(container, 1))
+    fireEvent.dragOver(row(container, 2))
+    edit((actions) => actions.removePull(1))
+    await waitFor(() => expect(rows(container)).toHaveLength(3))
+
+    fireEvent.dragStart(row(container, 0))
+    expect(dropTarget(container)).toBeNull()
+    peer.unmount()
+  })
+})
+
+describe('An open briefing', () => {
+  /** The row whose briefing is open, if any, with the mobs it lists. */
+  const briefed = (container: HTMLElement) =>
+    rows(container).flatMap((li, i) =>
+      within(li).queryByText('▾ Hide') ? [{ row: i, mobs: [...li.querySelectorAll('[data-mob]')].map((m) => m.textContent) }] : [],
+    )
+  const openBriefing = (container: HTMLElement, i: number) => {
+    fireEvent.click(within(row(container, i)).getByText('▸ Briefing'))
+    const [{ mobs }] = briefed(container)
+    expect(mobs.length).toBeGreaterThan(0)
+    return mobs
+  }
+
+  it('stays on its pull when a peer adds one above it, or moves it', async () => {
+    const { container, peer, edit } = await joinPeer('BRFMOV', 4)
+    const mobs = openBriefing(container, 1)
+
+    edit((actions) => actions.addPull(0))
+    await waitFor(() => expect(rows(container)).toHaveLength(5))
+    expect(briefed(container)).toEqual([{ row: 2, mobs }])
+
+    edit((actions) => actions.movePull(2, 2))
+    await waitFor(() => expect(briefed(container)).toEqual([{ row: 4, mobs }]))
+    peer.unmount()
+  })
+
+  it('closes when a peer deletes its pull, and stays closed', async () => {
+    const { container, peer, edit } = await joinPeer('BRFDEL', 4)
+    openBriefing(container, 1)
+
+    edit((actions) => actions.removePull(1))
+    await waitFor(() => expect(rows(container)).toHaveLength(3))
+    expect(briefed(container)).toEqual([])
+    edit((actions) => actions.addPull(1))
+    await waitFor(() => expect(rows(container)).toHaveLength(4))
+    expect(briefed(container)).toEqual([])
+    peer.unmount()
+  })
+
+  it('follows its pull through the reader’s own move', async () => {
+    const { container, peer } = await joinPeer('BRFOWN', 3)
+    const mobs = openBriefing(container, 0)
+    fireEvent.click(within(row(container, 0)).getByTitle('Move down'))
+    expect(briefed(container)).toEqual([{ row: 1, mobs }])
+    peer.unmount()
+  })
+
+  // The first pull on screen stands for a document that holds none yet: the first pack makes it a real one.
+  it('opened on the empty pull of a fresh route, lists the first pack put in it', async () => {
+    const { container } = await openEn(at(`/d/${SLUG}/route`))
+    await loaded()
+    fireEvent.click(within(row(container, 0)).getByText('▸ Briefing'))
+    clickPack(container, 0)
+    const [open] = briefed(container)
+    expect(open.row).toBe(0)
+    expect(open.mobs.length).toBeGreaterThan(0)
   })
 })
 
