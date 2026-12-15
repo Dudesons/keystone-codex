@@ -19,7 +19,7 @@ import { cloneKey, dungeonList, getLookup } from '../data'
 import type { Peer } from '../collab/presence'
 import type { LuaTable, LuaValue } from './cbor'
 import { luaToMarkers } from './markers'
-import { luaToObjects, type MdtNote, type MdtObject, type MdtStroke } from './objects'
+import { isTextObject, luaToObjects, type MdtNote, type MdtObject, type MdtStroke } from './objects'
 import { toPixels } from '../geometry'
 import { MdtUserError } from './errors'
 import { decodeMdtString, encodeMdtString } from './string'
@@ -3482,5 +3482,53 @@ describe('MDT text objects', () => {
       for (const key of [6, 7, 8, 9, 10]) expect(d.get(key)).toEqual(before.get(key))
       expect(d.get(edited)).not.toEqual(before.get(edited))
     }
+  })
+
+  runText('shows a guest the host’s texts in their style, before and after an edit adopts them', async () => {
+    const stylesOf = (objects: MdtObject[]) => objects.map((o) => (o.kind === 'note' ? o.style : undefined))
+    const host = mountText()
+    act(() => void host.result.current.actions.importRoute(texted))
+    const expected = stylesOf(host.result.current.route.objects)
+    expect(expected.filter(Boolean)).toHaveLength(2)
+    act(() => host.result.current.joinRoom('TEXTSTYLE', 'host'))
+    const guest = mountText()
+    act(() => guest.result.current.joinRoom('TEXTSTYLE', 'guest'))
+
+    await waitFor(() => expect(stylesOf(guest.result.current.route.objects)).toEqual(expected))
+    expect(guest.result.current.route.objects.every((o) => o.id == null)).toBe(true)
+
+    // The host's first edit puts every object into the document, style included.
+    act(() => void host.result.current.actions.addObject(aNote('adopt')))
+    await waitFor(() => expect(guest.result.current.route.objects).toHaveLength(expected.length + 1))
+    expect(guest.result.current.route.objects.every((o) => o.id != null)).toBe(true)
+    expect(stylesOf(guest.result.current.route.objects)).toEqual([...expected, undefined])
+
+    const text = guest.result.current.route.objects.find(isTextObject)!
+    act(() => guest.result.current.actions.updateObject(text.id!, { ...text, text: 'theirs' }))
+    await waitFor(() =>
+      expect(objectById(host.result.current.route, text.id!)).toMatchObject({ text: 'theirs', style: text.style }),
+    )
+    host.unmount()
+    guest.unmount()
+  })
+
+  runText('deletes an emptied text from what it exports, and brings it back with one undo', () => {
+    const { result } = mountText()
+    act(() => {
+      result.current.actions.importRoute(texted)
+      result.current.actions.addObject(aNote('adopt'))
+      result.current.actions.undo()
+    })
+    const text = result.current.route.objects.find(isTextObject)!
+    const exported = () => luaToObjects(routeToLua(result.current.route)).map((o) => (o as MdtNote).text)
+    const before = exported()
+    expect(before).toContain(text.text)
+
+    act(() => result.current.actions.updateObject(text.id!, { ...text, text: '' }))
+    expect(exported()).toEqual(before.filter((words) => words !== text.text))
+
+    act(() => result.current.actions.undo())
+    expect(exported()).toEqual(before)
+    expect(objectById(result.current.route, text.id!)).toEqual(text)
   })
 })

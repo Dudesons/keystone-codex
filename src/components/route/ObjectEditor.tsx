@@ -2,7 +2,7 @@
 // ABOUTME: Stateless — the page holds the object and writes each change to the document.
 
 import { useI18n } from '../../lib/i18n/context'
-import type { MdtObject } from '../../lib/mdt/objects'
+import { isTextObject, type MdtObject } from '../../lib/mdt/objects'
 import BrushControls from './BrushControls'
 
 export default function ObjectEditor({
@@ -20,13 +20,14 @@ export default function ObjectEditor({
     return <p className="text-xs text-ink-400">{t('map.notePlaceHint')}</p>
   }
 
+  const textLabel = t(isTextObject(object) ? 'map.text' : 'map.noteText')
   return (
     <div className="space-y-2">
       {object.kind === 'note' && (
         <label className="block space-y-1 text-xs text-ink-400">
-          <span>{t('map.noteText')}</span>
+          <span>{textLabel}</span>
           <textarea
-            aria-label={t('map.noteText')}
+            aria-label={textLabel}
             value={object.text}
             onChange={(e) => onChange({ ...object, text: e.target.value })}
             rows={4}

@@ -201,6 +201,7 @@ export const en = {
   'map.sizeMedium': 'Medium',
   'map.sizeLarge': 'Thick',
   'map.noteText': 'Note text',
+  'map.text': 'Text',
   'map.notePlaceHint': 'Click the map to place a note.',
   'map.markerNone': 'None',
   'map.markersClear': 'Clear all markers',

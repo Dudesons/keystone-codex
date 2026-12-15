@@ -233,7 +233,9 @@ entry whose object is unchanged, or that we could not read, is re-emitted verbat
 could read and that no object claims is a deletion; only an edited entry passes through the
 encoder. Even then, an edited note is written over a copy of its own entry: only its position,
 sublevel and text change. A text object therefore keeps `tx` and its style in `d[6..10]`
-(`Modules/PresetText.lua:45-50`), as MDT's own move keeps them (`:1493`). A stroke is rebuilt
+(`Modules/PresetText.lua:45-50`), as MDT's own move keeps them (`:1493`). The model reads that
+style as `MdtNote.style`, for the map to draw, and never writes it. A text emptied here is left out
+of the export, because MDT's editor deletes one the same way (`:457-481`). A stroke is rebuilt
 whole: MDT writes no stroke field the model does not hold. See the
 [object editing design](../../../docs/plans/2026-08-18-mdt-object-editing-design.md) for why a
 whole-model rebuild is not an option.

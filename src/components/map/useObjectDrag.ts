@@ -1,4 +1,4 @@
-// ABOUTME: The drag a pin and a stroke share under Select: a press, travel past a threshold, a release.
+// ABOUTME: The drag a pin, a text and a stroke share under Select: a press, travel past a threshold, a release.
 // ABOUTME: Reports one translation in map pixels on release, and swallows the click that follows it.
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
@@ -23,7 +23,7 @@ export interface ObjectDrag {
 }
 
 /**
- * The drag of `NoteLayer`'s pins and `ObjectLayer`'s strokes.
+ * The drag of `NoteLayer`'s pins, `TextLayer`'s texts and `ObjectLayer`'s strokes.
  *
  * The translation is the pointer's travel divided by the map's `scale`, so the object follows the
  * hand at any zoom. It is reported once, on release: peers see a move once it is made, as MDT's do
