@@ -20,17 +20,28 @@ they run at different times and are held to different constraints.
 
 ## 1. Extraction (`scripts/`, `npm run data`)
 
-`npm run data` chains four scripts, in this order and for a reason:
+`npm run data` chains five scripts, in this order and for a reason:
 
 | Script | Input → output |
 | --- | --- |
 | `extract` — [extract-mdt.mjs](../../../scripts/extract-mdt.mjs) | `Midnight/*.lua` → `src/data/generated/*.json` (mobs, clones, packs, forces, spells) |
 | `build:maps` — [build-maps.mjs](../../../scripts/build-maps.mjs) | 150 PNG tiles (15×10 of 128 px) → one 1920×1280 WebP per dungeon. The home cards' 640 px images are not its output: the site build derives them from the committed maps (`src/build/mapCards.ts`) |
 | `fetch:assets` — [fetch-assets.mjs](../../../scripts/fetch-assets.mjs) | Spell IDs from the extraction → names, icons, descriptions (Wowhead), per locale; mob portraits |
+| `fetch:text-icons` — [fetch-text-icons.mjs](../../../scripts/fetch-text-icons.mjs) | MDT's text-tag lists (`Modules/PresetTextSpells.lua`, the class names of `Modules/PresetTextIcons.lua`) → `text-icons.json`, the icon and the name per language of each spell, class and specialization, and the images they lack in `public/icons/` (Wowhead) |
 | `scaffold` — [scaffold-content.mjs](../../../scripts/scaffold-content.mjs) | The mob list → missing `content/<dungeon>/*.md` entries |
 
 `fetch:assets` and `scaffold` consume what `extract` produced. Re-running them alone after
 changing the extraction is legitimate; the reverse is not.
+
+`fetch:text-icons` consumes nothing `extract` wrote. It reads the installed MDT itself, from
+`MDT_PATH`, since the picker's spells and the class names are not in the dungeon files, so it can
+run alone. It fetches only what its table lacks, or lacks a language of, unless `FORCE=1`; it writes
+the table once everything was fetched, and never drops an entry, since a spell MDT takes out of its
+picker still stands in older routes. A class's specializations are read from the *Specs* list of its
+Wowhead page, and the script stops if MDT's class name or a language's specializations disagree with it.
+The pure parts live in [text-icons.mjs](../../../scripts/text-icons.mjs), tested against
+`scripts/__fixtures__/PresetTextSpells.lua` and `PresetTextIcons.lua` (MDT's two files, verbatim) and
+the class page lines captured in `scripts/__fixtures__/wowhead/`.
 
 The app never ships `spells.json` or `npcs.json` whole. The `codexData` plugin (`src/build/`) hands each dungeon the labels of its own spells (the `collectSpellIds` rule) and creatures; a label no dungeon lists stays in the file, as `mergeLabels` intends, and ships nowhere.
 
@@ -264,10 +275,12 @@ bespoke JSON: the format already carries everything.
   compatibility. It is the only thing proving a string produced here will be accepted by WoW;
 - a **batch actually exported from the game**, `__fixtures__/real-export-batch.txt` — MDT's
   multi-route wrapper, read by [routeBatch.test.ts](../../../src/lib/mdt/routeBatch.test.ts) and
-  written back by `encodeRoutes` to the same bytes.
+  written back by `encodeRoutes` to the same bytes;
 - **text objects actually exported from the game**, `__fixtures__/real-export-text.txt` —
   MDT's `tx` notes and their style, read by `codec.test.ts`, `objects.test.ts`,
-  `useRouteDoc.test.tsx` and `e2e/text-objects.spec.ts`, which prove an edit made here keeps them.
+  `useRouteDoc.test.tsx` and `e2e/text-objects.spec.ts`, which prove an edit made here keeps them;
+- a **text holding the icon tags of MDT's own picker**, `__fixtures__/real-export-icons.txt`, read by
+  `codec.test.ts`, `iconTags.test.ts` and `e2e/text-icons.spec.ts`.
 
 The test compares the **decompressed CBOR**, not the final string: two correct deflate
 implementations produce different streams for the same input, and the game decompresses both.

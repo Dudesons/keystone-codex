@@ -32,6 +32,7 @@ GPL-2.0. keystone-codex is licensed the same way because it redistributes MDT ma
 | `scripts/__fixtures__/altar-of-fangs.with-affix.json`, `.without-affix.json` | two git-history revisions of `altar-of-fangs.json` above, committed as a diff-testing fixture |
 | `scripts/__fixtures__/TheBlindingVale-6.2.2.lua`, `TheBlindingVale-6.2.3.lua` | two real, consecutive versions of one MDT dungeon file, both copied **verbatim** as a diff-testing fixture |
 | `scripts/__fixtures__/ThraegarsStand.lua` | one of MDT's development-branch dungeon files (`ptr-12.2`), copied **verbatim** as a test fixture |
+| `scripts/__fixtures__/PresetTextSpells.lua`, `PresetTextIcons.lua` | the two files of MDT's text icon tags (`Modules/`: the spells its picker offers, and the class names a tag carries), both copied **verbatim** as a test fixture |
 
 `src/lib/mdt/` reimplements MDT's share-string format (CBOR over raw deflate) so that routes
 can be exchanged with the addon. It is an independent implementation written from the
@@ -46,9 +47,10 @@ as every fan tool in this space, on a non-commercial basis:
 | Path | What it is |
 | --- | --- |
 | `public/maps/*.webp` | dungeon maps, recomposed from MDT's texture tiles — which are game art |
-| `public/icons/*.jpg` | spell icons |
+| `public/icons/*.jpg` | spell, class and specialization icons |
 | `public/portraits/*.webp` | creature portraits |
 | `src/data/generated/spells.json` | spell names and descriptions |
+| `src/data/generated/text-icons.json` | the names of the spells, classes and specializations that MDT's text tags draw |
 
 Mob names, dungeon names and spell names throughout the codex are likewise Blizzard's.
 
@@ -66,8 +68,10 @@ Archivo Narrow Project Authors. It comes from the npm package `@fontsource/archi
 ## Wowhead
 
 Spell labels are fetched from `nether.wowhead.com`, icons and portraits from `wow.zamimg.com`
-— see `scripts/fetch-assets.mjs`. These are retrieved once at build time and committed; the
-published site makes no request to Wowhead.
+— see `scripts/fetch-assets.mjs`. The names and icons of what MDT's text tags draw come from the
+same two hosts and, for the classes and their specializations, from the class pages of
+`www.wowhead.com` — see `scripts/fetch-text-icons.mjs`. These are retrieved once at build time and
+committed; the published site makes no request to Wowhead.
 
 ## Runtime and build dependencies
 

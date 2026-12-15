@@ -15,9 +15,10 @@
     "extract": "node scripts/extract-mdt.mjs",
     "build:maps": "node scripts/build-maps.mjs",
     "fetch:assets": "node scripts/fetch-assets.mjs",
+    "fetch:text-icons": "node scripts/fetch-text-icons.mjs",
     "scaffold": "node scripts/scaffold-content.mjs",
     "mdt:report": "node scripts/mdt-report.mjs",
-    "data": "npm run extract && npm run build:maps && npm run fetch:assets && npm run scaffold",
+    "data": "npm run extract && npm run build:maps && npm run fetch:assets && npm run fetch:text-icons && npm run scaffold",
     "test": "vitest run"
   },
   "dependencies": {

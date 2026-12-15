@@ -485,3 +485,34 @@ describe('In-game compatibility, with text objects', () => {
     expect(toHex(encodeCbor(decodeMdtString(raw).table))).toBe(toHex(original))
   })
 })
+
+/** The same proof for an export whose text holds the icon tags MDT's own picker wrote. */
+describe('In-game compatibility, with icon tags', () => {
+  const fixture = path.join(__dirname, '__fixtures__', 'real-export-icons.txt')
+  const raw = fs.existsSync(fixture) ? fs.readFileSync(fixture, 'utf8').trim() : ''
+  const run = raw ? it : it.skip
+
+  run('decodes a string exported from MDT', () => {
+    const decoded = decodeMdtString(raw)
+    expect(decoded.format).toBe('mdt2')
+    expect(decoded.deflate).toBe('raw')
+    // The fixture's own facts, recorded in `__fixtures__/README.md`.
+    expect(decoded.table.get('addonVersion')).toBe(6337)
+    const route = luaToRoute(decoded.table)
+    expect(route.name).toBe('icon route')
+    expect(route.slug).toBe('murder-row')
+    expect(route.pulls).toHaveLength(1)
+    expect(route.objects).toHaveLength(2)
+    expect(luaToObjects(decoded.table)).toMatchObject([
+      { kind: 'stroke' },
+      { text: 'test {star}{tank}{Death Knight}{spec:71}' },
+    ])
+  })
+
+  run("re-encodes CBOR byte for byte identical to the game's", () => {
+    const original = pako.inflateRaw(
+      Uint8Array.from(atob(raw.slice('!~MDT2~'.length)), (c) => c.charCodeAt(0)),
+    )
+    expect(toHex(encodeCbor(decodeMdtString(raw).table))).toBe(toHex(original))
+  })
+})
