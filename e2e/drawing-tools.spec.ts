@@ -8,6 +8,7 @@ import type { LuaTable } from '../src/lib/mdt/cbor'
 import { luaToObjects } from '../src/lib/mdt/objects'
 import { decodeMdtString, encodeMdtString } from '../src/lib/mdt/string'
 import { acceptInvitation, firstDungeonSlug, gateRelay, newParticipant, openSession } from './fixtures'
+import { importString } from './texts'
 
 /** A real MDT export carrying notes, strokes and arrows, on its own dungeon. */
 const DRAWN = fs.readFileSync('src/lib/mdt/__fixtures__/real-export-strokes.txt', 'utf8').trim()
@@ -18,12 +19,6 @@ const ERASED = fs.readFileSync('src/lib/mdt/__fixtures__/real-export-icons.txt',
 
 const strokesOn = (page: Page) => page.locator('[data-testid^="stroke-"]')
 const pinsOn = (page: Page) => page.locator('[data-testid^="note-pin-"]')
-
-async function importString(page: Page, slug: string, mdt: string) {
-  await page.goto(`./#/d/${slug}/route`)
-  await page.getByPlaceholder('Paste an MDT string here').fill(mdt)
-  await page.getByRole('button', { name: 'Import', exact: true }).click()
-}
 
 /** The room code, from the share link: `openSession` does not return it. */
 async function roomOf(page: Page) {

@@ -4,31 +4,22 @@
 import fs from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { MAP_WIDTH } from '../src/lib/geometry'
-import type { LuaTable } from '../src/lib/mdt/cbor'
-import { isTextObject, luaToObjects, type MdtText } from '../src/lib/mdt/objects'
 import { decodeMdtString, encodeMdtString } from '../src/lib/mdt/string'
 import { APP, RELAY } from './urls'
 import { newParticipant, requests } from './fixtures'
-
-/** A real MDT export carrying texts none of which holds a tag. */
-const EXPORT = fs.readFileSync('src/lib/mdt/__fixtures__/real-export-text.txt', 'utf8').trim()
-const TABLE = decodeMdtString(EXPORT).table
-
-/** The export's own dungeon, by the index MDT stored. */
-const SLUG = (() => {
-  const mdtIndex = Number((TABLE.get('value') as LuaTable).get('currentDungeonIdx'))
-  const dungeons: { slug: string; mdtIndex: number }[] = JSON.parse(
-    fs.readFileSync('src/data/generated/dungeons.json', 'utf8'),
-  )
-  return dungeons.find((d) => d.mdtIndex === mdtIndex)!.slug
-})()
-
-const textsOf = (table: LuaTable) => luaToObjects(table).filter(isTextObject)
-const TEXTS = textsOf(TABLE)
-/** The text the scenarios write into: the one with a background. */
-const STYLED = TEXTS.findIndex((t) => t.style.background)
-const entryOf = (table: LuaTable, text: MdtText) => (table.get('objects') as LuaTable).get(text.from!) as LuaTable
-const dOf = (entry: LuaTable) => entry.get('d') as LuaTable
+import {
+  EXPORT,
+  SLUG,
+  STYLED,
+  TEXTS,
+  copiedMdt,
+  dOf,
+  entryOf,
+  fontLoaded,
+  importString,
+  textAt,
+  textsOf,
+} from './texts'
 
 /** A real MDT export whose one text holds what MDT's icon picker wrote: a marker, a role, a class, a specialization. */
 const PICKED = fs.readFileSync('src/lib/mdt/__fixtures__/real-export-icons.txt', 'utf8').trim()
@@ -42,8 +33,6 @@ const iconAddress = (icon: string) => new URL(`icons/${icon}.jpg`, APP).href
 const EVERY_KIND = 'before {skull} {tank} {Mage} {spec:62} {spell:2825} after'
 const EVERY_KIND_NAMES = ['Skull', 'Tank', 'Mage', 'Arcane Mage', 'Bloodlust']
 
-const textAt = (page: Page, index: number) => page.getByTestId(`map-text-${index}`)
-
 /** A copy of the export whose styled text says `words`, turned by `angle` degrees: MDT's `d[5]` and `d[10]`. */
 function exportSaying(words: string, angle = 0) {
   const { table } = decodeMdtString(EXPORT)
@@ -52,30 +41,6 @@ function exportSaying(words: string, angle = 0) {
   d.set(10, angle)
   return encodeMdtString(table)
 }
-
-async function importString(page: Page, slug: string, mdt: string) {
-  await page.goto(`./#/d/${slug}/route`)
-  await page.getByPlaceholder('Paste an MDT string here').fill(mdt)
-  await page.getByRole('button', { name: 'Import', exact: true }).click()
-}
-
-/** The MDT string the Copy button puts on the clipboard, once it has replaced whatever was there. */
-async function copiedMdt(page: Page) {
-  await page.evaluate(() => navigator.clipboard.writeText(''))
-  await page.getByRole('button', { name: 'Copy MDT string' }).click()
-  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toMatch(/^!/)
-  return page.evaluate(() => navigator.clipboard.readText())
-}
-
-/** The bundled font, in use: until it loads, a text is measured in the one that stands in for it. */
-const fontLoaded = (page: Page) =>
-  expect
-    .poll(() =>
-      page.evaluate(() =>
-        [...document.fonts].some((f) => f.family.replace(/["']/g, '') === 'Archivo Narrow' && f.status === 'loaded'),
-      ),
-    )
-    .toBe(true)
 
 /** The map's zoom, as the canvas's width on screen over its width in map pixels. */
 const zoomOf = async (page: Page) => (await page.locator('[data-map-canvas]').boundingBox())!.width / MAP_WIDTH

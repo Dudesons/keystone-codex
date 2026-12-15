@@ -1,52 +1,32 @@
 // ABOUTME: MDT's text objects in a real browser: their look and place on the map, and what edits do.
 // ABOUTME: A real export's texts, measured on screen, and the copied string read by the app's codec.
 
-import fs from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { MAP_SCALE, MAP_WIDTH } from '../src/lib/geometry'
 import type { LuaTable } from '../src/lib/mdt/cbor'
-import { isTextObject, luaToObjects, type MdtText } from '../src/lib/mdt/objects'
+import { luaToObjects } from '../src/lib/mdt/objects'
 import { decodeMdtString, encodeMdtString } from '../src/lib/mdt/string'
 import { acceptInvitation, newParticipant, openSession } from './fixtures'
+import {
+  EXPORT,
+  SLUG,
+  STYLED,
+  TABLE,
+  TEXTS,
+  copiedMdt,
+  dOf,
+  entryOf,
+  fontLoaded,
+  importString,
+  textAt,
+  textsOf,
+} from './texts'
 
-/** A real MDT export carrying a styled text, a text in the default style and a plain note. */
-const EXPORT = fs.readFileSync('src/lib/mdt/__fixtures__/real-export-text.txt', 'utf8').trim()
-const TABLE = decodeMdtString(EXPORT).table
-
-/** The export's own dungeon, by the index MDT stored. */
-const SLUG = (() => {
-  const mdtIndex = Number((TABLE.get('value') as LuaTable).get('currentDungeonIdx'))
-  const dungeons: { slug: string; mdtIndex: number }[] = JSON.parse(
-    fs.readFileSync('src/data/generated/dungeons.json', 'utf8'),
-  )
-  return dungeons.find((d) => d.mdtIndex === mdtIndex)!.slug
-})()
-
-/** The texts as the map lists them, and which one is the styled text: the one with a background. */
-const textsOf = (table: LuaTable) => luaToObjects(table).filter(isTextObject)
-const TEXTS = textsOf(TABLE)
+/** The pins the export's plain notes keep, and the text with no background. */
 const PINS = luaToObjects(TABLE).filter((o) => o.kind === 'note').length - TEXTS.length
-const STYLED = TEXTS.findIndex((t) => t.style.background)
 const PLAIN = TEXTS.findIndex((t) => !t.style.background)
-const entryOf = (table: LuaTable, text: MdtText) => (table.get('objects') as LuaTable).get(text.from!) as LuaTable
-const dOf = (entry: LuaTable) => entry.get('d') as LuaTable
 
 const texts = (page: Page) => page.locator('[data-testid^="map-text-"]')
-const textAt = (page: Page, index: number) => page.getByTestId(`map-text-${index}`)
-
-async function importString(page: Page, slug: string, mdt: string) {
-  await page.goto(`./#/d/${slug}/route`)
-  await page.getByPlaceholder('Paste an MDT string here').fill(mdt)
-  await page.getByRole('button', { name: 'Import', exact: true }).click()
-}
-
-/** The MDT string the Copy button puts on the clipboard, once it has replaced whatever was there. */
-async function copiedMdt(page: Page) {
-  await page.evaluate(() => navigator.clipboard.writeText(''))
-  await page.getByRole('button', { name: 'Copy MDT string' }).click()
-  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toMatch(/^!/)
-  return page.evaluate(() => navigator.clipboard.readText())
-}
 
 /** The text objects the copied string carries. */
 const copiedTexts = async (page: Page) => textsOf(decodeMdtString(await copiedMdt(page)).table)
@@ -63,16 +43,6 @@ async function drawLine(page: Page) {
   await page.mouse.up()
   await expect(page.locator('[data-testid^="stroke-"]')).toHaveCount(strokes + 1)
 }
-
-/** The bundled font, in use: until it loads, a text is measured in the one that stands in for it. */
-const fontLoaded = (page: Page) =>
-  expect
-    .poll(() =>
-      page.evaluate(() =>
-        [...document.fonts].some((f) => f.family.replace(/["']/g, '') === 'Archivo Narrow' && f.status === 'loaded'),
-      ),
-    )
-    .toBe(true)
 
 /** Where a text is on screen, and the size its box has before the map's zoom and its own rotation. */
 async function measure(page: Page, text: Locator) {
