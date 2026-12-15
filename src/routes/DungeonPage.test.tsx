@@ -1809,7 +1809,7 @@ describe('Selecting several pulls', () => {
   const EMPTY = 'empty — click a pack on the map'
   const packs = [...lookup.packs.values()]
 
-  const rows = (container: HTMLElement) => [...container.querySelectorAll('[data-pull-row]')]
+  const rows = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>('[data-pull-row]')]
   const row = (container: HTMLElement, i: number) => rows(container)[i]
   const indices = (container: HTMLElement, selector: string) =>
     [...container.querySelectorAll(selector)].map((r) => Number(r.getAttribute('data-pull-row')))
@@ -1932,6 +1932,26 @@ describe('Selecting several pulls', () => {
     await waitFor(() => expect(rows(container)).toHaveLength(1))
     expect(current(container)).toEqual([0])
     peer.unmount()
+  })
+
+  // The opened route reaches the screen one render after the selection naming its last pull is set,
+  // so for that render the page holds five pulls' worth of selection over one pull.
+  it('makes the last pull of a longer route current and alone selected once it is opened', async () => {
+    const { container } = await openEn(at(`/d/${SLUG}/route`))
+    await loaded()
+    for (let i = 0; i < 4; i++) fireEvent.click(screen.getByText('+ Pull'))
+    expect(rows(container)).toHaveLength(5)
+
+    const openList = () => fireEvent.click(screen.getByRole('button', { name: 'Routes' }))
+    openList()
+    fireEvent.click(screen.getByRole('button', { name: '+ New route' }))
+    expect(rows(container)).toHaveLength(1)
+
+    openList()
+    fireEvent.click(within(screen.getByTestId('route-list')).getAllByRole('button')[0])
+    expect(rows(container)).toHaveLength(5)
+    expect(selected(container)).toEqual([4])
+    expect(current(container)).toEqual([4])
   })
 
   it('closes the menu of several when a peer moves a pull, though the number of rows stays', async () => {

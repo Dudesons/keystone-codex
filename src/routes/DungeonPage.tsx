@@ -172,7 +172,9 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
     canRedo,
   } = useRouteDoc(slug, lookup.dungeon.mdtIndex)
 
-  /** What of it the route still has: a peer can delete a pull it names. */
+  /** What of it the route still has: a peer can delete a pull it names. The stored list keeps the
+      entries past the end, since a route just opened reaches the screen one render after the
+      selection naming its last pull is set. */
   const selection = withinRoute(lastSelection, route.pulls.length)
   /** The pull a mob clicked on the map goes to. */
   const currentPull = currentOf(selection)
