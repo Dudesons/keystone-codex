@@ -858,13 +858,15 @@ describe('Acting on several pulls at once', () => {
       updatesDuring(() => act(() => edit(host.result.current.actions)))
 
     // The control: one call per pull sends one update per pull, which the count does see.
-    expect(run((actions) => [0, 1].forEach((i) => actions.clearPull(i)))).toBe(2)
+    expect(run((actions) => [0, 1].forEach((i) => actions.setPullColor(i, 'abcdef')))).toBe(2)
 
-    expect(run((actions) => actions.clearPulls([2, 3]))).toBe(1)
+    // Each step acts on pulls that still hold their packs, so a write split in two transactions
+    // would send two updates.
     expect(run((actions) => actions.mergePulls([0, 1], 4))).toBe(1)
+    expect(run((actions) => actions.clearPulls([0, 1]))).toBe(1)
     expect(run((actions) => actions.removePulls([0, 1]))).toBe(1)
 
-    expect(contents(host.result.current.route)).toEqual([keysOf(packE)])
+    expect(contents(host.result.current.route)).toEqual([keysOf([...packA, ...packB, ...packE])])
     await waitFor(() => expect(guest.result.current.route.pulls).toEqual(host.result.current.route.pulls))
     host.unmount()
     guest.unmount()
