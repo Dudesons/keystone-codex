@@ -2,14 +2,15 @@
 // ABOUTME: jsdom lays nothing out, so a style is read here and its effect in e2e/text-objects.spec.ts.
 
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen } from '@testing-library/react'
+import { flushSync } from 'react-dom'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { loadDungeon } from '../../lib/codex'
 import { getDungeon, getSpell, iconUrl } from '../../lib/data'
 import { MAP_SCALE } from '../../lib/geometry'
 import type { MdtText, MdtTextStyle } from '../../lib/mdt/objects'
 import { loadTextIcons } from '../../lib/textIcons'
-import { openEn, openFr, renderEn } from '../../test/render'
+import { FIRST_LOAD, openEn, openFr, renderEn, renderFr } from '../../test/render'
 import TextLayer from './TextLayer'
 
 afterEach(cleanup)
@@ -169,6 +170,21 @@ describe('TextLayer — the pointer', () => {
   })
 })
 
+describe('TextLayer — an icon tag while the table loads', () => {
+  it('names the button it stands alone in, by the tag and then by the icon', async () => {
+    // Meets the table unloaded, so it stands before every test that draws from it. The first render is
+    // committed and read in one go: the table can arrive before an awaited `act` ends.
+    await act(async () => {
+      flushSync(() => {
+        renderEn(<TextLayer texts={[text('{Mage}', {}, 'a')]} onSelect={() => {}} onMove={() => {}} />)
+      })
+      expect(screen.getByRole('button', { name: '{Mage}' })).toBe(box())
+      expect(box().textContent).toBe('')
+    })
+    expect(await screen.findByRole('button', { name: 'Mage' }, FIRST_LOAD)).toBe(box())
+  })
+})
+
 describe('TextLayer — the icon tags', () => {
   const SLUG = 'murder-row'
   beforeAll(async () => {
@@ -194,6 +210,14 @@ describe('TextLayer — the icon tags', () => {
     expect(screen.getByRole('img').style.backgroundImage).toContain(iconUrl(spell.icon))
   })
 
+  it('names a spell of the open dungeon in the reader’s language', () => {
+    const { id } = getDungeon(SLUG)!
+      .enemies.flatMap((e) => e.spells)
+      .find((s) => getSpell(s.id)?.icon && getSpell(s.id)!.name !== getSpell(s.id, 'fr')!.name)!
+    renderFr(<TextLayer texts={[text(`{spell:${id}}`)]} />)
+    expect(icons()).toEqual([getSpell(id, 'fr')!.name])
+  })
+
   it('draws a spell, a class and a specialization from the table, zoomed as MDT crops them', async () => {
     await openEn(<TextLayer texts={[text('{spell:2825} {Warlock} {spec:253}')]} />)
     await screen.findByRole('img', { name: 'Bloodlust' })
@@ -201,6 +225,7 @@ describe('TextLayer — the icon tags', () => {
     const warlock = screen.getByRole('img', { name: 'Warlock' })
     expect(warlock.style.backgroundImage).toContain(iconUrl('classicon_warlock'))
     expect(warlock.style.backgroundSize).toBe('120%')
+    expect([warlock.style.width, warlock.style.height, warlock.style.verticalAlign]).toEqual(['1em', '1em', 'top'])
   })
 
   it('names them in the reader’s language', async () => {

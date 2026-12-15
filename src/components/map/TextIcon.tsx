@@ -43,7 +43,9 @@ function TableIcon({ tag, text }: { tag: TableTag; text: string }) {
 
 /**
  * `tag` is what stands between the braces and `text` the whole tag, shown when there is no icon for
- * it. While the table loads, an empty square holds the icon's place, so the text does not move.
+ * it. While the table loads, an empty square named by the tag holds the icon's place, so the text does
+ * not move when the icon comes. A tag the table lacks, such as `{left}`, does move it: the square widens
+ * into the tag's words once the table is there.
  */
 export default function TextIcon({ tag, text }: { tag: string; text: string }) {
   const { locale, t } = useI18n()
@@ -68,7 +70,7 @@ export default function TextIcon({ tag, text }: { tag: string; text: string }) {
   const spell = icon.kind === 'spell' ? getSpell(icon.id, locale) : undefined
   if (spell?.icon) return <GameIcon {...spell} />
   return (
-    <Suspense fallback={<span style={SQUARE} />}>
+    <Suspense fallback={<span role="img" aria-label={text} style={SQUARE} />}>
       <TableIcon tag={icon} text={text} />
     </Suspense>
   )
