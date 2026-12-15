@@ -216,8 +216,8 @@ What the amendment costs:
   selectable, as they were after the edit. Decision 1's promise still holds for a session that
   never draws.
 - An import that raced a peer's first edit could keep the previous preset's array, under the
-  one-transaction design and this one alike. An adopted array now records which `source` it was read
-  from, which closes that race (amended on 2026-12-15, #102: `2026-12-14-import-race-design.md`).
+  one-transaction design and this one alike. An adopted array now lives under a key that names the
+  `source` it was read from, which closes that race (amended on 2026-12-15, #102: `2026-12-14-import-race-design.md`).
 
 `Ctrl+Z` / `Cmd+Z` on a document listener, active in Route mode only and inert while a note's text
 field has focus.

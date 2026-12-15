@@ -2314,6 +2314,19 @@ describe('An import racing a peer’s first edit', () => {
     )
   })
 
+  it('drops the racing edit even when the same preset is imported again', () => {
+    editAtOnce(
+      'RACESAME',
+      (actions) => void actions.importRoute(before),
+      (actions) => actions.setMarker(c, 7),
+      (actions) => void actions.importRoute(before),
+      (host, guest) => {
+        expect(host.markers).toEqual({ [keyA]: 4 })
+        expect(guest.markers).toEqual(host.markers)
+      },
+    )
+  })
+
   runBothFixtures('leaves nothing of an imported route when the racing peer resets it', () => {
     editAtOnce(
       'RACERESET',
@@ -2401,6 +2414,29 @@ describe('An import racing a peer’s first edit', () => {
         host.setMarker(a, 1)
         guest.setMarker(c, 3)
         host.undo()
+      },
+    )
+  })
+
+  it.each([
+    ['higher', true],
+    ['lower', false],
+  ])('keeps what the importer marked since, when the racing peer’s client id is %s', (order, editorIsHigher) => {
+    // Y.js settles two concurrent sets of one key by client id, so each order is its own case.
+    const edit = (actions: RouteActions) => actions.setMarker(c, 7)
+    const importThenEdit = (actions: RouteActions) => {
+      actions.importRoute(after)
+      actions.setMarker(a, 1)
+    }
+    const hostEdits = (ids: PeerIds) => ids.host > ids.guest === editorIsHigher
+    editAtOnce(
+      `RACEKEEP${order}`,
+      (actions) => void actions.importRoute(before),
+      (actions, _route, ids) => (hostEdits(ids) ? edit : importThenEdit)(actions),
+      (actions, _route, ids) => (hostEdits(ids) ? importThenEdit : edit)(actions),
+      (host, guest) => {
+        expect(host.markers).toEqual({ [keyA]: 1, [keyB]: 2 })
+        expect(guest.markers).toEqual(host.markers)
       },
     )
   })
