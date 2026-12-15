@@ -1,8 +1,8 @@
 # In-game compatibility fixtures
 
 `real-export.txt`, `real-export-strokes.txt`, `real-export-markers.txt`,
-`real-export-batch.txt` and `real-export-text.txt` each hold a string exported from MDT in game.
-They are the only thing that proves a string produced here will be accepted by the game — the
+`real-export-batch.txt`, `real-export-text.txt` and `real-export-icons.txt` each hold a string
+exported from MDT in game. They are the only thing that proves a string produced here will be accepted by the game — the
 other tests only validate our own internal consistency and RFC 8949 conformance.
 
 `real-export-strokes.txt` exists because `real-export.txt` carries notes only: it is the
@@ -54,6 +54,18 @@ would only test our reading of that file. It is the fixture behind the text test
   - a plain note: `"plain note"`, and no `tx`.
 - Both texts are upright, so neither has the rotation MDT keeps in `d[10]`: `objects.test.ts` adds
   one to their entries. No text holds an inline colour (`|cff…|r`) or an icon tag (`{skull}`).
+
+`real-export-icons.txt` exists because no text of the others holds an icon tag: a tag written by hand
+would only test our reading of MDT's picker (`Modules/PresetTextIcons.lua`). It is the fixture behind
+`iconTags.test.ts`, `codec.test.ts` and `e2e/text-icons.spec.ts`.
+
+- Exported from MDT 6.3.37 (`addonVersion` 6337). Dungeon: `murder-row` (`currentDungeonIdx` 160),
+  1 pull.
+- Its `objects` table holds two entries:
+  - an upright text in the default style, `"test {star}{tank}{Death Knight}{spec:71}"`: a raid marker, a
+    role, a class and a specialization, each inserted with MDT's *Insert Icon*. It holds no spell;
+  - a freehand stroke of 41 segments, partly rubbed out with MDT's eraser: at two places, a segment does
+    not start where the one before it ends. No test reads it yet (#114).
 
 The test compares the **decompressed CBOR**, not the final string: two correct deflate
 compressors produce different streams for the same input, and the game decompresses both.

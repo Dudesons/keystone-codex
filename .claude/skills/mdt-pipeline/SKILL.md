@@ -275,10 +275,12 @@ bespoke JSON: the format already carries everything.
   compatibility. It is the only thing proving a string produced here will be accepted by WoW;
 - a **batch actually exported from the game**, `__fixtures__/real-export-batch.txt` — MDT's
   multi-route wrapper, read by [routeBatch.test.ts](../../../src/lib/mdt/routeBatch.test.ts) and
-  written back by `encodeRoutes` to the same bytes.
+  written back by `encodeRoutes` to the same bytes;
 - **text objects actually exported from the game**, `__fixtures__/real-export-text.txt` —
   MDT's `tx` notes and their style, read by `codec.test.ts`, `objects.test.ts`,
-  `useRouteDoc.test.tsx` and `e2e/text-objects.spec.ts`, which prove an edit made here keeps them.
+  `useRouteDoc.test.tsx` and `e2e/text-objects.spec.ts`, which prove an edit made here keeps them;
+- a **text holding the icon tags of MDT's own picker**, `__fixtures__/real-export-icons.txt`, read by
+  `codec.test.ts`, `iconTags.test.ts` and `e2e/text-icons.spec.ts`.
 
 The test compares the **decompressed CBOR**, not the final string: two correct deflate
 implementations produce different streams for the same input, and the game decompresses both.

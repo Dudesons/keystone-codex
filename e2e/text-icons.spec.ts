@@ -30,6 +30,9 @@ const STYLED = TEXTS.findIndex((t) => t.style.background)
 const entryOf = (table: LuaTable, text: MdtText) => (table.get('objects') as LuaTable).get(text.from!) as LuaTable
 const dOf = (entry: LuaTable) => entry.get('d') as LuaTable
 
+/** A real MDT export whose one text holds what MDT's icon picker wrote: a marker, a role, a class, a specialization. */
+const PICKED = fs.readFileSync('src/lib/mdt/__fixtures__/real-export-icons.txt', 'utf8').trim()
+
 /** The table of icons: its chunk's address, and the icons of what the scenarios name, as the app finds them. */
 const TABLE_CHUNK = '/assets/text-icons-'
 const ICONS = JSON.parse(fs.readFileSync('src/data/generated/text-icons.json', 'utf8'))
@@ -144,6 +147,17 @@ test('the tags leave in the copied MDT string as they came', async ({ page }) =>
   await expect.poll(() => namesOf(textAt(page, STYLED).getByRole('img'))).toEqual(EVERY_KIND_NAMES)
   const copied = textsOf(decodeMdtString(await copiedMdt(page)).table)
   expect(copied.map((t) => t.text)).toContain(EVERY_KIND)
+})
+
+test('the tags MDT’s own picker wrote are icons, and leave in the copied string as they came', async ({ page }) => {
+  await importString(page, SLUG, PICKED)
+  await fontLoaded(page)
+  const text = textAt(page, 0)
+  await expect.poll(() => namesOf(text.getByRole('img'))).toEqual(['Star', 'Tank', 'Death Knight', 'Arms Warrior'])
+  await expectSquaresInside(page, text, 4)
+
+  const words = (mdt: string) => textsOf(decodeMdtString(mdt).table).map((t) => t.text)
+  expect(words(await copiedMdt(page))).toEqual(words(PICKED))
 })
 
 test('a text with no such tag does not fetch the table of icons, and one with a class does', async ({ browser }) => {

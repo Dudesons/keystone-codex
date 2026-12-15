@@ -2,7 +2,12 @@
 // ABOUTME: `Modules/PresetTextIcons.lua:220-250` in MDT, read at ptr-12.2.
 
 import { describe, expect, it } from 'vitest'
+import fs from 'node:fs'
+import path from 'node:path'
 import { readIconTag } from './iconTags'
+import { isTextObject, luaToObjects } from './objects'
+import { decodeMdtString } from './string'
+import { parseTextRuns } from './textRuns'
 
 describe('readIconTag', () => {
   it.each([
@@ -67,5 +72,23 @@ describe('readIconTag', () => {
     expect(readIconTag('skull:2')).toBeNull()
     expect(readIconTag('tank:1')).toBeNull()
     expect(readIconTag(':skull')).toBeNull()
+  })
+})
+
+/** The tags above are ours. These are the ones MDT's icon picker put in a text, as the game exported it. */
+describe("readIconTag, on the tags of MDT's own picker", () => {
+  const fixture = path.join(__dirname, '__fixtures__', 'real-export-icons.txt')
+  const raw = fs.existsSync(fixture) ? fs.readFileSync(fixture, 'utf8').trim() : ''
+  const run = raw ? it : it.skip
+
+  run('reads a marker, a role, a class and a specialization', () => {
+    const [text] = luaToObjects(decodeMdtString(raw).table).filter(isTextObject)
+    const tags = parseTextRuns(text.text).flatMap((r) => (r.tag === undefined ? [] : [r.tag]))
+    expect(tags.map(readIconTag)).toEqual([
+      { kind: 'marker', marker: 1 },
+      { kind: 'role', role: 'tank' },
+      { kind: 'name', name: 'death knight' },
+      { kind: 'spec', id: 71 },
+    ])
   })
 })
