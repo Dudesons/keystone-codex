@@ -1,5 +1,7 @@
-// ABOUTME: Which pulls the route panel has selected: what a click, the menu or a shorter route does to them.
+// ABOUTME: Which pulls the route panel has selected: what a click, the menu or an edit of the route does to them.
 // ABOUTME: Pure functions over pull indices in click order, as MDT keeps them: the last one is the current pull.
+
+import type { Pull } from './mdt/route'
 
 /** What a click on a pull asks for, beyond selecting it alone. */
 export interface ClickKeys {
@@ -51,6 +53,31 @@ export function withinRoute(selection: number[], count: number): number[] {
   if (selection.every((i) => i < count)) return selection
   const left = selection.filter((i) => i < count)
   return left.length > 0 ? left : [count - 1]
+}
+
+/**
+ * The selection once the route goes from the pulls `before` to the pulls `after`, so that it stays on
+ * the pulls the reader chose while a peer adds, moves or deletes some.
+ *
+ * Pulls that share no id are another route's, opened or imported over the first: the positions stay as
+ * they are. So does the position of a pull without an id. A pull that is gone leaves the selection, and
+ * when none is left the nearest one above the current pull takes over, or else the nearest below, as
+ * after the reader's own deletion (`pullAfterDelete`).
+ */
+export function followPulls(selection: number[], before: Pull[], after: Pull[]): number[] {
+  const placeOf = new Map<string | undefined, number>()
+  after.forEach(({ id }, i) => {
+    if (id !== undefined) placeOf.set(id, i)
+  })
+  if (!before.some(({ id }) => placeOf.has(id))) return selection
+
+  const followed = selection.flatMap((i) => (before[i]?.id === undefined ? i : (placeOf.get(before[i].id) ?? [])))
+  // A position kept for want of an id can be the one another pull moved to.
+  if (followed.length > 0) return [...new Set(followed)]
+
+  const current = currentOf(selection)
+  const nearestFirst = [...before.slice(0, current).reverse(), ...before.slice(current + 1)]
+  return nearestFirst.flatMap(({ id }) => placeOf.get(id) ?? []).slice(0, 1)
 }
 
 /** How far a pull moves up the list once the selected pulls above it are gone. */
