@@ -260,6 +260,33 @@ function dropShadowedClones(pulls: Y.Array<PullMap>): void {
 }
 
 /**
+ * The id each pull is read under, in the list's order, none for a pull that has none. An id names one
+ * pull, and no write can promise that between peers: two who move one pull at once each insert a copy
+ * of it. The first copy, which holds the clones, keeps the id; a later one is read under an id derived
+ * from it, the same on every peer.
+ */
+function pullIds(pulls: Y.Array<PullMap>): (string | undefined)[] {
+  const taken = new Set<string>()
+  return pulls.map((pull) => {
+    let id = pull.get('id') as string | undefined
+    while (id !== undefined && taken.has(id)) id += '+'
+    if (id !== undefined) taken.add(id)
+    return id
+  })
+}
+
+/**
+ * Stores each pull under the id it is read under, for the reason `dropShadowedClones` gives. Left as
+ * the race wrote them, two copies of a pull would swap ids once one moved past the other.
+ */
+function settleIds(pulls: Y.Array<PullMap>): void {
+  pullIds(pulls).forEach((id, i) => {
+    const pull = pulls.get(i)
+    if (id !== undefined && pull.get('id') !== id) pull.set('id', id)
+  })
+}
+
+/**
  * The pulls `indices` names in a list of `count`, once each, in the list's order. Deleting them from
  * the last keeps the others' indices true meanwhile.
  */
@@ -276,14 +303,8 @@ function readRoute(root: Y.Map<unknown>, slug: string, mdtIndex: number): Route 
   // converges on the same document, so every peer reads the same route from it. A read skips the
   // later copies; the next pull write deletes them (`dropShadowedClones`).
   const seen = new Set<string>()
-  // An id names one pull too, and no write can promise that either: two peers who move one pull at
-  // once each insert a copy of it. The first copy, which holds the clones, keeps the id; a later one
-  // is read under an id derived from it, the same on every peer.
-  const ids = new Set<string>()
+  const ids = pullsArr ? pullIds(pullsArr) : []
   pullsArr?.forEach((pull, i) => {
-    let id = pull.get('id') as string | undefined
-    while (id !== undefined && ids.has(id)) id += '+'
-    if (id !== undefined) ids.add(id)
     const clones = pull.get('clones') as PullShape['clones'] | undefined
     const keys: string[] = []
     for (const key of clones?.toArray() ?? []) {
@@ -292,7 +313,7 @@ function readRoute(root: Y.Map<unknown>, slug: string, mdtIndex: number): Route 
       keys.push(key)
     }
     pulls.push({
-      id,
+      id: ids[i],
       color: (pull.get('color') as string) || nextColor(i),
       clones: keys.map(parseRef),
     })
@@ -705,6 +726,7 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
         }
         if (pulls.length === 0) pulls.push([makePull(nextColor(0))])
         dropShadowedClones(pulls)
+        settleIds(pulls)
         fn(pulls, root)
       })
     },

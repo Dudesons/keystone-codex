@@ -975,6 +975,31 @@ describe('The id of a pull', () => {
       },
     )
   })
+
+  it('stays with the pull that holds the mobs when it is then moved past its empty copy', () => {
+    let moved: string | undefined
+    const holdsPackA = (route: Route) => route.pulls.findIndex((pull) => pull.clones.length > 0 && pull.id === moved)
+    editAtOnce(
+      'PULLIDPAST',
+      fill,
+      (actions, route) => {
+        moved = route.pulls[0].id
+        actions.movePull(0, 1)
+      },
+      (actions) => actions.movePull(0, 2),
+      (host, guest) => {
+        expect(keysOf(host.pulls[3].clones)).toEqual(keysOf(packA))
+        expect(host.pulls[3].id).toBe(moved)
+        expect(new Set(idsOf(host)).size).toBe(4)
+        expect(guest.pulls).toEqual(host.pulls)
+      },
+      (host, _guest, converged) => {
+        // B, A, C, then A's empty copy: A goes past it, to the end.
+        const from = holdsPackA(converged.host)
+        host.movePull(from, converged.host.pulls.length - 1 - from)
+      },
+    )
+  })
 })
 
 describe('Import and reset', () => {

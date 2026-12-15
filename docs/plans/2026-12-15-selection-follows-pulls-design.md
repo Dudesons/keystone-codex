@@ -59,8 +59,9 @@ action touches an id.
 - a pull moved by a peer whose tab still runs the version before this one.
 
 **Ids are unique in a route as read.** `readRoute` gives the later copies of an id a derived one, the same on
-every peer, as it already reads a clone in the first pull that holds it. After two peers move a pull at once,
-a selection therefore follows the copy that holds the mobs.
+every peer, as it already reads a clone in the first pull that holds it. The next pull write stores it, as it
+deletes the copies of a clone a read skips, so a copy keeps its id when one is then moved past the other. After
+two peers move a pull at once, a selection therefore follows the copy that holds the mobs.
 
 **The id never leaves the document.** `pullsToLua` writes a pull's clones and colour, and nothing else.
 
