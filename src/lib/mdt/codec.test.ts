@@ -453,3 +453,29 @@ describe('In-game compatibility, with raid markers', () => {
     expect(out.get('enemyAssignments')).toBe(before)
   })
 })
+
+/** The same proof for an export carrying MDT's text objects (`Modules/PresetText.lua:45-50`). */
+describe('In-game compatibility, with text objects', () => {
+  const fixture = path.join(__dirname, '__fixtures__', 'real-export-text.txt')
+  const raw = fs.existsSync(fixture) ? fs.readFileSync(fixture, 'utf8').trim() : ''
+  const run = raw ? it : it.skip
+
+  run('decodes a string exported from MDT', () => {
+    const decoded = decodeMdtString(raw)
+    expect(decoded.format).toBe('mdt2')
+    expect(decoded.deflate).toBe('raw')
+    // The fixture's own facts, recorded in `__fixtures__/README.md`.
+    const route = luaToRoute(decoded.table)
+    expect(route.name).toBe('text route')
+    expect(route.slug).toBe('murder-row')
+    expect(route.pulls).toHaveLength(1)
+    expect(route.objects).toHaveLength(3)
+  })
+
+  run("re-encodes CBOR byte for byte identical to the game's", () => {
+    const original = pako.inflateRaw(
+      Uint8Array.from(atob(raw.slice('!~MDT2~'.length)), (c) => c.charCodeAt(0)),
+    )
+    expect(toHex(encodeCbor(decodeMdtString(raw).table))).toBe(toHex(original))
+  })
+})

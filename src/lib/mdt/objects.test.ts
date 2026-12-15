@@ -1,5 +1,5 @@
-// ABOUTME: Tests reading a preset's drawn objects and rebuilding that table, against two real
-// ABOUTME: in-game exports: one carrying five notes, one carrying freehand strokes and two arrows.
+// ABOUTME: Tests reading a preset's drawn objects and rebuilding that table, against three real
+// ABOUTME: in-game exports: five notes; freehand strokes and two arrows; MDT's text objects.
 
 import fs from 'node:fs'
 import path from 'node:path'
@@ -14,7 +14,7 @@ import {
   objectsToLua,
   translateObject,
 } from './objects'
-import type { MdtNote, MdtStroke } from './objects'
+import type { MdtNote, MdtObject, MdtStroke } from './objects'
 import type { LuaTable, LuaValue } from './cbor'
 
 /** A second, local copy of `objects.ts`'s module-private helper — see the file's own note on why. */
@@ -29,6 +29,59 @@ const run = raw ? it : it.skip
 const drawings = path.join(__dirname, '__fixtures__', 'real-export-strokes.txt')
 const drawn = fs.existsSync(drawings) ? fs.readFileSync(drawings, 'utf8').trim() : ''
 const runDrawn = drawn ? it : it.skip
+
+/** The export carrying MDT text objects: see `__fixtures__/README.md`. */
+const textExport = path.join(__dirname, '__fixtures__', 'real-export-text.txt')
+const texted = fs.existsSync(textExport) ? fs.readFileSync(textExport, 'utf8').trim() : ''
+const runText = texted ? it : it.skip
+
+/**
+ * The text fixture, decoded afresh for each test, and its three notes of interest: the styled
+ * text, the text left in MDT's default style, and the plain note. Each is told apart by its own
+ * entry, never by its position, so a re-export in another order still finds them.
+ */
+function textFixture() {
+  const source = decodeMdtString(texted).table
+  const raw = asTable(source.get('objects'))!
+  const objects = luaToObjects(source)
+  const entryOf = (o: MdtObject) => asTable(raw.get(o.from!))!
+  const dOf = (o: MdtObject) => asTable(entryOf(o).get('d'))!
+  const notes = objects.filter((o): o is MdtNote => o.kind === 'note')
+  const isText = (n: MdtNote) => entryOf(n).get('tx') === true
+  const styled = notes.find((n) => isText(n) && dOf(n).get(9) === true)!
+  const plainText = notes.find((n) => isText(n) && dOf(n).get(9) !== true)!
+  const plainNote = notes.find((n) => !isText(n))!
+  return { source, raw, objects, entryOf, dOf, styled, plainText, plainNote }
+}
+
+describe('real-export-text.txt — what the text tests rest on', () => {
+  runText('holds a styled text, a text in the default style and a plain note', () => {
+    const { styled, plainText, plainNote } = textFixture()
+    expect(styled, 'a text object with a background').toBeDefined()
+    expect(plainText, 'a text object with no background').toBeDefined()
+    expect(plainNote, 'a note with no tx').toBeDefined()
+  })
+
+  runText('styles its styled text in every field but the rotation', () => {
+    const { styled, plainText, dOf } = textFixture()
+    const d = dOf(styled)
+    expect(d.get(6)).not.toBe('ffffff')
+    expect(d.get(7)).not.toBe(12)
+    expect(['CENTER', 'RIGHT']).toContain(d.get(8))
+    expect(d.get(9)).toBe(true)
+    // Both texts are upright: MDT stores no angle for them. The encoder's tests add one.
+    expect(d.has(10)).toBe(false)
+    expect(dOf(plainText).has(10)).toBe(false)
+  })
+
+  runText('numbers its objects 1..n, as MDT writes them', () => {
+    // The encoder's tests find an edited entry at its own key in the output. That holds because
+    // nothing before it is deleted and MDT writes this table as a sequence.
+    const { raw } = textFixture()
+    const keys = [...raw.keys()]
+    expect(keys).toEqual(keys.map((_, i) => i + 1))
+  })
+})
 
 describe('luaToObjects — notes, from a real export', () => {
   const notes = () =>

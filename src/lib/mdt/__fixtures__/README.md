@@ -1,7 +1,7 @@
 # In-game compatibility fixtures
 
-`real-export.txt`, `real-export-strokes.txt`, `real-export-markers.txt` and
-`real-export-batch.txt` each hold a string exported from MDT in game.
+`real-export.txt`, `real-export-strokes.txt`, `real-export-markers.txt`,
+`real-export-batch.txt` and `real-export-text.txt` each hold a string exported from MDT in game.
 They are the only thing that proves a string produced here will be accepted by the game — the
 other tests only validate our own internal consistency and RFC 8949 conformance.
 
@@ -37,6 +37,21 @@ wrapper: its eight routes, each encoded alone, wrap back into the same CBOR byte
   (`den-of-nalorakk`, 14 pulls), `batch route 7` (`the-blinding-vale`, 12 pulls) and
   `batch route 8` (`the-blinding-vale`, 13 pulls).
 - Every route carries a `uid`, as MDT's export gives each one (`RouteBatch.lua:136-139`).
+
+`real-export-text.txt` exists because none of the others carries a text object, the styled labels
+MDT stores as notes flagged `tx` (`Modules/PresetText.lua:45-50`). A `tx` entry written by hand
+would only test our reading of that file. It is the fixture behind the text tests of
+`objects.test.ts`, `codec.test.ts`, `useRouteDoc.test.tsx` and `e2e/text-objects.spec.ts`.
+
+- Exported from MDT 6.3.37 (`addonVersion` 6337). Dungeon: `murder-row` (`currentDungeonIdx` 160),
+  1 pull, empty.
+- Its `objects` table holds three entries, whose `d` ends in:
+  - a styled text: `"pull this pack"`, `"ff3030"`, `16`, `"CENTER"`, `true` — text, colour, size,
+    alignment, background;
+  - a text in the default style: `"plain text"`, `"ffffff"`, `12`, `"LEFT"`, and no background key;
+  - a plain note: `"plain note"`, and no `tx`.
+- Both texts are upright, so neither has the rotation MDT keeps in `d[10]`: `objects.test.ts` adds
+  one to their entries. No text holds an inline colour (`|cff…|r`) or an icon tag (`{skull}`).
 
 The test compares the **decompressed CBOR**, not the final string: two correct deflate
 compressors produce different streams for the same input, and the game decompresses both.

@@ -69,6 +69,7 @@ artefact:
 | `src/lib/mdt/__fixtures__/real-export.txt` | the MDT string codec | the only proof the game accepts what we produce |
 | `src/lib/mdt/__fixtures__/real-export-markers.txt` | `markers.ts`, the codec | MDT's `enemyAssignments` shapes, the empty table *None* leaves behind, and the only proof our encoder writes markers as MDT does |
 | `src/lib/mdt/__fixtures__/real-export-batch.txt` | `routeBatch.ts`, `e2e/batch.spec.ts`, `e2e/batch-export.spec.ts` | MDT's multi-route wrapper, the only proof each route's bytes are the ones MDT wrote, and the only proof the wrapper `encodeRoutes` writes is MDT's |
+| `src/lib/mdt/__fixtures__/real-export-text.txt` | `objects.ts`, the codec, `useRouteDoc.ts`, `e2e/text-objects.spec.ts` | MDT's text objects as the game stores them — `tx`, and colour, size, alignment and background in `d[6..9]` — and the only proof an edit made here keeps them |
 | `scripts/__fixtures__/AltarOfFangs.lua` | `mdt-dungeon.mjs` | a hand-written sample would only contain the cases we already thought of |
 | `scripts/__fixtures__/ThraegarsStand.lua` | `mdt-dungeon.mjs` | the one shape a dungeon takes on MDT's development branch before it is populated — an empty file we wrote would be our guess at it |
 | `scripts/__fixtures__/Locales/*.lua` | `lua-table.mjs`, `mdt-dungeon.mjs` | MDT's own string tables: the locale guard, the escapes and the translations a named map point is shown with are MDT's, not ours to imagine |
