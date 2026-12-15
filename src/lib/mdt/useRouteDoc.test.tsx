@@ -25,7 +25,7 @@ import { MdtUserError } from './errors'
 import { decodeMdtString, encodeMdtString } from './string'
 import { emptyRoute, luaToRoute, nextColor, routeToLua, type Route } from './route'
 import { decodeRoutes, type CoveredRoute } from './routeBatch'
-import { legacyKey, legacyStashKey, loadRoutes, readRouteString, writeIndex, writeRouteString } from './routeStore'
+import { legacyKey, legacyStashKey, loadRoutes, readRouteString, routeInfo, writeIndex, writeRouteString } from './routeStore'
 import { randomRoomCode, roomName, useRouteDoc, type RouteActions } from './useRouteDoc'
 
 /** A second, local copy of `objects.ts`'s module-private helper — `objects.test.ts` does the same. */
@@ -2873,13 +2873,16 @@ describe('An import racing a peer’s first edit', () => {
     try {
       act(() => void result.current.actions.addObject(aNote()))
       act(() => result.current.actions.setMarker(c, 7))
+      act(() => void result.current.actions.ensureUid())
       // Asserted first: a document that never heard of the edits would pass the checks below.
       expect(bare.adoptedKeys('drawings')).toHaveLength(1)
       expect(bare.adoptedKeys('markers')).toHaveLength(1)
+      expect(bare.adoptedKeys('uid')).toHaveLength(1)
 
       act(() => replace(result.current.actions))
       expect(bare.adoptedKeys('drawings')).toEqual([])
       expect(bare.adoptedKeys('markers')).toEqual([])
+      expect(bare.adoptedKeys('uid')).toEqual([])
     } finally {
       bare.close()
       unmount()
@@ -4027,6 +4030,167 @@ describe('Key level', () => {
 
     host.unmount()
     guest.unmount()
+  })
+})
+
+describe('The uid of an exported route', () => {
+  const MDT_UID = /^[a-zA-Z0-9()]{11}$/
+  type Hook = ReturnType<typeof mount>['result']
+  /** A real MDT string for this dungeon, carrying `uid` when given one. */
+  const named = (name: string, uid?: string) =>
+    encodeMdtString(routeToLua({ ...emptyRoute(SLUG, MDT_INDEX, name), uid }))
+  /** Asks for the route's uid, as the route panel does before it writes a string. */
+  const ask = (hook: Hook): string => {
+    let uid = ''
+    act(() => {
+      uid = hook.current.actions.ensureUid()
+    })
+    return uid
+  }
+  const exportedUid = (route: Route) => decodeMdtString(encodeMdtString(routeToLua(route))).table.get('uid')
+  const storedUid = (hook: Hook) => routeInfo(readRouteString(SLUG, hook.current.routeList.current)!)?.uid
+
+  it('is absent until an export asks for it', () => {
+    const { result } = mount()
+    act(() => result.current.actions.toggleClones(0, packA))
+    expect(result.current.route.uid).toBeUndefined()
+    expect(storedUid(result)).toBeUndefined()
+  })
+
+  it('is drawn as MDT draws one, and leaves in the string', () => {
+    const { result } = mount()
+    const uid = ask(result)
+    expect(uid).toMatch(MDT_UID)
+    expect(result.current.route.uid).toBe(uid)
+    expect(exportedUid(result.current.route)).toBe(uid)
+  })
+
+  it('stays the same at the next export, once the route has changed', () => {
+    const { result } = mount()
+    const uid = ask(result)
+    act(() => result.current.actions.toggleClones(0, packA))
+    act(() => result.current.actions.setName('Changed'))
+    expect(ask(result)).toBe(uid)
+    expect(storedUid(result)).toBe(uid)
+  })
+
+  it('is found again after a reload', () => {
+    const first = mount()
+    const uid = ask(first.result)
+    first.unmount()
+    const { result } = mount()
+    expect(result.current.route.uid).toBe(uid)
+    expect(ask(result)).toBe(uid)
+  })
+
+  it('is the imported one when the route came with one', () => {
+    const { result } = mount()
+    act(() => void result.current.actions.importRoute(named('From MDT', 'Abc(1)Def2G')))
+    expect(result.current.route.uid).toBe('Abc(1)Def2G')
+    expect(ask(result)).toBe('Abc(1)Def2G')
+  })
+
+  it('writes nothing for a route that has one, imported or given here', () => {
+    const { result, unmount } = mount()
+    act(() => result.current.joinRoom('UIDQUIET', 'host'))
+    // Counted first: a listener that heard nothing would pass the checks below.
+    expect(updatesDuring(() => ask(result))).toBe(1)
+    expect(updatesDuring(() => ask(result))).toBe(0)
+    act(() => void result.current.actions.importRoute(named('From MDT', 'U')))
+    expect(updatesDuring(() => ask(result))).toBe(0)
+    unmount()
+  })
+
+  it('is replaced by an import’s own, and dropped by an import without one', () => {
+    const { result } = mount()
+    ask(result)
+    act(() => void result.current.actions.importRoute(named('From MDT', 'U')))
+    expect(exportedUid(result.current.route)).toBe('U')
+    ask(result)
+    act(() => void result.current.actions.importRoute(named('From nowhere')))
+    expect(result.current.route.uid).toBeUndefined()
+    expect(storedUid(result)).toBeUndefined()
+  })
+
+  it('is dropped on reset', () => {
+    const { result } = mount()
+    const uid = ask(result)
+    act(() => result.current.actions.reset())
+    expect(result.current.route.uid).toBeUndefined()
+    expect(ask(result)).not.toBe(uid)
+  })
+
+  it('stays on the original of a duplicate, which has none', () => {
+    const { result } = mount()
+    const uid = ask(result)
+    const original = result.current.routeList.current
+    act(() => void result.current.listActions.duplicate())
+    expect(result.current.route.uid).toBeUndefined()
+    expect(storedUid(result)).toBeUndefined()
+    expect(routeInfo(readRouteString(SLUG, original)!)?.uid).toBe(uid)
+  })
+
+  it('is outside undo, like the name', () => {
+    const { result } = mount()
+    act(() => void result.current.actions.addObject(aNote()))
+    const uid = ask(result)
+    act(() => result.current.actions.undo())
+    expect(result.current.route.objects).toHaveLength(0)
+    expect(result.current.route.uid).toBe(uid)
+  })
+
+  it('is the room’s: a guest’s export gives it, and the host saves it and exports it', async () => {
+    const { host, guest } = await twoPeers('UIDGUEST', (actions) => actions.toggleClones(0, packA))
+    const uid = ask(guest.result)
+    await waitFor(() => expect(host.result.current.route.uid).toBe(uid))
+    expect(storedUid(host.result)).toBe(uid)
+    expect(ask(host.result)).toBe(uid)
+    host.unmount()
+    guest.unmount()
+  })
+
+  it('settles on one when two peers export the route for the first time at once', () => {
+    editAtOnce(
+      'UIDTWICE',
+      (actions) => actions.toggleClones(0, packA),
+      (actions) => void actions.ensureUid(),
+      (actions) => void actions.ensureUid(),
+      (host, guest) => {
+        expect(host.uid).toMatch(MDT_UID)
+        expect(guest.uid).toBe(host.uid)
+      },
+    )
+  })
+
+  it.each([
+    ['an import with its own', 'UIDRACEOWN', (a: RouteActions): void => void a.importRoute(named('After', 'U')), 'U'],
+    ['an import without one', 'UIDRACENONE', (a: RouteActions): void => void a.importRoute(named('After')), undefined],
+    ['a reset', 'UIDRACERESET', (a: RouteActions): void => a.reset(), undefined],
+  ] as const)('never passes from an exported route to %s made at the same moment', (_, room, replace, uid) => {
+    editAtOnce(
+      room,
+      (actions) => void actions.importRoute(named('Before')),
+      (actions) => void actions.ensureUid(),
+      replace,
+      (host, guest) => {
+        for (const route of [host, guest]) {
+          expect(route.name).not.toBe('Before')
+          expect(exportedUid(route)).toBe(uid)
+        }
+      },
+    )
+  })
+
+  it('goes with the first copy a guest keeps of the room’s route, and not with a second', () => {
+    const { result, unmount } = mount()
+    act(() => result.current.joinRoom('UIDKEEP', 'guest'))
+    act(() => void result.current.actions.importRoute(named('The room’s', 'U')))
+    act(() => void result.current.listActions.keepCopy())
+    act(() => void result.current.listActions.keepCopy())
+    const [, first, second] = result.current.routeList.entries
+    expect(routeInfo(readRouteString(SLUG, first.id)!)).toEqual({ name: 'The room’s', uid: 'U' })
+    expect(routeInfo(readRouteString(SLUG, second.id)!)).toEqual({ name: 'The room’s 2' })
+    unmount()
   })
 })
 

@@ -24,7 +24,7 @@ import type { LuaTable } from './cbor'
 import { luaToObjects, translateObject, type MdtObject } from './objects'
 import { luaToMarkers, type Markers, type RaidMarker } from './markers'
 import { readPeers, type Peer } from '../collab/presence'
-import { deleteRouteString, importRoutes as importIntoLists, loadRoutes, newRouteId, randomId, readRouteString, retitle, saveRoute, uniqueName, writeIndex, writeRouteString, type ImportOutcome, type ImportPick, type RouteEntry, type StoredRoutes } from './routeStore'
+import { deleteRouteString, findStoredMatch, importRoutes as importIntoLists, loadRoutes, newRouteId, newUid, randomId, readRouteString, retitle, saveRoute, uniqueName, writeIndex, writeRouteString, type ImportOutcome, type ImportPick, type RouteEntry, type StoredRoutes } from './routeStore'
 
 /**
  * Where a session meets.
@@ -184,6 +184,10 @@ type MarkerMap = Y.Map<number>
  * Between peers the key is last-writer-wins, as the adopted keys are. Its key names no `source`, so
  * a level picked while a peer imports survives the import: its delete removes only the value the
  * importer had seen, and the new preset then shows the picked level rather than its own.
+ *
+ * `uid`, the name MDT recognises a route by, has nothing to adopt either and stays outside undo too, but
+ * it is stored as `uid@…`: surviving an import would give the new preset the replaced one's, and MDT would
+ * then offer to overwrite the wrong route. See `readUid`.
  */
 interface Adopted<T> {
   /** What the key starts with. The `source` the container was read from follows. */
@@ -315,6 +319,15 @@ function readMarkers(root: Y.Map<unknown>, source: LuaTable | undefined): Marker
   return source ? luaToMarkers(source) : {}
 }
 
+/** What the key of the route's `uid` starts with, when it was given here. See `adoptedKey`. */
+const UID = 'uid'
+
+/** The route's `uid`: the one given here since `source` was set, else the one `source` carries. */
+function readUid(root: Y.Map<unknown>, source: LuaTable | undefined): string | undefined {
+  const uid = adopted<string>(root, UID) ?? source?.get('uid')
+  return typeof uid === 'string' ? uid : undefined
+}
+
 /**
  * The objects the preset in `source` carries, each under the id it goes by both before and after an
  * edit adopts it, so that the first edit can name one (#106).
@@ -436,6 +449,7 @@ function readRoute(root: Y.Map<unknown>, slug: string, mdtIndex: number): Route 
     mdtIndex,
     pulls: pulls.length ? pulls : [{ color: nextColor(0), clones: [] }],
     difficulty,
+    uid: readUid(root, source),
     source,
     objects,
     markers: readMarkers(root, source),
@@ -527,7 +541,11 @@ export interface RouteListActions {
    * panel refuses a batch there before it gets here.
    */
   importRoutes(picks: ImportPick[]): ImportResult
-  /** Lists the route on screen as a new route, without opening it: a guest's copy of the room's. */
+  /**
+   * Lists the route on screen as a new route, without opening it: a guest's copy of the room's. It keeps
+   * the room's `uid`, unless a route of the list has it already: two routes under one would be one route
+   * to an import of both, which drops the second (`decodeRoutes`; MDT, `Modules/RouteBatch.lua:254-259`).
+   */
   keepCopy(): string
 }
 
@@ -538,6 +556,13 @@ export interface RouteActions {
    * export. Outside the undo history, like the name.
    */
   setDifficulty(level: number): void
+  /**
+   * The `uid` an export writes, given to the route first when it has none: MDT looks for it at an import,
+   * and offers to overwrite the route it already has. It is the route's from then on: saved with it, and
+   * shared with the session, so that everyone who exports the room's route exports one route. A route
+   * that has one, imported or given here, is left as it is. Outside the undo history, like the name.
+   */
+  ensureUid(): string
   /**
    * Adds an empty pull at `at`, at the end by default, in a colour neither neighbour has. A
    * position outside the list is kept inside it. MDT's `AddPull(index)` (`Modules/Pulls.lua:327`).
@@ -1052,6 +1077,15 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
 
       setDifficulty: (level) => doc.transact(() => doc.getMap('route').set('difficulty', level)),
 
+      ensureUid: () => {
+        const root = doc.getMap('route')
+        const known = readUid(root, decodeSource(root.get('source') as string | undefined))
+        if (known !== undefined) return known
+        const uid = newUid()
+        doc.transact(() => root.set(adoptedKey(root, UID), uid))
+        return uid
+      },
+
       addPull: (at) =>
         withPulls((pulls) => {
           const index = at === undefined ? pulls.length : Math.max(0, Math.min(at, pulls.length))
@@ -1146,6 +1180,8 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
           // The level set for the route this replaces is not this preset's: its own, from
           // `source`, takes over, or none.
           root.delete('difficulty')
+          // Nor is its uid.
+          forgetAdopted(root, UID)
           const pulls = new Y.Array<PullMap>()
           root.set('pulls', pulls)
           pulls.push(imported.pulls.map((p) => makePull(p.color, p.clones.map(refKey))))
@@ -1179,6 +1215,7 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
           // the edits of a peer it has not heard of yet included.
           root.set('source', '')
           root.delete('difficulty')
+          forgetAdopted(root, UID)
           const pulls = new Y.Array<PullMap>()
           root.set('pulls', pulls)
           pulls.push([makePull(nextColor(0))])
@@ -1432,7 +1469,9 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
       keepCopy: () => {
         const route = onScreen()
         const name = uniqueName(route.name, names())
-        append(encodeMdtString(routeToLua({ ...route, name })), name, false)
+        const table = routeToLua({ ...route, name })
+        if (findStoredMatch(slug, route.uid)) table.delete('uid')
+        append(encodeMdtString(table), name, false)
         return name
       },
     }
