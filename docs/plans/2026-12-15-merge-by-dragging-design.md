@@ -53,8 +53,9 @@ stays made.
 3. **The map works out the press itself.** The numbers stay transparent to the pointer. The map compares the
    press with the numbers' places, so the browser's own hover and click go on as they are. Numbers that took
    the pointer would have to hand every hover and click on to whatever lies beneath.
-4. **Nothing is aimed at until the pointer has left the number's place.** MDT has no such rule. Five numbers
-   in 125 start inside another pull's outline, where a tremble would be enough to merge.
+4. **Nothing is aimed at until the pointer has left the number's place**, nor within 10 px of the press. MDT
+   has no such rule. Five numbers in 125 start inside another pull's outline, where a tremble would be enough to
+   merge. The 10 px are for a press by the number's edge, which leaves its place at the first tremble.
 5. **The rest follows MDT:** the target, the dragged pull alone, the merged pull selected alone, and no drag
    while a tool is picked.
 
@@ -84,7 +85,8 @@ stays made.
   holds one.
 - **The target** is the number whose drawn disc holds the pointer, or else the smallest outline holding it.
   A pull of one mob is aimed at within 40 map pixels of it, the distance every other outline keeps. A pull
-  with no mob is not on the map, and cannot be aimed at.
+  with no mob is not on the map, and cannot be aimed at. Within 10 px of the press, on screen, nothing is
+  aimed at either.
 - The wheel and the buttons still zoom. The map keeps the pointer's place on screen and works out the place on
   the map at each render.
 
@@ -95,7 +97,7 @@ colour stays. The merged pull is then the only one selected.
 
 Anything else merges nothing, and the number goes back to its place:
 
-- a drop on no pull, off the map, or back on the number's place;
+- a drop on no pull, off the map or on a panel lying over it, or back on the number's place;
 - Escape;
 - a second finger, or the browser taking the gesture back;
 - a release the map never saw;
@@ -114,7 +116,9 @@ at each render from the pulls then on screen.
 - A peer deletes the target: the label changes to what now lies under the pointer.
 - A peer adds or moves pulls: the numbers in the label follow.
 
-The drop merges the two pulls the last render showed, or nothing.
+The drop merges the two pulls the last render showed, and only if the release is still on the target. A
+release can come before the last move is drawn: if that move left the target, or reached another pull, nothing
+merges.
 
 ### Where it lives
 
@@ -137,6 +141,8 @@ another pull to merge them, after holding it with a finger. The README says the 
 
 - **A merge cannot be undone**, as from the menu.
 - **Under a number, a long press takes the number.** On Android, it freezes the mob's card everywhere else.
+  With a finger, under a number means within 22 px of one. Measured on the 12 real routes of the fixtures, that
+  is 51 % of all mobs with the whole map fitted on a 375 px phone, and 23 % at twice that zoom.
 - **The map no longer pans from a number** with a mouse.
 - **The map does not scroll** when a number is carried to its edge. The wheel zooms out meanwhile.
 - **Never tried on a real phone.** The 400 ms, the 10 px and Android's long press are for Damien to try.
@@ -163,6 +169,7 @@ another pull to merge them, after holding it with a finger. The README says the 
   the target, and inserting a pull above both.
 - **End-to-end (`e2e/pull-drag.spec.ts`):** in a real browser, a number dragged with the mouse, and one held
   then dragged with a finger at 375 × 812. Each merges the two rows of the list and the copied MDT string. A
-  finger held and lifted changes nothing.
+  finger held and lifted changes nothing. Neither does a number dropped, at 768 × 1024, on the route panel over
+  the map, right where the map holds another pull's number.
 
 The coverage table of `.claude/skills/testing/SKILL.md` names what these add.
