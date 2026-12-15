@@ -1,5 +1,5 @@
 // ABOUTME: Several pulls selected and acted on at once, in real browsers: by mouse beside a peer, whose
-// ABOUTME: list and whose MDT string follow, and by touch on a phone, which has no Ctrl and no Shift.
+// ABOUTME: list and whose MDT string follow, and by touch on a phone, where it stays put as a peer edits the route.
 
 import { expect, test, type Page } from '@playwright/test'
 import { acceptInvitation, newParticipant, openSession } from './fixtures'
@@ -19,15 +19,21 @@ const selection = (page: Page) =>
     current: items.findIndex((li) => li.getAttribute('aria-current') === 'true'),
   }))
 
+/** The code of the session open on this page, read from the link it offers. */
+async function roomOf(page: Page) {
+  await page.getByRole('button', { name: 'Copy the link' }).click()
+  const link = await page.evaluate(() => navigator.clipboard.readText())
+  const room = link.slice(link.indexOf('?room=') + '?room='.length)
+  expect(room, 'the copied link should carry a room code').toBeTruthy()
+  return room
+}
+
 test.describe('with a mouse', () => {
   test.use({ viewport: DESKTOP })
 
   test('pulls selected with Ctrl and Shift merge for a peer, and in the MDT string', async ({ page, browser }) => {
     await openSession(page, SLUG, 'Planner')
-    await page.getByRole('button', { name: 'Copy the link' }).click()
-    const link = await page.evaluate(() => navigator.clipboard.readText())
-    const room = link.slice(link.indexOf('?room=') + '?room='.length)
-    expect(room, 'the copied link should carry a room code').toBeTruthy()
+    const room = await roomOf(page)
 
     const watcherContext = await newParticipant(browser, DESKTOP)
     const watcher = await watcherContext.newPage()
@@ -105,5 +111,33 @@ test.describe('on a phone', () => {
     // The two cleared rows are gone, and nothing else changed but the numbers: neither held forces.
     const withoutNumber = (text: string) => text.replace(/^\d+\s+/, '')
     expect((await rowTexts(page)).map(withoutNumber)).toEqual(kept.map(withoutNumber))
+  })
+
+  test('taps on the map keep feeding the pull selected once a peer has added one above it', async ({ page, browser }) => {
+    const plannerContext = await newParticipant(browser, DESKTOP)
+    const planner = await plannerContext.newPage()
+    await openSession(planner, SLUG, 'Planner')
+    await acceptInvitation(page, SLUG, await roomOf(planner), 'Reader')
+    await importString(planner, EXPORT)
+    await planner.getByRole('button', { name: '+ Pull' }).click()
+    await expect(rows(page)).toHaveCount(PULLS + 1)
+    await expect(rows(page).nth(PULLS)).toContainText(EMPTY)
+    await line(page, PULLS).tap()
+
+    await line(planner, 0).click({ button: 'right' })
+    await menu(planner).getByRole('button', { name: 'Insert before' }).click()
+    await expect(rows(page)).toHaveCount(PULLS + 2)
+    expect(await selection(page)).toEqual({ selected: [PULLS + 1], current: PULLS + 1 })
+
+    const show = page.getByRole('group', { name: 'Show' })
+    await show.getByRole('button', { name: 'Map' }).tap()
+    // The last blip drawn: none lies over it to take the touch.
+    await page.locator('[data-clone]').last().tap()
+    await show.getByRole('button', { name: 'Route' }).tap()
+    await expect(rows(page).nth(PULLS + 1)).not.toContainText(EMPTY)
+    await expect(rows(planner).nth(PULLS + 1)).not.toContainText(EMPTY)
+    await expect(rows(planner).first(), 'the pull the planner added').toContainText(EMPTY)
+
+    await plannerContext.close()
   })
 })
