@@ -60,9 +60,10 @@ export function withinRoute(selection: number[], count: number): number[] {
  * the pulls the reader chose while a peer adds, moves or deletes some.
  *
  * Pulls that share no id are another route's, opened or imported over the first: the positions stay as
- * they are. So does the position of a pull without an id. A pull that is gone leaves the selection, and
- * when none is left the nearest one above the current pull takes over, or else the nearest below, as
- * after the reader's own deletion (`pullAfterDelete`).
+ * they are, even past its end. From then on the selection followed is the one `withinRoute` shows. A
+ * pull without an id keeps its position. A pull that is gone leaves the selection, and when none is left
+ * the nearest one above the current pull takes over, or else the nearest below, as after the reader's own
+ * deletion (`pullAfterDelete`).
  */
 export function followPulls(selection: number[], before: Pull[], after: Pull[]): number[] {
   const placeOf = new Map<string | undefined, number>()
@@ -71,12 +72,13 @@ export function followPulls(selection: number[], before: Pull[], after: Pull[]):
   })
   if (!before.some(({ id }) => placeOf.has(id))) return selection
 
-  const followed = selection.flatMap((i) => (before[i]?.id === undefined ? i : (placeOf.get(before[i].id) ?? [])))
+  const shown = withinRoute(selection, before.length)
+  const followed = shown.flatMap((i) => (before[i].id === undefined ? i : (placeOf.get(before[i].id) ?? [])))
   // A position kept for want of an id can be the one another pull moved to. The later of the two
   // stays, so that the current pull remains last.
   if (followed.length > 0) return followed.filter((place, i) => followed.lastIndexOf(place) === i)
 
-  const current = currentOf(selection)
+  const current = currentOf(shown)
   const nearestFirst = [...before.slice(0, current).reverse(), ...before.slice(current + 1)]
   return nearestFirst.flatMap(({ id }) => placeOf.get(id) ?? []).slice(0, 1)
 }

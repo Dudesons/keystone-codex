@@ -93,7 +93,8 @@ holds the list together with the pulls it was made on.
   while rendering, so no commit shows the old positions.
 - **`withinRoute` still applies at the read**, not to the stored list. A route just opened reaches the screen
   one render after the selection naming its last pull, and the two routes share no id, so the stored
-  position survives until then.
+  position survives until then. From the next edit of that route on, `followPulls` starts from the list as
+  `withinRoute` shows it: a position left past the end would otherwise name the next pull a peer adds.
 
 `DungeonPage` replaces its state and its call to `withinRoute` with this hook. `RoutePanel`, `PullMenu` and the
 map do not change.

@@ -1881,6 +1881,28 @@ describe('Selecting several pulls', () => {
     peer.unmount()
   })
 
+  it('keeps the last pull current for a guest whose own route was longer, when a peer adds one below', async () => {
+    const { peer, edit, placeOf } = hostPeer('FLWLNG', 2)
+    const { container } = await openEn(at(`/d/${SLUG}/route?room=FLWLNG`))
+    const dialog = await screen.findByRole('dialog')
+    for (let i = 0; i < 4; i++) fireEvent.click(screen.getByText('+ Pull'))
+    const own = rows(container).length
+    expect(own).toBeGreaterThan(3)
+    expect(selected(container)).toEqual([own - 1])
+
+    fireEvent.change(within(dialog).getByLabelText(/your name/i), { target: { value: 'Rwl' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Join room FLWLNG' }))
+    await waitFor(() => expect(rows(container)).toHaveLength(2))
+    expect(selected(container)).toEqual([1])
+
+    edit((actions) => actions.addPull())
+    await waitFor(() => expect(rows(container)).toHaveLength(3))
+    expect(selected(container)).toEqual([1])
+    clickPack(container, 4)
+    await waitFor(() => expect(placeOf(4)).toBe(1))
+    peer.unmount()
+  })
+
   it('stays on its pulls when a peer moves one of them, or another across them', async () => {
     const { container, peer, edit, placeOf } = await joinPeer('FLWMOV', 5)
     fireEvent.click(row(container, 3))
