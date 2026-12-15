@@ -29,12 +29,12 @@ export interface CarriedNumber {
 
 export interface PullDrag {
   carried: CarriedNumber | null
-  /** Each of these answers whether the event is this gesture's own, which the map then leaves alone. */
   /**
    * Starts afresh at every first press, in case the release of the last one was never seen. The map listens in
    * the capture phase: a layer over it may keep its press to itself, and `press` would never hear it.
    */
   begin(e: ReactPointerEvent<HTMLElement>): void
+  /** Each of these answers whether the event is this gesture's own, which the map then leaves alone. */
   press(e: ReactPointerEvent<HTMLElement>): boolean
   move(e: ReactPointerEvent<HTMLElement>): boolean
   release(e: ReactPointerEvent<HTMLElement>): void
