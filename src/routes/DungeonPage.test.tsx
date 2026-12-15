@@ -69,6 +69,12 @@ beforeAll(() => {
   // the gesture is confirmed, the same way the map's own pan does (see `DungeonMap.test.tsx`).
   Element.prototype.setPointerCapture = () => {}
   Element.prototype.releasePointerCapture = () => {}
+  // Nor does jsdom know what lies under a point: the map does, within its box.
+  document.elementFromPoint = (x, y) => {
+    const surface = document.querySelector<HTMLElement>('.map-surface')
+    const inside = surface && x >= 0 && y >= 0 && x <= surface.clientWidth && y <= surface.clientHeight
+    return inside ? surface : document.body
+  }
   // jsdom implements no media queries. The page asks which panels dock; a test that sets no width
   // lays out at 1280 px, which docks both.
   installMatchMedia()
@@ -2368,9 +2374,14 @@ describe('Merging by dragging a pull’s number on the map', () => {
   }
   const catchNumber = (container: HTMLElement, i: number) =>
     fireEvent.pointerDown(container.querySelector('[data-map-canvas]')!, { ...mouse, ...numberOf(container, i) })
-  const carryTo = (container: HTMLElement, i: number) =>
-    fireEvent.pointerMove(surfaceOf(container), { ...mouse, ...numberOf(container, i) })
-  const letGo = (container: HTMLElement) => fireEvent.pointerUp(surfaceOf(container), { ...mouse, buttons: 0 })
+  /** Carries the number onto pull `i`'s, and says where that is: a peer may delete the pull before the release. */
+  const carryTo = (container: HTMLElement, i: number) => {
+    const spot = numberOf(container, i)
+    fireEvent.pointerMove(surfaceOf(container), { ...mouse, ...spot })
+    return spot
+  }
+  const letGo = (container: HTMLElement, spot: ReturnType<typeof numberOf>) =>
+    fireEvent.pointerUp(surfaceOf(container), { ...mouse, buttons: 0, ...spot })
   const label = () => screen.queryByTestId('carried-pull')?.querySelector('div')?.textContent ?? null
   const selected = (container: HTMLElement) =>
     rows(container).flatMap((li, i) => (li.hasAttribute('data-selected') ? [i] : []))
@@ -2385,9 +2396,9 @@ describe('Merging by dragging a pull’s number on the map', () => {
     fireEvent.click(row(container, 0))
 
     catchNumber(container, from)
-    carryTo(container, into)
+    const spot = carryTo(container, into)
     expect(label()).toBe(`Merge into pull ${into + 1}`)
-    letGo(container)
+    letGo(container, spot)
 
     await waitFor(() => expect(peer.result.current.route.pulls).toHaveLength(4))
     const [target] = peer.result.current.route.pulls.slice(merged)
@@ -2405,8 +2416,8 @@ describe('Merging by dragging a pull’s number on the map', () => {
     fireEvent.click(row(container, 1), { ctrlKey: true })
 
     catchNumber(container, 1)
-    carryTo(container, 4)
-    letGo(container)
+    const spot = carryTo(container, 4)
+    letGo(container, spot)
     await waitFor(() => expect(placeOf(1)).toBe(placeOf(4)))
     expect([0, 2, 3, 4].map(placeOf)).toEqual([0, 1, 2, 3])
     expect(selected(container)).toEqual([3])
@@ -2419,18 +2430,18 @@ describe('Merging by dragging a pull’s number on the map', () => {
     for (const tool of ['Select', 'Erase']) {
       fireEvent.click(screen.getByRole('button', { name: tool }))
       catchNumber(container, 0)
-      carryTo(container, 2)
+      const spot = carryTo(container, 2)
       expect(label()).toBeNull()
-      letGo(container)
+      letGo(container, spot)
       // The map panned instead: it is put back for the next press.
       fireEvent.click(screen.getByTitle('Fit'))
     }
     fireEvent.keyDown(document.body, { key: 'Escape' })
     catchNumber(container, 0)
-    carryTo(container, 2)
+    const spot = carryTo(container, 2)
     expect(label()).toBe('Merge into pull 3')
     fireEvent.keyDown(document.body, { key: 'Escape' })
-    letGo(container)
+    letGo(container, spot)
 
     fireEvent.click(screen.getByRole('link', { name: 'Codex' }))
     await waitFor(() => expect(container.querySelector('[data-pull-number]')).toBeNull())
@@ -2441,13 +2452,13 @@ describe('Merging by dragging a pull’s number on the map', () => {
     const { container, peer, edit, placeOf } = await joinPeer('MRGSRC', 4)
     layOutMap(container)
     catchNumber(container, 1)
-    carryTo(container, 3)
+    const spot = carryTo(container, 3)
     expect(label()).toBe('Merge into pull 4')
     edit((actions) => actions.removePull(1))
     await waitFor(() => expect(rows(container)).toHaveLength(3))
     expect(label()).toBeNull()
 
-    letGo(container)
+    letGo(container, spot)
     expect([0, 2, 3].map(placeOf)).toEqual([0, 1, 2])
     expect(rows(container)).toHaveLength(3)
     peer.unmount()
@@ -2457,12 +2468,12 @@ describe('Merging by dragging a pull’s number on the map', () => {
     const { container, peer, edit, placeOf } = await joinPeer('MRGDST', 4)
     layOutMap(container)
     catchNumber(container, 1)
-    carryTo(container, 3)
+    const spot = carryTo(container, 3)
     edit((actions) => actions.removePull(3))
     await waitFor(() => expect(rows(container)).toHaveLength(3))
     expect(label()).toBe('Pull 2')
 
-    letGo(container)
+    letGo(container, spot)
     expect([0, 1, 2].map(placeOf)).toEqual([0, 1, 2])
     peer.unmount()
   })
@@ -2471,12 +2482,12 @@ describe('Merging by dragging a pull’s number on the map', () => {
     const { container, peer, edit, placeOf } = await joinPeer('MRGADD', 4)
     layOutMap(container)
     catchNumber(container, 1)
-    carryTo(container, 3)
+    const spot = carryTo(container, 3)
     edit((actions) => actions.addPull(0))
     await waitFor(() => expect(rows(container)).toHaveLength(5))
     expect(label()).toBe('Merge into pull 5')
 
-    letGo(container)
+    letGo(container, spot)
     await waitFor(() => expect(placeOf(1)).toBe(placeOf(3)))
     expect([0, 2, 3].map(placeOf)).toEqual([1, 2, 3])
     expect(selected(container)).toEqual([3])

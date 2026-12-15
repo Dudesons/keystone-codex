@@ -29,8 +29,11 @@ afterEach(cleanup)
 
 /** Pointer ids captured during a test, recorded by the stub installed below. */
 const captured: number[] = []
+/** From this x on, a panel lies over the map. */
+let panelFrom = Infinity
 afterEach(() => {
   captured.length = 0
+  panelFrom = Infinity
 })
 
 beforeAll(() => {
@@ -46,6 +49,12 @@ beforeAll(() => {
     captured.push(id)
   }
   Element.prototype.releasePointerCapture = () => {}
+  // Nor does jsdom know what lies under a point: the map does, within its box, where no panel covers it.
+  document.elementFromPoint = (x, y) => {
+    const surface = document.querySelector<HTMLElement>('.map-surface')
+    const inside = surface && x >= 0 && y >= 0 && x <= surface.clientWidth && y <= surface.clientHeight
+    return inside && x < panelFrom ? surface : document.body
+  }
   // Nor `matchMedia`, which the map asks whether the window has room for its legend.
   installMatchMedia()
 })
@@ -503,6 +512,8 @@ describe('Dragging a pull’s number', () => {
   const THIRD = { x: 1500, y: 600 }
   const EMPTY = { x: 900, y: 1200 }
   const pulls = [square(0, MOB, 60), square(1, OTHER, 100), square(2, THIRD, 100)]
+  /** Pull 1's number sits inside pull 2's outline from the start, and far from its number. */
+  const nested = [pulls[0], square(1, { x: MOB.x + 300, y: MOB.y }, 400)]
 
   const mouse = { pointerId: 1, isPrimary: true, pointerType: 'mouse', button: 0, buttons: 1 }
   const finger = { ...mouse, pointerId: 5, pointerType: 'touch' }
@@ -664,6 +675,51 @@ describe('Dragging a pull’s number', () => {
       expect(merges).toEqual([])
     })
 
+    it('aims at nothing under a panel lying over the map', () => {
+      panelFrom = 1200
+      const { press, move, release, merges } = mountPulls()
+      press()
+      move(OTHER)
+      expect(label()).toBe('Merge into pull 2')
+      move(THIRD)
+      expect(label()).toBe('Pull 1')
+      release(THIRD)
+      expect(merges).toEqual([])
+    })
+
+    it('aims at nothing a tremble away from the press, even inside another outline', () => {
+      const { press, move, release, fitAt, merges } = mountPulls({ pullShapes: nested })
+      fitAt(0.5)
+      // By the edge of the disc, which is 11 px wide on each side of its centre at half size.
+      const edge = { x: MOB.x / 2 + 8, y: MOB.y / 2 }
+      const right = (by: number) => ({ x: edge.x + by, y: edge.y })
+      press(mouse, edge)
+      move(right(5))
+      expect(label()).toBe('Pull 1')
+      release(right(5))
+      expect(merges).toEqual([])
+
+      press(mouse, edge)
+      move(right(11))
+      expect(label()).toBe('Merge into pull 2')
+    })
+
+    it('merges nothing when it is released before the last move is drawn', () => {
+      const { press, move, release, merges } = mountPulls()
+      for (const last of [EMPTY, THIRD]) {
+        press()
+        move(OTHER)
+        expect(label()).toBe('Merge into pull 2')
+        // Nothing is rendered between the two, as when a browser sends them together.
+        act(() => {
+          move(last)
+          release(last)
+        })
+        expect(label()).toBeNull()
+        expect(merges).toEqual([])
+      }
+    })
+
     it('drops the click that ends a drag called off, and hears the next one', () => {
       const { press, move, release, blip, clicks } = mountPulls()
       press()
@@ -818,6 +874,34 @@ describe('Dragging a pull’s number', () => {
       expect(label()).toBeNull()
     })
 
+    it('catches a number from its whole disc when the map is zoomed in', () => {
+      const { press, release, fitAt } = mountPulls()
+      // At twice its size the disc is 44 px on screen, further than the 22 a finger is given zoomed out.
+      fitAt(2)
+      const within = { x: OTHER.x * 2 + 40, y: OTHER.y * 2 }
+      press(finger, within)
+      wait(HOLD_MS)
+      expect(label()).toBe('Pull 2')
+      release(within, finger)
+
+      press(finger, { x: within.x + 6, y: within.y })
+      wait(HOLD_MS)
+      expect(label()).toBeNull()
+    })
+
+    it('aims at nothing while a held finger drifts, even inside another outline', () => {
+      const { press, move, release, fitAt, merges } = mountPulls({ pullShapes: nested })
+      fitAt(0.5)
+      const beside = { x: MOB.x / 2 + 20, y: MOB.y / 2 }
+      const drifted = { x: beside.x + 3, y: beside.y }
+      press(finger, beside)
+      wait(HOLD_MS)
+      move(drifted, finger)
+      expect(label()).toBe('Pull 1')
+      release(drifted, finger)
+      expect(merges).toEqual([])
+    })
+
     it('leaves a button its click, after a number was carried and no click came of it', () => {
       const { press, move, release, view } = mountPulls()
       press(finger)
@@ -897,6 +981,8 @@ describe('Dragging a pull’s number', () => {
       wait(HOLD_MS)
       expect(fireEvent.contextMenu(blip)).toBe(false)
       release(MOB, finger)
+      // Or once the finger is up.
+      expect(fireEvent.contextMenu(blip)).toBe(false)
       expect(menus).toEqual([])
 
       fireEvent.pointerDown(blip, { ...mouse, button: 2, buttons: 2, clientX: MOB.x, clientY: MOB.y })

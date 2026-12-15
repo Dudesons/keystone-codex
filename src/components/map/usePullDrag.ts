@@ -13,6 +13,12 @@ const MOUSE_SLOP = 4
 /** How far a finger may stray and still be holding the number: no finger rests within a mouse's 4 px. */
 const FINGER_SLOP = 10
 
+/**
+ * How far from the press a number aims at nothing, in screen pixels: all the drift a hold allows. Zoomed out, a
+ * press by the edge of a number leaves the number's place at its first tremble.
+ */
+const AIM_SLOP = FINGER_SLOP
+
 /** How long a finger holds a number before it carries it. The map's pan shares that finger. */
 export const HOLD_MS = 400
 
@@ -60,6 +66,25 @@ interface Gesture {
   hold?: ReturnType<typeof setTimeout>
 }
 
+/** A number in hand, as the last event left it. */
+interface Held {
+  id: string
+  from: Point
+  at: Point
+  finger: boolean
+  /** Whether the map is what lies under the pointer. */
+  onMap: boolean
+}
+
+/**
+ * Where a gesture stands. What lies under the pointer is asked of the page rather than measured: a side panel can
+ * be a drawer over the map, and the pulls beneath it are out of the reader's sight.
+ */
+function heldBy({ id, from, at, finger, container }: Gesture): Held {
+  const { left, top } = container.getBoundingClientRect()
+  return { id, from, at, finger, onMap: container.contains(document.elementFromPoint(left + at.x, top + at.y)) }
+}
+
 /**
  * Carries a pull's number from its place to another pull, and calls `onMerge` with both when it is let go there.
  *
@@ -67,8 +92,9 @@ interface Gesture {
  * compared with their places instead, so a hover or a plain click goes on to whatever lies beneath.
  *
  * The number is held by its pull's id, and the pull it aims at is worked out at each render from the pulls then on
- * screen. A release therefore merges the two pulls the reader last saw lit, whatever a peer did to the list. The
- * pointer is kept in screen pixels, so a zoom under a still hand moves the aim with the map.
+ * screen. A release works it out once more, where it happens, and merges only into the pull that was lit: one the
+ * reader has not been shown yet, or has just left, merges nothing. The pointer is kept in screen pixels, so a zoom
+ * under a still hand moves the aim with the map.
  *
  * Without `onMerge` no number can be caught, and one being carried is let go.
  */
@@ -80,31 +106,20 @@ export function usePullDrag(
   const gesture = useRef<Gesture | null>(null)
   /** A number was carried since the last first press, so the click its release may fire is not one. */
   const wasCarried = useRef(false)
-  const [held, setHeld] = useState<{ id: string; at: Point; finger: boolean; onMap: boolean } | null>(null)
+  const [held, setHeld] = useState<Held | null>(null)
 
   const reachOf = (finger: boolean) =>
     finger ? Math.max(NUMBER_RADIUS, FINGER_REACH / transform.scale) : NUMBER_RADIUS
 
-  const shape = held && onMerge ? shapes.find(({ id }) => id === held.id) : undefined
-  const carried: CarriedNumber | null =
-    held && shape
-      ? {
-          shape,
-          at: held.at,
-          // Off the map there is nothing to aim at, though an outline may well go on behind the panels.
-          into: held.onMap
-            ? pullAimedAt(shapes, shape, toMapPoint(transform, held.at), reachOf(held.finger))
-            : undefined,
-        }
-      : null
+  /** The pull `shape`'s number would merge into from where it is held. */
+  const aimOf = (shape: PullShape, { from, at, finger, onMap }: Held) =>
+    // Off the map there is nothing to aim at, though an outline may well go on behind the panels.
+    onMap && Math.hypot(at.x - from.x, at.y - from.y) > AIM_SLOP
+      ? pullAimedAt(shapes, shape, toMapPoint(transform, at), reachOf(finger))
+      : undefined
 
-  const show = ({ id, at, finger, container }: Gesture) =>
-    setHeld({
-      id,
-      at,
-      finger,
-      onMap: at.x >= 0 && at.y >= 0 && at.x <= container.clientWidth && at.y <= container.clientHeight,
-    })
+  const shape = held && onMerge ? shapes.find(({ id }) => id === held.id) : undefined
+  const carried: CarriedNumber | null = held && shape ? { shape, at: held.at, into: aimOf(shape, held) } : null
 
   /** Puts the number back. The hand that carried it may still be down. */
   const letGo = () => {
@@ -121,10 +136,10 @@ export function usePullDrag(
   const lift = (g: Gesture) => {
     g.phase = 'carrying'
     wasCarried.current = true
-    // From here on the pointer is the map's, wherever it goes. A finger's was captured by the blip it landed
-    // on, which a peer's edit can take off the page.
+    // From here on the pointer is the map's, wherever it goes. A finger's was captured by what it landed on:
+    // perhaps a pull's outline, which a peer's edit can take off the page.
     g.container.setPointerCapture(g.pointerId)
-    show(g)
+    setHeld(heldBy(g))
   }
 
   // The pull went away, or the map stopped offering the gesture, with a hand still down.
@@ -210,13 +225,17 @@ export function usePullDrag(
         lift(g)
         return true
       }
-      show(g)
+      setHeld(heldBy(g))
       return true
     },
     release: (e) => {
-      if (gesture.current?.pointerId !== e.pointerId) return
+      const g = gesture.current
+      if (g?.pointerId !== e.pointerId) return
+      g.at = pointIn(e)
+      const into = carried && aimOf(carried.shape, heldBy(g))
       forget()
-      if (carried?.into) onMerge?.(carried.shape, carried.into)
+      // Only what was lit: a release can come before the last move is drawn.
+      if (carried && into && into === carried.into) onMerge?.(carried.shape, into)
     },
     cancel: (e) => {
       if (gesture.current?.pointerId === e.pointerId) forget()

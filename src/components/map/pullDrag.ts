@@ -52,7 +52,8 @@ function areaHolding({ hull }: PullShape, at: Point): number | null {
 
 /**
  * The pull that `carried`'s number aims at from `at`: the number whose disc holds that point, or else the
- * smallest outline holding it, as MDT picks one (`Modules/PullLabels.lua:437-460`).
+ * smallest outline holding it, as MDT picks one (`dropTargetAt`, `Modules/PullLabels.lua:437-460`), though MDT
+ * goes by the size of an outline's bounding box and this by the area the outline encloses.
  *
  * Within `reach` of the place the number was caught at, it aims at nothing. MDT has no such rule, but a number
  * can sit inside another pull's outline from the start, where a tremble would be enough to merge the two.

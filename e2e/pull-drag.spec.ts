@@ -1,11 +1,13 @@
 // ABOUTME: Two pulls merged by dragging one's number onto the other on the map, in a real browser: with a mouse,
-// ABOUTME: and with a finger on a phone, which holds the number first and touches no mob when it lifts in place.
+// ABOUTME: and with a finger on a phone, which holds the number first and touches no mob when it lifts in place. A drop on a panel merges nothing.
 
 import { expect, test, type CDPSession, type Page } from '@playwright/test'
 import { newParticipant } from './fixtures'
 import { EXPORT, PULLS, SLUG, forcesOf, importString, pullsAsRead, rows } from './pulls'
 
 const DESKTOP = { width: 1280, height: 720 }
+/** The route panel is a drawer over the map there. */
+const TABLET = { width: 768, height: 1024 }
 const PHONE = { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true }
 
 type Spot = { x: number; y: number }
@@ -88,6 +90,50 @@ test.describe('with a mouse', () => {
     const after = await mobsOf(page)
     expect([...after.slice(0, 3), ...after.slice(4)]).toEqual([before[0], before[2], before[3], ...before.slice(5)])
     await expectExported(page)
+  })
+})
+
+test.describe('on a portrait tablet', () => {
+  test.use({ viewport: TABLET })
+
+  /** Whether the map is what lies at `spot`, rather than a panel over it. */
+  const mapShows = (page: Page, spot: Spot) =>
+    page.evaluate(({ x, y }) => Boolean(document.elementFromPoint(x, y)?.closest('[data-map-viewport]')), spot)
+
+  /** A number the map shows and one the panel covers, which the map's own box holds all the same. */
+  async function shownAndCovered(page: Page) {
+    const map = (await page.locator('[data-map-viewport]').boundingBox())!
+    let shown: { pull: number; spot: Spot } | undefined
+    let covered: { pull: number; spot: Spot } | undefined
+    for (let pull = 0; pull < PULLS; pull++) {
+      const spot = await numberOf(page, pull)
+      const { x, y } = spot
+      if (x < map.x || y < map.y || x > map.x + map.width || y > map.y + map.height) continue
+      if (await mapShows(page, spot)) shown ??= { pull, spot }
+      else covered ??= { pull, spot }
+    }
+    if (!shown) throw new Error('the map shows no number of the route')
+    if (!covered) throw new Error('the panel covers no number of the route')
+    return { shown, covered }
+  }
+
+  test('a number dropped on the panel over the map merges nothing', async ({ page }) => {
+    await page.goto(`./#/d/${SLUG}/route`)
+    await importString(page, EXPORT)
+    await expect(rows(page)).toHaveCount(PULLS)
+    const before = await pullsAsRead(page)
+
+    const { shown, covered } = await shownAndCovered(page)
+    await page.mouse.move(shown.spot.x, shown.spot.y)
+    await page.mouse.down()
+    await page.mouse.move(covered.spot.x, covered.spot.y, { steps: 8 })
+    // Its whole text, so not "Merge into pull N". Soft: a wrong one must not hide what the release does.
+    await expect.soft(carried(page).locator('div')).toHaveText(`Pull ${shown.pull + 1}`)
+    await page.mouse.up()
+
+    await expect(carried(page)).toHaveCount(0)
+    expect.soft(await rows(page).count()).toBe(PULLS)
+    expect(await pullsAsRead(page)).toEqual(before)
   })
 })
 
