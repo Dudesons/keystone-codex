@@ -7,6 +7,8 @@ import path from 'node:path'
 import { StrictMode } from 'react'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as broadcast from 'lib0/broadcastchannel'
+import * as decoding from 'lib0/decoding'
 import * as encoding from 'lib0/encoding'
 import * as syncProtocol from 'y-protocols/sync'
 import { Awareness } from 'y-protocols/awareness'
@@ -190,6 +192,28 @@ function editAtOnce(
     setVisibility('visible')
     vi.useRealTimers()
   }
+}
+
+/**
+ * How many document updates the peers of the room joined last send each other while `edit` runs.
+ *
+ * Heard on the channel the peers themselves meet over, which `y-websocket` names by the URL its
+ * socket dials, less the query.
+ */
+function updatesDuring(edit: () => void): number {
+  const channel = SilentSocket.instances.at(-1)!.url.split('?')[0]
+  let updates = 0
+  const listener = broadcast.subscribe(channel, (data: ArrayBuffer) => {
+    const decoder = decoding.createDecoder(new Uint8Array(data))
+    if (decoding.readVarUint(decoder) !== messageSync) return
+    if (decoding.readVarUint(decoder) === syncProtocol.messageYjsUpdate) updates++
+  })
+  try {
+    edit()
+  } finally {
+    broadcast.unsubscribe(channel, listener)
+  }
+  return updates
 }
 
 /**
@@ -767,6 +791,109 @@ describe('Clearing a pull', () => {
       (host, guest) => {
         expect(firstPullKeys(host)).toEqual(keysOf(packB))
         expect(firstPullKeys(guest)).toEqual(keysOf(packB))
+      },
+    )
+  })
+})
+
+describe('Acting on several pulls at once', () => {
+  const packD = packs[3].members
+  const packE = packs[4].members
+
+  /** Five pulls holding packs A to E, coloured by position. */
+  const fill = (actions: RouteActions) => {
+    for (let i = 0; i < 4; i++) actions.addPull()
+    ;[packA, packB, packC, packD, packE].forEach((pack, i) => actions.toggleClones(i, pack))
+  }
+  const fivePulls = () => {
+    const mounted = mount()
+    act(() => fill(mounted.result.current.actions))
+    return mounted
+  }
+  const contents = (route: Route) => route.pulls.map((pull) => keysOf(pull.clones))
+  const colours = (route: Route) => route.pulls.map((pull) => pull.color)
+
+  it('merges pulls from above and below into one, which keeps its colour and its place among those left', () => {
+    const { result } = fivePulls()
+    act(() => result.current.actions.mergePulls([4, 0], 2))
+    expect(contents(result.current.route)).toEqual([
+      keysOf(packB),
+      keysOf([...packA, ...packC, ...packE]),
+      keysOf(packD),
+    ])
+    expect(colours(result.current.route)).toEqual([nextColor(1), nextColor(2), nextColor(3)])
+  })
+
+  it('ignores, among the pulls to merge, the destination, a repeat and an index outside the list', () => {
+    const { result } = fivePulls()
+    act(() => result.current.actions.mergePulls([1, 0, 0, 7, -1], 1))
+    expect(contents(result.current.route)).toEqual([
+      keysOf([...packA, ...packB]),
+      keysOf(packC),
+      keysOf(packD),
+      keysOf(packE),
+    ])
+  })
+
+  it('merges nothing into a destination outside the list', () => {
+    const { result } = fivePulls()
+    const before = result.current.route.pulls
+    act(() => result.current.actions.mergePulls([0, 1], 5))
+    act(() => result.current.actions.mergePulls([0, 1], -1))
+    expect(result.current.route.pulls).toEqual(before)
+  })
+
+  it('clears several pulls, which keep their colours and their places', () => {
+    const { result } = fivePulls()
+    const before = colours(result.current.route)
+    act(() => result.current.actions.clearPulls([3, 0, 9]))
+    expect(contents(result.current.route)).toEqual([[], keysOf(packB), keysOf(packC), [], keysOf(packE)])
+    expect(colours(result.current.route)).toEqual(before)
+  })
+
+  it('removes several pulls, in whatever order they are given', () => {
+    const { result } = fivePulls()
+    act(() => result.current.actions.removePulls([1, 4, 1, 0, 9]))
+    expect(contents(result.current.route)).toEqual([keysOf(packC), keysOf(packD)])
+  })
+
+  it('keeps the list’s last pull, mobs and all, when asked to remove every pull', () => {
+    const { result } = fivePulls()
+    act(() => result.current.actions.removePulls([4, 0, 1, 2, 3]))
+    expect(contents(result.current.route)).toEqual([keysOf(packE)])
+  })
+
+  it('reaches a peer as one update, however many pulls it touches', async () => {
+    const { host, guest } = await twoPeers('SEVERALONE', fill)
+    const run = (edit: (actions: RouteActions) => void) =>
+      updatesDuring(() => act(() => edit(host.result.current.actions)))
+
+    // The control: one call per pull sends one update per pull, which the count does see.
+    expect(run((actions) => [0, 1].forEach((i) => actions.setPullColor(i, 'abcdef')))).toBe(2)
+
+    // Each step acts on pulls that still hold their packs, so a write split in two transactions
+    // would send two updates.
+    expect(run((actions) => actions.mergePulls([0, 1], 4))).toBe(1)
+    expect(run((actions) => actions.clearPulls([0, 1]))).toBe(1)
+    expect(run((actions) => actions.removePulls([0, 1]))).toBe(1)
+
+    expect(contents(host.result.current.route)).toEqual([keysOf([...packA, ...packB, ...packE])])
+    await waitFor(() => expect(guest.result.current.route.pulls).toEqual(host.result.current.route.pulls))
+    host.unmount()
+    guest.unmount()
+  })
+
+  it('keeps a pack a peer adds to the destination while several pulls merge into it', () => {
+    const packF = packs[5].members
+    editAtOnce(
+      'SEVERALMERGEADD',
+      fill,
+      (actions) => actions.mergePulls([0, 3], 1),
+      (actions) => actions.toggleClones(1, packF),
+      (host, guest) => {
+        const expected = [keysOf([...packA, ...packB, ...packD, ...packF]), keysOf(packC), keysOf(packE)]
+        expect(contents(host)).toEqual(expected)
+        expect(contents(guest)).toEqual(expected)
       },
     )
   })

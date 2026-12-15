@@ -2,6 +2,7 @@
 // ABOUTME: Passes a recorder in place of the actions and asserts a click reaches the document.
 
 // @vitest-environment jsdom
+import { useState } from 'react'
 import { cleanup, createEvent, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadDungeon } from '../../lib/codex'
@@ -47,6 +48,9 @@ function recorder() {
     movePull: log('movePull'),
     mergePull: log('mergePull'),
     clearPull: log('clearPull'),
+    mergePulls: log('mergePulls'),
+    clearPulls: log('clearPulls'),
+    removePulls: log('removePulls'),
     setPullColor: log('setPullColor'),
     toggleClones: log('toggleClones'),
     importRoute: log('importRoute'),
@@ -136,35 +140,63 @@ const drawnRoute = (strokes: number): Route => ({
   })),
 })
 
+/** What the panel is given unless a test says otherwise. */
+const defaultsWith = ({ actions, listActions }: ReturnType<typeof recorder>): React.ComponentProps<typeof RoutePanel> => ({
+  slug: SLUG,
+  lookup,
+  route: routeWith(2),
+  actions,
+  routeList: oneRoute,
+  listActions,
+  selection: [0],
+  onSelectionChange: () => {},
+  hoveredPull: null,
+  onHoverPull: () => {},
+  onFocusMob: () => {},
+  onHoverMob: () => {},
+  collab: offline,
+  onJoinRoom: () => {},
+  onLeaveRoom: () => {},
+  onResumeRoom: () => {},
+  onSetIdentity: () => {},
+  pendingRoom: null,
+})
+
 const mount = (
   over: Partial<React.ComponentProps<typeof RoutePanel>> = {},
   render: typeof renderEn = renderEn,
 ) => {
-  const { calls, actions, listActions } = recorder()
-  const result = render(
-    <RoutePanel
-      slug={SLUG}
-      lookup={lookup}
-      route={routeWith(2)}
-      actions={actions}
-      routeList={oneRoute}
-      listActions={listActions}
-      currentPull={0}
-      onCurrentPullChange={() => {}}
-      hoveredPull={null}
-      onHoverPull={() => {}}
-      onFocusMob={() => {}}
-      onHoverMob={() => {}}
-      collab={offline}
-      onJoinRoom={() => {}}
-      onLeaveRoom={() => {}}
-      onResumeRoom={() => {}}
-      onSetIdentity={() => {}}
-      pendingRoom={null}
-      {...over}
-    />,
-  )
-  return { ...result, calls }
+  const recorded = recorder()
+  const result = render(<RoutePanel {...defaultsWith(recorded)} {...over} />)
+  return { ...result, calls: recorded.calls }
+}
+
+/**
+ * The panel with its selection held the way the page holds it, so one click builds on the last.
+ * `asked` lists every selection the panel asked for.
+ */
+const mountSelecting = (
+  initial: number[],
+  over: Partial<React.ComponentProps<typeof RoutePanel>> = {},
+  render: typeof renderEn = renderEn,
+) => {
+  const recorded = recorder()
+  const asked: number[][] = []
+  function Held() {
+    const [selection, setSelection] = useState(initial)
+    return (
+      <RoutePanel
+        {...defaultsWith(recorded)}
+        {...over}
+        selection={selection}
+        onSelectionChange={(next) => {
+          asked.push(next)
+          setSelection(next)
+        }}
+      />
+    )
+  }
+  return { ...render(<Held />), calls: recorded.calls, asked }
 }
 
 describe('Route summary', () => {
@@ -234,17 +266,17 @@ describe('Pull list', () => {
   })
 
   it('marks the current pull', () => {
-    const { container } = mount({ currentPull: 1 })
+    const { container } = mount({ selection: [1] })
     const items = container.querySelectorAll('ol > li')
     expect(items[1].className).toContain('border-gold-500')
     expect(items[0].className).not.toContain('border-gold-500')
   })
 
   it('selects a pull when it is clicked', () => {
-    const picked: number[] = []
-    const { container } = mount({ onCurrentPullChange: (i: number) => picked.push(i) })
+    const picked: number[][] = []
+    const { container } = mount({ onSelectionChange: (s) => picked.push(s) })
     fireEvent.click(container.querySelectorAll('ol > li')[1])
-    expect(picked).toEqual([1])
+    expect(picked).toEqual([[1]])
   })
 
   it('reports hover, so the map can highlight the pull', () => {
@@ -309,13 +341,13 @@ describe('Reordering pulls by dragging', () => {
   })
 
   it('follows the pull that moved, so the selection does not jump to a neighbour', () => {
-    const picked: number[] = []
+    const picked: number[][] = []
     const { container } = mount({
       route: routeWith(4),
-      onCurrentPullChange: (i: number) => picked.push(i),
+      onSelectionChange: (s) => picked.push(s),
     })
     drag(container, 0, 2)
-    expect(picked).toContain(2)
+    expect(picked).toEqual([[2]])
   })
 
   it('does nothing when a pull is dropped on itself', () => {
@@ -377,10 +409,115 @@ describe('Pull actions', () => {
   it('does not select the pull when acting on its buttons', () => {
     // The buttons sit inside the clickable row; without stopPropagation every delete would
     // also change the current pull.
-    const picked: number[] = []
-    mount({ onCurrentPullChange: (i: number) => picked.push(i) })
+    const picked: number[][] = []
+    mount({ onSelectionChange: (s) => picked.push(s) })
     fireEvent.click(screen.getAllByTitle('Move up')[1])
-    expect(picked).toEqual([0]) // only the move's own correction, not the row click
+    expect(picked).toEqual([[0]]) // only the move's own correction, not the row click
+  })
+})
+
+describe('Selecting several pulls', () => {
+  const rowOf = (container: HTMLElement, i: number) => container.querySelector(`[data-pull-row="${i}"]`) as HTMLElement
+  const five = { route: routeWith(5) }
+  const selectSeveral = () => screen.getByRole('button', { name: 'Select several' })
+
+  it('adds a pull with Ctrl+click, and takes it off with another', () => {
+    const { container, asked } = mountSelecting([0], five)
+    fireEvent.click(rowOf(container, 3), { ctrlKey: true })
+    fireEvent.click(rowOf(container, 1), { ctrlKey: true })
+    fireEvent.click(rowOf(container, 3), { ctrlKey: true })
+    expect(asked).toEqual([[0, 3], [0, 3, 1], [0, 1]])
+  })
+
+  it('reads Cmd as Ctrl, for a Mac', () => {
+    const { container, asked } = mountSelecting([0], five)
+    fireEvent.click(rowOf(container, 2), { metaKey: true })
+    expect(asked).toEqual([[0, 2]])
+  })
+
+  it('selects a range with Shift+click, from the current pull', () => {
+    const { container, asked } = mountSelecting([0, 4], five)
+    fireEvent.click(rowOf(container, 2), { shiftKey: true })
+    expect(asked).toEqual([[0, 4, 3, 2]])
+  })
+
+  it('goes back to one pull on a plain click', () => {
+    const { container, asked } = mountSelecting([0, 4], five)
+    fireEvent.click(rowOf(container, 4))
+    expect(asked).toEqual([[4]])
+  })
+
+  it('keeps a Shift+click from selecting the text between two rows, and leaves other presses alone', () => {
+    const { container } = mountSelecting([0], five)
+    // `fireEvent` answers false when a handler prevented the event's default.
+    expect(fireEvent.mouseDown(rowOf(container, 2), { shiftKey: true })).toBe(false)
+    expect(fireEvent.mouseDown(rowOf(container, 2))).toBe(true)
+  })
+
+  it('shows the current pull apart from the other selected ones', () => {
+    const { container } = mountSelecting([2, 0], five)
+    const [current, selected, neither] = [0, 2, 1].map((i) => rowOf(container, i))
+
+    expect(current.className).toContain('border-gold-500')
+    expect(current.className).toContain('bg-gold-500/10')
+    expect(current.getAttribute('data-selected')).toBe('true')
+    expect(current.getAttribute('aria-current')).toBe('true')
+
+    expect(selected.className).toContain('border-gold-500')
+    expect(selected.className).not.toContain('bg-gold-500/10')
+    expect(selected.getAttribute('data-selected')).toBe('true')
+    expect(selected.getAttribute('aria-current')).toBeNull()
+
+    expect(neither.className).not.toContain('border-gold-500')
+    expect(neither.getAttribute('data-selected')).toBeNull()
+  })
+
+  it('selects by plain clicks while Select several is on, for a reader with no keyboard', () => {
+    const { container, asked } = mountSelecting([0], five)
+    expect(selectSeveral().getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(selectSeveral())
+    expect(selectSeveral().getAttribute('aria-pressed')).toBe('true')
+
+    fireEvent.click(rowOf(container, 3))
+    fireEvent.click(rowOf(container, 0))
+    expect(asked).toEqual([[0, 3], [3]])
+  })
+
+  it('still selects a range with Shift while Select several is on', () => {
+    const { container, asked } = mountSelecting([0], five)
+    fireEvent.click(selectSeveral())
+    fireEvent.click(rowOf(container, 2), { shiftKey: true })
+    expect(asked).toEqual([[0, 1, 2]])
+  })
+
+  it('keeps the selection when Select several is turned off, and the next click selects one pull', () => {
+    const { container, asked } = mountSelecting([0], five)
+    fireEvent.click(selectSeveral())
+    fireEvent.click(rowOf(container, 3))
+    fireEvent.click(selectSeveral())
+    expect(selectSeveral().getAttribute('aria-pressed')).toBe('false')
+    expect(asked).toEqual([[0, 3]])
+    expect(container.querySelectorAll('[data-pull-row][data-selected]')).toHaveLength(2)
+
+    fireEvent.click(rowOf(container, 1))
+    expect(asked.at(-1)).toEqual([1])
+  })
+
+  it.each([
+    ['+ Pull', () => fireEvent.click(screen.getByText('+ Pull')), [5]],
+    ['Move up', () => fireEvent.click(screen.getAllByTitle('Move up')[2]), [1]],
+    ['Move down', () => fireEvent.click(screen.getAllByTitle('Move down')[2]), [3]],
+    ['Delete', () => fireEvent.click(screen.getAllByText('Delete')[2]), [1]],
+  ])('goes back to one pull after %s, which acts on one', (_name, press, left) => {
+    const { asked } = mountSelecting([0, 4], five)
+    press()
+    expect(asked).toEqual([left])
+  })
+
+  it('says how in the reader’s language', () => {
+    mountSelecting([0], five, renderFr)
+    expect(screen.getByRole('button', { name: 'Sélectionner plusieurs' })).toBeDefined()
+    expect(screen.getByText(/pull courant.*Ctrl\+clic et Shift\+clic/)).toBeDefined()
   })
 })
 
@@ -388,6 +525,29 @@ describe('Pull menu', () => {
   const rowOf = (container: HTMLElement, i: number) => container.querySelectorAll('ol > li')[i] as HTMLElement
   const openMenu = (container: HTMLElement, i: number) =>
     fireEvent.click(within(rowOf(container, i)).getByRole('button', { name: 'Pull actions' }))
+  const { actions, listActions } = recorder()
+  const panelOf = (route: Route, selection = [0]) => (
+    <RoutePanel
+      slug={SLUG}
+      lookup={lookup}
+      route={route}
+      actions={actions}
+      routeList={oneRoute}
+      listActions={listActions}
+      selection={selection}
+      onSelectionChange={() => {}}
+      hoveredPull={null}
+      onHoverPull={() => {}}
+      onFocusMob={() => {}}
+      onHoverMob={() => {}}
+      collab={offline}
+      onJoinRoom={() => {}}
+      onLeaveRoom={() => {}}
+      onResumeRoom={() => {}}
+      onSetIdentity={() => {}}
+      pendingRoom={null}
+    />
+  )
 
   it('gives every pull a menu', () => {
     mount({ route: routeWith(3) })
@@ -420,11 +580,17 @@ describe('Pull menu', () => {
     expect(within(rowOf(container, 2)).getByTestId('pull-menu')).toBeDefined()
   })
 
-  it('does not select the pull when its menu opens', () => {
-    const picked: number[] = []
-    const { container } = mount({ route: routeWith(3), onCurrentPullChange: (i: number) => picked.push(i) })
+  it('selects the pull its menu opens on, in place of the one selected', () => {
+    const { container, asked } = mountSelecting([0], { route: routeWith(3) })
     openMenu(container, 2)
-    expect(picked).toEqual([])
+    expect(asked).toEqual([[2]])
+    expect(within(rowOf(container, 2)).getByRole('button', { name: 'Merge up' })).toBeDefined()
+  })
+
+  it('asks for no other selection when it opens on the pull already selected', () => {
+    const { container, asked } = mountSelecting([2], { route: routeWith(3) })
+    openMenu(container, 2)
+    expect(asked).toEqual([])
   })
 
   // The pull current afterwards is the one MDT selects (`Modules/Pulls.lua:330`, `339`, `402`):
@@ -437,12 +603,16 @@ describe('Pull menu', () => {
     ['Merge down', 'mergePull(1, 2)', 1],
     ['Clear pull', 'clearPull(1)', 1],
   ])('%s on the second pull reaches the document and makes the right pull current', (entry, call, current) => {
-    const picked: number[] = []
-    const { container, calls } = mount({ route: routeWith(3), onCurrentPullChange: (i: number) => picked.push(i) })
+    const picked: number[][] = []
+    const { container, calls } = mount({
+      route: routeWith(3),
+      selection: [1],
+      onSelectionChange: (s) => picked.push(s),
+    })
     openMenu(container, 1)
     fireEvent.click(within(rowOf(container, 1)).getByRole('button', { name: entry }))
     expect(calls).toEqual([call])
-    expect(picked).toEqual([current])
+    expect(picked).toEqual([[current]])
     expect(screen.queryByTestId('pull-menu')).toBeNull()
   })
 
@@ -450,30 +620,7 @@ describe('Pull menu', () => {
   // outside (a keyboard click on its Delete fires none) or by a peer must not leave the menu to open
   // on whichever row next takes that place, and take focus from wherever the reader is typing.
   it('does not reopen on a new row once the list has changed under it', () => {
-    const { actions, listActions } = recorder()
-    const panel = (pulls: number) => (
-      <RoutePanel
-        slug={SLUG}
-        lookup={lookup}
-        route={routeWith(pulls)}
-        actions={actions}
-        routeList={oneRoute}
-        listActions={listActions}
-        currentPull={0}
-        onCurrentPullChange={() => {}}
-        hoveredPull={null}
-        onHoverPull={() => {}}
-        onFocusMob={() => {}}
-        onHoverMob={() => {}}
-        collab={offline}
-        onJoinRoom={() => {}}
-        onLeaveRoom={() => {}}
-        onResumeRoom={() => {}}
-        onSetIdentity={() => {}}
-        pendingRoom={null}
-      />
-    )
-    const { container, rerender } = renderEn(panel(3))
+    const { container, rerender } = renderEn(panelOf(routeWith(3)))
     openMenu(container, 2)
     expect(screen.getAllByTestId('pull-menu')).toHaveLength(1)
 
@@ -481,11 +628,83 @@ describe('Pull menu', () => {
     name.focus()
     expect(document.activeElement).toBe(name)
 
-    rerender(panel(2))
-    rerender(panel(3))
+    rerender(panelOf(routeWith(2)))
+    rerender(panelOf(routeWith(3)))
 
     expect(screen.queryByTestId('pull-menu')).toBeNull()
     expect(document.activeElement).toBe(name)
+  })
+
+  // A move deletes a pull and inserts it elsewhere in one transaction: the number of pulls stays,
+  // and the menu's index now names another row than the ones selected.
+  it('closes the menu of several when the pulls come back in another order', () => {
+    const route = routeWith(4)
+    const { container, rerender } = renderEn(panelOf(route, [2, 3]))
+    openMenu(container, 2)
+    expect(screen.getAllByTestId('pull-menu')).toHaveLength(1)
+
+    rerender(panelOf({ ...route, pulls: [...route.pulls.slice(1), route.pulls[0]] }, [2, 3]))
+
+    expect(screen.queryByTestId('pull-menu')).toBeNull()
+  })
+
+  // Every document update hands the panel a new `pulls` array, a peer's drawing included: the
+  // menu closes on what the rows hold, not on the array being another one.
+  it('keeps the menu open when the pulls come back equal, in objects built anew', () => {
+    const route = routeWith(4)
+    const { container, rerender } = renderEn(panelOf(route, [2, 3]))
+    openMenu(container, 2)
+
+    rerender(panelOf({ ...route, pulls: structuredClone(route.pulls) }, [2, 3]))
+
+    expect(screen.getAllByTestId('pull-menu')).toHaveLength(1)
+  })
+})
+
+describe('The menu of several pulls', () => {
+  const rowOf = (container: HTMLElement, i: number) => container.querySelector(`[data-pull-row="${i}"]`) as HTMLElement
+  const openMenu = (container: HTMLElement, i: number) =>
+    fireEvent.click(within(rowOf(container, i)).getByRole('button', { name: 'Pull actions' }))
+  // Scoped to the menu: every row carries a *Delete* button of its own.
+  const entry = (name: string) => within(screen.getByTestId('pull-menu')).getByRole('button', { name })
+  const five = { route: routeWith(5) }
+
+  // Pulls 7, 3, 1 and 5 selected in that order, the menu open on 3: the clicked pull (3), the
+  // current one (5), the highest (7) and the lowest (1) all differ, so each result tells which of
+  // them the panel acted on.
+  it.each([
+    ['Insert before', 'addPull(3)', 3],
+    ['Insert after', 'addPull(4)', 4],
+    ['Merge', 'mergePulls([7,1,5], 3)', 2],
+    ['Clear pulls', 'clearPulls([7,3,1,5])', 5],
+    ['Delete', 'removePulls([7,3,1,5])', 1],
+  ])('%s acts on the selection and leaves one pull selected', (name, call, left) => {
+    const { container, calls, asked } = mountSelecting([7, 3, 1, 5], { route: routeWith(8) })
+    openMenu(container, 3)
+    fireEvent.click(entry(name))
+    expect(calls).toEqual([call])
+    expect(asked).toEqual([[left]])
+    expect(screen.queryByTestId('pull-menu')).toBeNull()
+  })
+
+  it('takes in the pull a right-click opens it on, when several are selected already', () => {
+    const { container, calls, asked } = mountSelecting([1, 4], five)
+    fireEvent.contextMenu(rowOf(container, 3))
+    expect(asked).toEqual([[1, 4, 3]])
+    fireEvent.click(entry('Merge'))
+    expect(calls).toEqual(['mergePulls([1,4], 3)'])
+    expect(asked.at(-1)).toEqual([2])
+  })
+
+  it('turns Select several off once an entry is chosen, and not before', () => {
+    const { container } = mountSelecting([0], five)
+    const selectSeveral = screen.getByRole('button', { name: 'Select several' })
+    fireEvent.click(selectSeveral)
+    fireEvent.click(rowOf(container, 1))
+    openMenu(container, 1)
+    expect(selectSeveral.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(entry('Merge'))
+    expect(selectSeveral.getAttribute('aria-pressed')).toBe('false')
   })
 })
 
@@ -592,8 +811,8 @@ describe('Import', () => {
             throw new (class extends Error {})('boom')
           },
         }}
-        currentPull={0}
-        onCurrentPullChange={() => {}}
+        selection={[0]}
+        onSelectionChange={() => {}}
         hoveredPull={null}
         onHoverPull={() => {}}
         onFocusMob={() => {}}
@@ -633,8 +852,8 @@ describe('Import', () => {
         }}
         routeList={oneRoute}
         listActions={listActions}
-        currentPull={0}
-        onCurrentPullChange={() => {}}
+        selection={[0]}
+        onSelectionChange={() => {}}
         hoveredPull={null}
         onHoverPull={() => {}}
         onFocusMob={() => {}}
@@ -996,8 +1215,8 @@ describe('Choosing a name', () => {
         actions={actions}
         routeList={oneRoute}
         listActions={listActions}
-        currentPull={0}
-        onCurrentPullChange={() => {}}
+        selection={[0]}
+        onSelectionChange={() => {}}
         hoveredPull={null}
         onHoverPull={() => {}}
         onFocusMob={() => {}}
@@ -1198,17 +1417,17 @@ describe('The route list', () => {
 
   it('opens a route chosen from it, on that route’s last pull', () => {
     const { calls, actions, listActions } = recorder()
-    const pulls: number[] = []
+    const pulls: number[][] = []
     mount({
       routeList: twoRoutes,
       actions,
       listActions: { ...listActions, open: (id) => (calls.push(`open("${id}")`), routeWith(3)) },
-      onCurrentPullChange: (i) => pulls.push(i),
+      onSelectionChange: (s) => pulls.push(s),
     })
     openList()
     fireEvent.click(within(screen.getByTestId('route-list')).getByRole('button', { name: 'Other route' }))
     expect(calls).toContain('open("b")')
-    expect(pulls).toEqual([2])
+    expect(pulls).toEqual([[2]])
   })
 
   // Scoped to the list: every pull row carries a *Delete* button of its own.
@@ -1389,8 +1608,8 @@ describe('Importing through the list', () => {
       ],
     }
     const { listActions } = recorder()
-    const pulls: number[] = []
-    mount({ listActions: { ...listActions, importRoutes: () => result }, onCurrentPullChange: (i) => pulls.push(i) })
+    const pulls: number[][] = []
+    mount({ listActions: { ...listActions, importRoutes: () => result }, onSelectionChange: (s) => pulls.push(s) })
     paste(batchOf(emptyRoute(SLUG, MDT_INDEX, 'Here'), emptyRoute(OTHER, OTHER_INDEX, 'There'), emptyRoute(OTHER, OTHER_INDEX, 'Skipped')))
     fireEvent.click(screen.getByRole('checkbox', { name: /^Skipped/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Import (2)' }))
@@ -1401,7 +1620,7 @@ describe('Importing through the list', () => {
     expect(report.getByText('Not imported: 1 unticked.')).toBeDefined()
     expect(report.getByRole('link', { name: 'Open Murder Row' }).getAttribute('href')).toBe('#/d/murder-row/route')
     expect(report.queryByRole('link', { name: 'Open Altar of Fangs' })).toBeNull()
-    expect(pulls.at(-1)).toBe(2)
+    expect(pulls.at(-1)).toEqual([2])
   })
 
   it('counts the unticked and the uncovered routes together in the report', () => {

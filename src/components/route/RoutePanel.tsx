@@ -12,6 +12,7 @@ import { encodeMdtString } from '../../lib/mdt/string'
 import { MdtUserError } from '../../lib/mdt/errors'
 import { decodeRoutes, encodeRoutes, type IncomingRoutes } from '../../lib/mdt/routeBatch'
 import { findStoredMatch, shareableRoutes, type ImportOutcome, type ImportPick } from '../../lib/mdt/routeStore'
+import { clickPull, currentOf, openMenuOn, pullAfterDelete, pullAfterMerge } from '../../lib/pullSelection'
 import { seasonOf } from '../../lib/seasons'
 import {
   forcesStanding,
@@ -64,8 +65,9 @@ interface Props {
   /** The dungeon's routes, and what can be done to the list. */
   routeList: RouteList
   listActions: RouteListActions
-  currentPull: number
-  onCurrentPullChange: (index: number) => void
+  /** The selected pulls in click order, never empty: the last is the current pull, which the map feeds. */
+  selection: number[]
+  onSelectionChange: (selection: number[]) => void
   hoveredPull: number | null
   onHoverPull: (index: number | null) => void
   onFocusMob: (npcId: number) => void
@@ -147,8 +149,8 @@ export default function RoutePanel({
   actions,
   routeList,
   listActions,
-  currentPull,
-  onCurrentPullChange,
+  selection,
+  onSelectionChange,
   hoveredPull,
   onHoverPull,
   onFocusMob,
@@ -183,12 +185,30 @@ export default function RoutePanel({
   const [dropOver, setDropOver] = useState<number | null>(null)
   /** The pull whose menu is open, if any: one at a time. */
   const [menuFor, setMenuFor] = useState<number | null>(null)
-  // The index names a row only while the list is as it was, so a change of length closes the menu.
+  // The index names a row only while the list is as it was, so a change in what the rows hold
+  // closes the menu: a peer's move keeps their number. What they hold is compared, not the
+  // `route.pulls` reference, which is new on every document update, a peer's drawing included.
   // Done while rendering, so no commit shows a menu open on a row it was not opened on.
-  const [seenPulls, setSeenPulls] = useState(route.pulls.length)
-  if (seenPulls !== route.pulls.length) {
-    setSeenPulls(route.pulls.length)
+  const rowsHeld = JSON.stringify(route.pulls)
+  const [seenRows, setSeenRows] = useState(rowsHeld)
+  if (seenRows !== rowsHeld) {
+    setSeenRows(rowsHeld)
     setMenuFor(null)
+  }
+
+  /** Whether a plain click adds and removes pulls, as Ctrl+click does: a phone has no Ctrl. */
+  const [selecting, setSelecting] = useState(false)
+
+  const current = currentOf(selection)
+  const selectOnly = (i: number) => onSelectionChange([i])
+
+  /** Whether pull `i`'s menu acts on the whole selection. */
+  const actsOnSeveral = (i: number) => selection.length > 1 && selection.includes(i)
+
+  const openMenu = (i: number) => {
+    const next = openMenuOn(selection, i)
+    if (next !== selection) onSelectionChange(next)
+    setMenuFor(i)
   }
 
   const endDrag = () => {
@@ -197,33 +217,50 @@ export default function RoutePanel({
   }
 
   /**
-   * What an entry of a pull's menu does to the document, and the pull current afterwards: the one
-   * MDT selects (`Modules/Pulls.lua:330`, `339`, `402`). A merged pull sits where the upper of the
-   * two was.
+   * What an entry of a pull's menu does to the document, and the pull selected afterwards: the one
+   * MDT selects (`Modules/Pulls.lua:330`, `339`, `380`, `402`). A merged pull sits where its
+   * destination does among the pulls left.
    */
   const runPullAction = (i: number, action: PullMenuAction) => {
     switch (action) {
       case 'insertBefore':
         actions.addPull(i)
-        onCurrentPullChange(i)
+        selectOnly(i)
         break
       case 'insertAfter':
         actions.addPull(i + 1)
-        onCurrentPullChange(i + 1)
+        selectOnly(i + 1)
         break
       case 'mergeUp':
         actions.mergePull(i, i - 1)
-        onCurrentPullChange(i - 1)
+        selectOnly(i - 1)
         break
       case 'mergeDown':
         actions.mergePull(i, i + 1)
-        onCurrentPullChange(i)
+        selectOnly(i)
+        break
+      case 'merge':
+        actions.mergePulls(
+          selection.filter((p) => p !== i),
+          i,
+        )
+        selectOnly(pullAfterMerge(selection, i))
         break
       case 'clear':
-        actions.clearPull(i)
-        onCurrentPullChange(i)
+        if (actsOnSeveral(i)) {
+          actions.clearPulls(selection)
+          selectOnly(current)
+        } else {
+          actions.clearPull(i)
+          selectOnly(i)
+        }
+        break
+      case 'delete':
+        actions.removePulls(selection)
+        selectOnly(pullAfterDelete(selection, i, route.pulls.length))
         break
     }
+    setSelecting(false)
   }
 
   const stats = routeStats(route, lookup)
@@ -314,7 +351,7 @@ export default function RoutePanel({
     const left = importOffer.rows.filter((row) => !picks.some((p) => p.route === row.route))
     try {
       const { opened, outcomes } = listActions.importRoutes(picks)
-      if (opened) onCurrentPullChange(Math.max(0, opened.pulls.length - 1))
+      if (opened) selectOnly(Math.max(0, opened.pulls.length - 1))
       setMessage({
         kind: 'report',
         outcomes,
@@ -338,7 +375,7 @@ export default function RoutePanel({
   const runListAction = (act: () => Route) => {
     try {
       const opened = act()
-      onCurrentPullChange(Math.max(0, opened.pulls.length - 1))
+      selectOnly(Math.max(0, opened.pulls.length - 1))
     } catch (err) {
       setMessage({ kind: 'error', text: errorText(err, t, locale) })
     }
@@ -352,7 +389,7 @@ export default function RoutePanel({
       // message and the route they had. Outside a session, such a route is offered in the import list.
       const imported = receive(importText, 'paste')
       if (!imported) return
-      onCurrentPullChange(Math.max(0, imported.pulls.length - 1))
+      selectOnly(Math.max(0, imported.pulls.length - 1))
       setImportText('')
       setMessage({
         kind: 'ok',
@@ -376,7 +413,7 @@ export default function RoutePanel({
     try {
       const imported = receive(pendingRoute, 'link')
       if (!imported) return
-      onCurrentPullChange(Math.max(0, imported.pulls.length - 1))
+      selectOnly(Math.max(0, imported.pulls.length - 1))
       setMessage({
         kind: 'ok',
         text: plural('route.imported', imported.pulls.length, { name: imported.name }),
@@ -541,7 +578,7 @@ export default function RoutePanel({
               actions.addPull()
               // Switch to the pull we just created, otherwise the next click on the map
               // would feed the old one.
-              onCurrentPullChange(route.pulls.length)
+              selectOnly(route.pulls.length)
             }}
             className="rounded border border-ink-700 px-2 py-1.5 text-xs text-ink-300 hover:border-gold-500 hover:text-gold-400"
           >
@@ -559,12 +596,27 @@ export default function RoutePanel({
       )}
 
       <section>
-        <h3 className="mb-2 text-[10px] font-bold tracking-widest text-ink-400">
-          {t('route.pulls', { n: route.pulls.length })}
-        </h3>
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h3 className="text-[10px] font-bold tracking-widest text-ink-400">
+            {t('route.pulls', { n: route.pulls.length })}
+          </h3>
+          <button
+            type="button"
+            aria-pressed={selecting}
+            onClick={() => setSelecting(!selecting)}
+            className={`rounded border px-2 py-1 text-[10px] transition ${
+              selecting
+                ? 'border-gold-400 bg-gold-500/15 text-gold-400'
+                : 'border-ink-700 text-ink-400 hover:border-gold-500 hover:text-gold-400'
+            }`}
+          >
+            {t('route.selectSeveral')}
+          </button>
+        </div>
         <ol className="space-y-1.5">
           {route.pulls.map((pull, i) => {
-            const active = i === currentPull
+            const active = i === current
+            const selected = selection.includes(i)
             const forces = stats.cumulative[i] - (i > 0 ? stats.cumulative[i - 1] : 0)
             const mobs = pullMobs[i]
             const isOpen = expanded === i
@@ -574,6 +626,8 @@ export default function RoutePanel({
               <li
                 key={i}
                 data-pull-row={i}
+                data-selected={selected ? 'true' : undefined}
+                aria-current={active ? 'true' : undefined}
                 draggable
                 data-drop-target={isDropTarget ? 'true' : undefined}
                 onDragStart={(e) => {
@@ -595,7 +649,7 @@ export default function RoutePanel({
                   // dropping four rows down is a single edit rather than four replicated ones.
                   if (dragFrom != null && dragFrom !== i) {
                     actions.movePull(dragFrom, i - dragFrom)
-                    onCurrentPullChange(i)
+                    selectOnly(i)
                   }
                   endDrag()
                 }}
@@ -603,9 +657,20 @@ export default function RoutePanel({
                 onContextMenu={(e) => {
                   // As in MDT, a right-click on the row opens its menu, in place of the browser's.
                   e.preventDefault()
-                  setMenuFor(i)
+                  openMenu(i)
                 }}
-                onClick={() => onCurrentPullChange(i)}
+                // Shift+click would otherwise also select the page's text between two rows.
+                onMouseDown={(e) => {
+                  if (e.shiftKey) e.preventDefault()
+                }}
+                onClick={(e) =>
+                  onSelectionChange(
+                    clickPull(selection, i, {
+                      toggle: e.ctrlKey || e.metaKey || (selecting && !e.shiftKey),
+                      range: e.shiftKey,
+                    }),
+                  )
+                }
                 onMouseEnter={() => onHoverPull(i)}
                 onMouseLeave={() => onHoverPull(null)}
                 className={`cursor-pointer rounded border transition ${
@@ -613,9 +678,11 @@ export default function RoutePanel({
                 }${isDropTarget ? 'ring-1 ring-gold-500 ' : ''}${
                   active
                     ? 'border-gold-500 bg-gold-500/10'
-                    : hoveredPull === i
-                      ? 'border-ink-600 bg-ink-800'
-                      : 'border-ink-700 bg-ink-850'
+                    : selected
+                      ? 'border-gold-500 bg-ink-850'
+                      : hoveredPull === i
+                        ? 'border-ink-600 bg-ink-800'
+                        : 'border-ink-700 bg-ink-850'
                 }`}
               >
                 <div className="flex items-center gap-2 px-2 py-1.5">
@@ -668,29 +735,30 @@ export default function RoutePanel({
                   <span className="flex-1" />
                   <button
                     className="rounded px-1 text-ink-600 hover:text-gold-400"
-                    onClick={(e) => (e.stopPropagation(), actions.movePull(i, -1), onCurrentPullChange(Math.max(0, i - 1)))}
+                    onClick={(e) => (e.stopPropagation(), actions.movePull(i, -1), selectOnly(Math.max(0, i - 1)))}
                     title={t('route.moveUp')}
                   >
                     ▲
                   </button>
                   <button
                     className="rounded px-1 text-ink-600 hover:text-gold-400"
-                    onClick={(e) => (e.stopPropagation(), actions.movePull(i, 1), onCurrentPullChange(Math.min(route.pulls.length - 1, i + 1)))}
+                    onClick={(e) => (e.stopPropagation(), actions.movePull(i, 1), selectOnly(Math.min(route.pulls.length - 1, i + 1)))}
                     title={t('route.moveDown')}
                   >
                     ▼
                   </button>
                   <button
                     className="rounded px-1 text-ink-600 hover:text-threat-lethal"
-                    onClick={(e) => (e.stopPropagation(), actions.removePull(i), onCurrentPullChange(Math.max(0, i - 1)))}
+                    onClick={(e) => (e.stopPropagation(), actions.removePull(i), selectOnly(Math.max(0, i - 1)))}
                   >
                     {t('common.delete')}
                   </button>
                   <PullMenu
                     index={i}
                     count={route.pulls.length}
+                    several={actsOnSeveral(i)}
                     open={menuFor === i}
-                    onOpenChange={(open) => setMenuFor(open ? i : null)}
+                    onOpenChange={(open) => (open ? openMenu(i) : setMenuFor(null))}
                     onAction={(action) => runPullAction(i, action)}
                   />
                 </div>
@@ -740,7 +808,7 @@ export default function RoutePanel({
             {t('route.importAction')}
           </button>
           <button
-            onClick={() => (actions.reset(), onCurrentPullChange(0))}
+            onClick={() => (actions.reset(), selectOnly(0))}
             className="rounded border border-ink-700 px-2 py-1.5 text-xs text-ink-500 hover:border-threat-lethal hover:text-threat-lethal"
           >
             {t('route.clear')}
