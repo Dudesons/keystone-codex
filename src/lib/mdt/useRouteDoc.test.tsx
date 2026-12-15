@@ -369,6 +369,14 @@ const textRoute = texted ? luaToRoute(decodeMdtString(texted).table) : undefined
 if (textRoute) await loadDungeon(textRoute.slug, 'en')
 const mountText = () => renderHook(() => useRouteDoc(textRoute!.slug, textRoute!.mdtIndex))
 
+/** A real MDT export whose stroke was partly rubbed out: see `__fixtures__/README.md`. On its own dungeon too. */
+const erasedFixture = path.join(__dirname, '__fixtures__', 'real-export-icons.txt')
+const erased = fs.existsSync(erasedFixture) ? fs.readFileSync(erasedFixture, 'utf8').trim() : ''
+const runErased = erased ? it : it.skip
+const erasedRoute = erased ? luaToRoute(decodeMdtString(erased).table) : undefined
+if (erasedRoute) await loadDungeon(erasedRoute.slug, 'en')
+const mountErased = () => renderHook(() => useRouteDoc(erasedRoute!.slug, erasedRoute!.mdtIndex))
+
 beforeEach(() => {
   localStorage.clear()
 })
@@ -4351,5 +4359,66 @@ describe('MDT text objects', () => {
     act(() => result.current.actions.undo())
     expect(exported()).toEqual(before)
     expect(objectById(result.current.route, text.id!)).toEqual(text)
+  })
+})
+
+describe('A stroke partly erased in MDT', () => {
+  const strokeOf = (route: Route) => route.objects.find((o): o is MdtStroke => o.kind === 'stroke')!
+  /** The stroke's `l` in what *Copy MDT string* hands MDT, read back. */
+  const copiedSegments = (route: Route) => {
+    const entries = [...asTable(decodeMdtString(encodeMdtString(routeToLua(route))).table.get('objects'))!.values()]
+    return [...asTable(entries.map((e) => asTable(e)!).find((e) => e.has('l'))!.get('l'))!.values()].map(Number)
+  }
+  const shifted = (segments: number[], x: number, y: number) =>
+    segments.map((v, i) => Number((v + (i % 2 ? y : x)).toFixed(1)))
+
+  runErased('keeps its pieces through a move, a colour, their undo and a reload', () => {
+    const { result, unmount } = mountErased()
+    act(() => void result.current.actions.importRoute(erased))
+    const stroke = strokeOf(result.current.route)
+    expect(stroke.breaks).toHaveLength(2)
+    const segments = copiedSegments(result.current.route)
+
+    act(() => result.current.actions.moveObject(stroke.id!, toPixels(10, -5)))
+    const moved = strokeOf(result.current.route)
+    act(() => result.current.actions.updateObject(stroke.id!, { ...moved, color: '4ade80' }))
+    expect(strokeOf(result.current.route)).toEqual({ ...stroke, points: moved.points, color: '4ade80' })
+    expect(copiedSegments(result.current.route)).toEqual(shifted(segments, 10, -5))
+
+    act(() => result.current.actions.undo())
+    act(() => result.current.actions.undo())
+    expect(strokeOf(result.current.route)).toEqual(stroke)
+    expect(copiedSegments(result.current.route)).toEqual(segments)
+    act(() => result.current.actions.redo())
+    expect(copiedSegments(result.current.route)).toEqual(shifted(segments, 10, -5))
+
+    // The route is stored as the string it exports: what a reload reads is what MDT would.
+    unmount()
+    const reloaded = mountErased()
+    expect(strokeOf(reloaded.result.current.route).breaks).toEqual(stroke.breaks)
+    expect(copiedSegments(reloaded.result.current.route)).toEqual(shifted(segments, 10, -5))
+    reloaded.unmount()
+  })
+
+  runErased('keeps its pieces for a guest, whoever moves it', async () => {
+    const host = mountErased()
+    act(() => void host.result.current.actions.importRoute(erased))
+    const stroke = strokeOf(host.result.current.route)
+    const segments = copiedSegments(host.result.current.route)
+    act(() => host.result.current.joinRoom('GAPS', 'host'))
+    const guest = mountErased()
+    act(() => guest.result.current.joinRoom('GAPS', 'guest'))
+    await waitFor(() => expect(strokeOf(guest.result.current.route)).toEqual(stroke))
+
+    act(() => guest.result.current.actions.moveObject(stroke.id!, toPixels(10, -5)))
+    await waitFor(() => expect(strokeOf(host.result.current.route).points[0]).not.toEqual(stroke.points[0]))
+    act(() => host.result.current.actions.moveObject(stroke.id!, toPixels(2, 3)))
+
+    for (const peer of [host, guest]) {
+      await waitFor(() => expect(copiedSegments(peer.result.current.route)).toEqual(shifted(segments, 12, -2)))
+      expect(strokeOf(peer.result.current.route).breaks).toEqual(stroke.breaks)
+    }
+    host.unmount()
+    guest.unmount()
   })
 })

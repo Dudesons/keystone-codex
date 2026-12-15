@@ -2,7 +2,7 @@
 // ABOUTME: Inert to the pointer but for a stroke's band, which Select clicks or drags and Erase clicks.
 
 import { MAP_SCALE, type Point } from '../../lib/geometry'
-import type { MdtStroke } from '../../lib/mdt/objects'
+import { strokePieces, type MdtStroke } from '../../lib/mdt/objects'
 import { useObjectDrag } from './useObjectDrag'
 
 /** MDT draws a stroke at `size * 0.3`; the scale carries that from its frame to our image. */
@@ -88,6 +88,13 @@ export default function ObjectLayer({
         const selected = stroke.id != null && stroke.id === selectedId
         // Drawn where the hand has carried it, until the release writes the move.
         const by = stroke.id != null && drag.dragging?.id === stroke.id ? drag.dragging.by : null
+        // One polyline for each piece, so that nothing is drawn, and nothing answers the pointer,
+        // where MDT's eraser went: what lies under a gap is within reach, as it is in MDT, which picks
+        // an object by what it draws (`Modules/PresetObjects.lua:391-406`).
+        const pieces = strokePieces(stroke).map((piece) => ({
+          points: piece.map((p) => `${p.x},${p.y}`).join(' '),
+          isDot: piece.every((p) => p.x === piece[0].x && p.y === piece[0].y),
+        }))
         return (
           <g
             key={`${testIdPrefix}-${index}`}
@@ -95,55 +102,67 @@ export default function ObjectLayer({
             data-selected={selected ? 'true' : undefined}
             transform={by ? `translate(${by.x} ${by.y})` : undefined}
           >
-            {selected && (
+            {selected &&
               // A wider, gold halo behind the stroke — the same colour the app already uses for
               // a selected pull row (`RoutePanel`) and an active pack outline (`PackOutline`).
-              <polyline
-                points={stroke.points.map((p) => `${p.x},${p.y}`).join(' ')}
-                fill="none"
-                stroke="var(--color-gold-400)"
-                strokeWidth={widthOf(stroke) + 8}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            )}
-            {onSelect && stroke.id && (
+              pieces.map(({ points }, i) => (
+                <polyline
+                  key={i}
+                  points={points}
+                  fill="none"
+                  stroke="var(--color-gold-400)"
+                  strokeWidth={widthOf(stroke) + 8}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              ))}
+            {onSelect &&
+              stroke.id &&
               // Wider than the stroke and invisible: a 1.5px line is otherwise unhittable. The
-              // layer stays `pointer-events-none`; this single path opts back in, exactly as a
-              // note's pin does. It exists only while something can select it.
+              // layer stays `pointer-events-none`; these paths alone opt back in, exactly as a
+              // note's pin does. They exist only while something can select the stroke, and each
+              // carries the whole of it.
+              pieces.map(({ points, isDot }, i) => (
+                <polyline
+                  key={i}
+                  data-hit={stroke.id}
+                  points={points}
+                  fill="none"
+                  stroke="transparent"
+                  strokeWidth={Math.max(widthOf(stroke) * 3, 16)}
+                  // A line of no length is nothing to hit without round caps, the same that draw the
+                  // dot. Any other band stops where its piece does, rather than reach into the gap.
+                  strokeLinecap={isDot && stroke.smooth ? 'round' : 'butt'}
+                  className="pointer-events-auto"
+                  style={{ cursor: 'pointer' }}
+                  onPointerDown={(e) => {
+                    // Every press reaches the hook, which starts no gesture without `onMove` but
+                    // still clears what the last drag left for its click to swallow.
+                    drag.press(stroke.id!, e)
+                    // Under Select the band is a handle: the press is the stroke's, not the map's pan.
+                    // Under Erase nothing drags, and the press goes on to the map as it always has.
+                    if (!onMove) return
+                    e.stopPropagation()
+                  }}
+                  onPointerMove={(e) => drag.move(stroke.id!, e)}
+                  onPointerUp={(e) => drag.release(stroke.id!, e)}
+                  onPointerCancel={(e) => drag.cancel(stroke.id!, e)}
+                  onClick={() => {
+                    if (!drag.swallowClick()) onSelect(stroke.id!)
+                  }}
+                />
+              ))}
+            {pieces.map(({ points }, i) => (
               <polyline
-                data-hit={stroke.id}
-                points={stroke.points.map((p) => `${p.x},${p.y}`).join(' ')}
+                key={i}
+                points={points}
                 fill="none"
-                stroke="transparent"
-                strokeWidth={Math.max(widthOf(stroke) * 3, 16)}
-                className="pointer-events-auto"
-                style={{ cursor: 'pointer' }}
-                onPointerDown={(e) => {
-                  // Every press reaches the hook, which starts no gesture without `onMove` but
-                  // still clears what the last drag left for its click to swallow.
-                  drag.press(stroke.id!, e)
-                  // Under Select the band is a handle: the press is the stroke's, not the map's pan.
-                  // Under Erase nothing drags, and the press goes on to the map as it always has.
-                  if (!onMove) return
-                  e.stopPropagation()
-                }}
-                onPointerMove={(e) => drag.move(stroke.id!, e)}
-                onPointerUp={(e) => drag.release(stroke.id!, e)}
-                onPointerCancel={(e) => drag.cancel(stroke.id!, e)}
-                onClick={() => {
-                  if (!drag.swallowClick()) onSelect(stroke.id!)
-                }}
+                stroke={color}
+                strokeWidth={widthOf(stroke)}
+                strokeLinecap={stroke.smooth ? 'round' : 'butt'}
+                strokeLinejoin={stroke.smooth ? 'round' : 'miter'}
               />
-            )}
-            <polyline
-              points={stroke.points.map((p) => `${p.x},${p.y}`).join(' ')}
-              fill="none"
-              stroke={color}
-              strokeWidth={widthOf(stroke)}
-              strokeLinecap={stroke.smooth ? 'round' : 'butt'}
-              strokeLinejoin={stroke.smooth ? 'round' : 'miter'}
-            />
+            ))}
             {stroke.isArrow && <polygon points={arrowHead(stroke)} fill={color} />}
           </g>
         )

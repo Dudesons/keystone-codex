@@ -1,11 +1,12 @@
-// ABOUTME: Tests reading a preset's drawn objects and rebuilding that table, against three real
-// ABOUTME: in-game exports: five notes; freehand strokes and two arrows; MDT's text objects.
+// ABOUTME: Tests reading a preset's drawn objects and rebuilding that table, against four real in-game
+// ABOUTME: exports: five notes; freehand strokes and two arrows; MDT's text objects; a stroke partly erased.
 
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { MAP_SCALE, toMdtCoords, toPixels } from '../geometry'
 import { decodeMdtString } from './string'
+import { decodeRoutes } from './routeBatch'
 import {
   arrowAngle,
   isTextObject,
@@ -13,6 +14,7 @@ import {
   MDT_ARROW_DEFAULTS,
   MDT_STROKE_DEFAULTS,
   objectsToLua,
+  strokePieces,
   translateObject,
 } from './objects'
 import type { MdtNote, MdtObject, MdtStroke } from './objects'
@@ -36,6 +38,12 @@ const runDrawn = drawn ? it : it.skip
 const textExport = path.join(__dirname, '__fixtures__', 'real-export-text.txt')
 const texted = fs.existsSync(textExport) ? fs.readFileSync(textExport, 'utf8').trim() : ''
 const runText = texted ? it : it.skip
+
+/** The export carrying a stroke partly rubbed out with MDT's eraser: see `__fixtures__/README.md`. */
+const ERASED_FILE = 'real-export-icons.txt'
+const erasedExport = path.join(__dirname, '__fixtures__', ERASED_FILE)
+const erased = fs.existsSync(erasedExport) ? fs.readFileSync(erasedExport, 'utf8').trim() : ''
+const runErased = erased ? it : it.skip
 
 /**
  * The text fixture, decoded afresh for each test, and its three notes of interest: the styled
@@ -226,6 +234,137 @@ describe('luaToObjects — strokes, from a real export', () => {
     expect(first.points[0].x).toBeCloseTo(FIXTURE_FIRST_X * MAP_SCALE, 6)
     expect(first.points[0].y).toBeCloseTo(-FIXTURE_FIRST_Y * MAP_SCALE, 6)
     expect(first.color).toBe(FIXTURE_FIRST_COLOR)
+  })
+})
+
+/**
+ * The segments MDT draws for `l`, by its own rule: each group of four values is one segment
+ * (`Modules/PresetObjects.lua:201-230`). It reads the table, not our model, so it can judge both what
+ * the reader made of it and what the encoder wrote.
+ */
+const segmentsOf = (l: LuaTable) => {
+  const values = [...l.values()].map(Number)
+  return Array.from({ length: values.length / 4 }, (_, i) => values.slice(i * 4, i * 4 + 4))
+}
+
+/** The segments the app draws for a stroke, in MDT's coordinates and at the one decimal `l` keeps. */
+const segmentsDrawn = (stroke: MdtStroke) =>
+  strokePieces(stroke).flatMap((piece) =>
+    piece.slice(1).map((to, i) =>
+      [piece[i], to].flatMap((p) => {
+        const { x, y } = toMdtCoords(p.x, p.y)
+        return [Number(x.toFixed(1)), Number(y.toFixed(1))]
+      }),
+    ),
+  )
+
+/**
+ * The partly erased stroke of the real export, with more segments rubbed out of its `l` as MDT's
+ * eraser does it: it takes four values out, and the rest closes up (`Modules/PresetObjects.lua:442`).
+ * `erase` is asked for each segment, by its place in the export.
+ */
+function erasedStroke(erase: (segment: number, count: number) => boolean = () => false) {
+  const source = decodeMdtString(erased).table
+  const entry = [...asTable(source.get('objects'))!.values()].map((v) => asTable(v)!).find((e) => e.has('l'))!
+  const values = [...asTable(entry.get('l'))!.values()]
+  const kept = values.filter((_, i) => !erase(Math.floor(i / 4), values.length / 4))
+  const l: LuaTable = new Map(kept.map((v, i) => [i + 1, v]))
+  entry.set('l', l)
+  const objects = luaToObjects(source)
+  const stroke = objects.find((o): o is MdtStroke => o.kind === 'stroke')!
+  /** The `l` that goes out once `edited` stands in for the stroke. */
+  const exported = (edited: MdtStroke) => {
+    const out = objectsToLua(source, objects.map((o) => (o === stroke ? edited : o)))
+    return asTable(asTable(out.get(stroke.from!))!.get('l'))!
+  }
+  return { source, entry, l, objects, stroke, exported }
+}
+
+const ERASURES = [
+  ['as exported', undefined],
+  ['with its first segment gone too', (i: number) => i === 0],
+  ['with its last segment gone too', (i: number, count: number) => i === count - 1],
+  ['with its one-segment piece gone too', (i: number) => i === 21],
+  ['with every other segment gone too', (i: number) => i % 2 === 1],
+] as const
+
+describe('luaToObjects — a stroke partly erased in MDT, from a real export', () => {
+  runErased('reads the pieces MDT left, and where each one starts', () => {
+    const { stroke, l } = erasedStroke()
+    expect(segmentsOf(l)).toHaveLength(41)
+    expect(stroke.breaks).toEqual([22, 24])
+    const pieces = strokePieces(stroke)
+    expect(pieces.map((piece) => piece.length)).toEqual([22, 2, 20])
+    expect(pieces.flat()).toEqual(stroke.points)
+    // The two gaps, as the game wrote their edges.
+    const edges = [pieces[0].at(-1)!, pieces[1][0], pieces[1].at(-1)!, pieces[2][0]]
+    const expected = [toPixels(609, -278.2), toPixels(687.5, -285.4), toPixels(694.1, -286.1), toPixels(700.7, -286.1)]
+    edges.forEach((p, i) => {
+      expect(p.x).toBeCloseTo(expected[i].x, 6)
+      expect(p.y).toBeCloseTo(expected[i].y, 6)
+    })
+  })
+
+  runErased.each(ERASURES)('draws the segments MDT draws, and no other, %s', (_, erase) => {
+    const { stroke, l } = erasedStroke(erase)
+    expect(segmentsDrawn(stroke)).toEqual(segmentsOf(l))
+  })
+
+  runDrawn('finds no gap in any stroke of the other exports', () => {
+    const folder = path.join(__dirname, '__fixtures__')
+    const strokes = fs
+      .readdirSync(folder)
+      .filter((file) => file.endsWith('.txt') && file !== ERASED_FILE)
+      .flatMap((file) => decodeRoutes(fs.readFileSync(path.join(folder, file), 'utf8').trim()).routes)
+      .flatMap(({ mdt }) => luaToObjects(decodeMdtString(mdt).table))
+      .filter((o): o is MdtStroke => o.kind === 'stroke')
+    expect(strokes.length).toBeGreaterThan(0)
+    for (const stroke of strokes) {
+      // No empty list either: a stroke in one piece is the object it was without the field.
+      expect('breaks' in stroke).toBe(false)
+      expect(strokePieces(stroke)).toEqual([stroke.points])
+    }
+  })
+})
+
+describe('luaToObjects — the pieces of a small stroke', () => {
+  /** The stroke a smooth line of these `l` values is read as. */
+  const read = (...values: LuaValue[]) => {
+    const d: LuaTable = new Map<number, LuaValue>([[1, 5], [2, 1.1], [3, 1], [4, true], [5, 'ff365c'], [6, -8], [7, true]])
+    const l: LuaTable = new Map(values.map((v, i) => [i + 1, v]))
+    const objects: LuaTable = new Map([[1, new Map<string, LuaValue>([['d', d], ['l', l]])]])
+    return luaToObjects(new Map([['objects', objects]]))[0] as MdtStroke | undefined
+  }
+  const [a, b, c, e] = [toPixels(0, -10), toPixels(10, -20), toPixels(20, -30), toPixels(30, -40)]
+
+  it('keeps as a dot the end MDT’s line tool leaves alone once the segment before it is erased', () => {
+    // The tool ends a line on a segment of no length when its parts already reach the end
+    // (`Modules/Toolbar.lua:491-507`), and a smooth one is a circle on the map.
+    const stroke = read('0.0', '-10.0', '10.0', '-20.0', '20.0', '-30.0', '20.0', '-30.0')!
+    expect(stroke.points).toEqual([a, b, c])
+    expect(strokePieces(stroke)).toEqual([[a, b], [c, c]])
+  })
+
+  it('keeps a dot between two pieces', () => {
+    const stroke = read('0.0', '-10.0', '0.0', '-10.0', '10.0', '-20.0', '10.0', '-20.0', '20.0', '-30.0', '30.0', '-40.0')!
+    expect(strokePieces(stroke)).toEqual([[a, a], [b, b], [c, e]])
+  })
+
+  it('does not take a segment of no length inside a piece for a gap', () => {
+    const stroke = read('0.0', '-10.0', '10.0', '-20.0', '10.0', '-20.0', '10.0', '-20.0', '10.0', '-20.0', '20.0', '-30.0')!
+    expect(stroke.points).toEqual([a, b, c])
+    expect('breaks' in stroke).toBe(false)
+  })
+
+  it('ignores what is left after the last whole segment, as MDT does', () => {
+    expect(read('0.0', '-10.0', '10.0', '-20.0', '20.0', '-30.0')!.points).toEqual([a, b])
+    // An arrow pressed and released on the spot leaves two values, and nothing to draw.
+    expect(read('0.0', '-10.0')).toBeUndefined()
+  })
+
+  it('leaves a gap where a segment cannot be read', () => {
+    const stroke = read('0.0', '-10.0', '10.0', '-20.0', '10.0', 'nope', '20.0', '-30.0', '20.0', '-30.0', '30.0', '-40.0')!
+    expect(strokePieces(stroke)).toEqual([[a, b], [c, e]])
   })
 })
 
@@ -652,6 +791,54 @@ describe('objectsToLua — a moved object', () => {
       return l?.get(1) === first.x.toFixed(1) && l?.get(2) === first.y.toFixed(1)
     })!
     expect(asTable(entry.get('t'))!.get(1)).toBeCloseTo(arrowAngle(arrow.points), 9)
+  })
+})
+
+describe('objectsToLua — a stroke partly erased in MDT, from a real export', () => {
+  // Whole units, as in `a moved object` above.
+  const by = toPixels(10, -5)
+  const toFixed = (values: number[]) => values.map((v) => v.toFixed(1))
+
+  runErased.each(ERASURES)('moves every segment and adds none, %s', (_, erase) => {
+    const { stroke, l, exported } = erasedStroke(erase)
+    const out = exported(translateObject(stroke, by) as MdtStroke)
+    expect([...out.values()]).toEqual(segmentsOf(l).flatMap(([x1, y1, x2, y2]) => toFixed([x1 + 10, y1 - 5, x2 + 10, y2 - 5])))
+  })
+
+  runErased.each(ERASURES)('writes the coordinates the game wrote once recoloured, %s', (_, erase) => {
+    const { stroke, l, exported } = erasedStroke(erase)
+    expect([...exported({ ...stroke, color: '00ff00' }).values()]).toEqual([...l.values()])
+  })
+
+  runErased('hands the entry back as it came when nobody touched it', () => {
+    const { source, entry, objects } = erasedStroke()
+    expect([...objectsToLua(source, objects).values()]).toContain(entry)
+  })
+
+  runErased('hands it back too when the object says nothing of its gaps', () => {
+    // What a browser of a version that does not know `breaks` stores, in a session with this one.
+    const { source, entry, objects, stroke } = erasedStroke()
+    const { breaks: _, ...without } = stroke
+    const out = objectsToLua(source, objects.map((o) => (o === stroke ? without : o)))
+    expect([...out.values()]).toContain(entry)
+  })
+
+  it('writes a piece that collapses to a dot as one segment, so that no piece is lost', () => {
+    const stroke: MdtStroke = {
+      kind: 'stroke',
+      points: [toPixels(0, -10), toPixels(10, -20), toPixels(50, -50), toPixels(50.02, -50.01), toPixels(80, -80)],
+      breaks: [2, 4],
+      sublevel: 1,
+      color: 'ff365c',
+      isArrow: false,
+      ...MDT_STROKE_DEFAULTS,
+    }
+    const l = asTable(asTable(objectsToLua(undefined, [stroke]).get(1))!.get('l'))!
+    expect([...l.values()]).toEqual([
+      '0.0', '-10.0', '10.0', '-20.0',
+      '50.0', '-50.0', '50.0', '-50.0',
+      '80.0', '-80.0', '80.0', '-80.0',
+    ])
   })
 })
 
