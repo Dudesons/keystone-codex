@@ -2,7 +2,7 @@
 // ABOUTME: Deliberately thin — a helper that hides which button was clicked hides the test.
 
 import { expect, type Browser, type Page, type ViewportSize } from '@playwright/test'
-import { APP } from './urls'
+import { APP, RELAY } from './urls'
 
 /**
  * A second participant's browser.
@@ -18,6 +18,42 @@ export function newParticipant(browser: Browser, viewport?: ViewportSize) {
     permissions: ['clipboard-read', 'clipboard-write'],
     ...(viewport ? { viewport } : {}),
   })
+}
+
+/**
+ * A gate on what a page sends the relay: from `hold` to `release`, its messages wait, then leave in
+ * order. Two pages held while both edit have each edited before hearing of the other, which no
+ * timing could promise.
+ *
+ * The socket, the relay and every message are real. Only the delivery is late, as on a slow network.
+ * Call it before the page opens its session: it sees only the sockets opened after it.
+ *
+ * `release` returns how many messages it let through: zero says the gate held nothing, so a test
+ * that relies on the delay can tell that it never happened.
+ */
+export async function gateRelay(page: Page) {
+  let waiting: (() => void)[] | null = null
+  await page.routeWebSocket(
+    (url) => url.host === new URL(RELAY).host,
+    (socket) => {
+      const relay = socket.connectToServer()
+      socket.onMessage((message) => {
+        if (waiting) waiting.push(() => relay.send(message))
+        else relay.send(message)
+      })
+    },
+  )
+  return {
+    hold: () => {
+      waiting ??= []
+    },
+    release: () => {
+      const messages = waiting ?? []
+      waiting = null
+      for (const send of messages) send()
+      return messages.length
+    },
+  }
 }
 
 /**

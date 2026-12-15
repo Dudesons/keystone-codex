@@ -93,6 +93,8 @@ and #90 (the key level per route) may reuse.
 - **`importRoute` and `reset` delete the key** in their own transaction, as they delete `objects`,
   for the same reason: an adopted map is a reading of the previous `source`, and must not outlive
   it.
+  The deletion misses a map a peer adopts at the same moment, so a map lives under a key that names the
+  `source` it was read from (amended on 2026-12-15, #102: `2026-12-14-import-race-design.md`).
 - **Merging is per clone.** Two peers marking different mobs both keep their marker. On the same
   mob, the last writer wins, which is what a marker means.
 - **The cost of laziness carries over.** Two peers whose *first* marker edits land in the same
