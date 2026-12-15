@@ -2476,6 +2476,11 @@ describe('Merging by dragging a pull’s number on the map', () => {
     const { enemy } = lookup.cloneByKey.get(cloneKey(enemyIdx, cloneIdx))!
     expect(screen.getByTestId('mob-panel').textContent).toContain(enemy.name)
     expect(rows(container).map((li) => li.textContent)).toEqual(before)
+
+    // The browser had no mouse on that blip, so nothing would ever take a hover off it.
+    fireEvent.click(screen.getByRole('link', { name: 'Codex' }))
+    await waitFor(() => expect(container.querySelector('[data-pull-number]')).toBeNull())
+    expect(screen.queryByTestId('clone-tooltip')).toBeNull()
   })
 
   it('merges nothing when a peer deletes the pull being dragged', async () => {

@@ -216,11 +216,10 @@ export default function DungeonMap({
     [slug, lookup, locale],
   )
 
-  /** The pointer is on this mob, by its `cloneKey`. */
-  const enterClone = (key: string) => {
-    setHoverClone(key)
-    setHoverPack(lookup.cloneByKey.get(key)!.clone.g)
-    onHoverClone?.(parseCloneKey(key))
+  const leaveClone = () => {
+    setHoverClone(null)
+    setHoverPack(null)
+    onHoverClone?.(null)
   }
 
   const drag = useRef<{ x: number; y: number; tx: number; ty: number; moved: boolean } | null>(null)
@@ -232,8 +231,9 @@ export default function DungeonMap({
       // As a long press anywhere else: the mob beneath, if there is one, answers it like a right-click.
       const key = target.closest('[data-clone]')?.getAttribute('data-clone')
       if (!key) return
-      // A tap may have left the hover on another mob, and no mouse event follows a number held.
-      enterClone(key)
+      // A tap may have left the hover on another mob. It is not moved to this one: no mouse event follows a number
+      // held, so nothing would take it off again.
+      leaveClone()
       onCloneContextMenu?.(parseCloneKey(key))
     },
   )
@@ -540,12 +540,12 @@ export default function DungeonMap({
               isHovered={hoverClone === key}
               dimmed={isDimmed(key)}
               inActivePack={clone.g != null && (clone.g === hoverPack || clone.g === selectedPack)}
-              onEnter={() => enterClone(key)}
-              onLeave={() => {
-                setHoverClone(null)
-                setHoverPack(null)
-                onHoverClone?.(null)
+              onEnter={() => {
+                setHoverClone(key)
+                setHoverPack(clone.g)
+                onHoverClone?.({ enemyIdx: enemy.mdtIdx, cloneIdx: clone.mdtIdx })
               }}
+              onLeave={leaveClone}
               onClick={(e) => handleCloneClick({ enemyIdx: enemy.mdtIdx, cloneIdx: clone.mdtIdx }, e)}
               onContextMenu={(e) => {
                 // Only on a blip, and only when something actually handles the right-click:

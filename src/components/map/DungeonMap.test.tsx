@@ -1050,7 +1050,7 @@ describe('Dragging a pull’s number', () => {
         expect(label()).toBeNull()
       })
 
-      it('moves the hover to that mob, off the one a tap had left it on', () => {
+      it('takes the hover off the mob a tap had left it on, and leaves it on none', () => {
         const hovered: (CloneRef | null)[] = []
         const { press, release, container } = mountMenus({ onHoverClone: (ref) => void hovered.push(ref) })
         const other = lookup.dungeon.enemies[1]
@@ -1059,8 +1059,8 @@ describe('Dragging a pull’s number', () => {
         press(finger)
         wait(HOLD_MS)
         release(MOB, finger)
-        expect(hovered).toEqual([otherRef, first])
-        expect(screen.getByTestId('clone-tooltip').textContent).toContain(firstEnemy.name)
+        expect(hovered).toEqual([otherRef, null])
+        expect(screen.queryByTestId('clone-tooltip')).toBeNull()
       })
 
       it('opens nothing where it holds no mob', () => {
