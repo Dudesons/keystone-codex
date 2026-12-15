@@ -323,6 +323,17 @@ const unmarkedRef = () => {
   return { ref: { enemyIdx, cloneIdx }, key }
 }
 
+/**
+ * A real MDT export carrying text objects: see `__fixtures__/README.md`. Mounted on its own
+ * dungeon, which `luaToRoute` names, so `importRoute` accepts it.
+ */
+const textFixture = path.join(__dirname, '__fixtures__', 'real-export-text.txt')
+const texted = fs.existsSync(textFixture) ? fs.readFileSync(textFixture, 'utf8').trim() : ''
+const runText = texted ? it : it.skip
+const textRoute = texted ? luaToRoute(decodeMdtString(texted).table) : undefined
+if (textRoute) await loadDungeon(textRoute.slug, 'en')
+const mountText = () => renderHook(() => useRouteDoc(textRoute!.slug, textRoute!.mdtIndex))
+
 beforeEach(() => {
   localStorage.clear()
 })
@@ -3189,5 +3200,39 @@ describe('The route list', () => {
       expect(namesOf(result.current)).toEqual(['Thursday'])
       expect(result.current.route.name).toBe('Thursday')
     })
+  })
+})
+
+describe('MDT text objects', () => {
+  runText('exports a moved and a rewritten text object with their flags and style', () => {
+    const { result } = mountText()
+    // Imported, then adopted: an added note undone at once leaves every object carrying an id.
+    act(() => {
+      result.current.actions.importRoute(texted)
+      result.current.actions.addObject(aNote('adopt'))
+      result.current.actions.undo()
+    })
+    const entries = asTable(result.current.route.source!.get('objects'))!
+    const isText = (o: MdtObject): o is MdtNote =>
+      o.kind === 'note' && asTable(entries.get(o.from!))?.get('tx') === true
+    const [moved, rewritten] = result.current.route.objects.filter(isText)
+    expect(rewritten, 'the fixture should carry two text objects').toBeDefined()
+
+    act(() => result.current.actions.moveObject(moved.id!, toPixels(10, -5)))
+    act(() => result.current.actions.updateObject(rewritten.id!, { ...rewritten, text: 'rewritten' }))
+
+    // What *Copy MDT string* hands MDT, read back.
+    const copied = asTable(decodeMdtString(encodeMdtString(routeToLua(result.current.route))).table.get('objects'))!
+    for (const [o, edited] of [
+      [moved, 1],
+      [rewritten, 5],
+    ] as const) {
+      const before = asTable(asTable(entries.get(o.from!))!.get('d'))!
+      const entry = asTable(copied.get(o.from!))!
+      const d = asTable(entry.get('d'))!
+      expect(entry.get('tx')).toBe(true)
+      for (const key of [6, 7, 8, 9, 10]) expect(d.get(key)).toEqual(before.get(key))
+      expect(d.get(edited)).not.toEqual(before.get(edited))
+    }
   })
 })
