@@ -217,6 +217,14 @@ describe('TextLayer — the icon tags', () => {
     expect(screen.queryByRole('img')).toBeNull()
   })
 
+  it('leaves as written a spell of the open dungeon that has no icon', async () => {
+    await loadDungeon('ruby-life-pools', 'en')
+    expect(getSpell(181089)).toMatchObject({ name: 'Encounter Event', icon: null })
+    await openEn(<TextLayer texts={[text('{spell:181089}')]} />)
+    expect(box().textContent).toBe('{spell:181089}')
+    expect(screen.queryByRole('img')).toBeNull()
+  })
+
   it('draws a text that holds an icon alone', () => {
     renderEn(<TextLayer texts={[text('{skull}')]} />)
     expect(icons()).toEqual(['Skull'])

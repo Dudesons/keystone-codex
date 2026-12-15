@@ -63,9 +63,10 @@ export default function TextIcon({ tag, text }: { tag: string; text: string }) {
       </Glyph>
     )
   }
-  // A spell of the open dungeon came with it, and needs no table.
+  // A spell of the open dungeon came with it, and needs no table. One that came with no icon is asked of
+  // the table like any other tag, and stays as text when the table lacks it.
   const spell = icon.kind === 'spell' ? getSpell(icon.id, locale) : undefined
-  if (spell) return <GameIcon {...spell} />
+  if (spell?.icon) return <GameIcon {...spell} />
   return (
     <Suspense fallback={<span style={SQUARE} />}>
       <TableIcon tag={icon} text={text} />
