@@ -264,7 +264,7 @@ export const en = {
   'route.clearPull': 'Clear pull',
   'route.clearPulls': 'Clear pulls',
   'route.hint':
-    'Click a pack on the map to add it to the current pull. Ctrl+click targets a single mob. Clicking again removes it. In the list, Ctrl+click and Shift+click select several pulls.',
+    'Click a pack on the map to add it to the current pull. Ctrl+click targets a single mob. Clicking again removes it. In the list, Ctrl+click and Shift+click select several pulls. On the map, drag a pull’s number onto another pull to merge them; with a finger, hold the number first.',
   'route.import': 'IMPORT',
   'route.importPlaceholder': 'Paste an MDT string here (!~MDT2~… or legacy format)',
   'route.importAction': 'Import',

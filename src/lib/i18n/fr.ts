@@ -262,7 +262,7 @@ export const fr: Dictionary = {
   'route.clearPull': 'Effacer le pull',
   'route.clearPulls': 'Effacer les pulls',
   'route.hint':
-    'Clique un pack sur la carte pour l’ajouter au pull courant. Ctrl+clic ne vise qu’un seul mob. Cliquer à nouveau retire. Dans la liste, Ctrl+clic et Shift+clic sélectionnent plusieurs pulls.',
+    'Clique un pack sur la carte pour l’ajouter au pull courant. Ctrl+clic ne vise qu’un seul mob. Cliquer à nouveau retire. Dans la liste, Ctrl+clic et Shift+clic sélectionnent plusieurs pulls. Sur la carte, glisse le numéro d’un pull sur un autre pour les fusionner ; au doigt, maintiens d’abord le numéro.',
   'route.import': 'IMPORTER',
   'route.importPlaceholder': 'Colle ici une string MDT (!~MDT2~… ou format legacy)',
   'route.importAction': 'Importer',

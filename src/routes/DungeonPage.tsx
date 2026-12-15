@@ -28,7 +28,7 @@ import { useRouteDoc } from '../lib/mdt/useRouteDoc'
 import { PULL_OUTLINE_PADDING, convexHull, expandPolygon, toPixels, type Point } from '../lib/geometry'
 import { useI18n } from '../lib/i18n/context'
 import { parseFocus } from '../lib/tips'
-import { currentOf } from '../lib/pullSelection'
+import { currentOf, pullAfterMerge } from '../lib/pullSelection'
 import type { CloneRef, Enemy } from '../lib/types'
 import { usePullSelection } from './usePullSelection'
 
@@ -487,6 +487,12 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
     })
   }, [mode, route, lookup])
 
+  /** A pull's number dropped on another pull: the merge of the pull's menu, whatever is selected. */
+  const mergePullInto = (from: number, into: number) => {
+    actions.mergePull(from, into)
+    setSelection([pullAfterMerge([from], into)])
+  }
+
   /** Which pull each mob belongs to: this is what ties the codex to the route. */
   const pullByNpc = useMemo(() => {
     const map = new Map<number, PullRef>()
@@ -714,6 +720,8 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
                   : null
               }
               onPullClick={(i) => setSelection([i])}
+              // With a tool picked, a press on the map is the tool's, as in MDT.
+              onMergePull={mode === 'route' && tool === null ? mergePullInto : undefined}
               focus={focus}
               showPackOutlines
               cursors={collab.status === 'off' ? undefined : collab.peers}

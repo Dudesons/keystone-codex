@@ -2198,6 +2198,138 @@ describe('Dragging a pull while a peer edits the list', () => {
   })
 })
 
+describe('Merging by dragging a pull’s number on the map', () => {
+  const mouse = { pointerId: 1, isPrimary: true, pointerType: 'mouse', button: 0, buttons: 1 }
+  const surfaceOf = (container: HTMLElement) => container.querySelector<HTMLElement>('.map-surface')!
+  /** The map laid out at its own size, so a pixel on screen is a pixel of the map. */
+  const layOutMap = (container: HTMLElement) => {
+    Object.defineProperty(surfaceOf(container), 'clientWidth', { configurable: true, value: 1920 })
+    Object.defineProperty(surfaceOf(container), 'clientHeight', { configurable: true, value: 1280 })
+    fireEvent.click(screen.getByTitle('Fit'))
+  }
+  /** Where pull `i`'s number is drawn. */
+  const numberOf = (container: HTMLElement, i: number) => {
+    const disc = container.querySelector(`[data-map-canvas] [data-pull-number="${i}"] circle`)!
+    return { clientX: Number(disc.getAttribute('cx')), clientY: Number(disc.getAttribute('cy')) }
+  }
+  const catchNumber = (container: HTMLElement, i: number) =>
+    fireEvent.pointerDown(container.querySelector('[data-map-canvas]')!, { ...mouse, ...numberOf(container, i) })
+  const carryTo = (container: HTMLElement, i: number) =>
+    fireEvent.pointerMove(surfaceOf(container), { ...mouse, ...numberOf(container, i) })
+  const letGo = (container: HTMLElement) => fireEvent.pointerUp(surfaceOf(container), { ...mouse, buttons: 0 })
+  const label = () => screen.queryByTestId('carried-pull')?.querySelector('div')?.textContent ?? null
+  const selected = (container: HTMLElement) =>
+    rows(container).flatMap((li, i) => (li.hasAttribute('data-selected') ? [i] : []))
+
+  it.each([
+    ['down the list', 1, 3, 2],
+    ['up the list', 3, 1, 1],
+  ])('joins the two pulls in the target’s colour, dragged %s, and selects them alone', async (way, from, into, merged) => {
+    const { container, peer, placeOf } = await joinPeer(way === 'up the list' ? 'MRGUPW' : 'MRGDWN', 5)
+    layOutMap(container)
+    const { color } = peer.result.current.route.pulls[into]
+    fireEvent.click(row(container, 0))
+
+    catchNumber(container, from)
+    carryTo(container, into)
+    expect(label()).toBe(`Merge into pull ${into + 1}`)
+    letGo(container)
+
+    await waitFor(() => expect(peer.result.current.route.pulls).toHaveLength(4))
+    const [target] = peer.result.current.route.pulls.slice(merged)
+    expect([placeOf(from), placeOf(into)]).toEqual([merged, merged])
+    expect(target.clones).toHaveLength(packs[from].members.length + packs[into].members.length)
+    expect(target.color).toBe(color)
+    expect(selected(container)).toEqual([merged])
+    peer.unmount()
+  })
+
+  it('merges the dragged pull alone, out of several selected', async () => {
+    const { container, peer, placeOf } = await joinPeer('MRGONE', 5)
+    layOutMap(container)
+    fireEvent.click(row(container, 0))
+    fireEvent.click(row(container, 1), { ctrlKey: true })
+
+    catchNumber(container, 1)
+    carryTo(container, 4)
+    letGo(container)
+    await waitFor(() => expect(placeOf(1)).toBe(placeOf(4)))
+    expect([0, 2, 3, 4].map(placeOf)).toEqual([0, 1, 2, 3])
+    expect(selected(container)).toEqual([3])
+    peer.unmount()
+  })
+
+  it('catches no number while a tool is picked, and shows none in the Codex tab', async () => {
+    const { container, peer } = await joinPeer('MRGTOL', 3)
+    layOutMap(container)
+    for (const tool of ['Select', 'Erase']) {
+      fireEvent.click(screen.getByRole('button', { name: tool }))
+      catchNumber(container, 0)
+      carryTo(container, 2)
+      expect(label()).toBeNull()
+      letGo(container)
+      // The map panned instead: it is put back for the next press.
+      fireEvent.click(screen.getByTitle('Fit'))
+    }
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    catchNumber(container, 0)
+    carryTo(container, 2)
+    expect(label()).toBe('Merge into pull 3')
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    letGo(container)
+
+    fireEvent.click(screen.getByRole('link', { name: 'Codex' }))
+    await waitFor(() => expect(container.querySelector('[data-pull-number]')).toBeNull())
+    peer.unmount()
+  })
+
+  it('merges nothing when a peer deletes the pull being dragged', async () => {
+    const { container, peer, edit, placeOf } = await joinPeer('MRGSRC', 4)
+    layOutMap(container)
+    catchNumber(container, 1)
+    carryTo(container, 3)
+    expect(label()).toBe('Merge into pull 4')
+    edit((actions) => actions.removePull(1))
+    await waitFor(() => expect(rows(container)).toHaveLength(3))
+    expect(label()).toBeNull()
+
+    letGo(container)
+    expect([0, 2, 3].map(placeOf)).toEqual([0, 1, 2])
+    expect(rows(container)).toHaveLength(3)
+    peer.unmount()
+  })
+
+  it('aims at nothing once a peer has deleted the pull aimed at', async () => {
+    const { container, peer, edit, placeOf } = await joinPeer('MRGDST', 4)
+    layOutMap(container)
+    catchNumber(container, 1)
+    carryTo(container, 3)
+    edit((actions) => actions.removePull(3))
+    await waitFor(() => expect(rows(container)).toHaveLength(3))
+    expect(label()).toBe('Pull 2')
+
+    letGo(container)
+    expect([0, 1, 2].map(placeOf)).toEqual([0, 1, 2])
+    peer.unmount()
+  })
+
+  it('merges the two pulls it showed, when a peer has added one above both', async () => {
+    const { container, peer, edit, placeOf } = await joinPeer('MRGADD', 4)
+    layOutMap(container)
+    catchNumber(container, 1)
+    carryTo(container, 3)
+    edit((actions) => actions.addPull(0))
+    await waitFor(() => expect(rows(container)).toHaveLength(5))
+    expect(label()).toBe('Merge into pull 5')
+
+    letGo(container)
+    await waitFor(() => expect(placeOf(1)).toBe(placeOf(3)))
+    expect([0, 2, 3].map(placeOf)).toEqual([1, 2, 3])
+    expect(selected(container)).toEqual([3])
+    peer.unmount()
+  })
+})
+
 describe('An open briefing', () => {
   /** The row whose briefing is open, if any, with the mobs it lists. */
   const briefed = (container: HTMLElement) =>
