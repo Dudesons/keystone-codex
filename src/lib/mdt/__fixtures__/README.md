@@ -1,9 +1,10 @@
 # In-game compatibility fixtures
 
 `real-export.txt`, `real-export-strokes.txt`, `real-export-markers.txt`,
-`real-export-batch.txt` and `real-export-text.txt` each hold a string exported from MDT in game.
-They are the only thing that proves a string produced here will be accepted by the game — the
-other tests only validate our own internal consistency and RFC 8949 conformance.
+`real-export-batch.txt`, `real-export-text.txt` and `real-export-icons.txt` each hold a string
+exported from MDT in game. They are the only thing that proves a string produced here will be
+accepted by the game — the other tests only validate our own internal consistency and RFC 8949
+conformance.
 
 `real-export-strokes.txt` exists because `real-export.txt` carries notes only: it is the
 fixture behind `luaToObjects`'s stroke and arrow tests in `objects.test.ts`. Its `objects`
