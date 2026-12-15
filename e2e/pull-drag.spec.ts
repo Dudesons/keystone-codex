@@ -1,5 +1,5 @@
 // ABOUTME: A pull's number dragged onto another pull on the map, in a real browser: merged with a mouse, and with a
-// ABOUTME: finger that holds it first and touches no mob if it lifts in place; nothing merges on a panel over the map.
+// ABOUTME: finger that holds it first, or opens the mob's card if it lifts in place. A drop on a panel merges nothing.
 
 import { expect, test, type CDPSession, type Page } from '@playwright/test'
 import { newParticipant } from './fixtures'
@@ -161,13 +161,24 @@ test.describe('on a phone', () => {
     await show.getByRole('button', { name: 'Map' }).tap()
     const touch = finger(await page.context().newCDPSession(page))
 
-    // Over a mob: elsewhere, the release would have none to touch by mistake.
+    // Let go in place, over a mob: the long press is the mob's, and its card comes over the whole map.
     const { pull, spot } = await numberOverMob(page)
+    await page.evaluate(() => {
+      const { dataset } = document.documentElement
+      dataset.clicked = 'nothing'
+      document.addEventListener('click', (e) => (dataset.clicked = (e.target as Element).outerHTML), { capture: true, once: true })
+    })
     await touch.down(spot)
     await expect(carried(page)).toContainText(`Pull ${pull + 1}`)
+    await expect(page.getByTestId('mob-panel')).toBeHidden()
     await touch.up()
+    await expect(page.getByTestId('mob-panel')).toBeVisible()
     await expect(carried(page)).toHaveCount(0)
+    // A click would land on the panel now under the finger. It would follow the release within a few milliseconds.
+    await page.waitForTimeout(200)
+    expect(await page.evaluate(() => document.documentElement.dataset.clicked), 'what the release clicked').toBe('nothing')
     expect(await pullsAsRead(page)).toEqual(before)
+    await show.getByRole('button', { name: 'Map' }).tap()
 
     const place = await numberOf(page, 1)
     await touch.down(place)

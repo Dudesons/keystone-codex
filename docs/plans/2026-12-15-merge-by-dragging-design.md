@@ -58,6 +58,11 @@ stays made.
    merge. The 10 px are for a press by the number's edge, which leaves its place at the first tremble.
 5. **The rest follows MDT:** the target, the dragged pull alone, the merged pull selected alone, and no drag
    while a tool is picked.
+6. **A number held, then let go without having moved, opens the mob's card** (approved by Damien). With a finger,
+   the hold that catches a number is the long press that opens the card of the mob beneath anywhere else on the
+   map. Within a finger's reach of a number lie 51 % of all mobs with the whole map fitted on a 375 px phone, and
+   23 % at twice that zoom, measured on the 12 real routes of the fixtures. A shorter reach would give some of
+   them back, and make the numbers harder to catch.
 
 ## Design
 
@@ -103,9 +108,15 @@ Anything else merges nothing, and the number goes back to its place:
 - a release the map never saw;
 - a tool picked, or the Route tab left.
 
+A finger that never went more than 10 px from its press gives its long press back when it lifts: the mob it
+landed on, if any, answers as to a right-click, which freezes its card. A number carried away and brought back
+opens nothing, nor does a gesture called off.
+
 After a number was caught, the click that may follow the release is dropped, however the gesture ended, so no
-mob joins or leaves a pull. So is the context menu of a held finger. After a cancel, the hand still down does
-nothing until it lifts.
+mob joins or leaves a pull. A finger's is never sent at all: the map cancels the `touchend`. On a phone the card
+comes over the map, and Chromium aims that click at whatever is under the finger by then, a button of the panel
+included. The browser's own context menu of a held finger is dropped too. After a cancel, the hand still down
+does nothing until it lifts.
 
 ### In a session
 
@@ -140,9 +151,8 @@ another pull to merge them, after holding it with a finger. The README says the 
 ### Known limits
 
 - **A merge cannot be undone**, as from the menu.
-- **Under a number, a long press takes the number.** On Android, it freezes the mob's card everywhere else.
-  With a finger, under a number means within 22 px of one. Measured on the 12 real routes of the fixtures, that
-  is 51 % of all mobs with the whole map fitted on a 375 px phone, and 23 % at twice that zoom.
+- **Near a number, a long press opens the card when the finger lifts**, and not while it is still down, as the
+  browser's own does elsewhere.
 - **The map no longer pans from a number** with a mouse.
 - **The map does not scroll** when a number is carried to its edge. The wheel zooms out meanwhile.
 - **Never tried on a real phone.** The 400 ms, the 10 px and Android's long press are for Damien to try.
@@ -161,15 +171,17 @@ another pull to merge them, after holding it with a finger. The README says the 
   the dragged pull never aimed at; nothing aimed at from the number's place.
 - **Component (`DungeonMap.test.tsx`):** with a mouse, a click on a number reaching the mob beneath, a drag
   that merges and does not pan, and each way to let go of nothing; with a finger, an early move that pans, a
-  hold that merges, and a hold let go without moving that clicks nothing; a second finger; a context menu
-  dropped while a number is held; no drag without `onMergePull`; a zoom during a drag.
+  hold that merges, and a hold let go without moving that clicks nothing and opens the card of the mob beneath,
+  where no other ending does; a second finger; a context menu dropped while a number is held; no drag without
+  `onMergePull`; a zoom during a drag.
 - **Integration (`DungeonPage.test.tsx`), with a real peer:** the merged pull holding both pulls' mobs in the
   target's colour and selected alone, dragged up the list and down it; the dragged pull merging alone out of a
   selection of two; no drag with a tool picked or in the Codex tab; a peer deleting the dragged pull, deleting
-  the target, and inserting a pull above both.
+  the target, and inserting a pull above both. On a phone, a number held and let go bringing the mob's card
+  forward.
 - **End-to-end (`e2e/pull-drag.spec.ts`):** in a real browser, a number dragged with the mouse, and one held
   then dragged with a finger at 375 × 812. Each merges the two rows of the list and the copied MDT string. A
-  finger held and lifted changes nothing. Neither does a number dropped, at 768 × 1024, on the route panel over
-  the map, right where the map holds another pull's number.
+  finger held and lifted opens the mob's card, clicks nothing and changes no pull. Neither does a number dropped, at
+  768 × 1024, on the route panel over the map, right where the map holds another pull's number.
 
 The coverage table of `.claude/skills/testing/SKILL.md` names what these add.

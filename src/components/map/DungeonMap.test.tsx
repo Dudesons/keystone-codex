@@ -982,7 +982,7 @@ describe('Dragging a pull’s number', () => {
       expect(label()).toBeNull()
     })
 
-    it('keeps the context menu of a held finger from the mob beneath, and no other', () => {
+    it('keeps the browser’s own context menu of a held finger from the mob beneath, and no other', () => {
       const menus: CloneRef[] = []
       const { press, release, blip } = mountPulls({ onCloneContextMenu: (ref) => menus.push(ref) })
       press(finger)
@@ -990,14 +990,92 @@ describe('Dragging a pull’s number', () => {
       expect(fireEvent.contextMenu(blip)).toBe(false)
       wait(HOLD_MS)
       expect(fireEvent.contextMenu(blip)).toBe(false)
-      release(MOB, finger)
-      // Or once the finger is up.
-      expect(fireEvent.contextMenu(blip)).toBe(false)
       expect(menus).toEqual([])
+      release(MOB, finger)
+      expect(menus).toHaveLength(1)
+      // Or once the finger is up, which has just opened the mob's card by itself.
+      expect(fireEvent.contextMenu(blip)).toBe(false)
+      expect(menus).toHaveLength(1)
 
       fireEvent.pointerDown(blip, { ...mouse, button: 2, buttons: 2, clientX: MOB.x, clientY: MOB.y })
       fireEvent.contextMenu(blip)
-      expect(menus).toHaveLength(1)
+      expect(menus).toHaveLength(2)
+    })
+
+    describe('let go without having moved', () => {
+      const first: CloneRef = { enemyIdx: firstEnemy.mdtIdx, cloneIdx: firstClone.mdtIdx }
+      const mountMenus = () => {
+        const menus: CloneRef[] = []
+        return { menus, ...mountPulls({ onCloneContextMenu: (ref) => void menus.push(ref) }) }
+      }
+
+      it('gives its long press to the mob beneath, once it lifts', () => {
+        const { press, move, release, menus, merges } = mountMenus()
+        press(finger)
+        wait(HOLD_MS)
+        expect(menus).toEqual([])
+        // All the drift a hold allows.
+        move({ x: MOB.x + 6, y: MOB.y + 8 }, finger)
+        release({ x: MOB.x + 6, y: MOB.y + 8 }, finger)
+        expect(menus).toEqual([first])
+        expect(merges).toEqual([])
+      })
+
+      it('asks the browser for no click, which could land on what the long press has just opened', () => {
+        const { press, release, blip } = mountMenus()
+        press(finger)
+        wait(HOLD_MS)
+        release(MOB, finger)
+        expect(fireEvent.touchEnd(blip)).toBe(false)
+
+        press(finger)
+        release(MOB, finger)
+        expect(fireEvent.touchEnd(blip)).toBe(true)
+      })
+
+      it('opens nothing where it holds no mob', () => {
+        const { release, container, menus } = mountMenus()
+        fireEvent.pointerDown(container.querySelector('[data-map-canvas]')!, { ...finger, clientX: OTHER.x, clientY: OTHER.y })
+        wait(HOLD_MS)
+        expect(label()).toBe('Pull 2')
+        release(OTHER, finger)
+        expect(menus).toEqual([])
+      })
+
+      it.each<[string, (map: ReturnType<typeof mountMenus>) => void]>([
+        ['carried away and back', ({ move, release }) => (move(EMPTY, finger), move(MOB, finger), release(MOB, finger))],
+        ['lifted elsewhere', ({ release }) => release(EMPTY, finger)],
+        ['merged', ({ move, release }) => (move(OTHER, finger), release(OTHER, finger))],
+        [
+          'called off by Escape',
+          ({ release }) => (fireEvent.keyDown(document.body, { key: 'Escape' }), release(MOB, finger)),
+        ],
+        [
+          'called off by a second finger',
+          ({ press, release }) => (press({ ...finger, pointerId: 6, isPrimary: false }, THIRD), release(MOB, finger)),
+        ],
+        ['taken back by the browser', ({ surface }) => fireEvent.pointerCancel(surface, { pointerId: finger.pointerId })],
+      ])('opens nothing once %s', (_, end) => {
+        const map = mountMenus()
+        map.press(finger)
+        wait(HOLD_MS)
+        expect(label()).toBe('Pull 1')
+        end(map)
+        expect(map.menus).toEqual([])
+      })
+
+      it('opens nothing after a tap, nor with a mouse back where it pressed', () => {
+        const { press, move, release, menus } = mountMenus()
+        press(finger)
+        wait(HOLD_MS - 1)
+        release(MOB, finger)
+        wait(HOLD_MS)
+        press()
+        move({ x: MOB.x + 6, y: MOB.y })
+        expect(label()).toBe('Pull 1')
+        release(MOB)
+        expect(menus).toEqual([])
+      })
     })
 
     it('waits for nothing once the map is gone', () => {

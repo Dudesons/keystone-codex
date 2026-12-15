@@ -7,6 +7,7 @@ import type { CloneRef, Enemy, Pack } from '../../lib/types'
 import {
   cloneKey,
   getNpcLabel,
+  parseCloneKey,
   portraitUrl,
   type DungeonLookup,
 } from '../../lib/data'
@@ -220,6 +221,11 @@ export default function DungeonMap({
     pullShapes ?? NO_PULLS,
     transform,
     onMergePull && ((from, into) => onMergePull(from.index, into.index)),
+    (target) => {
+      // As a long press anywhere else: the mob beneath, if there is one, answers it like a right-click.
+      const key = target.closest('[data-clone]')?.getAttribute('data-clone')
+      if (key) onCloneContextMenu?.(parseCloneKey(key))
+    },
   )
   const { carried } = pullDrag
   const isLit = (shape: PullShape) =>
@@ -387,6 +393,9 @@ export default function DungeonMap({
         if (!onMapItself(e) || !pullDrag.swallowsMenu()) return
         e.preventDefault()
         e.stopPropagation()
+      }}
+      onTouchEnd={(e) => {
+        if (pullDrag.swallowsTap()) e.preventDefault()
       }}
     >
       <div

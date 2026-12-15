@@ -50,17 +50,26 @@ export interface PullDrag {
   swallowsClick(): boolean
   /** Whether a context menu asked of the map comes from a finger holding a number, or follows one carried. */
   swallowsMenu(): boolean
+  /**
+   * Whether the finger just lifted had caught a number. The browser must then send no click for it: the click would
+   * land on whatever the release brought under the finger, such as a panel over the map.
+   */
+  swallowsTap(): boolean
 }
 
 interface Gesture {
   id: string
   pointerId: number
   finger: boolean
+  /** What the press landed on. */
+  target: Element
   /** The map's container, which the pointer is captured by once the number is carried. */
   container: HTMLElement
   /** Where the press landed, and where the pointer is now, in pixels of the container. */
   from: Point
   at: Point
+  /** The number was carried beyond what a hold allows, wherever it is now. */
+  strayed: boolean
   /** `over` once it ended under a hand still down, which then does nothing until it lifts. */
   phase: 'waiting' | 'carrying' | 'over'
   hold?: ReturnType<typeof setTimeout>
@@ -75,6 +84,9 @@ interface Held {
   /** Whether the map is what lies under the pointer. */
   onMap: boolean
 }
+
+/** How far the pointer is from where it pressed, in screen pixels. */
+const travelled = ({ from, at }: { from: Point; at: Point }) => Math.hypot(at.x - from.x, at.y - from.y)
 
 /**
  * Where a gesture stands. What lies under the pointer is asked of the page rather than measured: a side panel can
@@ -96,12 +108,16 @@ function heldBy({ id, from, at, finger, container }: Gesture): Held {
  * reader has not been shown yet, or has just left, merges nothing. The pointer is kept in screen pixels, so a zoom
  * under a still hand moves the aim with the map.
  *
+ * A finger catches a number by the very hold that is a long press anywhere else on the map. So a number it lets go
+ * without having carried it anywhere calls `onHeld`, with what the press landed on.
+ *
  * Without `onMerge` no number can be caught, and one being carried is let go.
  */
 export function usePullDrag(
   shapes: PullShape[],
   transform: Transform,
   onMerge: ((from: PullShape, into: PullShape) => void) | undefined,
+  onHeld: (target: Element) => void,
 ): PullDrag {
   const gesture = useRef<Gesture | null>(null)
   /** A number was carried since the last first press, so the click its release may fire is not one. */
@@ -112,10 +128,10 @@ export function usePullDrag(
     finger ? Math.max(NUMBER_RADIUS, FINGER_REACH / transform.scale) : NUMBER_RADIUS
 
   /** The pull `shape`'s number would merge into from where it is held. */
-  const aimOf = (shape: PullShape, { from, at, finger, onMap }: Held) =>
+  const aimOf = (shape: PullShape, held: Held) =>
     // Off the map there is nothing to aim at, though an outline may well go on behind the panels.
-    onMap && Math.hypot(at.x - from.x, at.y - from.y) > AIM_SLOP
-      ? pullAimedAt(shapes, shape, toMapPoint(transform, at), reachOf(finger))
+    held.onMap && travelled(held) > AIM_SLOP
+      ? pullAimedAt(shapes, shape, toMapPoint(transform, held.at), reachOf(held.finger))
       : undefined
 
   const shape = held && onMerge ? shapes.find(({ id }) => id === held.id) : undefined
@@ -194,9 +210,11 @@ export function usePullDrag(
         id: caught.id,
         pointerId: e.pointerId,
         finger,
+        target: e.target as Element,
         container: e.currentTarget,
         from: at,
         at,
+        strayed: false,
         phase: 'waiting',
       }
       if (finger) next.hold = setTimeout(() => lift(next), HOLD_MS)
@@ -216,8 +234,7 @@ export function usePullDrag(
       if (g.phase === 'over') return true
       g.at = pointIn(e)
       if (g.phase === 'waiting') {
-        const travel = Math.hypot(g.at.x - g.from.x, g.at.y - g.from.y)
-        if (travel <= (g.finger ? FINGER_SLOP : MOUSE_SLOP)) return true
+        if (travelled(g) <= (g.finger ? FINGER_SLOP : MOUSE_SLOP)) return true
         if (g.finger) {
           forget()
           return false
@@ -225,6 +242,7 @@ export function usePullDrag(
         lift(g)
         return true
       }
+      g.strayed ||= travelled(g) > FINGER_SLOP
       setHeld(heldBy(g))
       return true
     },
@@ -232,10 +250,12 @@ export function usePullDrag(
       const g = gesture.current
       if (g?.pointerId !== e.pointerId) return
       g.at = pointIn(e)
+      g.strayed ||= travelled(g) > FINGER_SLOP
       const into = carried && aimOf(carried.shape, heldBy(g))
       forget()
       // Only what was lit: a release can come before the last move is drawn.
       if (carried && into && into === carried.into) onMerge?.(carried.shape, into)
+      if (g.finger && g.phase === 'carrying' && !g.strayed) onHeld(g.target)
     },
     cancel: (e) => {
       if (gesture.current?.pointerId === e.pointerId) forget()
@@ -246,5 +266,6 @@ export function usePullDrag(
       return swallow
     },
     swallowsMenu: () => gesture.current?.finger === true || wasCarried.current,
+    swallowsTap: () => wasCarried.current,
   }
 }

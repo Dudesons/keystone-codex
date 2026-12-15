@@ -17,6 +17,7 @@ import { formatHealth } from '../lib/i18n/format'
 import { useRouteDoc, type RouteActions } from '../lib/mdt/useRouteDoc'
 import { emptyRoute, nextColor, routeToLua } from '../lib/mdt/route'
 import { encodeMdtString } from '../lib/mdt/string'
+import { HOLD_MS } from '../components/map/usePullDrag'
 import { SearchProvider } from '../components/SearchPalette'
 import { openEn, openFr } from '../test/render'
 import { installMatchMedia, layOutAt } from '../test/viewport'
@@ -2446,6 +2447,35 @@ describe('Merging by dragging a pull’s number on the map', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Codex' }))
     await waitFor(() => expect(container.querySelector('[data-pull-number]')).toBeNull())
     peer.unmount()
+  })
+
+  it('shows the card of the mob under a number a finger held and let go in place', async () => {
+    layOutAt(375)
+    const { container } = await openEn(at(`/d/${SLUG}/route`))
+    clickPack(container, 0)
+    layOutMap(container)
+    const group = await viewSwitch()
+    fireEvent.click(within(group).getByRole('button', { name: 'Map' }))
+    const before = rows(container).map((li) => li.textContent)
+    const [{ enemyIdx, cloneIdx }] = packs[0].members
+    const blip = container.querySelector(`[data-clone="${cloneKey(enemyIdx, cloneIdx)}"]`)!
+    const finger = { ...mouse, pointerType: 'touch', ...numberOf(container, 0) }
+
+    vi.useFakeTimers()
+    try {
+      fireEvent.pointerDown(blip, finger)
+      act(() => void vi.advanceTimersByTime(HOLD_MS))
+    } finally {
+      vi.useRealTimers()
+    }
+    expect(label()).toBe('Pull 1')
+    expect(pressed(group, 'Map')).toBe('true')
+    fireEvent.pointerUp(surfaceOf(container), { ...finger, buttons: 0 })
+
+    expect(pressed(group, 'Mob & tools')).toBe('true')
+    const { enemy } = lookup.cloneByKey.get(cloneKey(enemyIdx, cloneIdx))!
+    expect(screen.getByTestId('mob-panel').textContent).toContain(enemy.name)
+    expect(rows(container).map((li) => li.textContent)).toEqual(before)
   })
 
   it('merges nothing when a peer deletes the pull being dragged', async () => {
