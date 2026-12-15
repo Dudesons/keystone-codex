@@ -1,6 +1,7 @@
 // ABOUTME: A dungeon's routes in localStorage: one key per route, an index naming their order and the
-// ABOUTME: current one, a repairing read, the old single-key migration, imports by uid across dungeons, and the routes worth sharing.
+// ABOUTME: current one, a repairing read, the old single-key migration, imports by uid across dungeons, the routes worth sharing and their uids.
 
+import type { LuaTable } from './cbor'
 import { DEFAULT_ROUTE_NAME, luaToRoute } from './route'
 import { hasContent, type CoveredRoute } from './routeBatch'
 import { decodeMdtString, encodeMdtString } from './string'
@@ -53,6 +54,21 @@ export function randomId(): string {
   ).join('')
 }
 
+/** MDT's `uidCharacters` (`Modules/Transmission.lua:9`). 64 divides 256, so each comes up as often. */
+const UID_ALPHABET = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789()'
+
+/**
+ * A `uid` as MDT draws one for a route it exports: eleven characters of its alphabet
+ * (`GenerateUniqueID`, `Modules/Transmission.lua:488-499`). MDT then checks that none of its routes has
+ * it; at 64^11 possible values, that check is left out.
+ */
+export function newUid(): string {
+  return Array.from(
+    crypto.getRandomValues(new Uint8Array(11)),
+    (byte) => UID_ALPHABET[byte % UID_ALPHABET.length],
+  ).join('')
+}
+
 /** An id no route of the dungeon has. `draw` is where ids come from: a parameter for the tests. */
 export function newRouteId(taken: Iterable<string>, draw: () => string = randomId): string {
   const used = new Set(taken)
@@ -94,13 +110,16 @@ export function routeInfo(mdt: string): RouteInfo | null {
 const entryOf = (id: string, info: RouteInfo): RouteEntry =>
   info.uid === undefined ? { id, name: info.name } : { id, name: info.name, uid: info.uid }
 
-/** The same route under another name, re-encoded with the deflate variant it came with. */
-export function retitle(mdt: string, name: string): string {
+/** The same route, its table changed by `edit`, re-encoded with the deflate variant it came with. */
+function edited(mdt: string, edit: (table: LuaTable) => void): string {
   const decoded = decodeMdtString(mdt)
   const table = new Map(decoded.table)
-  table.set('text', name)
+  edit(table)
   return encodeMdtString(table, decoded.deflate)
 }
+
+/** The same route under another name. */
+export const retitle = (mdt: string, name: string): string => edited(mdt, (table) => table.set('text', name))
 
 export const readRouteString = (slug: string, id: string): string | null =>
   localStorage.getItem(routeKey(slug, id))
@@ -273,13 +292,8 @@ export function findStoredMatch(slug: string, uid: string | undefined): RouteEnt
   return findMatch(order.map((id) => entryOf(id, infos.get(id)!)), uid)
 }
 
-/** The same route without its `uid`, re-encoded with the deflate variant it came with. */
-export function dropUid(mdt: string): string {
-  const decoded = decodeMdtString(mdt)
-  const table = new Map(decoded.table)
-  table.delete('uid')
-  return encodeMdtString(table, decoded.deflate)
-}
+/** The same route without its `uid`. */
+export const dropUid = (mdt: string): string => edited(mdt, (table) => table.delete('uid'))
 
 /** A route of an import, and whether it replaces the stored route its `uid` matches. */
 export interface ImportPick {
@@ -371,4 +385,29 @@ export function shareableRoutes(slug: string): ShareableRoute[] {
     routes.push({ id, name, pulls: luaToRoute(table).pulls.length, mdt })
   }
   return routes
+}
+
+/**
+ * The string to export for a route of the export list, given a `uid` first when it has none, as MDT's
+ * export gives one to the stored route (`Modules/RouteBatch.lua:136-144`). The `uid` stays with the route,
+ * so the next export is recognised as the same one, here and in MDT.
+ *
+ * The string is read again rather than taken from the list: another tab, or a peer of the reader's
+ * session, may have changed the route since the list opened. A route deleted since then leaves as the
+ * list read it, and is not written: a key alone brings a route back to its dungeon's list.
+ *
+ * For the route on screen, `RouteActions.ensureUid` comes first: the document is saved over this key at
+ * every edit, so a `uid` written here alone would be lost at the next one.
+ */
+export function withStoredUid(slug: string, route: Pick<ShareableRoute, 'id' | 'mdt'>): string {
+  const stored = readRouteString(slug, route.id)
+  if (stored === null) return route.mdt
+  if (routeInfo(stored)?.uid !== undefined) return stored
+  const mdt = edited(stored, (table) => table.set('uid', newUid()))
+  try {
+    writeRouteString(slug, route.id, mdt)
+  } catch {
+    // Quota exceeded: the copy still leaves, and the next export draws another uid.
+  }
+  return mdt
 }

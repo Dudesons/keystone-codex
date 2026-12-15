@@ -1,5 +1,5 @@
 // ABOUTME: Tests the route list's storage: ids, free names, the index and its repair, the migration,
-// ABOUTME: imports matched by uid, and the routes worth sharing. Real localStorage, under jsdom.
+// ABOUTME: imports matched by uid, the routes worth sharing and their uids. Real localStorage, under jsdom.
 
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -18,6 +18,7 @@ import {
   legacyStashKey,
   loadRoutes,
   newRouteId,
+  newUid,
   readRouteString,
   retitle,
   routeInfo,
@@ -25,6 +26,7 @@ import {
   saveRoute,
   shareableRoutes,
   uniqueName,
+  withStoredUid,
   writeIndex,
   writeRouteString,
 } from './routeStore'
@@ -50,6 +52,14 @@ describe('newRouteId', () => {
   it('draws again when the id is taken', () => {
     const draws = ['aaaaaaaa', 'bbbbbbbb']
     expect(newRouteId(['aaaaaaaa'], () => draws.shift()!)).toBe('bbbbbbbb')
+  })
+})
+
+describe('newUid', () => {
+  it('draws eleven characters of MDT’s alphabet, another each time', () => {
+    const drawn = Array.from({ length: 100 }, newUid)
+    for (const uid of drawn) expect(uid).toMatch(/^[a-zA-Z0-9()]{11}$/)
+    expect(new Set(drawn).size).toBe(100)
   })
 })
 
@@ -469,5 +479,60 @@ describe('shareableRoutes', () => {
   it('gives nothing, and writes nothing, for a dungeon with nothing stored', () => {
     expect(shareableRoutes(SLUG)).toEqual([])
     expect(localStorage.length).toBe(0)
+  })
+})
+
+describe('withStoredUid', () => {
+  const uidOf = (mdt: string) => decodeMdtString(mdt).table.get('uid')
+  /** A stored route, as the export list hands it over. */
+  const listed = (id: string, mdt: string) => {
+    writeRouteString(SLUG, id, mdt)
+    return { id, mdt }
+  }
+
+  it('gives a stored route a uid, under its own key, and returns what it stored', () => {
+    const mdt = withStoredUid(SLUG, listed('aaaaaaaa', routeNamed('Mine')))
+    expect(uidOf(mdt)).toMatch(/^[a-zA-Z0-9()]{11}$/)
+    expect(readRouteString(SLUG, 'aaaaaaaa')).toBe(mdt)
+  })
+
+  it('finds the same uid at the next export', () => {
+    const route = listed('aaaaaaaa', routeNamed('Mine'))
+    const first = withStoredUid(SLUG, route)
+    expect(withStoredUid(SLUG, route)).toBe(first)
+  })
+
+  it('returns a route that has a uid as it is stored', () => {
+    const mdt = exported(SLUG, MDT_INDEX, 'From MDT', 'Abc(1)Def2G')
+    expect(withStoredUid(SLUG, listed('aaaaaaaa', mdt))).toBe(mdt)
+    expect(readRouteString(SLUG, 'aaaaaaaa')).toBe(mdt)
+  })
+
+  it('changes nothing else in the route, its deflate variant included', () => {
+    const table = routeToLua(emptyRoute(SLUG, MDT_INDEX, 'Mine'))
+    const after = decodeMdtString(withStoredUid(SLUG, listed('aaaaaaaa', encodeMdtString(table, 'zlib'))))
+    expect(after.deflate).toBe('zlib')
+    after.table.delete('uid')
+    expect(after.table).toEqual(table)
+  })
+
+  it('takes the route as it is stored now, not as the list read it', () => {
+    const route = listed('aaaaaaaa', routeNamed('When the list opened'))
+    writeRouteString(SLUG, 'aaaaaaaa', exported(SLUG, MDT_INDEX, 'Edited since', 'U'))
+    expect(routeInfo(withStoredUid(SLUG, route))).toEqual({ name: 'Edited since', uid: 'U' })
+  })
+
+  it('returns a route deleted since the list opened as listed, without bringing it back', () => {
+    const mdt = routeNamed('Deleted in another tab')
+    expect(withStoredUid(SLUG, { id: 'aaaaaaaa', mdt })).toBe(mdt)
+    expect(readRouteString(SLUG, 'aaaaaaaa')).toBeNull()
+  })
+
+  it('still returns a route with a uid when storage refuses to keep it', () => {
+    const before = routeNamed('Mine')
+    const route = listed('aaaaaaaa', before)
+    fillStorage()
+    expect(uidOf(withStoredUid(SLUG, route))).toMatch(/^[a-zA-Z0-9()]{11}$/)
+    expect(readRouteString(SLUG, 'aaaaaaaa')).toBe(before)
   })
 })
