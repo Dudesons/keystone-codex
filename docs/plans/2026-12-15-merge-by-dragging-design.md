@@ -97,7 +97,7 @@ colour stays. The merged pull is then the only one selected.
 
 Anything else merges nothing, and the number goes back to its place:
 
-- a drop on no pull, off the map or on a panel lying over it, or back on the number's place;
+- a drop on no pull, off the map or on a side panel lying over it, or back on the number's place;
 - Escape;
 - a second finger, or the browser taking the gesture back;
 - a release the map never saw;

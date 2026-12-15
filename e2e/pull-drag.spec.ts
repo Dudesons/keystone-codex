@@ -1,5 +1,5 @@
-// ABOUTME: Two pulls merged by dragging one's number onto the other on the map, in a real browser: with a mouse,
-// ABOUTME: and with a finger on a phone, which holds the number first and touches no mob when it lifts in place. A drop on a panel merges nothing.
+// ABOUTME: A pull's number dragged onto another pull on the map, in a real browser: merged with a mouse, and with a
+// ABOUTME: finger that holds it first and touches no mob if it lifts in place; nothing merges on a panel over the map.
 
 import { expect, test, type CDPSession, type Page } from '@playwright/test'
 import { newParticipant } from './fixtures'

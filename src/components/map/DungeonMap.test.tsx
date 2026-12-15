@@ -720,6 +720,16 @@ describe('Dragging a pull’s number', () => {
       }
     })
 
+    it('merges nothing when it is released away from the pull it was last moved onto', () => {
+      const { press, move, release, merges } = mountPulls()
+      press()
+      move(OTHER)
+      expect(label()).toBe('Merge into pull 2')
+      release(EMPTY)
+      expect(label()).toBeNull()
+      expect(merges).toEqual([])
+    })
+
     it('drops the click that ends a drag called off, and hears the next one', () => {
       const { press, move, release, blip, clicks } = mountPulls()
       press()
