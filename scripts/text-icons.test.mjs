@@ -105,3 +105,25 @@ describe('an entry of the table', () => {
     expect(lacksLabel({ text: { en: { name: 'a' }, fr: { name: 'b' } } }, ['en', 'fr'])).toBe(false)
   })
 })
+
+describe('the committed table', () => {
+  const table = JSON.parse(read('../src/data/generated/text-icons.json'))
+  const LANGS = ['en', 'fr']
+
+  it('holds every spell of the picker and every class, in both languages', () => {
+    expect(readPickerSpells(spellsLua).filter((id) => lacksLabel(table.spells[id], LANGS))).toEqual([])
+    expect(Object.keys(readClassNames(iconsLua)).filter((token) => lacksLabel(table.classes[token], LANGS))).toEqual([])
+  })
+
+  it('gives every class its specializations, each in both languages', () => {
+    const specs = Object.values(table.specs)
+    expect(specs.filter((spec) => lacksLabel(spec, LANGS) || !table.classes[spec.class])).toEqual([])
+    expect(Object.keys(table.classes).filter((token) => !specs.some((spec) => spec.class === token))).toEqual([])
+  })
+
+  it('names only icons the repository holds', () => {
+    const icons = Object.values(table).flatMap((kind) => Object.values(kind).map((entry) => entry.icon))
+    const held = new Set(fs.readdirSync(fileURLToPath(new URL('../public/icons', import.meta.url))))
+    expect(icons.filter((icon) => !held.has(`${icon}.jpg`))).toEqual([])
+  })
+})
