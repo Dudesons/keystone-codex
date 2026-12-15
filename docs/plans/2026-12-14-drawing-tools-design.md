@@ -85,6 +85,12 @@ one gesture is one too many.
   share, `useObjectDrag` (`src/components/map/useObjectDrag.ts`): a left press stops the map's pan, travel past 4 px confirms a drag and captures the
   pointer, and the release reports a translation and swallows the `click` that follows it.
   `NoteLayer` uses it on a pin; `ObjectLayer` on a stroke's band.
+  **The pointer is captured from the press** (amended on 2026-12-15). Captured at 4 px, it was already
+  off the object in three cases, and nothing moved: a stroke dragged across itself at the zoom the map
+  opens at, where its band is 4.3 px wide on screen; a pin or a text taken by its edge; and any object
+  under a fast hand. The press captures it on the element it landed on, and the drag, once
+  confirmed, on the object. A click goes to what holds the pointer, so captured on the object from the
+  press, a click on a note's open words would have selected the note.
 - **A translation, in map pixels.** The release reports `(release − press) / transform.scale`. A
   note then follows the hand, instead of snapping its pin's corner to the release point.
   `ObjectLayer` needs `transform.scale` for the division, and takes it as a prop.

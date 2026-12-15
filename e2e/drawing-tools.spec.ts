@@ -65,8 +65,8 @@ async function drawLine(page: Page) {
   await page.mouse.up()
 }
 
-/** Moves the only line on the map with the Select tool, right and down. */
-async function dragLine(page: Page) {
+/** Moves the only line on the map with the Select tool, by default right and down, mostly along itself. */
+async function dragLine(page: Page, { by = { x: 90, y: 45 }, steps = 8 } = {}) {
   // Under Select the line is a handle. Grab it where nothing sits over it: a mob drawn on top would
   // take the press instead.
   await page.getByRole('button', { name: 'Select', exact: true }).click()
@@ -81,7 +81,7 @@ async function dragLine(page: Page) {
   expect(grip, 'some point of the line should be free to grab').not.toBeNull()
   await page.mouse.move(grip!.x, grip!.y)
   await page.mouse.down()
-  await page.mouse.move(grip!.x + 90, grip!.y + 45, { steps: 8 })
+  await page.mouse.move(grip!.x + by.x, grip!.y + by.y, { steps })
   await page.mouse.up()
 }
 
@@ -209,4 +209,50 @@ test('a line one browser deletes while the other moves it comes back where it wa
   }
 
   await moverContext.close()
+})
+
+// At the zoom the map opens at, a line's handle is about 4 px wide on screen: the hand is off it
+// before it has gone the 4 px that tell a drag from a click.
+for (const [hand, steps] of [
+  ['slow', 60],
+  ['fast', 1],
+] as const) {
+  test(`a line dragged across itself by a ${hand} hand moves, at the zoom the map opens at`, async ({ page }) => {
+    await page.goto(`./#/d/${await firstDungeonSlug(page)}/route`)
+    await drawLine(page)
+    const drawn = await pointsOf(page)
+
+    await dragLine(page, { by: { x: -30, y: 80 }, steps })
+
+    await expect.poll(async () => (await pointsOf(page))[0].y).toBeGreaterThan(drawn[0].y)
+    const moved = await pointsOf(page)
+    const by = { x: moved[0].x - drawn[0].x, y: moved[0].y - drawn[0].y }
+    expect(by.x / by.y).toBeCloseTo(-30 / 80, 2)
+    expect(moved[1].x - drawn[1].x).toBeCloseTo(by.x, 6)
+    expect(moved[1].y - drawn[1].y).toBeCloseTo(by.y, 6)
+  })
+}
+
+test('a note’s pin grabbed by its edge moves, and a click on it still selects it', async ({ page }) => {
+  await page.goto(`./#/d/${await firstDungeonSlug(page)}/route`)
+  await page.getByRole('button', { name: 'Note', exact: true }).click()
+  const surface = (await page.getByTestId('draw-surface').boundingBox())!
+  await page.mouse.click(surface.x + surface.width * 0.5, surface.y + surface.height * 0.5)
+  await expect(pinsOn(page)).toHaveCount(1)
+  // Drops the tool and the selection the new note came with.
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Select', exact: true }).click()
+  await expect(pinsOn(page)).not.toHaveAttribute('data-selected')
+
+  const before = (await pinsOn(page).boundingBox())!
+  const edge = { x: before.x + 2, y: before.y + before.height / 2 }
+  await page.mouse.move(edge.x, edge.y)
+  await page.mouse.down()
+  await page.mouse.move(edge.x - 60, edge.y, { steps: 8 })
+  await page.mouse.up()
+
+  await expect.poll(async () => Math.round((await pinsOn(page).boundingBox())!.x - before.x)).toBe(-60)
+  await expect(pinsOn(page)).not.toHaveAttribute('data-selected')
+  await pinsOn(page).click()
+  await expect(pinsOn(page)).toHaveAttribute('data-selected', 'true')
 })

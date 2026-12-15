@@ -43,7 +43,9 @@ function Harness({
           onClick={() => {
             if (!drag.swallowClick()) onClick?.(id)
           }}
-        />
+        >
+          <span data-testid={`${id}-words`} />
+        </div>
       ))}
     </div>
   )
@@ -115,19 +117,37 @@ describe('useObjectDrag', () => {
     expect(screen.getByTestId('layer').dataset.dragging).toBe('')
   })
 
-  it('takes the pointer only once the drag is confirmed', () => {
-    const capture = vi.spyOn(Element.prototype, 'setPointerCapture')
+  /** The elements that take the pointer while `run` runs, in order. jsdom only lets us see them ask. */
+  const takers = (run: () => void) => {
+    const taken: (string | undefined)[] = []
+    const capture = vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(function (this: Element) {
+      taken.push((this as HTMLElement).dataset.testid)
+    })
     try {
-      render(<Harness onMove={() => {}} />)
-      const a = screen.getByTestId('a')
-      fireEvent.pointerDown(a, { clientX: 100, clientY: 200, pointerId: 1 })
-      fireEvent.pointerMove(a, { clientX: 102, clientY: 201, pointerId: 1, buttons: 1 })
-      expect(capture).not.toHaveBeenCalled()
-      fireEvent.pointerMove(a, { clientX: 140, clientY: 220, pointerId: 1, buttons: 1 })
-      expect(capture).toHaveBeenCalledTimes(1)
+      run()
     } finally {
       capture.mockRestore()
     }
+    return taken
+  }
+
+  it('holds the pointer from the press on what was pressed, and on the object once the drag is confirmed', () => {
+    // The browser aims the click at whatever holds the pointer: held by the object from the press, a
+    // click on something inside it would land on the object instead.
+    render(<Harness onMove={() => {}} />)
+    const words = screen.getByTestId('a-words')
+    expect(takers(() => fireEvent.pointerDown(words, { clientX: 100, clientY: 200, pointerId: 1 }))).toEqual(['a-words'])
+    expect(takers(() => fireEvent.pointerMove(words, { clientX: 102, clientY: 201, pointerId: 1, buttons: 1 }))).toEqual([])
+    expect(takers(() => fireEvent.pointerMove(words, { clientX: 140, clientY: 220, pointerId: 1, buttons: 1 }))).toEqual(['a'])
+    expect(takers(() => fireEvent.pointerMove(words, { clientX: 150, clientY: 220, pointerId: 1, buttons: 1 }))).toEqual([])
+  })
+
+  it('leaves the pointer alone for a press that can drag nothing', () => {
+    const { rerender } = render(<Harness />)
+    const a = screen.getByTestId('a')
+    expect(takers(() => fireEvent.pointerDown(a, { clientX: 100, clientY: 200, pointerId: 1 }))).toEqual([])
+    rerender(<Harness onMove={() => {}} />)
+    expect(takers(() => fireEvent.pointerDown(a, { clientX: 100, clientY: 200, pointerId: 1, button: 2 }))).toEqual([])
   })
 
   it('starts no drag from a button other than the primary', () => {
