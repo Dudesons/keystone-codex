@@ -261,6 +261,7 @@ describe('Pack outlines', () => {
 
 describe('Route overlay', () => {
   const shape: PullShape = {
+    id: 'third',
     index: 2,
     color: '#ff3eff',
     hull: [
@@ -1253,6 +1254,7 @@ describe('Raid markers', () => {
       .map((b) => b.getAttribute('data-clone')!)
     cleanup()
     const pulls: PullShape[] = [0, 1].map((index) => ({
+      id: String(index),
       index,
       color: '#ff3eff',
       hull: [

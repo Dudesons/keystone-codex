@@ -472,6 +472,8 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
       const hull = expandPolygon(convexHull(points), PULL_OUTLINE_PADDING)
       return [
         {
+          // A pull holding a mob is in the document, which gives each of its pulls an id.
+          id: pull.id!,
           index,
           color: toCssColor(pull.color),
           hull,

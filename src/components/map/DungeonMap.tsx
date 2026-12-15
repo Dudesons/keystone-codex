@@ -66,6 +66,8 @@ export interface PullMark {
 }
 
 export interface PullShape {
+  /** The pull's id in the route's document, which names it whatever a peer does to the list. */
+  id: string
   index: number
   color: string
   hull: Point[]
