@@ -72,6 +72,16 @@ Both `npc-ritual-chieftain` responses are also the pair behind the "Wowhead agre
 check: `270306` is the reference entry of `content/altar-of-fangs/`, and its English name here
 is what proves the two sources share an id space.
 
+## The class page
+
+`class-hunter.{en,fr}.html` hold the lines of `wowhead.com/hunter` and `wowhead.com/fr/hunter` that
+name the class (`g_pageInfo`) or link one of its specializations (`spells=-12.<class>.<spec>`), each
+line verbatim and the rest of the page left out: a page weighs over a megabyte. They feed
+`parseClassPage` (`scripts/text-icons.mjs`).
+
+The French page is the one that matters. Its introduction links *Beast Mastery* again, with another
+icon (`ability_hunter_beasttaming`), so only the *Specs* list may be read.
+
 ## Refreshing them
 
 ```bash

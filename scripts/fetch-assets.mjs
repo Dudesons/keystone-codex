@@ -23,6 +23,7 @@ import path from 'node:path'
 import { GENERATED_DIR, PUBLIC_DIR, WOWHEAD_LOCALES } from './config.mjs'
 import { collectSpellIds } from './spell-ids.mjs'
 import { idsToFetch, languageRefusal, mergeLabels, partitionResults } from './label-cache.mjs'
+import { downloadTo, fetchLocales, iconImage, pool } from './wowhead-fetch.mjs'
 import { buildNpcText, buildSpellText, parseNpcTooltip, parseTooltip } from './wowhead-tooltip.mjs'
 
 const FORCE = process.env.FORCE === '1'
@@ -31,71 +32,6 @@ const SPELL_CACHE = path.join(GENERATED_DIR, 'spells.json')
 const NPC_CACHE = path.join(GENERATED_DIR, 'npcs.json')
 const ICON_DIR = path.join(PUBLIC_DIR, 'icons')
 const PORTRAIT_DIR = path.join(PUBLIC_DIR, 'portraits')
-
-/** Runs `worker` over every item with a fixed-size pool. */
-async function pool(items, size, worker) {
-  const queue = [...items]
-  const results = []
-  await Promise.all(
-    Array.from({ length: Math.min(size, queue.length) }, async () => {
-      while (queue.length) {
-        const item = queue.shift()
-        try {
-          results.push(await worker(item))
-        } catch (err) {
-          results.push({ item, error: err.message })
-        }
-      }
-    }),
-  )
-  return results
-}
-
-async function fetchRetry(url, init, attempts = 3) {
-  let lastErr
-  for (let i = 0; i < attempts; i++) {
-    try {
-      const res = await fetch(url, init)
-      if (res.ok) return res
-      // 404 = the resource is gone for good, no point insisting.
-      if (res.status === 404) return null
-      lastErr = new Error(`HTTP ${res.status}`)
-    } catch (err) {
-      lastErr = err
-    }
-    await new Promise((r) => setTimeout(r, 300 * 2 ** i))
-  }
-  throw lastErr
-}
-
-/** One tooltip, parsed. `parse` is the whole difference between a spell and a creature. */
-async function fetchTooltip(kind, id, wowheadLocale, parse) {
-  const res = await fetchRetry(
-    `https://nether.wowhead.com/tooltip/${kind}/${id}?dataEnv=1&locale=${wowheadLocale}`,
-  )
-  return res ? parse(await res.json()) : null
-}
-
-/**
- * One id in every configured language, base language first.
- *
- * The base is fetched on its own and before the rest: without it there is nothing to build,
- * so there is no point spending a request per remaining locale. Returns null in that case.
- * The merging itself lives in wowhead-tooltip.mjs, where it is tested against captured
- * responses.
- */
-async function fetchLocales(kind, id, parse) {
-  const [baseLocale, ...others] = WOWHEAD_LOCALES
-
-  const base = await fetchTooltip(kind, id, baseLocale.wowhead, parse)
-  if (!base) return null
-
-  const entries = [{ lang: baseLocale.lang, tooltip: base }]
-  for (const { lang, wowhead } of others) {
-    entries.push({ lang, tooltip: await fetchTooltip(kind, id, wowhead, parse) })
-  }
-  return entries
-}
 
 async function fetchSpell(id) {
   const entries = await fetchLocales('spell', id, parseTooltip)
@@ -106,14 +42,6 @@ async function fetchSpell(id) {
 async function fetchNpc({ id, mdtName }) {
   const entries = await fetchLocales('npc', id, parseNpcTooltip)
   return entries ? { id, ...buildNpcText(id, mdtName, entries) } : { id, missing: true }
-}
-
-async function downloadTo(url, dest) {
-  if (!FORCE && fs.existsSync(dest)) return 'cached'
-  const res = await fetchRetry(url)
-  if (!res) return 'missing'
-  fs.writeFileSync(dest, Buffer.from(await res.arrayBuffer()))
-  return 'downloaded'
 }
 
 /**
@@ -237,7 +165,7 @@ async function main() {
   // --- Icons -------------------------------------------------------------
   const icons = [...new Set(Object.values(cache).map((s) => s.icon).filter(Boolean))]
   const iconResults = await pool(icons, CONCURRENCY, (icon) =>
-    downloadTo(`https://wow.zamimg.com/images/wow/icons/large/${icon}.jpg`, path.join(ICON_DIR, `${icon}.jpg`)),
+    downloadTo(iconImage(icon), path.join(ICON_DIR, `${icon}.jpg`), { force: FORCE }),
   )
   const iconsOk = iconResults.filter((r) => r === 'downloaded' || r === 'cached').length
   console.log(`Icons: ${iconsOk}/${icons.length}`)
@@ -248,6 +176,7 @@ async function main() {
     downloadTo(
       `https://wow.zamimg.com/modelviewer/live/webthumbs/npc/${id % 256}/${id}.webp`,
       path.join(PORTRAIT_DIR, `${id}.webp`),
+      { force: FORCE },
     ),
   )
   const portraitsOk = portraitResults.filter((r) => r === 'downloaded' || r === 'cached').length
