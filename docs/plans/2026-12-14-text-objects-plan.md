@@ -54,6 +54,7 @@ Read it first: it carries the decisions and their reasons, and this plan does no
 | `src/lib/mdt/__fixtures__/real-export-text.txt` | Create: the anonymised in-game export | 1 |
 | `src/lib/mdt/__fixtures__/README.md` | Modify: what the new fixture holds | 1 |
 | `src/lib/mdt/objects.test.ts` | Modify: the fixture guard (1); the encoder's tests (2) | 1, 2 |
+| `src/lib/mdt/codec.test.ts` | Modify: the new fixture re-encodes to the game's bytes | 1 |
 | `.claude/skills/testing/SKILL.md` | Modify: fixtures table (1); e2e list (3) | 1, 3 |
 | `src/lib/mdt/objects.ts` | Modify: `noteToLua`, `objectToLua`, `objectsToLua` | 2 |
 | `src/lib/mdt/useRouteDoc.test.tsx` | Modify: one integration `describe` | 2 |
@@ -70,7 +71,17 @@ realm. It stays in the session scratchpad and never enters the repository or a p
 **Files:**
 - Create: `src/lib/mdt/__fixtures__/real-export-text.txt`
 - Modify: `src/lib/mdt/__fixtures__/README.md`, `src/lib/mdt/objects.test.ts`,
-  `.claude/skills/testing/SKILL.md`
+  `src/lib/mdt/codec.test.ts`, `.claude/skills/testing/SKILL.md`
+
+**What the export holds.** Murder Row (`currentDungeonIdx` 160), one empty pull, three objects:
+
+| Key | Entry keys | `d` |
+| --- | --- | --- |
+| 1 | `tx`, `d`, `n` | 747.41…, -409.07…, 1, true, "pull this pack", "ff3030", 16, "CENTER", true |
+| 2 | `tx`, `d`, `n` | 685.51…, -320.93…, 1, true, "plain text", "ffffff", 12, "LEFT" |
+| 3 | `d`, `n` | 742.19…, -467.99…, 1, true, "plain note" |
+
+It has no rotation (`d[10]`), no inline colour and no icon tag.
 
 **Interfaces:**
 - Produces, in `objects.test.ts`:
@@ -128,8 +139,8 @@ function textFixture() {
   const dOf = (o: MdtObject) => asTable(entryOf(o).get('d'))!
   const notes = objects.filter((o): o is MdtNote => o.kind === 'note')
   const isText = (n: MdtNote) => entryOf(n).get('tx') === true
-  const styled = notes.find((n) => isText(n) && dOf(n).has(10))!
-  const plainText = notes.find((n) => isText(n) && dOf(n).get(9) !== true && !dOf(n).has(10))!
+  const styled = notes.find((n) => isText(n) && dOf(n).get(9) === true)!
+  const plainText = notes.find((n) => isText(n) && dOf(n).get(9) !== true)!
   const plainNote = notes.find((n) => !isText(n))!
   return { source, raw, objects, entryOf, dOf, styled, plainText, plainNote }
 }
@@ -137,22 +148,21 @@ function textFixture() {
 describe('real-export-text.txt — what the text tests rest on', () => {
   runText('holds a styled text, a text in the default style and a plain note', () => {
     const { styled, plainText, plainNote } = textFixture()
-    expect(styled, 'a text object with a rotation').toBeDefined()
-    expect(plainText, 'a text object with neither background nor rotation').toBeDefined()
+    expect(styled, 'a text object with a background').toBeDefined()
+    expect(plainText, 'a text object with no background').toBeDefined()
     expect(plainNote, 'a note with no tx').toBeDefined()
   })
 
-  runText('styles its styled text in every field PresetText.lua stores', () => {
-    const { styled, dOf } = textFixture()
+  runText('styles its styled text in every field but the rotation', () => {
+    const { styled, plainText, dOf } = textFixture()
     const d = dOf(styled)
     expect(d.get(6)).not.toBe('ffffff')
     expect(d.get(7)).not.toBe(12)
     expect(['CENTER', 'RIGHT']).toContain(d.get(8))
     expect(d.get(9)).toBe(true)
-    expect(typeof d.get(10)).toBe('number')
-    // An inline colour on part of the text, and an icon tag: both are plain text in `d[5]`.
-    expect(styled.text).toMatch(/\|c[0-9a-fA-F]{8}/)
-    expect(styled.text).toMatch(/\{[^{}]+\}/)
+    // Both texts are upright: MDT stores no angle for them. The encoder's tests add one.
+    expect(d.has(10)).toBe(false)
+    expect(dOf(plainText).has(10)).toBe(false)
   })
 
   runText('numbers its objects 1..n, as MDT writes them', () => {
@@ -165,15 +175,43 @@ describe('real-export-text.txt — what the text tests rest on', () => {
 })
 ```
 
-  If the export does not match, for example its default text carries `d[9] == false`, the guard
-  says which note is missing. Fix the selector in `textFixture`, not the assertion, and record the
-  real shape in the README.
+  In `src/lib/mdt/codec.test.ts`, after `In-game compatibility, with raid markers`, add the same
+  proof for this fixture. The encoder's tests rest on it: they compare an edited entry's bytes with
+  the source entry's, both encoded by `encodeCbor`.
+
+```ts
+/** The same proof for an export carrying MDT's text objects (`Modules/PresetText.lua:45-50`). */
+describe('In-game compatibility, with text objects', () => {
+  const fixture = path.join(__dirname, '__fixtures__', 'real-export-text.txt')
+  const raw = fs.existsSync(fixture) ? fs.readFileSync(fixture, 'utf8').trim() : ''
+  const run = raw ? it : it.skip
+
+  run('decodes a string exported from MDT', () => {
+    const decoded = decodeMdtString(raw)
+    expect(decoded.format).toBe('mdt2')
+    expect(decoded.deflate).toBe('raw')
+    // The fixture's own facts, recorded in `__fixtures__/README.md`.
+    const route = luaToRoute(decoded.table)
+    expect(route.name).toBe('text route')
+    expect(route.slug).toBe('murder-row')
+    expect(route.pulls).toHaveLength(1)
+    expect(route.objects).toHaveLength(3)
+  })
+
+  run("re-encodes CBOR byte for byte identical to the game's", () => {
+    const original = pako.inflateRaw(
+      Uint8Array.from(atob(raw.slice('!~MDT2~'.length)), (c) => c.charCodeAt(0)),
+    )
+    expect(toHex(encodeCbor(decodeMdtString(raw).table))).toBe(toHex(original))
+  })
+})
+```
 
 - [ ] **Step 6: Run the guard.**
 
-  Run: `export PATH="/c/Program Files/nodejs:$PATH"; npx vitest run src/lib/mdt/objects.test.ts --reporter=verbose`
+  Run: `export PATH="/c/Program Files/nodejs:$PATH"; npx vitest run src/lib/mdt/objects.test.ts src/lib/mdt/codec.test.ts --reporter=verbose`
 
-  Expected: PASS. The three new tests run, none is skipped, and the output is clean.
+  Expected: PASS. The five new tests run, none is skipped, and the output is clean.
 
 - [ ] **Step 7: Run the whole codec suite on the new fixture's neighbours.**
 
@@ -190,12 +228,12 @@ describe('real-export-text.txt — what the text tests rest on', () => {
       lists each object of the `objects` table with its kind and its `d`, its texts quoted.
   - **`.claude/skills/testing/SKILL.md`:** add a row to the "Testing what needs a WoW install"
     table:
-    `| src/lib/mdt/__fixtures__/real-export-text.txt | objects.ts, useRouteDoc.ts, e2e/text-objects.spec.ts | MDT's text objects as the game stores them — tx, and colour, size, alignment, background and rotation in d[6..10] — and the only proof an edit made here keeps them |`
+    `| src/lib/mdt/__fixtures__/real-export-text.txt | objects.ts, useRouteDoc.ts, e2e/text-objects.spec.ts | MDT's text objects as the game stores them — tx, and colour, size, alignment and background in d[6..9] — and the only proof an edit made here keeps them |`
 
 - [ ] **Step 9: Commit.**
 
 ```bash
-git add src/lib/mdt/__fixtures__/real-export-text.txt src/lib/mdt/__fixtures__/README.md src/lib/mdt/objects.test.ts .claude/skills/testing/SKILL.md
+git add src/lib/mdt/__fixtures__/real-export-text.txt src/lib/mdt/__fixtures__/README.md src/lib/mdt/objects.test.ts src/lib/mdt/codec.test.ts .claude/skills/testing/SKILL.md
 git commit   # subject: "Add a real MDT export carrying text objects"
 ```
 
@@ -267,11 +305,13 @@ describe('objectsToLua — an edited MDT text object, from a real export', () =>
   runText('keeps a rewritten text object’s style, and rewrites only its text', () => {
     const { source, objects, entryOf, styled } = textFixture()
     const before = entryOf(styled)
-    const rewritten = { ...styled, text: 'rewritten {skull}' }
+    // An inline colour and an icon tag are characters of the text, and go out as they are.
+    const text = '|cff00ff00rewritten|r {skull}'
+    const rewritten = { ...styled, text }
 
     const out = objectsToLua(source, objects.map((o) => (o === styled ? rewritten : o)))
     const entry = emittedAt(out, styled)
-    expect(asTable(entry.get('d'))!.get(5)).toBe('rewritten {skull}')
+    expect(asTable(entry.get('d'))!.get(5)).toBe(text)
 
     const restored = new Map(entry).set('d', new Map(asTable(entry.get('d'))!).set(5, asTable(before.get('d'))!.get(5)!))
     expect(toHex(encodeCbor(restored))).toBe(toHex(encodeCbor(before)))
@@ -286,6 +326,25 @@ describe('objectsToLua — an edited MDT text object, from a real export', () =>
     expect(entry.get('tx')).toBe(true)
     expect([...entry.keys()]).toEqual([...before.keys()])
     expect([...asTable(entry.get('d'))!.keys()]).toEqual([...asTable(before.get('d'))!.keys()])
+  })
+
+  runText.each([
+    ['with a background', 'styled'],
+    ['without one', 'plainText'],
+  ] as const)('keeps the rotation of a moved text %s', (_, pick) => {
+    // The fixture's texts are upright, so the angle is added here, where MDT stores it: `d[10]`, in
+    // whole degrees (`Modules/PresetText.lua:45-50`). With no background, `d[9]` is missing and
+    // the key stands past a gap.
+    const fixture = textFixture()
+    const text = fixture[pick]
+    const before = fixture.entryOf(text)
+    const beforeD = fixture.dOf(text).set(10, 30)
+
+    const out = objectsToLua(fixture.source, fixture.objects.map((o) => (o === text ? translateObject(text, by) : o)))
+    const d = asTable(emittedAt(out, text).get('d'))!
+    expect(emittedAt(out, text)).not.toBe(before)
+    expect(d.get(10)).toBe(30)
+    expect([...d.keys()]).toEqual([...beforeD.keys()])
   })
 
   runText('keeps a moved plain note a plain note', () => {
@@ -346,7 +405,7 @@ describe('objectsToLua — an edited MDT text object, from a real export', () =>
   Run: `export PATH="/c/Program Files/nodejs:$PATH"; npx vitest run src/lib/mdt/objects.test.ts --reporter=verbose`
 
   Expected: FAIL. The two "keeps" tests on text objects fail on `entry.get('tx')` (undefined). The
-  bytes tests fail on the hex comparison. The "adds nothing" test fails on the keys. The
+  bytes tests fail on the hex comparison. The two rotation tests fail on `d.get(10)` (undefined). The "adds nothing" test fails on the keys. The
   "plain note" test may fail on key order, since MDT's own order can differ from `n, d`. The
   "by reference", "source" and "stroke" tests pass already: they guard what the change must not
   break. Note which fail, and why.
@@ -564,12 +623,12 @@ const SLUG = (() => {
   return dungeons.find((d) => d.mdtIndex === mdtIndex)!.slug
 })()
 
-/** The notes as the map lists them, and which pin is the styled text: the one MDT rotated. */
+/** The notes as the map lists them, and which pin is the styled text: the one with a background. */
 const ENTRIES = TABLE.get('objects') as LuaTable
 const NOTES = luaToObjects(TABLE).filter((o): o is MdtNote => o.kind === 'note')
 const entryOf = (n: MdtNote) => ENTRIES.get(n.from!) as LuaTable
 const dOf = (entry: LuaTable) => entry.get('d') as LuaTable
-const STYLED = NOTES.findIndex((n) => entryOf(n).get('tx') === true && dOf(entryOf(n)).has(10))
+const STYLED = NOTES.findIndex((n) => entryOf(n).get('tx') === true && dOf(entryOf(n)).get(9) === true)
 
 async function importString(page: Page, slug: string, mdt: string) {
   await page.goto(`./#/d/${slug}/route`)
@@ -586,7 +645,7 @@ async function copiedMdt(page: Page) {
 }
 
 test('a text object dragged here leaves in the MDT string with its flags and style', async ({ page }) => {
-  expect(STYLED, 'the export should carry a rotated text object').toBeGreaterThanOrEqual(0)
+  expect(STYLED, 'the export should carry a styled text object').toBeGreaterThanOrEqual(0)
   await importString(page, SLUG, EXPORT)
   await expect(page.locator('[data-testid^="note-pin-"]')).toHaveCount(NOTES.length)
 
@@ -608,15 +667,15 @@ test('a text object dragged here leaves in the MDT string with its flags and sty
   const before = (await pin.boundingBox())!
   await page.mouse.move(before.x + 10, before.y + 10)
   await page.mouse.down()
-  await page.mouse.move(before.x + 90, before.y + 50, { steps: 8 })
+  await page.mouse.move(before.x - 70, before.y + 50, { steps: 8 })
   await page.mouse.up()
-  await expect.poll(async () => (await pin.boundingBox())!.x).toBeGreaterThan(before.x + 40)
+  await expect.poll(async () => (await pin.boundingBox())!.x).toBeLessThan(before.x - 40)
 
   const source = dOf(entryOf(NOTES[STYLED]))
   const out = decodeMdtString(await copiedMdt(page)).table.get('objects') as LuaTable
   const entry = [...out.values()]
     .map((v) => v as LuaTable)
-    .find((e) => e.get('tx') === true && dOf(e).get(10) === source.get(10) && dOf(e).get(5) === source.get(5))
+    .find((e) => e.get('tx') === true && dOf(e).get(5) === source.get(5))
   expect(entry, 'the dragged text should leave as a text object').toBeDefined()
   const d = dOf(entry!)
   expect([...d.keys()]).toEqual([...source.keys()])
@@ -625,7 +684,8 @@ test('a text object dragged here leaves in the MDT string with its flags and sty
 })
 ```
 
-  The line is drawn near the map's bottom-left corner so that it lies away from the text. If the
+  The line is drawn near the map's bottom-left corner so that it lies away from the text, which
+  stands near the right edge: that is also why the drag goes left. If the
   pin of `STYLED` lies there, or outside the window at 1280 × 720, move `start`: the pin must stay
   free to grab. That is a fact about the fixture, checked by eye on the first run.
 

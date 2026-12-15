@@ -131,12 +131,17 @@ field, this rule is where to extend.
 
 ## Testing
 
-**A real export.** Damien exports one route from MDT, holding at least:
+**A real export.** Damien exports one route from MDT, holding:
 
-- **a styled text,** with a colour other than white, a size other than 12, centre or right
-  alignment, a background, a rotation, an inline colour on part of its text, and an icon tag;
+- **a styled text,** with a colour other than white, a size other than 12, centre alignment and a
+  background;
 - **a text left in the default style,** which shows the keys MDT leaves out;
 - **a plain note.**
+
+Its texts are upright, and carry neither an inline colour nor an icon tag. A unit test adds
+`d[10]` to the real entries, so the copy is proved to keep a rotation, with a background and
+without one. An inline colour and an icon tag are characters of `d[5]`, which is copied or
+rewritten whole. The in-game check covers all three.
 
 The export is anonymised in place by `scripts/patch-fixture-name.mjs` and committed as
 `src/lib/mdt/__fixtures__/real-export-text.txt`. A hand-written `tx` entry would only test our
@@ -147,14 +152,16 @@ reading of `PresetText.lua`.
 - a moved text object changes `d[1]` and `d[2]` only; every other key and field is the source's;
 - a rewritten text changes `d[5]` only;
 - a moved default-style text gains no key: no `d[9]`, no `d[10]`;
+- a moved text keeps the rotation in `d[10]`, whether or not it has a background in `d[9]`;
 - the entries nobody touched are still handed back by reference;
 - the source table is unchanged after the export;
 - a moved plain note keeps `n` and its five fields;
 - a created note is still `{ n, d[1..5] }` (the existing test stays).
 
-**Codec**, in the same file or in `codec.test.ts`: an edited text object's entry, encoded to
-CBOR, equals the source entry's own bytes with only the position's numbers changed. This proves
-the copy keeps MDT's own bytes for every field we do not write.
+**Codec**, in `codec.test.ts`: the fixture re-encodes to the game's own bytes. Then, in
+`objects.test.ts`: an edited text object's entry, encoded to CBOR, equals the source entry's own
+bytes with only the position's numbers changed. This proves the copy keeps MDT's own bytes for
+every field we do not write.
 
 **Integration**, in `useRouteDoc.test.tsx`:
 
@@ -185,7 +192,8 @@ No e2e spec imports from `src/lib/` yet. The plan checks that Playwright's trans
 
 The pull request body lists it. The tests prove serialisation, not acceptance by the client.
 
-1. In MDT, import `real-export-text.txt`'s string, or a route of your own with a styled text.
+1. In MDT, build a route with two texts: one styled and rotated, with a coloured word and an icon,
+   and one in the default style. Export it.
 2. Import that same string here. Draw a line to adopt the objects, until #106 lands. Then move the
    styled text and rewrite the default one.
 3. Copy the MDT string and import it in MDT. Both texts should keep their style, with the first at
