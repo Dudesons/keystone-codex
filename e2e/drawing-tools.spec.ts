@@ -68,12 +68,12 @@ async function drawLine(page: Page) {
   await page.mouse.up()
 }
 
-/** The first stroke's handle, which is there under Select and Erase. */
-const handleOf = (page: Page) => page.locator('[data-testid="stroke-0"] > [data-hit]')
-
-/** A point of the first stroke's handle with nothing over it: a mob drawn on top would take the press. */
-async function gripOf(page: Page) {
-  const grip = await handleOf(page).evaluate((handle) => {
+/** Moves the first stroke on the map with the Select tool, by default right and down. */
+async function dragStroke(page: Page, { by = { x: 90, y: 45 }, steps = 8 } = {}) {
+  // Under Select the line is a handle. Grab it where nothing sits over it: a mob drawn on top would
+  // take the press instead.
+  await page.getByRole('button', { name: 'Select', exact: true }).click()
+  const grip = await page.locator('[data-testid="stroke-0"] > [data-hit]').evaluate((handle) => {
     const line = handle as SVGPolylineElement
     for (let i = 1; i < 20; i += 1) {
       const at = line.getPointAtLength((line.getTotalLength() * i) / 20).matrixTransform(line.getScreenCTM()!)
@@ -82,37 +82,9 @@ async function gripOf(page: Page) {
     return null
   })
   expect(grip, 'some point of the line should be free to grab').not.toBeNull()
-  return grip!
-}
-
-/**
- * Zooms the map in on the first stroke, under Select. A drag is confirmed by a move its handle hears,
- * once the hand has gone 4 px. At the map's first zoom the handle is itself about 4 px wide, so a drag
- * across the stroke has left it by then, and nothing moves.
- */
-async function zoomOnStroke(page: Page) {
-  const widthOnScreen = () =>
-    handleOf(page).evaluate((handle) => {
-      const line = handle as SVGPolylineElement
-      return Number(line.getAttribute('stroke-width')) * line.getScreenCTM()!.a
-    })
-  const grip = await gripOf(page)
-  await page.mouse.move(grip.x, grip.y)
-  for (let i = 0; i < 8; i += 1) {
-    const before = await widthOnScreen()
-    await page.mouse.wheel(0, -100)
-    await expect.poll(widthOnScreen).toBeGreaterThan(before)
-  }
-}
-
-/** Moves the first stroke on the map with the Select tool, right and down, zooming in on it first if asked. */
-async function dragStroke(page: Page, { zoom = false } = {}) {
-  await page.getByRole('button', { name: 'Select', exact: true }).click()
-  if (zoom) await zoomOnStroke(page)
-  const grip = await gripOf(page)
-  await page.mouse.move(grip.x, grip.y)
+  await page.mouse.move(grip!.x, grip!.y)
   await page.mouse.down()
-  await page.mouse.move(grip.x + 90, grip.y + 45, { steps: 8 })
+  await page.mouse.move(grip!.x + by.x, grip!.y + by.y, { steps })
   await page.mouse.up()
 }
 
@@ -212,10 +184,9 @@ test('an imported stroke is moved and an imported note erased with no edit befor
   const pins = await pinsOn(page).count()
   const before = await pointsOf(page)
 
-  await dragStroke(page, { zoom: true })
+  await dragStroke(page)
   await expect.poll(async () => (await pointsOf(page))[0].x).toBeGreaterThan(before[0].x)
   const moved = await pointsOf(page)
-  await page.getByTitle('Fit').click()
   await page.getByRole('button', { name: 'Erase', exact: true }).click()
   await pinsOn(page).first().click()
   await expect(pinsOn(page)).toHaveCount(pins - 1)
@@ -274,4 +245,50 @@ test('a line one browser deletes while the other moves it comes back where it wa
   }
 
   await moverContext.close()
+})
+
+// At the zoom the map opens at, a line's handle is about 4 px wide on screen: the hand is off it
+// before it has gone the 4 px that tell a drag from a click.
+for (const [hand, steps] of [
+  ['slow', 60],
+  ['fast', 1],
+] as const) {
+  test(`a line dragged across itself by a ${hand} hand moves, at the zoom the map opens at`, async ({ page }) => {
+    await page.goto(`./#/d/${await firstDungeonSlug(page)}/route`)
+    await drawLine(page)
+    const drawn = await pointsOf(page)
+
+    await dragStroke(page, { by: { x: -30, y: 80 }, steps })
+
+    await expect.poll(async () => (await pointsOf(page))[0].y).toBeGreaterThan(drawn[0].y)
+    const moved = await pointsOf(page)
+    const by = { x: moved[0].x - drawn[0].x, y: moved[0].y - drawn[0].y }
+    expect(by.x / by.y).toBeCloseTo(-30 / 80, 2)
+    expect(moved[1].x - drawn[1].x).toBeCloseTo(by.x, 6)
+    expect(moved[1].y - drawn[1].y).toBeCloseTo(by.y, 6)
+  })
+}
+
+test('a note’s pin grabbed by its edge moves, and a click on it still selects it', async ({ page }) => {
+  await page.goto(`./#/d/${await firstDungeonSlug(page)}/route`)
+  await page.getByRole('button', { name: 'Note', exact: true }).click()
+  const surface = (await page.getByTestId('draw-surface').boundingBox())!
+  await page.mouse.click(surface.x + surface.width * 0.5, surface.y + surface.height * 0.5)
+  await expect(pinsOn(page)).toHaveCount(1)
+  // Drops the tool and the selection the new note came with.
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Select', exact: true }).click()
+  await expect(pinsOn(page)).not.toHaveAttribute('data-selected')
+
+  const before = (await pinsOn(page).boundingBox())!
+  const edge = { x: before.x + 2, y: before.y + before.height / 2 }
+  await page.mouse.move(edge.x, edge.y)
+  await page.mouse.down()
+  await page.mouse.move(edge.x - 60, edge.y, { steps: 8 })
+  await page.mouse.up()
+
+  await expect.poll(async () => Math.round((await pinsOn(page).boundingBox())!.x - before.x)).toBe(-60)
+  await expect(pinsOn(page)).not.toHaveAttribute('data-selected')
+  await pinsOn(page).click()
+  await expect(pinsOn(page)).toHaveAttribute('data-selected', 'true')
 })
