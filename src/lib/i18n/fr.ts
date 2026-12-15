@@ -245,6 +245,7 @@ export const fr: Dictionary = {
   'route.copySeveral': 'Copier plusieurs…',
   'route.addPull': '+ Pull',
   'route.pulls': 'PULLS · {n}',
+  'route.selectSeveral': 'Sélectionner plusieurs',
   'route.emptyPull': 'vide — clique un pack sur la carte',
   'route.briefing': '▸ Briefing',
   'route.hide': '▾ Masquer',
@@ -257,7 +258,7 @@ export const fr: Dictionary = {
   'route.mergeDown': 'Fusionner vers le bas',
   'route.clearPull': 'Effacer le pull',
   'route.hint':
-    'Clique un pack sur la carte pour l’ajouter au pull sélectionné. Ctrl+clic ne vise qu’un seul mob. Cliquer à nouveau retire.',
+    'Clique un pack sur la carte pour l’ajouter au pull courant. Ctrl+clic ne vise qu’un seul mob. Cliquer à nouveau retire. Dans la liste, Ctrl+clic et Shift+clic sélectionnent plusieurs pulls.',
   'route.import': 'IMPORTER',
   'route.importPlaceholder': 'Colle ici une string MDT (!~MDT2~… ou format legacy)',
   'route.importAction': 'Importer',

@@ -28,6 +28,7 @@ import { useRouteDoc } from '../lib/mdt/useRouteDoc'
 import { PULL_OUTLINE_PADDING, convexHull, expandPolygon, toPixels, type Point } from '../lib/geometry'
 import { useI18n } from '../lib/i18n/context'
 import { parseFocus } from '../lib/tips'
+import { currentOf, withinRoute } from '../lib/pullSelection'
 import type { CloneRef, Enemy } from '../lib/types'
 
 /**
@@ -122,7 +123,8 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
   const [selectedPack, setSelectedPack] = useState<number | null>(null)
   const [hoveredNpc, setHoveredNpc] = useState<number | null>(null)
   const [focusNpc, setFocusNpc] = useState<number | null>(null)
-  const [currentPull, setCurrentPull] = useState(0)
+  /** The pulls last selected, in click order. Local, as the brush is: a peer selects their own. */
+  const [lastSelection, setSelection] = useState<number[]>([0])
   const [hoveredPull, setHoveredPull] = useState<number | null>(null)
 
   /** The mob the route tab's left column shows. Kept when the cursor leaves the map, so the
@@ -169,6 +171,15 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
     canUndo,
     canRedo,
   } = useRouteDoc(slug, lookup.dungeon.mdtIndex)
+
+  /** What of it the route still has: a peer can delete a pull it names. */
+  const selection = withinRoute(lastSelection, route.pulls.length)
+  /** The pull a mob clicked on the map goes to. */
+  const currentPull = currentOf(selection)
+
+  /** Joining or leaving a session can put another route on screen, where the other pulls selected
+      would be whichever ones sit at the same places. */
+  const keepCurrentPull = useCallback(() => setSelection((s) => s.slice(-1)), [])
 
   // `undefined` outside a session, the same guard `onCursorMove` uses below: a solo session
   // must publish nothing.
@@ -343,12 +354,21 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
     setSelectedObject(null)
   }, [tool])
 
+  const handleJoinRoom = useCallback(
+    (code: string, as: 'host' | 'guest') => {
+      keepCurrentPull()
+      joinRoom(code, as)
+    },
+    [joinRoom, keepCurrentPull],
+  )
+
   // A session that just ended must not offer its room right back — whether left from the
   // panel or from the relay notice, both go through here.
   const handleLeaveRoom = useCallback(() => {
+    keepCurrentPull()
     setDeclined(room)
     leaveRoom()
-  }, [leaveRoom, room])
+  }, [leaveRoom, room, keepCurrentPull])
 
   const selectedMob = npcId ? Number(npcId) : null
   const hasRoute = route.pulls.some((p) => p.clones.length > 0)
@@ -693,7 +713,7 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
                     }
                   : null
               }
-              onPullClick={setCurrentPull}
+              onPullClick={(i) => setSelection([i])}
               focus={focus}
               showPackOutlines
               cursors={collab.status === 'off' ? undefined : collab.peers}
@@ -744,8 +764,8 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
                 actions={actions}
                 routeList={routeList}
                 listActions={listActions}
-                currentPull={currentPull}
-                onCurrentPullChange={setCurrentPull}
+                selection={selection}
+                onSelectionChange={setSelection}
                 hoveredPull={hoveredPull}
                 onHoverPull={setHoveredPull}
                 onFocusMob={(id) => {
@@ -754,7 +774,7 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
                 }}
                 onHoverMob={handleHoverMob}
                 collab={collab}
-                onJoinRoom={joinRoom}
+                onJoinRoom={handleJoinRoom}
                 onLeaveRoom={handleLeaveRoom}
                 onResumeRoom={resumeRoom}
                 onSetIdentity={setIdentity}

@@ -247,6 +247,7 @@ export const en = {
   'route.copySeveral': 'Copy several…',
   'route.addPull': '+ Pull',
   'route.pulls': 'PULLS · {n}',
+  'route.selectSeveral': 'Select several',
   'route.emptyPull': 'empty — click a pack on the map',
   'route.briefing': '▸ Briefing',
   'route.hide': '▾ Hide',
@@ -259,7 +260,7 @@ export const en = {
   'route.mergeDown': 'Merge down',
   'route.clearPull': 'Clear pull',
   'route.hint':
-    'Click a pack on the map to add it to the selected pull. Ctrl+click targets a single mob. Clicking again removes it.',
+    'Click a pack on the map to add it to the current pull. Ctrl+click targets a single mob. Clicking again removes it. In the list, Ctrl+click and Shift+click select several pulls.',
   'route.import': 'IMPORT',
   'route.importPlaceholder': 'Paste an MDT string here (!~MDT2~… or legacy format)',
   'route.importAction': 'Import',
