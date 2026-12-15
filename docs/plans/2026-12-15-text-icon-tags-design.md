@@ -40,7 +40,10 @@ Read at `ptr-12.2`, in `Modules/PresetTextIcons.lua` unless another file is name
 
 ## Choices made with Damien
 
-- **Every kind the picker offers is drawn.** That adds 205 images, 393 KB, to `public/icons/`.
+- **Every kind the picker offers is drawn.** That adds 205 images, 393 KB, to `public/icons/`. They
+  are Blizzard's, and Wowhead's terms forbid automated downloads. The 663 icons already there stand
+  on the same footing: the risk is not new, but this adds to it. Damien took it knowingly, over a
+  version without the images.
 - **The three role icons are drawn here,** as the raid markers were for #88. MDT takes its own from
   the game's interface art, which the repository does not hold.
 - **A tag the site cannot draw stays as text,** where MDT shows a question mark for a spell: the id
@@ -123,7 +126,7 @@ it lacks. `npm run data` runs it after `fetch:assets`.
 - **MDT's English class name is checked against the page's,** and every language must list the same
   specializations. A disagreement stops the script.
 - **An entry is never dropped.** A spell MDT takes out of its picker still stands in older routes.
-- **Only what is missing is fetched,** unless `FORCE=1`. If anything fails, nothing is written.
+- **Only what is missing is fetched,** unless `FORCE=1`. If anything fails, the table is not written.
 
 ### 5. An icon is a square of one `em`, with a name
 
