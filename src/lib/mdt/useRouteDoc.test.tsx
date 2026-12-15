@@ -12,7 +12,7 @@ import * as decoding from 'lib0/decoding'
 import * as encoding from 'lib0/encoding'
 import * as syncProtocol from 'y-protocols/sync'
 import { Awareness } from 'y-protocols/awareness'
-import { messageSync } from 'y-websocket'
+import { messageSync, WebsocketProvider } from 'y-websocket'
 import * as Y from 'yjs'
 import { loadDungeon } from '../codex'
 import { cloneKey, dungeonList, getLookup } from '../data'
@@ -214,6 +214,29 @@ function updatesDuring(edit: () => void): number {
     broadcast.unsubscribe(channel, listener)
   }
   return updates
+}
+
+/**
+ * A bare document in the room joined last, connected the way the app's peers are: a real
+ * `WebsocketProvider` on the URL the hook dialled, whose socket is silent, so it meets the others
+ * over the same in-process channel. No hook sits on top of it, so it shows what a peer's document
+ * holds, which the hook's own reading hides. `close` ends the provider and the `Awareness` timer it
+ * leaves running: see 'destroys the awareness instance when a session ends, not just the socket'.
+ */
+function bareDocInRoom(): { doc: Y.Doc; routeKeys: () => string[]; close: () => void } {
+  const url = SilentSocket.instances.at(-1)!.url.split('?')[0]
+  const room = url.slice(url.lastIndexOf('/') + 1)
+  const doc = new Y.Doc()
+  const provider = new WebsocketProvider(url.slice(0, url.lastIndexOf('/')), room, doc)
+  return {
+    doc,
+    routeKeys: () => [...doc.getMap('route').keys()],
+    close: () => {
+      provider.destroy()
+      provider.awareness.destroy()
+      doc.destroy()
+    },
+  }
 }
 
 /**
@@ -2463,6 +2486,45 @@ describe('An import racing a peer’s first edit', () => {
         expect(guest.markers).toEqual(host.markers)
       },
     )
+  })
+
+  it('drops the racing edit when the same peer imported the replaced preset', () => {
+    // A tag of the client id alone would be the host's for both of its imports, so the guest's
+    // marker, read from the first, would be taken for one read from the second.
+    editAtOnce(
+      'RACEOWN',
+      (actions) => void actions.importRoute(before),
+      (actions) => void actions.importRoute(after),
+      (actions) => actions.setMarker(c, 7),
+      (host, guest) => {
+        expect(host.markers).toEqual({ [keyB]: 2 })
+        expect(guest.markers).toEqual(host.markers)
+      },
+    )
+  })
+
+  it.each([
+    ['an import', 'RACEFORGETIMP', (actions: RouteActions): void => void actions.importRoute(after)],
+    ['a reset', 'RACEFORGETRES', (actions: RouteActions): void => actions.reset()],
+  ] as const)('leaves no adopted container in the room after %s', (_, room, replace) => {
+    const { result, unmount } = mount()
+    act(() => result.current.joinRoom(room, 'host'))
+    const bare = bareDocInRoom()
+    try {
+      act(() => void result.current.actions.addObject(aNote()))
+      act(() => result.current.actions.setMarker(c, 7))
+      const adoptedKeys = (prefix: string) => bare.routeKeys().filter((key) => key.startsWith(`${prefix}@`))
+      // Asserted first: a document that never heard of the edits would pass the checks below.
+      expect(adoptedKeys('objects')).toHaveLength(1)
+      expect(adoptedKeys('markers')).toHaveLength(1)
+
+      act(() => replace(result.current.actions))
+      expect(adoptedKeys('objects')).toEqual([])
+      expect(adoptedKeys('markers')).toEqual([])
+    } finally {
+      bare.close()
+      unmount()
+    }
   })
 
   runBothFixtures('leaves nothing of an imported route when the racing peer resets it', () => {

@@ -27,6 +27,9 @@ export function newParticipant(browser: Browser, viewport?: ViewportSize) {
  *
  * The socket, the relay and every message are real. Only the delivery is late, as on a slow network.
  * Call it before the page opens its session: it sees only the sockets opened after it.
+ *
+ * `release` returns how many messages it let through: zero says the gate held nothing, so a test
+ * that relies on the delay can tell that it never happened.
  */
 export async function gateRelay(page: Page) {
   let waiting: (() => void)[] | null = null
@@ -48,6 +51,7 @@ export async function gateRelay(page: Page) {
       const messages = waiting ?? []
       waiting = null
       for (const send of messages) send()
+      return messages.length
     },
   }
 }

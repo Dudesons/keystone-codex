@@ -131,14 +131,19 @@ test('an import wins over a first marker set at the same moment in another brows
   await page.getByRole('button', { name: 'Star', exact: true }).click()
   await page.locator(`[data-clone="${await unmarkedBlip(page)}"]`).click()
   await expect(markersOn(page)).toHaveCount(Object.keys(MARKERS).length + 1)
+  // The marker is held back: the importer has not heard of it.
+  await expect(markersOn(importer)).toHaveCount(Object.keys(MARKERS).length)
 
   await pasteString(importer, DRAWN)
   await expect(drawingsOn(importer)).toHaveCount(DRAWINGS)
-  // The import is still held back, so the two edits are concurrent.
+  // The import is held back too: the host has not heard of it either.
   await expect(drawingsOn(page)).toHaveCount(0)
 
-  markerGate.release()
-  importerGate.release()
+  // Each gate held something. These checks show that neither browser had heard of the other's edit
+  // when it made its own, as far as what is on screen can show it. They do not show that the edits
+  // were concurrent in Y.js, which the unit tests cover.
+  expect(markerGate.release()).toBeGreaterThan(0)
+  expect(importerGate.release()).toBeGreaterThan(0)
 
   // The import has reached the first browser. Messages keep their order, so once the name given
   // after it reaches the second, the marker set before it has too. Without that, the second browser

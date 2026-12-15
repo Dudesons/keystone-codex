@@ -33,10 +33,10 @@ Reproduced three ways:
 `objects` and `markers` become families of keys: `objects@<tag>` and `markers@<tag>`, where the tag
 names the `source` the container was read from.
 
-The tag is `${client}:${clock}`, the Y.js id of the item that holds `source`, or `''` on a route that
-was never imported nor reset. Every `root.set('source', …)` creates an item, so every import changes
-the tag, even an import of the same string, and the tag is the same on every peer. Nothing that writes
-`source` has to maintain it.
+The tag is `${client}:${clock}`, the Y.js id of the item that holds `source`, or `''` when the
+document holds no `source`: a route never imported, reset or reopened from storage. Every
+`root.set('source', …)` creates an item, so every import changes the tag, even an import of the same
+string, and the tag is the same on every peer. Nothing that writes `source` has to maintain it.
 
 `reset` sets `source` to `''` instead of deleting it, so a reset changes the tag too. `decodeSource`
 already reads an empty string as no preset. Deleting `source` would leave the tag at `''` before and
@@ -96,6 +96,9 @@ adoption that follows a race.
   object and marker edits until the first reloads. This lasts as long as a session open across a
   deploy. The document itself is never stored (`openDoc` rebuilds it from the MDT string), so nothing
   needs migrating.
+- **A guest that edits before its first sync with the room.** It joins with an empty document, so
+  its container is read from no `source`: once the room's `source` arrives, the edit is not shown.
+  Before this change it could replace everyone's objects or markers.
 
 ## Testing
 
@@ -110,6 +113,9 @@ adoption that follows a race.
   - A reset racing a first edit on an imported route leaves no object and no marker.
   - The sequential re-import tests and #97's undo tests pass unchanged. The concurrent undo tests
     cover `undoMayDelete` under the new keys.
+  - The tag's clock: a host that imports twice, racing its second import, still drops the edit.
+  - The cleanup: a bare document in the room holds no `objects@…` nor `markers@…` key after an
+    import or a reset.
 - **End-to-end, `e2e/markers.spec.ts`**: the Murder Row scenario above.
   - Both browsers show the new preset's drawings and no marker, and so does a third that imports the
     copied string.
@@ -118,6 +124,8 @@ adoption that follows a race.
     only their delivery is late, so this is no mock. Damien agreed to it on 2026-12-15.
   - The guest shows no marker before the merge either. The scenario therefore waits for a later change
     of the host's to reach the guest before it checks, or it would pass without testing anything.
+  - Each gate lets through at least one message, and the importer still shows the earlier markers
+    when it pastes: the delay happened.
 
 ## Files
 
