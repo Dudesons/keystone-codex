@@ -253,6 +253,11 @@ object, and *Delete all drawings* removes every stroke and note at once, everyon
 selection and the tool. Undo takes back markers and drawings only: what happens to a pull — the pull menu's
 entries, *Clear pull* included, like deleting and moving a pull — is not undone.
 
+A text made with MDT's *Text* tool shows as it does in game: its colour, size, alignment, background and
+rotation, with the parts coloured by `|cffRRGGBB…|r`. *Select* moves it and rewrites its words, colour codes
+included. It keeps its style on the way back to MDT, where the style is set. A text left empty is deleted, as
+in MDT. An icon tag such as `{skull}` shows as it is written.
+
 Every route is saved to `localStorage`, each under its own key, encoded as an MDT string — that
 format already carries everything, drawings and notes included, so what an imported route drew
 comes back out on re-export whether you touched it or not. A route saved before the list existed

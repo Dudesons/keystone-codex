@@ -8,6 +8,7 @@ import { MAP_SCALE, toMdtCoords, toPixels } from '../geometry'
 import { decodeMdtString } from './string'
 import {
   arrowAngle,
+  isTextObject,
   luaToObjects,
   MDT_ARROW_DEFAULTS,
   MDT_STROKE_DEFAULTS,
@@ -111,6 +112,66 @@ describe('luaToObjects — notes, from a real export', () => {
     const hidden = objects.get(1) as LuaTable
     ;((hidden.get('d') as LuaTable)).set(4, false)
     expect(luaToObjects(table)).toHaveLength(4)
+  })
+})
+
+describe('luaToObjects — the style of a text object, from a real export', () => {
+  /** The style read once `edit` has changed the styled text's real `d`. */
+  const styleAfter = (edit: (d: LuaTable) => void) => {
+    const { source, styled, dOf } = textFixture()
+    edit(dOf(styled))
+    const read = luaToObjects(source).find((o) => o.from === styled.from)!
+    return read.kind === 'note' ? read.style : undefined
+  }
+
+  runText('reads what the author set', () => {
+    expect(textFixture().styled.style).toEqual({
+      color: 'ff3030',
+      size: 16,
+      align: 'center',
+      background: true,
+      rotation: 0,
+    })
+  })
+
+  runText('reads MDT’s default style', () => {
+    expect(textFixture().plainText.style).toEqual({
+      color: 'ffffff',
+      size: 12,
+      align: 'left',
+      background: false,
+      rotation: 0,
+    })
+  })
+
+  runText('gives a plain note no style, not even an empty one', () => {
+    const { plainNote, styled } = textFixture()
+    expect('style' in plainNote).toBe(false)
+    expect(isTextObject(plainNote)).toBe(false)
+    expect(isTextObject(styled)).toBe(true)
+  })
+
+  // MDT's own fallbacks and bounds (`Modules/PresetText.lua:55-81`): a string can hold anything.
+  runText.each([
+    ['a colour that is not one', 6, 'red', { color: 'ffffff' }],
+    ['a missing colour', 6, undefined, { color: 'ffffff' }],
+    ['a colour in capitals', 6, 'A335EE', { color: 'a335ee' }],
+    ['a missing size', 7, undefined, { size: 12 }],
+    ['a null size', 7, null, { size: 12 }],
+    ['a size written as a string', 7, '20', { size: 20 }],
+    ['a size under the smallest', 7, 2, { size: 6 }],
+    ['a size over the largest', 7, 400, { size: 48 }],
+    ['an alignment to the right', 8, 'RIGHT', { align: 'right' }],
+    ['an unknown alignment', 8, 'JUSTIFY', { align: 'left' }],
+    ['a background that is not true', 9, 1, { background: false }],
+    ['a rotation', 10, 30, { rotation: 30 }],
+    ['a rotation the other way', 10, -30, { rotation: 330 }],
+    ['a full turn', 10, 360, { rotation: 0 }],
+    ['a rotation past a full turn', 10, 400, { rotation: 0 }],
+    ['a rotation that is no number', 10, NaN, { rotation: 0 }],
+  ] as const)('reads %s as MDT does', (_, key, value, expected) => {
+    const style = styleAfter((d) => void (value === undefined ? d.delete(key) : d.set(key, value)))
+    expect(style).toMatchObject(expected)
   })
 })
 
@@ -696,6 +757,31 @@ describe('objectsToLua — an edited MDT text object, from a real export', () =>
     expect(emittedAt(out, text)).not.toBe(before)
     expect(d.get(10)).toBe(30)
     expect([...d.keys()]).toEqual([...beforeD.keys()])
+  })
+
+  runText('leaves out a text emptied here, and closes the gap it leaves', () => {
+    const { source, raw, objects, styled } = textFixture()
+    for (const text of ['', '  \n', '|cffff0000 |r']) {
+      const out = objectsToLua(source, objects.map((o) => (o === styled ? { ...styled, text } : o)))
+      expect([...out.keys()]).toEqual([1, 2])
+      // The two left are the source's own entries, in its order.
+      const left = [...raw.entries()].filter(([key]) => key !== styled.from).map(([, entry]) => entry)
+      expect([...out.values()]).toEqual(left)
+    }
+  })
+
+  runText('hands back a blank text nobody touched', () => {
+    // MDT writes none, but an entry this app did not edit goes back as it came: that rule wins.
+    const { source, styled, entryOf, dOf } = textFixture()
+    dOf(styled).set(5, '')
+    expect([...objectsToLua(source, luaToObjects(source)).values()]).toContain(entryOf(styled))
+  })
+
+  runText('keeps a plain note emptied here: an empty pin is still a pin', () => {
+    const { source, objects, plainNote } = textFixture()
+    const out = objectsToLua(source, objects.map((o) => (o === plainNote ? { ...plainNote, text: '' } : o)))
+    expect(out.size).toBe(3)
+    expect(asTable(emittedAt(out, plainNote).get('d'))!.get(5)).toBe('')
   })
 
   runText('keeps a moved plain note a plain note', () => {

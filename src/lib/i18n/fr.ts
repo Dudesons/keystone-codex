@@ -202,6 +202,7 @@ export const fr: Dictionary = {
   'map.sizeMedium': 'Moyen',
   'map.sizeLarge': 'Épais',
   'map.noteText': 'Texte de la note',
+  'map.text': 'Texte',
   'map.notePlaceHint': 'Clique sur la carte pour poser une note.',
   'map.markerNone': 'Aucun',
   'map.markersClear': 'Effacer les marqueurs',
