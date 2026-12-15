@@ -308,9 +308,9 @@ function dropShadowedClones(pulls: Y.Array<PullMap>): void {
 /**
  * The id each pull is read under, in the list's order: the one it stores, unless a pull above it has the
  * same. An id names one pull, and no write can promise that between peers: two who move one pull at once
- * each insert a copy of it. The first copy, which holds the clones, keeps the id. A later one is read
- * under the id of its own item, the same on every peer and whatever other copies there are. So is a pull
- * stored without an id, by a tab of a version that writes none.
+ * each insert a copy of it. The first copy, which holds the clones the pull had, keeps the id. A later
+ * one is read under the id of its own item, the same on every peer and whatever other copies there are.
+ * So is a pull stored without an id, by a tab of a version that writes none.
  */
 function pullIds(pulls: Y.Array<PullMap>): string[] {
   const taken = new Set<string>()

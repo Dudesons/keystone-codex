@@ -140,7 +140,6 @@ describe('A route edited by a peer', () => {
     expect(follow([4], 'AB', 'ABX')).toEqual([1])
     expect(follow([0, 4], 'AB', 'XAB')).toEqual([1])
   })
-
 })
 
 describe('The pull selected after a merge', () => {

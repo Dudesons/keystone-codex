@@ -828,7 +828,6 @@ describe('Clearing a pull', () => {
 })
 
 describe('Acting on several pulls at once', () => {
-  const packD = packs[3].members
   const packE = packs[4].members
 
   /** Five pulls holding packs A to E, coloured by position. */
@@ -1058,8 +1057,7 @@ describe('The id of a pull', () => {
       expect(guest.result.current.route.pulls[3].id).toBe(copyId)
 
       // B, A, C, then the copy holding D. One peer moves A to the top, the other past C: each leaves a
-      // fresh copy, both above the copy holding D, and the second of them is read under the id the
-      // older copy was named by.
+      // fresh copy, both above the copy holding D.
       const at = holdsPackA(host.result.current.route)
       expect(at).toBe(1)
       editApart(host, guest, () => {

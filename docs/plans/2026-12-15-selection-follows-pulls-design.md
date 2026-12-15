@@ -62,7 +62,8 @@ own item, the same on every peer, as it already reads a clone in the first pull 
 without an id, by a tab of the version before this one, is read the same way. The next pull write stores
 these ids, as it deletes the copies of a clone a read skips. A copy therefore keeps its id when one is then
 moved past the other, or when the original is moved twice at once again. After two peers move a pull at once,
-a selection follows the copy that holds the mobs.
+a selection follows the first copy, which holds the mobs the pull had. Mobs that one of the two added to their
+own copy before hearing of the other stay in that copy, which may be the second.
 
 **The id never leaves the document.** `pullsToLua` writes a pull's clones and colour, and nothing else.
 
