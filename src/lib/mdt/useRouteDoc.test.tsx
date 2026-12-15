@@ -230,11 +230,11 @@ function updatesDuring(edit: () => void): number {
  * over the same in-process channel. No hook sits on top of it, so it shows what a peer's document
  * holds, which the hook's own reading hides. `close` ends the provider and the `Awareness` timer it
  * leaves running: see 'destroys the awareness instance when a session ends, not just the socket'.
+ * A test that needs the document to arrive holding something gives its own.
  */
-function bareDocInRoom(): { doc: Y.Doc; routeKeys: () => string[]; close: () => void } {
+function bareDocInRoom(doc = new Y.Doc()): { doc: Y.Doc; routeKeys: () => string[]; close: () => void } {
   const url = SilentSocket.instances.at(-1)!.url.split('?')[0]
   const room = url.slice(url.lastIndexOf('/') + 1)
-  const doc = new Y.Doc()
   const provider = new WebsocketProvider(url.slice(0, url.lastIndexOf('/')), room, doc)
   return {
     doc,
@@ -1329,7 +1329,7 @@ describe('Sessions', () => {
     act(() => result.current.actions.toggleClones(0, packA))
     act(() => result.current.joinRoom('ABCDEF', 'guest'))
 
-    // A guest starts from an empty document and waits for the room's. Bringing its own would
+    // A guest starts from a blank document and waits for the room's. Bringing its own would
     // leave two documents having each set `pulls`, and a merge arbitrates that single key one
     // way or the other — dropping, half the time, the host's whole route.
     expect(result.current.route.pulls).toHaveLength(1)
@@ -2869,6 +2869,239 @@ describe('An import racing a peer’s first edit', () => {
         expect(guest.markers).toEqual(host.markers)
       },
     )
+  })
+})
+
+/**
+ * Two peers on a route nobody has written yet. Were either to create the list of pulls, it would
+ * compete with the one the other sets, and Y.js settles two concurrent sets of one key by client id:
+ * hence a case for each order. Every document starts from the same list instead.
+ */
+describe('A first pull racing another peer', () => {
+  /** Each pull's clones, in order: what a route holds, whatever colours it shows. */
+  const clonesOf = (route: Route) => route.pulls.map((pull) => keysOf(pull.clones))
+  const imported = mdtString(
+    [
+      { color: nextColor(0), clones: packA },
+      { color: nextColor(1), clones: packB },
+    ],
+    'Imported',
+  )
+  const orders = ['higher', 'lower'] as const
+  /** Every clone a route holds, whichever pull holds it. */
+  const held = (route: Route) => keysOf(route.pulls.flatMap((pull) => pull.clones))
+
+  /**
+   * What every document starts from, byte for byte. A page left open across a deploy meets a newer
+   * build, and their first pulls merge only if both started from this: do not update it to match the
+   * code.
+   */
+  const start = new Uint8Array([1, 1, 0, 0, 39, 1, 5, 114, 111, 117, 116, 101, 5, 112, 117, 108, 108, 115, 0, 0])
+
+  /**
+   * `editAtOnce`, with `racing` made by the peer whose client id is `order` than the other's, and
+   * `replacing` by the other.
+   */
+  const raceInOrder = (
+    room: string,
+    order: (typeof orders)[number],
+    setUp: (actions: RouteActions) => void,
+    racing: (actions: RouteActions) => void,
+    replacing: (actions: RouteActions) => void,
+    check: (host: Route, guest: Route) => void,
+  ) => {
+    const hostRaces = (ids: PeerIds) => ids.host > ids.guest === (order === 'higher')
+    editAtOnce(
+      room + order,
+      setUp,
+      (actions, _route, ids) => (hostRaces(ids) ? racing : replacing)(actions),
+      (actions, _route, ids) => (hostRaces(ids) ? replacing : racing)(actions),
+      check,
+    )
+  }
+
+  it.each(orders)('leaves the imported pulls, when the racing peer’s client id is %s', (order) => {
+    raceInOrder(
+      'RACEPULLIMP',
+      order,
+      () => {},
+      (actions) => actions.toggleClones(0, packC),
+      (actions) => void actions.importRoute(imported),
+      (host, guest) => {
+        expect(clonesOf(host)).toEqual([keysOf(packA), keysOf(packB)])
+        expect(host.name).toBe('Imported')
+        expect(guest.pulls).toEqual(host.pulls)
+      },
+    )
+  })
+
+  it.each(orders)('leaves nothing after a reset, when the racing peer’s client id is %s', (order) => {
+    raceInOrder(
+      'RACEPULLRES',
+      order,
+      () => {},
+      (actions) => actions.toggleClones(0, packC),
+      (actions) => actions.reset(),
+      (host, guest) => {
+        expect(clonesOf(host)).toEqual([[]])
+        expect(guest.pulls).toEqual(host.pulls)
+      },
+    )
+  })
+
+  it.each([
+    ['an import', 'higher', 'RACEEDITIMP'],
+    ['an import', 'lower', 'RACEEDITIMP'],
+    ['a reset', 'higher', 'RACEEDITRES'],
+    ['a reset', 'lower', 'RACEEDITRES'],
+  ] as const)('lets %s win over an edit of a written route, when the racing peer’s client id is %s', (what, order, room) => {
+    raceInOrder(
+      room,
+      order,
+      (actions) => actions.toggleClones(0, packA),
+      (actions) => actions.toggleClones(0, packC),
+      (actions) => {
+        if (what === 'an import') actions.importRoute(imported)
+        else actions.reset()
+      },
+      (host, guest) => {
+        expect(clonesOf(host)).toEqual(what === 'an import' ? [keysOf(packA), keysOf(packB)] : [[]])
+        expect(guest.pulls).toEqual(host.pulls)
+      },
+    )
+  })
+
+  it('keeps both of two first pulls made at once', () => {
+    editAtOnce(
+      'RACEPULLTWO',
+      () => {},
+      (actions) => actions.toggleClones(0, packA),
+      (actions) => actions.toggleClones(0, packB),
+      (host, guest) => {
+        expect(held(host)).toEqual(keysOf([...packA, ...packB]))
+        expect(guest.pulls).toEqual(host.pulls)
+      },
+    )
+  })
+
+  it('starts an unwritten route from the same bytes in every build', () => {
+    const { result, unmount } = mount()
+    act(() => result.current.joinRoom('RACEPULLSTART', 'host'))
+    const bare = bareDocInRoom()
+    try {
+      expect(Y.encodeStateAsUpdate(bare.doc)).toEqual(start)
+    } finally {
+      bare.close()
+      unmount()
+    }
+  })
+
+  it('writes nothing to the host’s storage when a guest joins an unwritten route', () => {
+    const host = mount()
+    act(() => host.result.current.joinRoom('RACEPULLIDLE', 'host'))
+    const guest = mount()
+    act(() => guest.result.current.joinRoom('RACEPULLIDLE', 'guest'))
+    expect(readRouteString(SLUG, host.result.current.routeList.current)).toBeNull()
+
+    // The two had met, or the check above would have passed for nothing.
+    act(() => host.result.current.actions.toggleClones(0, packA))
+    expect(held(guest.result.current.route)).toEqual(keysOf(packA))
+    expect(readRouteString(SLUG, host.result.current.routeList.current)).not.toBeNull()
+    host.unmount()
+    guest.unmount()
+  })
+
+  it('keeps the first pull of a peer whose page runs another build', () => {
+    const doc = new Y.Doc()
+    Y.applyUpdate(doc, start)
+    const pull = new Y.Map<unknown>()
+    pull.set('color', nextColor(0))
+    pull.set('clones', Y.Array.from(keysOf(packB)))
+    const pulls = () => doc.getMap('route').get('pulls') as Y.Array<Y.Map<unknown>>
+    pulls().push([pull])
+
+    const { result, unmount } = mount()
+    act(() => result.current.actions.toggleClones(0, packA))
+    act(() => result.current.joinRoom('RACEPULLBUILD', 'host'))
+    let other: ReturnType<typeof bareDocInRoom> | undefined
+    act(() => {
+      other = bareDocInRoom(doc)
+    })
+    try {
+      const both = keysOf([...packA, ...packB])
+      expect(held(result.current.route)).toEqual(both)
+      const heldByOther = pulls().map((p) => (p.get('clones') as Y.Array<string>).toArray())
+      expect(heldByOther.flat().sort()).toEqual(both)
+    } finally {
+      other?.close()
+      unmount()
+    }
+  })
+
+  it.each([
+    ['imported', 'higher'],
+    ['imported', 'lower'],
+    ['hand-built', 'higher'],
+    ['hand-built', 'lower'],
+  ] as const)('keeps the room’s %s route from a guest who edits before it arrives, its client id %s', (kind, order) => {
+    vi.useFakeTimers()
+    const idOf = (peer: ReturnType<typeof mount>) => self(peer.result.current.collab.peers).clientId
+    /**
+     * A host holding the imported route, and a guest its room has not answered yet: the host is
+     * paused, so nothing reaches the guest until it resumes. Each attempt has a room of its own, since
+     * a provider outlives its session on the channel: see `SilentSocket`.
+     */
+    const meet = (attempt: number) => {
+      const room = `RACEPULLJOIN${kind}${order}${attempt}`
+      // A stored route opens as an imported one does, so each host starts on a dungeon never opened.
+      localStorage.clear()
+      const host = mount()
+      act(() => {
+        if (kind === 'imported') host.result.current.actions.importRoute(imported)
+        else host.result.current.actions.toggleClones(0, packA)
+      })
+      act(() => host.result.current.joinRoom(room, 'host'))
+      const hostId = idOf(host)
+      act(() => setVisibility('hidden'))
+      act(() => void vi.advanceTimersByTime(5 * 60_000))
+      expect(host.result.current.collab.status).toBe('paused')
+      act(() => setVisibility('visible'))
+      const guest = mount()
+      act(() => guest.result.current.joinRoom(room, 'guest'))
+      return { host, guest, inOrder: idOf(guest) > hostId === (order === 'higher') }
+    }
+    const leave = ({ host, guest }: ReturnType<typeof meet>) => {
+      host.unmount()
+      guest.unmount()
+    }
+
+    // Each document draws its client id at random, so pairs are drawn until one is in order.
+    let attempt = 0
+    let pair = meet(attempt)
+    try {
+      while (!pair.inOrder) {
+        leave(pair)
+        pair = meet(++attempt)
+      }
+      const { host, guest } = pair
+      expect(clonesOf(guest.result.current.route)).toEqual([[]])
+      act(() => guest.result.current.actions.toggleClones(0, packC))
+      act(() => host.result.current.resumeRoom())
+
+      // A route built by hand keeps the guest's pack, as it would any other: which pull holds it is
+      // not at stake here. An imported route replaces the empty one the guest was editing, edit
+      // included.
+      const expected = keysOf(kind === 'imported' ? [...packA, ...packB] : [...packA, ...packC])
+      // The host's browser saves what the room holds over the host's own route.
+      const saved = readRouteString(SLUG, host.result.current.routeList.current)!
+      expect(held(luaToRoute(decodeMdtString(saved).table))).toEqual(expected)
+      expect(held(host.result.current.route)).toEqual(expected)
+      expect(guest.result.current.route.pulls).toEqual(host.result.current.route.pulls)
+    } finally {
+      leave(pair)
+      setVisibility('visible')
+      vi.useRealTimers()
+    }
   })
 })
 
