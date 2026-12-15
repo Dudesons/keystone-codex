@@ -127,8 +127,8 @@ export function hasContent(table: LuaTable): boolean {
  * through `Route`, so nothing in it is lost. Two or more are wrapped as
  * `{ routeBatch = BATCH_VERSION, routes = { … } }`, each route as the table its own string carries,
  * never rebuilt. `routeBatch` is written first, then `routes`, which is the order of MDT's own batch
- * (`__fixtures__/real-export-batch.txt`). Nothing is added to a route: no `uid`, no `addonVersion` (see
- * `docs/plans/2026-12-14-multi-route-export-design.md`, decision 4).
+ * (`__fixtures__/real-export-batch.txt`). Nothing is added to a route here: its `uid` comes with its
+ * string (`withStoredUid`, `routeStore.ts`), and MDT's import reads no `addonVersion`.
  */
 export function encodeRoutes(mdts: string[]): string {
   if (mdts.length === 0) throw new Error('encodeRoutes needs at least one route.')

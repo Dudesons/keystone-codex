@@ -13,13 +13,16 @@ export interface ExportGroup {
   routes: ShareableRoute[]
 }
 
+/** A route ticked in the list, with the dungeon it is stored under. */
+export type PickedRoute = ShareableRoute & { slug: string }
+
 interface Props {
   /** The season's dungeons holding a route worth sharing, in the season's order. */
   groups: ExportGroup[]
   /** The route to start ticked, the reader's own open route; null for none. */
   startTicked: { slug: string; id: string } | null
-  /** The ticked routes' strings, in the list's order. */
-  onCopy: (mdts: string[]) => void
+  /** The ticked routes, in the list's order. */
+  onCopy: (routes: PickedRoute[]) => void
   onCancel: () => void
 }
 
@@ -43,7 +46,9 @@ export default function RouteExportDialog({ groups, startTicked, onCopy, onCance
     return new Set(listed ? [start] : [])
   })
 
-  const picked = groups.flatMap((g) => g.routes.filter((r) => ticked.has(keyOf(g.slug, r.id))).map((r) => r.mdt))
+  const picked = groups.flatMap((g) =>
+    g.routes.filter((r) => ticked.has(keyOf(g.slug, r.id))).map((r) => ({ ...r, slug: g.slug })),
+  )
 
   // Focus is placed once, when the list opens, as the import list places it: on Copy when a route
   // starts ticked, else on the way out. Ticking afterwards must not move it.

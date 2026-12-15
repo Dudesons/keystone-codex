@@ -11,7 +11,7 @@ import { useKeyLevel } from '../../lib/keyLevel'
 import { encodeMdtString } from '../../lib/mdt/string'
 import { MdtUserError } from '../../lib/mdt/errors'
 import { decodeRoutes, encodeRoutes, type IncomingRoutes } from '../../lib/mdt/routeBatch'
-import { findStoredMatch, shareableRoutes, type ImportOutcome, type ImportPick } from '../../lib/mdt/routeStore'
+import { findStoredMatch, shareableRoutes, withStoredUid, type ImportOutcome, type ImportPick } from '../../lib/mdt/routeStore'
 import { clickPull, currentOf, openMenuOn, pullAfterDelete, pullAfterMerge } from '../../lib/pullSelection'
 import { seasonOf } from '../../lib/seasons'
 import {
@@ -33,7 +33,7 @@ import NameField from './NameField'
 import ImportReport from './ImportReport'
 import PullMenu, { type PullMenuAction } from './PullMenu'
 import RouteImportDialog, { type ImportRow } from './RouteImportDialog'
-import RouteExportDialog, { type ExportGroup } from './RouteExportDialog'
+import RouteExportDialog, { type ExportGroup, type PickedRoute } from './RouteExportDialog'
 import RouteSwitcher from './RouteSwitcher'
 import { useHeldPull } from './useHeldPull'
 
@@ -432,9 +432,12 @@ export default function RoutePanel({
     }
   }
 
+  /** The route on screen as an MDT string, under the uid MDT recognises it by at the next import. */
+  const exported = (): string => encodeMdtString(routeToLua({ ...route, uid: actions.ensureUid() }))
+
   const handleCopyRouteLink = async () => {
     try {
-      const link = routeLink(slug, encodeMdtString(routeToLua(route)))
+      const link = routeLink(slug, exported())
       await navigator.clipboard.writeText(link)
       // The over-length case is reported as an error, not because copying failed — it did not —
       // but because this panel has one channel for something the reader must actually read, and
@@ -451,7 +454,7 @@ export default function RoutePanel({
 
   const handleExport = async () => {
     try {
-      await navigator.clipboard.writeText(encodeMdtString(routeToLua(route)))
+      await navigator.clipboard.writeText(exported())
       setMessage({ kind: 'ok', text: t('route.copied') })
     } catch (err) {
       setMessage({ kind: 'error', text: errorText(err, t, locale) })
@@ -468,14 +471,26 @@ export default function RoutePanel({
     setExportGroups(slugs.map((s) => ({ slug: s, routes: shareableRoutes(s) })).filter((g) => g.routes.length > 0))
   }
 
-  /** The ticked routes as one MDT string on the clipboard: a lone route as its own string (`encodeRoutes`). */
-  const handleExportSeveral = async (mdts: string[]) => {
+  /**
+   * The reader's own route on screen, or null for a guest, whose screen shows the room's route, which is
+   * none of theirs. A host's room route is saved to their own current key.
+   */
+  const ownOpenRoute = collab.mode === 'guest' ? null : { slug, id: routeList.current }
+
+  /**
+   * The ticked routes as one MDT string on the clipboard, each under its uid: a lone route as its own
+   * string (`encodeRoutes`). The open route's uid comes from the document, which is saved over the stored
+   * route at every edit.
+   */
+  const handleExportSeveral = async (routes: PickedRoute[]) => {
     setExportGroups(null)
     try {
+      const isOpen = (r: PickedRoute) => r.slug === ownOpenRoute?.slug && r.id === ownOpenRoute.id
+      const mdts = routes.map((r) => withStoredUid(r.slug, r, isOpen(r) ? actions.ensureUid() : undefined))
       await navigator.clipboard.writeText(encodeRoutes(mdts))
       setMessage({
         kind: 'ok',
-        text: mdts.length === 1 ? t('route.copied') : plural('routeExport.copied', mdts.length),
+        text: routes.length === 1 ? t('route.copied') : plural('routeExport.copied', routes.length),
       })
     } catch (err) {
       setMessage({ kind: 'error', text: errorText(err, t, locale) })
@@ -513,9 +528,7 @@ export default function RoutePanel({
       {exportGroups && (
         <RouteExportDialog
           groups={exportGroups}
-          // A guest's screen shows the room's route, which is none of theirs. A host's room route is
-          // saved to their own current key.
-          startTicked={collab.mode === 'guest' ? null : { slug, id: routeList.current }}
+          startTicked={ownOpenRoute}
           onCopy={handleExportSeveral}
           onCancel={() => setExportGroups(null)}
         />
