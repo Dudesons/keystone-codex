@@ -158,7 +158,8 @@ export function luaToObjects(preset: LuaTable): MdtObject[] {
  * One rule, applied to the source's entries in key order:
  *
  *   - an entry some object claims through `from` is re-emitted **verbatim** when that object still
- *     equals what `luaToObjects` read from it, and synthesised when it does not;
+ *     equals what `luaToObjects` read from it. When it does not, it is rebuilt: a note over a copy of
+ *     its own entry, a stroke from nothing;
  *   - an entry nobody claims is **omitted** if `luaToObjects` had parsed it — that is a deletion —
  *     and re-emitted verbatim if it had not, because an entry we never understood is not ours to
  *     rewrite;
@@ -192,7 +193,14 @@ export function objectsToLua(source: LuaTable | undefined, objects: MdtObject[])
       const object = claimed.get(key)
       if (object) {
         const original = asRead.get(key)
-        out.set(next++, original && sameObject(object, original) ? raw.get(key)! : objectToLua(object))
+        if (original && sameObject(object, original)) {
+          out.set(next++, raw.get(key)!)
+        } else {
+          // An edited note is written over its own entry, so what we do not model — a text object's
+          // `tx` and its style — goes back to MDT as MDT wrote it. Only an entry read as a note is a
+          // note's to copy: anything else would lend it keys no note has.
+          out.set(next++, objectToLua(object, original?.kind === 'note' ? asTable(raw.get(key)) : undefined))
+        }
         continue
       }
       if (!asRead.has(key)) out.set(next++, raw.get(key)!)
@@ -269,17 +277,29 @@ export function arrowAngle(points: Point[]): number {
   return Math.atan2(from.y - to.y, from.x - to.x)
 }
 
-/** A note: two keys and nothing else, with full-precision coordinates. MDT's shape, not ours. */
-function noteToLua(note: MdtNote): LuaTable {
+/**
+ * A note, in MDT's shape.
+ *
+ * Given `base`, the entry the note was read from, it writes over a copy of that entry. Only what
+ * the model holds is written: position, sublevel and text. Everything else stays as MDT wrote it,
+ * as MDT's own move does (`Modules/PresetText.lua:1493`). That covers a text object's `tx` and its
+ * colour, size, alignment, background and rotation in `d[6..10]`, `shown`, and any key we do not
+ * know. The copy is two new tables: the source is read again on every export and must not change.
+ *
+ * Without `base`, for a note created here, it writes the two keys MDT writes for a fresh note.
+ * Coordinates are numbers at full precision, MDT's shape and not ours.
+ */
+function noteToLua(note: MdtNote, base?: LuaTable): LuaTable {
   const at = toMdtCoords(note.at.x, note.at.y)
-  const d: LuaTable = new Map()
+  const baseD = base ? asTable(base.get('d')) : undefined
+  const d: LuaTable = new Map(baseD)
   d.set(1, at.x)
   d.set(2, at.y)
   d.set(3, note.sublevel)
-  d.set(4, true)
+  if (!baseD) d.set(4, true)
   d.set(5, note.text)
 
-  const obj: LuaTable = new Map()
+  const obj: LuaTable = new Map(base)
   obj.set('n', true)
   obj.set('d', d)
   return obj
@@ -352,6 +372,7 @@ function strokeToLua(stroke: MdtStroke): LuaTable {
   return obj
 }
 
-function objectToLua(object: MdtObject): LuaTable {
-  return object.kind === 'note' ? noteToLua(object) : strokeToLua(object)
+/** `base` is the entry an edited note was read from; a stroke is always built from nothing. */
+function objectToLua(object: MdtObject, base?: LuaTable): LuaTable {
+  return object.kind === 'note' ? noteToLua(object, base) : strokeToLua(object)
 }
