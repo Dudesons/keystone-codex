@@ -260,6 +260,7 @@ export const en = {
   'route.mergeUp': 'Merge up',
   'route.mergeDown': 'Merge down',
   'route.merge': 'Merge',
+  'route.mergeInto': 'Merge into pull {n}',
   'route.clearPull': 'Clear pull',
   'route.clearPulls': 'Clear pulls',
   'route.hint':

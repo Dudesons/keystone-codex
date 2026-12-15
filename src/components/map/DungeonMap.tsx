@@ -20,12 +20,15 @@ import type { Markers } from '../../lib/mdt/markers'
 import MobStats from '../codex/MobStats'
 import MapImage from '../MapImage'
 import DrawSurface from './DrawSurface'
+import CarriedPull from './CarriedPull'
 import MarkerGlyph from './MarkerGlyph'
 import NoteLayer from './NoteLayer'
 import ObjectLayer from './ObjectLayer'
 import PeerCursors from './PeerCursors'
 import PoiLayer, { PoiTooltip } from './PoiLayer'
+import PullNumber from './PullNumber'
 import TextLayer from './TextLayer'
+import { usePullDrag } from './usePullDrag'
 import {
   BUTTON_STEP,
   WHEEL_STEP,
@@ -87,6 +90,8 @@ export interface MapFocus {
   token: string
 }
 
+const NO_PULLS: PullShape[] = []
+
 interface Props {
   slug: string
   lookup: DungeonLookup
@@ -102,6 +107,8 @@ interface Props {
   /** Right-click on a mob. The map neither freezes nor knows what freezing means. */
   onCloneContextMenu?: (ref: CloneRef) => void
   onPullClick?: (index: number) => void
+  /** A pull's number was dragged onto another pull. Supplied only while one can be: Route mode, no tool. */
+  onMergePull?: (from: number, into: number) => void
   showPackOutlines?: boolean
   onCursorMove?: (p: Point | null) => void
   cursors?: Peer[]
@@ -142,6 +149,7 @@ export default function DungeonMap({
   onHoverClone,
   onCloneContextMenu,
   onPullClick,
+  onMergePull,
   showPackOutlines = true,
   onCursorMove,
   cursors,
@@ -208,6 +216,14 @@ export default function DungeonMap({
   )
 
   const drag = useRef<{ x: number; y: number; tx: number; ty: number; moved: boolean } | null>(null)
+  const pullDrag = usePullDrag(
+    pullShapes ?? NO_PULLS,
+    transform,
+    onMergePull && ((from, into) => onMergePull(from.index, into.index)),
+  )
+  const { carried } = pullDrag
+  const isLit = (shape: PullShape) =>
+    hoveredPull === shape.index || shape === carried?.shape || shape === carried?.into
 
   /**
    * Read through a ref rather than closed over, so `fit` keeps one identity for the life of the
@@ -269,13 +285,14 @@ export default function DungeonMap({
     return () => el.removeEventListener('wheel', onWheel)
   }, [])
 
-  const onPointerDown = (e: React.PointerEvent) => {
+  const onPointerDown = (e: React.PointerEvent<HTMLElement>) => {
+    if (pullDrag.press(e)) return
     if (e.button !== 0) return
     drag.current = { x: e.clientX, y: e.clientY, tx: transform.tx, ty: transform.ty, moved: false }
     setPanning(true)
   }
 
-  const onPointerMove = (e: React.PointerEvent) => {
+  const onPointerMove = (e: React.PointerEvent<HTMLElement>) => {
     // `getBoundingClientRect` forces the browser to flush layout — worth skipping on this,
     // the hottest path there is, when nobody has asked for the cursor at all.
     if (onCursorMove) {
@@ -283,6 +300,7 @@ export default function DungeonMap({
       onCursorMove(toMapPoint(transform, { x: e.clientX - rect.left, y: e.clientY - rect.top }))
     }
 
+    if (pullDrag.move(e)) return
     const d = drag.current
     if (!d) return
     const dx = e.clientX - d.x
@@ -304,13 +322,23 @@ export default function DungeonMap({
     setPanning(false)
   }
 
-  const onPointerCancel = (e: React.PointerEvent) => {
+  const onPointerUp = (e: React.PointerEvent<HTMLElement>) => {
+    pullDrag.release(e)
+    endDrag(e)
+  }
+
+  const onPointerCancel = (e: React.PointerEvent<HTMLElement>) => {
+    pullDrag.cancel(e)
     endDrag(e)
     // A cancelled gesture (a touch interrupted by the browser, say) fires no `pointerleave`:
     // without this, a peer keeps seeing a parked arrow until the pointer happens to cross the
     // container edge some other way.
     onCursorMove?.(null)
   }
+
+  /** Whether an event landed on the map itself, and not on a button, a note or the legend over it. */
+  const onMapItself = (e: React.SyntheticEvent) =>
+    e.target === e.currentTarget || (e.target as Element).closest('[data-map-canvas]') !== null
 
   const handleCloneClick = (ref: CloneRef, e: React.MouseEvent) => {
     e.stopPropagation()
@@ -343,12 +371,22 @@ export default function DungeonMap({
       ref={containerRef}
       className="map-surface relative h-full w-full overflow-hidden bg-ink-950"
       data-panning={panning}
+      data-carrying={carried !== null}
       data-map-viewport
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
-      onPointerUp={endDrag}
+      onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
       onPointerLeave={() => onCursorMove?.(null)}
+      onClickCapture={(e) => {
+        if (onMapItself(e) && pullDrag.swallowsClick()) e.stopPropagation()
+      }}
+      onContextMenuCapture={(e) => {
+        // A phone asks for one under a finger held still, which is how a number is caught there.
+        if (!onMapItself(e) || !pullDrag.swallowsMenu()) return
+        e.preventDefault()
+        e.stopPropagation()
+      }}
     >
       <div
         className="absolute top-0 left-0 origin-top-left"
@@ -406,9 +444,9 @@ export default function DungeonMap({
               <path
                 d={roundedPolygonPath(shape.hull)}
                 fill={shape.color}
-                fillOpacity={hoveredPull === shape.index ? 0.22 : 0.1}
+                fillOpacity={isLit(shape) ? 0.22 : 0.1}
                 stroke={shape.color}
-                strokeWidth={hoveredPull === shape.index ? 6 : 3.5}
+                strokeWidth={isLit(shape) ? 6 : 3.5}
                 strokeLinejoin="round"
               />
             </g>
@@ -512,22 +550,16 @@ export default function DungeonMap({
               <PackTipsMark key={`tips-${pack.g}`} pack={pack} />
             ))}
 
-          {/* Pull numbers at the centre of their outline, as in MDT. */}
+          {/* Pull numbers at the centre of their outline, as in MDT. One being carried leaves a faded
+              copy here, which is where it goes back to. */}
           {pullShapes?.map((shape) => (
-            <g key={`num-${shape.index}`} className="pointer-events-none">
-              <circle cx={shape.center.x} cy={shape.center.y} r={22} fill="#0b0d12" fillOpacity={0.85} stroke={shape.color} strokeWidth={3} />
-              <text
-                x={shape.center.x}
-                y={shape.center.y}
-                textAnchor="middle"
-                dominantBaseline="central"
-                fontSize={24}
-                fontWeight={700}
-                fill={shape.color}
-              >
-                {shape.index + 1}
-              </text>
-            </g>
+            <PullNumber
+              key={`num-${shape.index}`}
+              shape={shape}
+              at={shape.center}
+              faded={shape === carried?.shape}
+              aimed={shape === carried?.into}
+            />
           ))}
 
           {/* Raid markers, the last of the map's content. Centred on the blip and 60 % of its
@@ -617,6 +649,7 @@ export default function DungeonMap({
         />
       )}
       {notice}
+      {carried && <CarriedPull carried={carried} scale={transform.scale} />}
     </div>
   )
 }

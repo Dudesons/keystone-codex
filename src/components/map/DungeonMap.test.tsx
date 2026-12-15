@@ -14,7 +14,7 @@ import {
   mdtRelease,
   type DungeonLookup,
 } from '../../lib/data'
-import type { Point } from '../../lib/geometry'
+import { toPixels, type Point } from '../../lib/geometry'
 import { en } from '../../lib/i18n/en'
 import { getIndicators } from '../../lib/indicators'
 import { RAID_MARKERS, type Markers, type RaidMarker } from '../../lib/mdt/markers'
@@ -23,6 +23,7 @@ import type { Clone, CloneRef, Dungeon, Enemy } from '../../lib/types'
 import { renderEn, renderFr } from '../../test/render'
 import { installMatchMedia, layOutAt } from '../../test/viewport'
 import DungeonMap, { type PullMark, type PullShape } from './DungeonMap'
+import { HOLD_MS } from './usePullDrag'
 
 afterEach(cleanup)
 
@@ -479,6 +480,395 @@ describe('Panning', () => {
     fireEvent.pointerMove(surface(container), { pointerId: 7, clientX: 160, clientY: 140 })
     fireEvent.pointerMove(surface(container), { pointerId: 7, clientX: 200, clientY: 180 })
     expect(captured).toEqual([7])
+  })
+})
+
+describe('Dragging a pull’s number', () => {
+  const square = (index: number, { x, y }: Point, half: number): PullShape => ({
+    id: `pull-${index}`,
+    index,
+    color: '#ff3eff',
+    center: { x, y },
+    count: 3,
+    hull: [
+      { x: x - half, y: y - half },
+      { x: x + half, y: y - half },
+      { x: x + half, y: y + half },
+      { x: x - half, y: y + half },
+    ],
+  })
+  /** Pull 1's number sits right on the first mob, as most numbers sit on one. */
+  const MOB = toPixels(firstClone.x, firstClone.y)
+  const OTHER = { x: 900, y: 600 }
+  const THIRD = { x: 1500, y: 600 }
+  const EMPTY = { x: 900, y: 1200 }
+  const pulls = [square(0, MOB, 60), square(1, OTHER, 100), square(2, THIRD, 100)]
+
+  const mouse = { pointerId: 1, isPrimary: true, pointerType: 'mouse', button: 0, buttons: 1 }
+  const finger = { ...mouse, pointerId: 5, pointerType: 'touch' }
+
+  /**
+   * The map laid out at its own size, so a pixel on screen is a pixel of the map, and what it was told.
+   * Every press lands on the first mob's blip, as a browser's would: the number lets it through.
+   */
+  function mountPulls(over: Partial<React.ComponentProps<typeof DungeonMap>> = {}) {
+    const merges: number[][] = []
+    const clicks: CloneRef[] = []
+    const props = {
+      slug: SLUG,
+      lookup,
+      pullShapes: pulls,
+      onMergePull: (from: number, into: number) => void merges.push([from, into]),
+      onCloneClick: (ref: CloneRef) => void clicks.push(ref),
+      ...over,
+    }
+    const { container, rerender } = renderEn(<DungeonMap {...props} />)
+    const surface = container.querySelector<HTMLElement>('.map-surface')!
+    const fitAt = (scale: number) => {
+      Object.defineProperty(surface, 'clientWidth', { configurable: true, value: 1920 * scale })
+      Object.defineProperty(surface, 'clientHeight', { configurable: true, value: 1280 * scale })
+      fireEvent.click(screen.getByTitle('Fit'))
+    }
+    fitAt(1)
+    const blip = container.querySelector(`[data-clone="${firstKey}"]`)!
+    const canvas = container.querySelector<HTMLElement>('[data-map-canvas]')!
+    const at = ({ x, y }: Point) => ({ clientX: x, clientY: y })
+    return {
+      container,
+      merges,
+      clicks,
+      surface,
+      blip,
+      /** Lays the map out at `scale`, all of it in view. */
+      fitAt,
+      /** Where the map is panned and zoomed to. */
+      view: () => canvas.style.transform,
+      show: (pullShapes: PullShape[], next: typeof over = {}) =>
+        rerender(<DungeonMap {...props} {...next} pullShapes={pullShapes} />),
+      press: (pointer = mouse, where: Point = MOB) => fireEvent.pointerDown(blip, { ...pointer, ...at(where) }),
+      move: (where: Point, pointer = mouse) => fireEvent.pointerMove(surface, { ...pointer, ...at(where) }),
+      release: (where: Point, pointer = mouse) =>
+        fireEvent.pointerUp(surface, { ...pointer, buttons: 0, ...at(where) }),
+    }
+  }
+
+  /** What the number in the reader's hand says, null when there is none. */
+  const label = () => screen.queryByTestId('carried-pull')?.querySelector('div')?.textContent ?? null
+  const outline = (container: HTMLElement, index: number) => container.querySelector(`[data-pull="${index}"] path`)!
+  const lit = (container: HTMLElement) =>
+    pulls.map(({ index }) => index).filter((i) => outline(container, i).getAttribute('stroke-width') === '6')
+  const aimed = (container: HTMLElement) =>
+    [...container.querySelectorAll('[data-aimed]')].map((g) => Number(g.getAttribute('data-pull-number')))
+
+  describe('with a mouse', () => {
+    it('lets a plain click through to the mob beneath', () => {
+      const { press, release, blip, clicks, merges } = mountPulls()
+      press()
+      release(MOB)
+      fireEvent.click(blip)
+      expect(clicks).toHaveLength(1)
+      expect(merges).toEqual([])
+      expect(captured).toEqual([])
+    })
+
+    it('merges into the pull whose number it is dropped on, and leaves the map where it was', () => {
+      const { press, move, release, view, merges, container } = mountPulls()
+      const before = view()
+      press()
+      move({ x: MOB.x + 3, y: MOB.y })
+      expect(label()).toBeNull()
+      move(EMPTY)
+      expect(label()).toBe('Pull 1')
+      expect(captured).toEqual([1])
+      expect(lit(container)).toEqual([0])
+      move(OTHER)
+      expect(label()).toBe('Merge into pull 2')
+      expect(lit(container)).toEqual([0, 1])
+      expect(aimed(container)).toEqual([1])
+
+      release(OTHER)
+      expect(merges).toEqual([[0, 1]])
+      expect(view()).toBe(before)
+      expect(label()).toBeNull()
+      expect(lit(container)).toEqual([])
+      expect(aimed(container)).toEqual([])
+    })
+
+    it('merges into the pull whose outline it is dropped in', () => {
+      const { press, move, release, merges } = mountPulls()
+      press()
+      move({ x: THIRD.x + 90, y: THIRD.y + 90 })
+      release({ x: THIRD.x + 90, y: THIRD.y + 90 })
+      expect(merges).toEqual([[0, 2]])
+    })
+
+    it('draws the number under the pointer, and leaves a faded one in its place', () => {
+      const { press, move, container } = mountPulls()
+      const place = () => container.querySelector('[data-map-canvas] [data-pull-number="0"]')!
+      expect(place().getAttribute('opacity')).toBeNull()
+      press()
+      move(EMPTY)
+      expect(place().getAttribute('opacity')).toBe('0.35')
+      const inHand = screen.getByTestId('carried-pull').querySelector('svg')!
+      const side = Number(inHand.getAttribute('width'))
+      expect(parseFloat(inHand.style.left) + side / 2).toBeCloseTo(EMPTY.x)
+      expect(parseFloat(inHand.style.top) + side / 2).toBeCloseTo(EMPTY.y)
+      expect(inHand.textContent).toBe('1')
+    })
+
+    it('says it in French', () => {
+      const { container } = renderFr(
+        <DungeonMap slug={SLUG} lookup={lookup} pullShapes={pulls} onMergePull={() => {}} />,
+      )
+      const surface = container.querySelector<HTMLElement>('.map-surface')!
+      Object.defineProperty(surface, 'clientWidth', { configurable: true, value: 1920 })
+      Object.defineProperty(surface, 'clientHeight', { configurable: true, value: 1280 })
+      fireEvent.click(screen.getByTitle('Recadrer'))
+      const canvas = container.querySelector('[data-map-canvas]')!
+      fireEvent.pointerDown(canvas, { ...mouse, clientX: MOB.x, clientY: MOB.y })
+      fireEvent.pointerMove(surface, { ...mouse, clientX: OTHER.x, clientY: OTHER.y })
+      expect(label()).toBe('Fusionner avec le pull 2')
+    })
+
+    const { pointerId } = mouse
+    type Mounted = ReturnType<typeof mountPulls>
+    it.each<[string, (map: Mounted) => void]>([
+      ['a drop on no pull', ({ move, release }) => (move(EMPTY), release(EMPTY))],
+      ['a drop back on its place', ({ move, release }) => (move(OTHER), move(MOB), release(MOB))],
+      ['a drop off the map', ({ move, release }) => (move({ x: -5, y: 600 }), release({ x: -5, y: 600 }))],
+      ['Escape', ({ move, release }) => (move(OTHER), fireEvent.keyDown(document.body, { key: 'Escape' }), release(OTHER))],
+      ['a pointer the browser takes back', ({ surface }) => fireEvent.pointerCancel(surface, { pointerId })],
+      ['a release the map never saw', ({ move, release }) => (move(OTHER, { ...mouse, buttons: 0 }), release(OTHER))],
+      ['the pull going away', ({ show, release }) => (show(pulls.slice(1)), release(OTHER))],
+      ['the target going away', ({ show, release }) => (show([pulls[0], pulls[2]]), release(OTHER))],
+      ['a tool picked', ({ show, release }) => (show(pulls, { onMergePull: undefined }), show(pulls), release(OTHER))],
+    ])('merges nothing after %s', (_, callOff) => {
+      const map = mountPulls()
+      map.press()
+      map.move(OTHER)
+      expect(label()).toBe('Merge into pull 2')
+      callOff(map)
+      expect(map.merges).toEqual([])
+      expect(label()).toBeNull()
+    })
+
+    it('aims at nothing off the map, even where a pull’s outline goes on', () => {
+      const edge = square(1, { x: 1900, y: 600 }, 100)
+      const { press, move, release, merges } = mountPulls({ pullShapes: [pulls[0], edge] })
+      press()
+      move({ x: 1910, y: 660 })
+      expect(label()).toBe('Merge into pull 2')
+      move({ x: 1930, y: 660 })
+      expect(label()).toBe('Pull 1')
+      release({ x: 1930, y: 660 })
+      expect(merges).toEqual([])
+    })
+
+    it('drops the click that ends a drag called off, and hears the next one', () => {
+      const { press, move, release, blip, clicks } = mountPulls()
+      press()
+      move(OTHER)
+      fireEvent.keyDown(document.body, { key: 'Escape' })
+      // The hand is still down: it carries nothing, and pans nothing.
+      move(THIRD)
+      expect(label()).toBeNull()
+      release(MOB)
+      fireEvent.click(blip)
+      expect(clicks).toEqual([])
+
+      press()
+      release(MOB)
+      fireEvent.click(blip)
+      expect(clicks).toHaveLength(1)
+    })
+
+    it('moves its aim with the map when the wheel zooms under a still hand', () => {
+      const { press, move, release, surface, merges } = mountPulls()
+      press()
+      // Just right of pull 2's outline. Zooming in on the map's left edge spreads that outline under the pointer.
+      const beside = { x: OTHER.x + 104, y: OTHER.y }
+      move(beside)
+      expect(label()).toBe('Pull 1')
+      fireEvent.wheel(surface, { deltaY: -100, clientX: 0, clientY: OTHER.y })
+      expect(label()).toBe('Merge into pull 2')
+      release(beside)
+      expect(merges).toEqual([[0, 1]])
+    })
+
+    it('catches a number by its disc alone, however far the map is zoomed out', () => {
+      const { press, move, release, fitAt } = mountPulls()
+      fitAt(0.5)
+      press(mouse, { x: OTHER.x / 2 + 12, y: OTHER.y / 2 })
+      move({ x: THIRD.x / 2, y: THIRD.y / 2 })
+      expect(label()).toBeNull()
+      release({ x: THIRD.x / 2, y: THIRD.y / 2 })
+
+      // The map panned: it goes back where it was for the second press.
+      fitAt(0.5)
+      press(mouse, { x: OTHER.x / 2 + 10, y: OTHER.y / 2 })
+      move({ x: THIRD.x / 2, y: THIRD.y / 2 })
+      expect(label()).toBe('Merge into pull 3')
+    })
+
+    it('starts afresh at the next press when it never heard the last release', () => {
+      const { press, move, release, merges } = mountPulls()
+      press()
+      move(OTHER)
+      press(mouse, EMPTY)
+      expect(label()).toBeNull()
+      release(OTHER)
+      expect(merges).toEqual([])
+    })
+
+    it('leaves the press of a button lying over a number to that button', () => {
+      const { move, view, surface } = mountPulls()
+      const before = view()
+      fireEvent.pointerDown(screen.getByTitle('Fit'), { ...mouse, clientX: MOB.x, clientY: MOB.y })
+      move(OTHER)
+      expect(label()).toBeNull()
+      // It pans, as a press on a button that travels does today.
+      expect(view()).not.toBe(before)
+      fireEvent.pointerUp(surface, { ...mouse, buttons: 0 })
+    })
+
+    it('pans from a number, as from anywhere, when nothing can be merged', () => {
+      const { press, move, view } = mountPulls({ onMergePull: undefined })
+      const before = view()
+      press()
+      move(OTHER)
+      expect(label()).toBeNull()
+      expect(view()).not.toBe(before)
+    })
+  })
+
+  describe('with a finger', () => {
+    beforeEach(() => void vi.useFakeTimers())
+    afterEach(() => void vi.useRealTimers())
+    const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms))
+
+    it('pans when it moves before the hold is over, and no number is caught later', () => {
+      const { press, move, release, view, merges } = mountPulls()
+      const before = view()
+      press(finger)
+      wait(HOLD_MS - 1)
+      move({ x: MOB.x + 40, y: MOB.y }, finger)
+      expect(view()).not.toBe(before)
+      wait(HOLD_MS)
+      expect(label()).toBeNull()
+      move(OTHER, finger)
+      release(OTHER, finger)
+      expect(merges).toEqual([])
+    })
+
+    it('merges once held, though it trembled while it waited', () => {
+      const { press, move, release, view, merges } = mountPulls()
+      const before = view()
+      press(finger)
+      move({ x: MOB.x + 7, y: MOB.y + 6 }, finger)
+      expect(view()).toBe(before)
+      wait(HOLD_MS)
+      expect(label()).toBe('Pull 1')
+      expect(captured).toEqual([finger.pointerId])
+      move(OTHER, finger)
+      expect(label()).toBe('Merge into pull 2')
+      release(OTHER, finger)
+      expect(merges).toEqual([[0, 1]])
+      expect(view()).toBe(before)
+    })
+
+    it('touches no mob when it lifts where it held, and does when it only taps', () => {
+      const { press, release, blip, clicks, merges } = mountPulls()
+      press(finger)
+      wait(HOLD_MS)
+      release(MOB, finger)
+      fireEvent.click(blip)
+      expect(clicks).toEqual([])
+      expect(merges).toEqual([])
+
+      press(finger)
+      wait(HOLD_MS - 1)
+      release(MOB, finger)
+      fireEvent.click(blip)
+      expect(clicks).toHaveLength(1)
+      wait(HOLD_MS)
+      expect(label()).toBeNull()
+    })
+
+    it('catches a number from further away than a mouse, and nothing from further still', () => {
+      const { press, release, fitAt } = mountPulls()
+      // At half size the disc is 11 px on screen, and a finger catches it from 22.
+      fitAt(0.5)
+      const near = { x: OTHER.x / 2 + 21, y: OTHER.y / 2 }
+      press(finger, near)
+      wait(HOLD_MS)
+      expect(label()).toBe('Pull 2')
+      release(near, finger)
+
+      press(finger, { x: near.x + 2, y: near.y })
+      wait(HOLD_MS)
+      expect(label()).toBeNull()
+    })
+
+    it('leaves a button its click, after a number was carried and no click came of it', () => {
+      const { press, move, release, view } = mountPulls()
+      press(finger)
+      wait(HOLD_MS)
+      move(OTHER, finger)
+      release(OTHER, finger)
+      const before = view()
+      // From the keyboard: no press comes first.
+      fireEvent.click(screen.getByTitle('Zoom in'))
+      expect(view()).not.toBe(before)
+    })
+
+    it('calls it off at a second finger, and stays still until both are up', () => {
+      const { press, move, release, view, merges } = mountPulls()
+      const before = view()
+      const second = { ...finger, pointerId: 6, isPrimary: false }
+      press(finger)
+      wait(HOLD_MS)
+      move(OTHER, finger)
+      press(second, THIRD)
+      expect(label()).toBeNull()
+      move(EMPTY, second)
+      move(EMPTY, finger)
+      expect(view()).toBe(before)
+      release(EMPTY, second)
+      release(OTHER, finger)
+      expect(merges).toEqual([])
+    })
+
+    it('ends the wait at a second finger', () => {
+      const { press } = mountPulls()
+      press(finger)
+      press({ ...finger, pointerId: 6, isPrimary: false }, EMPTY)
+      wait(HOLD_MS)
+      expect(label()).toBeNull()
+    })
+
+    it('keeps the context menu of a held finger from the mob beneath, and no other', () => {
+      const menus: CloneRef[] = []
+      const { press, release, blip } = mountPulls({ onCloneContextMenu: (ref) => menus.push(ref) })
+      press(finger)
+      // A phone may ask for the menu before or after the number is caught.
+      expect(fireEvent.contextMenu(blip)).toBe(false)
+      wait(HOLD_MS)
+      expect(fireEvent.contextMenu(blip)).toBe(false)
+      release(MOB, finger)
+      expect(menus).toEqual([])
+
+      fireEvent.pointerDown(blip, { ...mouse, button: 2, buttons: 2, clientX: MOB.x, clientY: MOB.y })
+      fireEvent.contextMenu(blip)
+      expect(menus).toHaveLength(1)
+    })
+
+    it('waits for nothing once the map is gone', () => {
+      const { press } = mountPulls()
+      press(finger)
+      cleanup()
+      wait(HOLD_MS)
+      expect(captured).toEqual([])
+    })
   })
 })
 

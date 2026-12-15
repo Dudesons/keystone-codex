@@ -258,6 +258,7 @@ export const fr: Dictionary = {
   'route.mergeUp': 'Fusionner vers le haut',
   'route.mergeDown': 'Fusionner vers le bas',
   'route.merge': 'Fusionner',
+  'route.mergeInto': 'Fusionner avec le pull {n}',
   'route.clearPull': 'Effacer le pull',
   'route.clearPulls': 'Effacer les pulls',
   'route.hint':

@@ -53,7 +53,8 @@ body {
   user-select: none;
   cursor: grab;
 }
-.map-surface[data-panning='true'] {
+.map-surface[data-panning='true'],
+.map-surface[data-carrying='true'] {
   cursor: grabbing;
 }
 
