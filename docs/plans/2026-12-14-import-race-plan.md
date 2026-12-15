@@ -5,9 +5,10 @@
 **Goal:** after a route import, every peer shows and exports the imported preset's objects and
 markers, even when another peer's first edit was still in flight (#102).
 
-**Architecture:** each adopted key of the route's Y.js map gains a sibling key holding the Y.js id of
-the `source` item its container was read from. One helper, `adopted`, returns a container only when
-that tag matches the current `source`. `readRoute` and `withAdopted` both ask it.
+**Architecture:** each adopted container of the route's Y.js map lives under a key that names the
+`source` it was read from, by the Y.js id of that item. One helper, `adopted`, returns the current
+`source`'s container. `readRoute` and `withAdopted` both ask it. Task 1 first built this with a tag in
+a sibling key, and Task 2 replaces that after its review found a loss the tag left open.
 
 **Tech Stack:** TypeScript, React 19, Y.js 13.6, y-websocket 3, Vitest 4 with jsdom, Playwright 1.62
 (Chromium).
@@ -39,12 +40,12 @@ that tag matches the current `source`. `readRoute` and `withAdopted` both ask it
 
 | File | Task | Responsibility |
 | --- | --- | --- |
-| `src/lib/mdt/useRouteDoc.ts` | 1 | the tag, `adopted`, and who asks it |
-| `src/lib/mdt/useRouteDoc.test.tsx` | 1 | the race, the racing reset, the edit after the race |
-| `docs/plans/2026-12-14-raid-markers-design.md`, `docs/plans/2026-08-18-mdt-object-editing-design.md` | 1 | amendments |
-| `e2e/fixtures.ts` | 2 | `gateRelay`, which delays what a page sends the relay |
-| `e2e/markers.spec.ts` | 2 | the race between two real browsers |
-| `.claude/skills/testing/SKILL.md` | 2 | the scenario's entry |
+| `src/lib/mdt/useRouteDoc.ts` | 1, 2 | the tag, `adopted`, and who asks it; then one key per `source` |
+| `src/lib/mdt/useRouteDoc.test.tsx` | 1, 2 | the race, the racing reset, the edit after the race, the importer's own edits |
+| `docs/plans/2026-12-14-raid-markers-design.md`, `docs/plans/2026-08-18-mdt-object-editing-design.md` | 1, 2 | amendments |
+| `e2e/fixtures.ts` | 3 | `gateRelay`, which delays what a page sends the relay |
+| `e2e/markers.spec.ts` | 3 | the race between two real browsers |
+| `.claude/skills/testing/SKILL.md` | 3 | the scenario's entry |
 
 ---
 
@@ -65,8 +66,7 @@ that tag matches the current `source`. `readRoute` and `withAdopted` both ask it
 - Produces, all private to `useRouteDoc.ts`: `sourceKeyOf(key: string): string`,
   `sourceTag(root: Y.Map<unknown>): string`,
   `adopted<T>(root: Y.Map<unknown>, key: string): T | undefined`,
-  `forgetAdopted(root: Y.Map<unknown>, key: string): void`. Task 2 breaks `adopted` on purpose to see
-  its scenario fail.
+  `forgetAdopted(root: Y.Map<unknown>, key: string): void`.
 
 - [ ] **Step 1: Write the failing race tests**
 
@@ -387,7 +387,185 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 ---
 
-### Task 2: The race between two real browsers
+### Task 2: One key per `source`, so containers never compete
+
+Task 1's review found that its sibling tag hides an old container without keeping it from winning the
+key. When the importer edits the new route before hearing of the racing first edit, and the other
+peer's client id is higher, the importer's edits are lost on both peers. This task puts each container
+under a key named by its `source` (decision 1 of the spec) and corrects what Task 1 left untidy.
+
+**Files:**
+- Modify: `src/lib/mdt/useRouteDoc.ts`
+- Modify: `docs/plans/2026-12-14-raid-markers-design.md`,
+  `docs/plans/2026-08-18-mdt-object-editing-design.md` (Task 1's amendments)
+- Test: `src/lib/mdt/useRouteDoc.test.tsx`, in `describe('An import racing a peer’s first edit')`. The
+  `it.each` titled `'keeps what the importer marked since, when the racing peer’s client id is %s'` is
+  already in the working tree, uncommitted. Keep it.
+
+**Interfaces:**
+- Consumes: `editAtOnce`, with the `ids: PeerIds` it hands each edit; `sourceTag`, `adopted`,
+  `forgetAdopted` from Task 1.
+- Produces, private to `useRouteDoc.ts`: `isAdoptedKey(name: string | null | undefined, key: string):
+  boolean`, `adoptedKey(root: Y.Map<unknown>, key: string): string`. `adopted` and `forgetAdopted`
+  keep their signatures. `sourceKeyOf` goes. Task 3 breaks `sourceTag` on purpose to see its scenario
+  fail.
+
+- [ ] **Step 1: Watch the importer's edits get lost**
+
+Run: `npx vitest run --project app src/lib/mdt/useRouteDoc.test.tsx -t "keeps what the importer" --reporter=verbose`
+
+Expected: "is higher" fails, with `{ '1:2': 2 }` received where `{ '1:1': 1, '1:2': 2 }` is expected.
+"is lower" passes.
+
+- [ ] **Step 2: Name each container's key by its `source`**
+
+In `useRouteDoc.ts`, replace `sourceKeyOf` and its comment with:
+
+```ts
+/** Whether `name` is the key of a container of `key`'s, whichever `source` it was read from. */
+const isAdoptedKey = (name: string | null | undefined, key: string) => name?.startsWith(`${key}@`) ?? false
+```
+
+`undoMayDelete` uses it and is defined above, which is fine: it runs long after the module has loaded.
+There, replace `objects._item?.parentSub !== 'objects'` with
+`!isAdoptedKey(objects._item?.parentSub, 'objects')`.
+
+Keep `sourceTag` as it is. Replace `adopted` and `forgetAdopted`, comments included, with:
+
+```ts
+/** The key that holds the container of `key` read from the current `source`. */
+const adoptedKey = (root: Y.Map<unknown>, key: string) => `${key}@${sourceTag(root)}`
+
+/**
+ * The container of an adopted key read from the current `source`, or `undefined` when no edit has
+ * adopted it yet.
+ *
+ * Each `source` has its own key because `importRoute` and `reset` cannot delete what they have not
+ * seen: a container a peer creates at the same moment survives them, holding the replaced preset's
+ * content (#102). Under its own key it is never read again, and it never competes with the container
+ * of the new `source`, which Y.js would settle by client id, losing one of the two whole.
+ */
+function adopted<T>(root: Y.Map<unknown>, key: string): T | undefined {
+  return root.get(adoptedKey(root, key)) as T | undefined
+}
+
+/** Deletes every container of an adopted key this peer has seen, whichever `source` it was read from. */
+function forgetAdopted(root: Y.Map<unknown>, key: string): void {
+  for (const name of [...root.keys()]) if (isAdoptedKey(name, key)) root.delete(name)
+}
+```
+
+In `withAdopted`, replace the two lines that set the container and its tag with
+`root.set(adoptedKey(root, spec.key), stored)`, and replace `fn(root.get(spec.key) as T)` with
+`fn(adopted<T>(root, spec.key)!)`.
+
+- [ ] **Step 3: Run the file and watch it pass**
+
+Run: `npx vitest run --project app src/lib/mdt/useRouteDoc.test.tsx --reporter=verbose`
+
+Expected: every test passes. `'keeps a stroke drawable when whoever won two moves at once undoes'` is
+the one that proves `undoMayDelete` still recognises a stored object.
+
+- [ ] **Step 4: Cover an import of the same string**
+
+Add after `'shows and exports the imported preset’s markers'`:
+
+```tsx
+  it('drops the racing edit even when the same preset is imported again', () => {
+    editAtOnce(
+      'RACESAME',
+      (actions) => void actions.importRoute(before),
+      (actions) => actions.setMarker(c, 7),
+      (actions) => void actions.importRoute(before),
+      (host, guest) => {
+        expect(host.markers).toEqual({ [keyA]: 4 })
+        expect(guest.markers).toEqual(host.markers)
+      },
+    )
+  })
+```
+
+It passes at once, so prove that it can fail: temporarily make `sourceTag` return
+`(root.get('source') as string | undefined) ?? ''`, run `-t "An import racing"`, and see this test fail
+alone, with `keyC: 7` received too. Put `sourceTag` back.
+
+- [ ] **Step 5: Make the comments true**
+
+1. Restore the space in `const refKey = (ref: CloneRef) => …`.
+2. `Adopted`, second paragraph: replace from "Their delete misses" to the end of the paragraph with
+   "Their delete misses a container a peer creates at the same moment, so each container lives under a
+   key that names the `source` it was read from, and only the current one's is read: see `adopted`."
+3. `Adopted`, last paragraph: replace "It records no `source`, so a level" with "Its key names no
+   `source`, so a level".
+4. `Adopted`, the `create` member: replace "An empty instance, set under `key` before `adopt` fills
+   it." with "An empty instance, set in the document before `adopt` fills it."
+5. `withAdopted`, first paragraph: replace "creating it from `source` on the first call, and again
+   over a container read from another `source`." with "creating it from `source` on the first call
+   since that `source` was set."
+6. `importRoute`, replace the whole comment above `forgetAdopted(root, 'objects')` with:
+
+```ts
+          // An adopted array is only ever a reading of the *previous* `source`. Read against this
+          // one, an entry whose `from` happened to collide with one of the new preset's own keys
+          // would be claimed and silently synthesised over that preset's own object. The `set` of
+          // `source` above already hides the array, whose key names the `source` it was read from:
+          // `objects` goes back to being derived, exactly as it would for a document that had never
+          // adopted at all. Deleting it here only keeps the document from carrying it further.
+```
+
+   and the one above `forgetAdopted(root, 'markers')` with
+   `// The same holds for adopted markers.`
+7. `reset`, replace the comment above `forgetAdopted(root, 'objects')` with:
+
+```ts
+          // As in `importRoute`, an adopted array is a reading of a `source` that no longer exists
+          // after this. Here the delete is more than cleanup: on a route that never had a `source`,
+          // the key names none before and after, and only the delete empties the route.
+```
+
+8. Wrap every comment line you touched at the width of the lines around it, about 100 characters. One
+   line that Task 1 left in `Adopted`'s third paragraph is 141 characters long: wrap it too.
+9. Read the other comments in the file that mention the `objects` or `markers` key, and correct any
+   that this task made false. Leave the rest alone.
+
+- [ ] **Step 6: Correct the amendments**
+
+In `2026-12-14-raid-markers-design.md`, decision 3, replace "so a map also records which `source` it
+was read from" with "so a map lives under a key that names the `source` it was read from".
+
+In `2026-08-18-mdt-object-editing-design.md`, decision 9, replace "An adopted array now records which
+`source` it was read from, which closes that race" with "An adopted array now lives under a key that
+names the `source` it was read from, which closes that race".
+
+Wrap both as the lines around them.
+
+- [ ] **Step 7: Run everything**
+
+Run: `npm run typecheck`, then `npm test -- --reporter=verbose`.
+
+Expected: both exit 0, with no warning in the output beyond the lines the `testing` skill records.
+
+- [ ] **Step 8: Commit**
+
+Stage the four files by name, then commit with this message:
+
+```
+Give each source its own adopted objects and markers
+
+Tagging an adopted container hid a replaced route's leftovers, but they still
+shared one key with the new route's. When the importer edited before hearing of
+the racing first edit, Y.js kept the container of the higher client id, and
+everything the importer had done could vanish on both peers (#102).
+
+Each container now lives under a key that names the source it was read from. The
+two never compete, and only the current source's is read.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+```
+
+---
+
+### Task 3: The race between two real browsers
 
 **Files:**
 - Modify: `e2e/fixtures.ts` (add `gateRelay`)
@@ -395,7 +573,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 - Modify: `.claude/skills/testing/SKILL.md` (the End-to-end row of the coverage table)
 
 **Interfaces:**
-- Consumes: `adopted` in `src/lib/mdt/useRouteDoc.ts`, from Task 1; `RELAY` from `e2e/urls.ts`.
+- Consumes: `sourceTag` in `src/lib/mdt/useRouteDoc.ts`, from Task 1; `RELAY` from `e2e/urls.ts`.
 - Produces: `gateRelay(page: Page): Promise<{ hold(): void; release(): void }>`.
 
 - [ ] **Step 1: Add the gate**
@@ -560,8 +738,9 @@ test('an import wins over a first marker set at the same moment in another brows
 
 - [ ] **Step 3: Watch the scenario fail without the fix**
 
-In `src/lib/mdt/useRouteDoc.ts`, temporarily make `adopted` ignore the tag:
-`return root.get(key) as T | undefined`.
+In `src/lib/mdt/useRouteDoc.ts`, temporarily replace `sourceTag`'s body with `return ''`, which puts
+every `source`'s container back under one key. TypeScript then reports `root` as unused, and the
+build stops on it: write `void root` before the `return`.
 
 Run: `npx playwright test e2e/markers.spec.ts` (it builds the app and starts the relay; allow a few
 minutes, in the background).
@@ -572,7 +751,7 @@ others pass.
 Put the line back, then run `git diff --exit-code src/`. The flag only makes `git diff` exit 1 when
 something differs.
 
-Expected: exit 0, so `src/` is as Task 1 committed it.
+Expected: exit 0, so `src/` is as Task 2 committed it.
 
 - [ ] **Step 4: Watch it pass with the fix**
 
