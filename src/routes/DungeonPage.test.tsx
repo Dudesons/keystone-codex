@@ -12,7 +12,7 @@ import { cloneKey, dungeonName, getLookup } from '../lib/data'
 import { MAP_SCALE } from '../lib/geometry'
 import { enemyHealth } from '../lib/health'
 import { formatHealth } from '../lib/i18n/format'
-import { useRouteDoc } from '../lib/mdt/useRouteDoc'
+import { useRouteDoc, type RouteActions } from '../lib/mdt/useRouteDoc'
 import { emptyRoute, nextColor, routeToLua } from '../lib/mdt/route'
 import { encodeMdtString } from '../lib/mdt/string'
 import { SearchProvider } from '../components/SearchPalette'
@@ -1832,6 +1832,140 @@ describe('Selecting several pulls', () => {
     return container
   }
 
+  /**
+   * A peer hosting `room`, whose route holds `count` pulls, one pack in each: pull `i` holds pack `i`.
+   * A real one, over the in-process channel, as in 'is withdrawn from a peer when Escape drops the tool
+   * mid-drag' above.
+   */
+  function hostPeer(room: string, count: number) {
+    const peer = renderHook(() => useRouteDoc(SLUG, lookup.dungeon.mdtIndex))
+    act(() => {
+      const { actions } = peer.result.current
+      for (let i = 1; i < count; i++) actions.addPull()
+    })
+    act(() => {
+      for (let i = 0; i < count; i++) peer.result.current.actions.toggleClones(i, packs[i].members)
+    })
+    act(() => peer.result.current.joinRoom(room, 'host'))
+    const edit = (run: (actions: RouteActions) => void) => act(() => run(peer.result.current.actions))
+    /** Where the pull holding pack `i` is now, in the document as the peer reads it. */
+    const placeOf = (i: number) => {
+      const [{ enemyIdx, cloneIdx }] = packs[i].members
+      return peer.result.current.route.pulls.findIndex((pull) =>
+        pull.clones.some((ref) => ref.enemyIdx === enemyIdx && ref.cloneIdx === cloneIdx),
+      )
+    }
+    return { peer, edit, placeOf }
+  }
+
+  /** The page as a guest of that peer, caught up with its route. */
+  async function joinPeer(room: string, count: number) {
+    const host = hostPeer(room, count)
+    const { container } = await openEn(at(`/d/${SLUG}/route?room=${room}`))
+    fireEvent.change(within(await screen.findByRole('dialog')).getByLabelText(/your name/i), { target: { value: 'Rwl' } })
+    fireEvent.click(screen.getByRole('button', { name: `Join room ${room}` }))
+    await waitFor(() => expect(rows(container)).toHaveLength(count))
+    return { container, ...host }
+  }
+
+  it('feeds the pull selected, once a peer has added one above it', async () => {
+    const { container, peer, edit, placeOf } = await joinPeer('FLWADD', 3)
+    fireEvent.click(row(container, 1))
+    edit((actions) => actions.addPull(0))
+    await waitFor(() => expect(rows(container)).toHaveLength(4))
+    expect(selected(container)).toEqual([2])
+
+    clickPack(container, 4)
+    await waitFor(() => expect(placeOf(4)).toBe(placeOf(1)))
+    expect(placeOf(1)).toBe(2)
+    peer.unmount()
+  })
+
+  it('stays on its pulls when a peer moves one of them, or another across them', async () => {
+    const { container, peer, edit, placeOf } = await joinPeer('FLWMOV', 5)
+    fireEvent.click(row(container, 3))
+    fireEvent.click(row(container, 1), { ctrlKey: true })
+
+    edit((actions) => actions.movePull(0, 4))
+    await waitFor(() => expect(selected(container)).toEqual([0, 2]))
+    expect(current(container)).toEqual([0])
+
+    edit((actions) => actions.movePull(0, 3))
+    await waitFor(() => expect(selected(container)).toEqual([1, 3]))
+    expect([placeOf(3), placeOf(1)]).toEqual([1, 3])
+    expect(current(container)).toEqual([3])
+    peer.unmount()
+  })
+
+  it('drops for good a pull a peer deletes, whatever the peer adds next', async () => {
+    const { container, peer, edit } = await joinPeer('FLWDEL', 4)
+    fireEvent.click(row(container, 1))
+    fireEvent.click(row(container, 3), { ctrlKey: true })
+
+    edit((actions) => actions.removePull(3))
+    await waitFor(() => expect(rows(container)).toHaveLength(3))
+    edit((actions) => actions.addPull())
+    await waitFor(() => expect(rows(container)).toHaveLength(4))
+    expect(selected(container)).toEqual([1])
+    expect(current(container)).toEqual([1])
+    peer.unmount()
+  })
+
+  it('makes the pull above current when a peer merges away the only one selected', async () => {
+    const { container, peer, edit } = await joinPeer('FLWMRG', 4)
+    fireEvent.click(row(container, 2))
+    edit((actions) => actions.mergePull(2, 3))
+    await waitFor(() => expect(rows(container)).toHaveLength(3))
+    expect(selected(container)).toEqual([1])
+    peer.unmount()
+  })
+
+  it('follows from where the reader’s own edit left it', async () => {
+    const { container, peer, edit, placeOf } = await joinPeer('FLWOWN', 4)
+    fireEvent.click(within(row(container, 0)).getByTitle('Move down'))
+    expect(selected(container)).toEqual([1])
+    await waitFor(() => expect(placeOf(0)).toBe(1))
+
+    edit((actions) => actions.addPull(0))
+    await waitFor(() => expect(selected(container)).toEqual([2]))
+    expect(placeOf(0)).toBe(2)
+    peer.unmount()
+  })
+
+  it('finds its pulls again after a pause during which a peer reordered the route', async () => {
+    const { container } = await openEn(at(`/d/${SLUG}/route?room=FLWPSE`))
+    const dialog = await screen.findByRole('dialog')
+    const setVisibility = (value: 'visible' | 'hidden') => {
+      Object.defineProperty(document, 'visibilityState', { value, configurable: true })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }
+    // Fake timers once the page is up and before either session opens, as in 'does not cry outage when
+    // the session paused itself' above. The channel between the two delivers at once, so nothing waits.
+    vi.useFakeTimers()
+    try {
+      const { peer, edit, placeOf } = hostPeer('FLWPSE', 4)
+      fireEvent.change(within(dialog).getByLabelText(/your name/i), { target: { value: 'Rwl' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Join room FLWPSE' }))
+      expect(rows(container)).toHaveLength(4)
+      fireEvent.click(row(container, 2))
+
+      setVisibility('hidden')
+      act(() => void vi.advanceTimersByTime(5 * 60_000))
+      expect(screen.getByText('paused — nobody was here')).toBeDefined()
+      edit((actions) => actions.movePull(2, -2))
+      expect(placeOf(2)).toBe(0)
+      expect(selected(container)).toEqual([2])
+
+      fireEvent.click(screen.getByRole('button', { name: 'Return to the room' }))
+      act(() => peer.result.current.resumeRoom())
+      expect(selected(container)).toEqual([0])
+      peer.unmount()
+    } finally {
+      setVisibility('visible')
+      vi.useRealTimers()
+    }
+  })
+
   it('feeds a pack clicked on the map to the pull selected last', async () => {
     const container = await openThreePulls()
     fireEvent.click(row(container, 0), { ctrlKey: true })
@@ -1906,29 +2040,17 @@ describe('Selecting several pulls', () => {
   })
 
   it('never shows a pull a peer has deleted as selected', async () => {
-    // A real peer over the in-process channel, as in 'is withdrawn from a peer when Escape drops the
-    // tool mid-drag' above.
-    const peer = renderHook(() => useRouteDoc(SLUG, lookup.dungeon.mdtIndex))
-    act(() => {
-      peer.result.current.actions.addPull()
-      peer.result.current.actions.addPull()
-    })
-    act(() => peer.result.current.joinRoom('SELDEL', 'host'))
-
-    const { container } = await openEn(at(`/d/${SLUG}/route?room=SELDEL`))
-    fireEvent.change(within(await screen.findByRole('dialog')).getByLabelText(/your name/i), { target: { value: 'Rwl' } })
-    fireEvent.click(screen.getByRole('button', { name: /join room seldel/i }))
-    await waitFor(() => expect(rows(container)).toHaveLength(3))
+    const { container, peer, edit } = await joinPeer('SELDEL', 3)
     fireEvent.click(row(container, 1))
     fireEvent.click(row(container, 2), { ctrlKey: true })
     expect(selected(container)).toEqual([1, 2])
 
-    act(() => peer.result.current.actions.removePull(2))
+    edit((actions) => actions.removePull(2))
     await waitFor(() => expect(rows(container)).toHaveLength(2))
     expect(selected(container)).toEqual([1])
     expect(current(container)).toEqual([1])
 
-    act(() => peer.result.current.actions.removePull(1))
+    edit((actions) => actions.removePull(1))
     await waitFor(() => expect(rows(container)).toHaveLength(1))
     expect(current(container)).toEqual([0])
     peer.unmount()
@@ -1955,27 +2077,13 @@ describe('Selecting several pulls', () => {
   })
 
   it('closes the menu of several when a peer moves a pull, though the number of rows stays', async () => {
-    // Each pull holds a pack of its own: a move then changes what the rows hold, not just a colour.
-    const peer = renderHook(() => useRouteDoc(SLUG, lookup.dungeon.mdtIndex))
-    act(() => {
-      peer.result.current.actions.addPull()
-      peer.result.current.actions.addPull()
-    })
-    act(() => {
-      for (let i = 0; i < 3; i++) peer.result.current.actions.toggleClones(i, packs[i].members)
-    })
-    act(() => peer.result.current.joinRoom('MENUMV', 'host'))
-
-    const { container } = await openEn(at(`/d/${SLUG}/route?room=MENUMV`))
-    fireEvent.change(within(await screen.findByRole('dialog')).getByLabelText(/your name/i), { target: { value: 'Rwl' } })
-    fireEvent.click(screen.getByRole('button', { name: /join room menumv/i }))
-    await waitFor(() => expect(rows(container)).toHaveLength(3))
+    const { container, peer, edit } = await joinPeer('MENUMV', 3)
     fireEvent.click(row(container, 1))
     fireEvent.click(row(container, 2), { ctrlKey: true })
     fireEvent.click(within(row(container, 1)).getByRole('button', { name: 'Pull actions' }))
     expect(within(screen.getByTestId('pull-menu')).getByRole('button', { name: 'Merge' })).toBeDefined()
 
-    act(() => peer.result.current.actions.movePull(0, 2))
+    edit((actions) => actions.movePull(0, 2))
     await waitFor(() => expect(screen.queryByTestId('pull-menu')).toBeNull())
     expect(rows(container)).toHaveLength(3)
     peer.unmount()
