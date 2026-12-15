@@ -228,17 +228,18 @@ function updatesDuring(edit: () => void): number {
  * A bare document in the room joined last, connected the way the app's peers are: a real
  * `WebsocketProvider` on the URL the hook dialled, whose socket is silent, so it meets the others
  * over the same in-process channel. No hook sits on top of it, so it shows what a peer's document
- * holds, which the hook's own reading hides. `close` ends the provider and the `Awareness` timer it
+ * holds, which the hook's own reading hides. `adoptedKeys` names the containers an adopted key has
+ * in it: none until an edit adopts the preset. `close` ends the provider and the `Awareness` timer it
  * leaves running: see 'destroys the awareness instance when a session ends, not just the socket'.
  * A test that needs the document to arrive holding something gives its own.
  */
-function bareDocInRoom(doc = new Y.Doc()): { doc: Y.Doc; routeKeys: () => string[]; close: () => void } {
+function bareDocInRoom(doc = new Y.Doc()): { doc: Y.Doc; adoptedKeys: (key: string) => string[]; close: () => void } {
   const url = SilentSocket.instances.at(-1)!.url.split('?')[0]
   const room = url.slice(url.lastIndexOf('/') + 1)
   const provider = new WebsocketProvider(url.slice(0, url.lastIndexOf('/')), room, doc)
   return {
     doc,
-    routeKeys: () => [...doc.getMap('route').keys()],
+    adoptedKeys: (key) => [...doc.getMap('route').keys()].filter((name) => name.startsWith(`${key}@`)),
     close: () => {
       provider.destroy()
       provider.awareness.destroy()
@@ -324,9 +325,12 @@ const aNote = (text = 'here'): MdtNote => ({ kind: 'note', at: { x: 5, y: 6 }, s
 
 const objectById = (route: Route, id: string) => route.objects.find((o) => o.id === id)
 
+const idsOf = (route: Route) => route.objects.map((o) => o.id)
+
 /**
- * Imports `drawnHere` and adopts its objects, so that each carries an id, with this session's undo
- * stack left empty: the note added to adopt them is undone at once. Where a test's undo must reach
+ * Imports `drawnHere` and adopts its objects, so that two peers' next edits land in one array, with
+ * this session's undo stack left empty: the note added to adopt them is undone at once. Two first
+ * edits made at once would each adopt, and one would be lost. Where a test's undo must reach
  * one edit and nothing before it, a stack holding the edit that made the object would let an undo
  * that changes nothing pass on to that edit and take the object off (`UndoManager.js:63-111`).
  */
@@ -1972,15 +1976,21 @@ describe('An idle session pauses itself', () => {
 
 describe('Objects in the document', () => {
   runBothFixtures('does not touch the document until something is edited', () => {
-    const { result } = mount()
-    act(() => void result.current.actions.importRoute(drawnHere))
+    const { result, unmount } = mount()
+    act(() => result.current.joinRoom('DRAWLAZY', 'host'))
+    const bare = bareDocInRoom()
+    try {
+      act(() => void result.current.actions.importRoute(drawnHere))
 
-    // Eleven objects are visible, and none of them is stored: they are still derived from
-    // `source`. There is no `doc` on the hook's return value to inspect directly (deliberately —
-    // see the task brief), but before any adoption every object comes straight out of
-    // `luaToObjects` and therefore has no `id`, which says the same thing from outside.
-    expect(result.current.route.objects.length).toBeGreaterThan(0)
-    expect(result.current.route.objects.every((o) => o.id == null)).toBe(true)
+      // Eleven objects are visible, and none of them is stored: they are still derived from
+      // `source`. The hook exposes no `doc`, so a bare one in the room says what it holds.
+      expect(result.current.route.objects.length).toBeGreaterThan(0)
+      expect(bare.doc.getMap('route').get('source')).toBe(drawnHere)
+      expect(bare.adoptedKeys('drawings')).toEqual([])
+    } finally {
+      bare.close()
+      unmount()
+    }
   })
 
   runBothFixtures('adopts the preset’s objects on the first edit, then adds', () => {
@@ -1998,8 +2008,6 @@ describe('Objects in the document', () => {
     )
 
     expect(result.current.route.objects.length).toBe(before + 1)
-    // Adoption gave every carried-over object an id too, not just the new one.
-    expect(result.current.route.objects.every((o) => o.id != null)).toBe(true)
     expect(result.current.route.objects.some((o) => o.kind === 'note' && o.text === 'mine')).toBe(true)
   })
 
@@ -2024,13 +2032,7 @@ describe('Objects in the document', () => {
   runBothFixtures('removes an object, and the export stops carrying it', () => {
     const { result } = mount()
     act(() => void result.current.actions.importRoute(drawnHere))
-    // Adopting is what gives an object its id, so edit once before reaching for one.
-    act(() =>
-      result.current.actions.addObject({ kind: 'note', at: { x: 9, y: 9 }, sublevel: 1, text: 'seed' }),
-    )
-    const target = result.current.route.objects.find(
-      (o): o is MdtNote => o.kind === 'note' && o.text !== 'seed',
-    )!
+    const target = result.current.route.objects.find((o): o is MdtNote => o.kind === 'note')!
 
     act(() => result.current.actions.removeObject(target.id!))
 
@@ -2099,27 +2101,22 @@ describe('Objects in the document', () => {
   runBothFixtures('lets a field the edited object no longer carries disappear', () => {
     const { result } = mount()
     act(() => void result.current.actions.importRoute(drawnHere))
-    // Adoption is what gives an object both an id to address it by and a `from` to lose.
-    act(() =>
-      result.current.actions.addObject({ kind: 'note', at: { x: 8, y: 8 }, sublevel: 1, text: 'seed' }),
-    )
-    const adopted = result.current.route.objects.find(
-      (o): o is MdtNote => o.kind === 'note' && o.from != null,
-    )!
+    const imported = result.current.route.objects.find((o): o is MdtNote => o.kind === 'note')!
+    expect(imported.from).toBeDefined()
 
     act(() =>
-      result.current.actions.updateObject(adopted.id!, {
+      result.current.actions.updateObject(imported.id!, {
         kind: 'note',
-        at: adopted.at,
-        sublevel: adopted.sublevel,
-        text: adopted.text,
+        at: imported.at,
+        sublevel: imported.sublevel,
+        text: imported.text,
       }),
     )
 
     // Writing the incoming fields over the stored ones is not enough on its own: a key the object
     // has stopped carrying must go too, or provenance an edit deliberately dropped would linger and
     // the object would still claim a source entry it no longer comes from.
-    expect(result.current.route.objects.find((o) => o.id === adopted.id)!.from).toBeUndefined()
+    expect(objectById(result.current.route, imported.id!)!.from).toBeUndefined()
   })
 
   /**
@@ -2198,6 +2195,7 @@ describe('Objects in the document', () => {
         }),
       )
 
+      const replaced = idsOf(result.current.route)
       act(() => void result.current.actions.importRoute(plain))
 
       // The sharpest form of this assertion: the second preset's own `objects` table must come
@@ -2211,7 +2209,7 @@ describe('Objects in the document', () => {
 
       // And the model itself is back to deriving from the new source: nothing here carries an
       // id forward from the adoption the first import triggered.
-      expect(result.current.route.objects.every((o) => o.id == null)).toBe(true)
+      expect(idsOf(result.current.route).filter((id) => replaced.includes(id))).toEqual([])
     },
   )
 
@@ -2227,6 +2225,166 @@ describe('Objects in the document', () => {
 
     // No source, therefore none: a stale adopted array must not outlive the source it came from.
     expect(result.current.route.objects).toEqual([])
+  })
+})
+
+/**
+ * Until the first edit, an imported object is a reading of `source`. It carries the id the document
+ * will store it under, so that this first edit can be about the object itself (#106).
+ */
+describe('An imported object, as the first thing edited', () => {
+  const strokeOf = (route: Route) => route.objects.find((o): o is MdtStroke => o.kind === 'stroke')!
+  const noteOf = (route: Route) => route.objects.find((o): o is MdtNote => o.kind === 'note')!
+  const by = { x: 3, y: -4 }
+
+  runBothFixtures('goes by one id before and after an edit adopts it, which nothing else has', () => {
+    const { result } = mount()
+    act(() => void result.current.actions.importRoute(drawnHere))
+    const before = result.current.route.objects
+    expect(before.length).toBeGreaterThan(0)
+
+    let added = ''
+    act(() => void (added = result.current.actions.addObject(aNote('mine'))))
+
+    expect(result.current.route.objects).toEqual([...before, { ...aNote('mine'), id: added }])
+    const ids = idsOf(result.current.route)
+    expect(ids).not.toContain(undefined)
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+
+  runBothFixtures.each([
+    {
+      what: 'moves a stroke',
+      pick: strokeOf,
+      edit: (actions: RouteActions, o: MdtObject) => actions.moveObject(o.id!, by),
+      after: (o: MdtObject) => ({ ...o, points: (o as MdtStroke).points.map((p) => ({ x: p.x + by.x, y: p.y + by.y })) }),
+    },
+    {
+      what: 'recolours a stroke',
+      pick: strokeOf,
+      edit: (actions: RouteActions, o: MdtObject) => actions.updateObject(o.id!, { ...(o as MdtStroke), color: '4ade80' }),
+      after: (o: MdtObject) => ({ ...o, color: '4ade80' }),
+    },
+    {
+      what: 'removes a stroke',
+      pick: strokeOf,
+      edit: (actions: RouteActions, o: MdtObject) => actions.removeObject(o.id!),
+      after: () => null,
+    },
+    {
+      what: 'moves a note',
+      pick: noteOf,
+      edit: (actions: RouteActions, o: MdtObject) => actions.moveObject(o.id!, by),
+      after: (o: MdtObject) => ({ ...o, at: { x: (o as MdtNote).at.x + by.x, y: (o as MdtNote).at.y + by.y } }),
+    },
+    {
+      what: 'rewrites a note',
+      pick: noteOf,
+      edit: (actions: RouteActions, o: MdtObject) => actions.updateObject(o.id!, { ...(o as MdtNote), text: 'rewritten' }),
+      after: (o: MdtObject) => ({ ...o, text: 'rewritten' }),
+    },
+    {
+      what: 'removes a note',
+      pick: noteOf,
+      edit: (actions: RouteActions, o: MdtObject) => actions.removeObject(o.id!),
+      after: () => null,
+    },
+  ])('$what and touches no other, and one undo takes it back', ({ pick, edit, after }) => {
+    const { result } = mount()
+    act(() => void result.current.actions.importRoute(drawnHere))
+    const before = result.current.route
+    const target = pick(before)
+
+    act(() => edit(result.current.actions, target))
+
+    expect(result.current.route.objects).toEqual(
+      before.objects.map((o) => (o === target ? after(o) : o)).filter((o) => o !== null),
+    )
+    // Every other entry leaves as the very table MDT wrote.
+    const entries = asTable(before.source!.get('objects'))!
+    const exported = [...asTable(routeToLua(result.current.route).get('objects'))!.values()]
+    for (const o of before.objects) if (o !== target) expect(exported).toContain(entries.get(o.from!))
+    expect(exported).not.toContain(entries.get(target.from!))
+
+    act(() => result.current.actions.undo())
+
+    expect(result.current.route.objects).toEqual(before.objects)
+    expect(encodeMdtString(routeToLua(result.current.route))).toBe(encodeMdtString(routeToLua(before)))
+    expect(result.current.canUndo).toBe(false)
+  })
+
+  runBothFixtures('is moved in a route found again after a reload', () => {
+    const first = mount()
+    act(() => void first.result.current.actions.importRoute(drawnHere))
+    first.unmount()
+    const { result } = mount()
+    const note = noteOf(result.current.route)
+
+    act(() => result.current.actions.moveObject(note.id!, by))
+
+    expect(objectById(result.current.route, note.id!)).toEqual({ ...note, at: { x: note.at.x + by.x, y: note.at.y + by.y } })
+  })
+
+  runBothFixtures('keeps its id when two peers make the first edit at once', () => {
+    // Each adopts the preset, and Y.js keeps one of the two arrays, with one of the two edits. The ids
+    // both peers read before it must still name the objects, so that each can act again.
+    let stroke!: MdtStroke
+    let note!: MdtNote
+    let before: MdtObject[] = []
+    const recolour = (actions: RouteActions) => actions.updateObject(stroke.id!, { ...stroke, color: '4ade80' })
+    editAtOnce(
+      'FIRSTBOTH',
+      (actions) => void actions.importRoute(drawnHere),
+      (actions, route) => {
+        before = route.objects
+        stroke = strokeOf(route)
+        recolour(actions)
+      },
+      (actions, route) => {
+        note = noteOf(route)
+        actions.removeObject(note.id!)
+      },
+      (host, guest) => {
+        expect(host.objects).toEqual(
+          before.filter((o) => o.id !== note.id).map((o) => (o.id === stroke.id ? { ...o, color: '4ade80' } : o)),
+        )
+        expect(guest.objects).toEqual(host.objects)
+      },
+      (host, guest, converged) => {
+        // One edit of the two is lost, as decision 1 of the object editing design records.
+        expect(converged.guest.objects).toEqual(converged.host.objects)
+        expect([before.length - 1, before.length]).toContain(converged.host.objects.length)
+        recolour(host)
+        guest.removeObject(note.id!)
+      },
+    )
+  })
+
+  runBothFixtures.each([
+    ['another preset', () => plain],
+    ['the same string again', () => drawnHere],
+  ])('names nothing once %s is imported, and an action on its id writes nothing', (_, next) => {
+    const { result } = mount()
+    act(() => void result.current.actions.importRoute(drawnHere))
+    const replaced = result.current.route
+    act(() => void result.current.actions.importRoute(next()))
+    const imported = result.current.route.objects
+    expect(imported.length).toBeGreaterThan(0)
+    expect(idsOf(result.current.route).filter((id) => idsOf(replaced).includes(id))).toEqual([])
+
+    // Every change to the document saves the route, an adoption that shows nothing included.
+    const save = vi.spyOn(Storage.prototype, 'setItem')
+    try {
+      const stale = noteOf(replaced)
+      act(() => result.current.actions.moveObject(stale.id!, by))
+      act(() => result.current.actions.updateObject(stale.id!, { ...stale, text: 'too late' }))
+      act(() => result.current.actions.removeObject(stale.id!))
+      expect(save).not.toHaveBeenCalled()
+    } finally {
+      save.mockRestore()
+    }
+    expect(result.current.route.objects).toEqual(imported)
+    expect(result.current.canUndo).toBe(false)
   })
 })
 
@@ -2290,7 +2448,7 @@ describe('Moving an object', () => {
 
   runBothFixtures('exports a moved preset stroke where the move put it', () => {
     const { result } = mount()
-    act(() => adoptDrawn(result.current.actions))
+    act(() => void result.current.actions.importRoute(drawnHere))
     const stroke = result.current.route.objects.find((o): o is MdtStroke => o.kind === 'stroke' && !o.isArrow)!
     // Whole MDT units, so the reread lands on the moved points to six places.
     act(() => result.current.actions.moveObject(stroke.id!, toPixels(10, -5)))
@@ -2560,10 +2718,8 @@ describe('Raid markers in the document', () => {
   })
 
   runMarked('shows an imported route’s markers before anything is edited', () => {
-    // Whether the `markers` key exists cannot be seen from outside: the hook exposes no `doc`, as
-    // `Objects in the document` notes, and a marker has no `id` to betray its adoption. What can
-    // be seen is covered here and below: an untouched import reads its markers from `source` and
-    // exports `source`'s own table, the first edit keeps them, and undoing it gives them back.
+    // What the hook shows of an untouched import, here and below: it reads its markers from `source`
+    // and exports `source`'s own table, the first edit keeps them, and undoing it gives them back.
     const { result } = mountMarked()
     act(() => void result.current.actions.importRoute(marked))
     expect(result.current.route.markers).toEqual(luaToMarkers(decodeMdtString(marked).table))
@@ -2635,7 +2791,7 @@ describe('An import racing a peer’s first edit', () => {
   const before = marking('Before', { [keyA]: 4 })
   const after = marking('After', { [keyB]: 2 })
 
-  /** What `plain` carries, and a route's objects compared with it: adoption adds ids to them. */
+  /** What `plain` carries, and a route's objects compared with it: the document adds ids to them. */
   const plainObjects = () => luaToObjects(decodeMdtString(plain).table)
   const withoutIds = (objects: readonly MdtObject[]) => objects.map((o) => ({ ...o, id: undefined }))
 
@@ -2647,10 +2803,10 @@ describe('An import racing a peer’s first edit', () => {
       (actions) => void actions.importRoute(plain),
       (host, guest) => {
         for (const route of [host, guest]) {
-          // Derived from the new `source`: nothing is adopted, so nothing carries an id.
-          expect(route.objects).toEqual(plainObjects())
+          expect(withoutIds(route.objects)).toEqual(withoutIds(plainObjects()))
           expect(routeToLua(route).get('objects')).toEqual(decodeMdtString(plain).table.get('objects'))
         }
+        expect(idsOf(guest)).toEqual(idsOf(host))
       },
     )
   })
@@ -2709,14 +2865,13 @@ describe('An import racing a peer’s first edit', () => {
     try {
       act(() => void result.current.actions.addObject(aNote()))
       act(() => result.current.actions.setMarker(c, 7))
-      const adoptedKeys = (prefix: string) => bare.routeKeys().filter((key) => key.startsWith(`${prefix}@`))
       // Asserted first: a document that never heard of the edits would pass the checks below.
-      expect(adoptedKeys('drawings')).toHaveLength(1)
-      expect(adoptedKeys('markers')).toHaveLength(1)
+      expect(bare.adoptedKeys('drawings')).toHaveLength(1)
+      expect(bare.adoptedKeys('markers')).toHaveLength(1)
 
       act(() => replace(result.current.actions))
-      expect(adoptedKeys('drawings')).toEqual([])
-      expect(adoptedKeys('markers')).toEqual([])
+      expect(bare.adoptedKeys('drawings')).toEqual([])
+      expect(bare.adoptedKeys('markers')).toEqual([])
     } finally {
       bare.close()
       unmount()
@@ -3118,34 +3273,29 @@ describe('Undoing my own object edits', () => {
     expect(result.current.route.objects.some((o) => o.kind === 'note' && o.text === 'oops')).toBe(false)
   })
 
-  /** The objects as they are drawn: everything but the `id` the document gives each one. */
-  const drawnObjects = (objects: MdtObject[]) =>
-    objects.map((o) => {
-      const copy = { ...o }
-      delete copy.id
-      return copy
-    })
-
   runBothFixtures('undoing the very first edit takes back the edit and keeps the adoption', () => {
-    const { result } = mount()
-    act(() => void result.current.actions.importRoute(drawnHere))
-    const derived = result.current.route.objects
-    const exported = encodeMdtString(routeToLua(result.current.route))
+    const { result, unmount } = mount()
+    act(() => result.current.joinRoom('UNDOFIRST', 'host'))
+    const bare = bareDocInRoom()
+    try {
+      act(() => void result.current.actions.importRoute(drawnHere))
+      const derived = result.current.route.objects
+      const exported = encodeMdtString(routeToLua(result.current.route))
 
-    act(() =>
-      result.current.actions.addObject({ kind: 'note', at: { x: 1, y: 1 }, sublevel: 1, text: 'x' }),
-    )
-    act(() => result.current.actions.undo())
+      act(() =>
+        result.current.actions.addObject({ kind: 'note', at: { x: 1, y: 1 }, sublevel: 1, text: 'x' }),
+      )
+      act(() => result.current.actions.undo())
 
-    // What is drawn, and what *Copy MDT string* hands MDT, are the import's own again.
-    expect(drawnObjects(result.current.route.objects)).toEqual(derived)
-    expect(encodeMdtString(routeToLua(result.current.route))).toBe(exported)
-    // The adoption stays, so that a peer's object added inside it since would stay too (#97). A
-    // derived object never carries an id — the signal `'does not touch the document until something
-    // is edited'` above uses, since the hook exposes no `doc` — so every object keeping the id
-    // adoption gave it says the key is still there. It is also what keeps the imported objects
-    // selectable after the undo, as they were after the edit.
-    expect(result.current.route.objects.every((o) => o.id != null)).toBe(true)
+      // What is drawn, ids included, and what *Copy MDT string* hands MDT are the import's own again.
+      expect(result.current.route.objects).toEqual(derived)
+      expect(encodeMdtString(routeToLua(result.current.route))).toBe(exported)
+      // The adoption stays, so that a peer's object added inside it since would stay too (#97).
+      expect(bare.adoptedKeys('drawings')).toHaveLength(1)
+    } finally {
+      bare.close()
+      unmount()
+    }
   })
 
   it('redoes what it undid', () => {
@@ -4135,12 +4285,7 @@ describe('The route list', () => {
 describe('MDT text objects', () => {
   runText('exports a moved and a rewritten text object with their flags and style', () => {
     const { result } = mountText()
-    // Imported, then adopted: an added note undone at once leaves every object carrying an id.
-    act(() => {
-      result.current.actions.importRoute(texted)
-      result.current.actions.addObject(aNote('adopt'))
-      result.current.actions.undo()
-    })
+    act(() => void result.current.actions.importRoute(texted))
     const entries = asTable(result.current.route.source!.get('objects'))!
     const isText = (o: MdtObject): o is MdtNote =>
       o.kind === 'note' && asTable(entries.get(o.from!))?.get('tx') === true
@@ -4176,15 +4321,14 @@ describe('MDT text objects', () => {
     act(() => guest.result.current.joinRoom('TEXTSTYLE', 'guest'))
 
     await waitFor(() => expect(stylesOf(guest.result.current.route.objects)).toEqual(expected))
-    expect(guest.result.current.route.objects.every((o) => o.id == null)).toBe(true)
+    const text = guest.result.current.route.objects.find(isTextObject)!
 
     // The host's first edit puts every object into the document, style included.
     act(() => void host.result.current.actions.addObject(aNote('adopt')))
     await waitFor(() => expect(guest.result.current.route.objects).toHaveLength(expected.length + 1))
-    expect(guest.result.current.route.objects.every((o) => o.id != null)).toBe(true)
     expect(stylesOf(guest.result.current.route.objects)).toEqual([...expected, undefined])
 
-    const text = guest.result.current.route.objects.find(isTextObject)!
+    // Read before the host's edit: the text goes by the same id since.
     act(() => guest.result.current.actions.updateObject(text.id!, { ...text, text: 'theirs' }))
     await waitFor(() =>
       expect(objectById(host.result.current.route, text.id!)).toMatchObject({ text: 'theirs', style: text.style }),
@@ -4195,11 +4339,7 @@ describe('MDT text objects', () => {
 
   runText('deletes an emptied text from what it exports, and brings it back with one undo', () => {
     const { result } = mountText()
-    act(() => {
-      result.current.actions.importRoute(texted)
-      result.current.actions.addObject(aNote('adopt'))
-      result.current.actions.undo()
-    })
+    act(() => void result.current.actions.importRoute(texted))
     const text = result.current.route.objects.find(isTextObject)!
     const exported = () => luaToObjects(routeToLua(result.current.route)).map((o) => (o as MdtNote).text)
     const before = exported()

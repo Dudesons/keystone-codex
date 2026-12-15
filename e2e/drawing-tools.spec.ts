@@ -3,6 +3,9 @@
 
 import fs from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
+import type { LuaTable } from '../src/lib/mdt/cbor'
+import { luaToObjects } from '../src/lib/mdt/objects'
+import { decodeMdtString } from '../src/lib/mdt/string'
 import { acceptInvitation, firstDungeonSlug, gateRelay, newParticipant, openSession } from './fixtures'
 
 /** A real MDT export carrying notes, strokes and arrows, on its own dungeon. */
@@ -65,12 +68,12 @@ async function drawLine(page: Page) {
   await page.mouse.up()
 }
 
-/** Moves the only line on the map with the Select tool, by default right and down, mostly along itself. */
-async function dragLine(page: Page, { by = { x: 90, y: 45 }, steps = 8 } = {}) {
-  // Under Select the line is a handle. Grab it where nothing sits over it: a mob drawn on top would
-  // take the press instead.
-  await page.getByRole('button', { name: 'Select', exact: true }).click()
-  const grip = await page.locator('[data-hit]').evaluate((handle) => {
+/** The first stroke's handle, which is there under Select and Erase. */
+const handleOf = (page: Page) => page.locator('[data-testid="stroke-0"] > [data-hit]')
+
+/** A point of the first stroke's handle with nothing over it: a mob drawn on top would take the press. */
+async function gripOf(page: Page) {
+  const grip = await handleOf(page).evaluate((handle) => {
     const line = handle as SVGPolylineElement
     for (let i = 1; i < 20; i += 1) {
       const at = line.getPointAtLength((line.getTotalLength() * i) / 20).matrixTransform(line.getScreenCTM()!)
@@ -79,9 +82,40 @@ async function dragLine(page: Page, { by = { x: 90, y: 45 }, steps = 8 } = {}) {
     return null
   })
   expect(grip, 'some point of the line should be free to grab').not.toBeNull()
-  await page.mouse.move(grip!.x, grip!.y)
+  return grip!
+}
+
+/**
+ * Zooms the map in on the first stroke, under Select. A drag is confirmed by a move its handle hears,
+ * once the hand has gone 4 px. At the map's first zoom the handle is itself about 4 px wide, so a drag
+ * across the stroke has left it by then, and nothing moves.
+ */
+async function zoomOnStroke(page: Page) {
+  const widthOnScreen = () =>
+    handleOf(page).evaluate((handle) => {
+      const line = handle as SVGPolylineElement
+      return Number(line.getAttribute('stroke-width')) * line.getScreenCTM()!.a
+    })
+  const grip = await gripOf(page)
+  await page.mouse.move(grip.x, grip.y)
+  for (let i = 0; i < 8; i += 1) {
+    const before = await widthOnScreen()
+    await page.mouse.wheel(0, -100)
+    await expect.poll(widthOnScreen).toBeGreaterThan(before)
+  }
+}
+
+/**
+ * Moves the first stroke on the map with the Select tool, by default right and down, zooming in on it
+ * first if asked.
+ */
+async function dragStroke(page: Page, { by = { x: 90, y: 45 }, steps = 8, zoom = false } = {}) {
+  await page.getByRole('button', { name: 'Select', exact: true }).click()
+  if (zoom) await zoomOnStroke(page)
+  const grip = await gripOf(page)
+  await page.mouse.move(grip.x, grip.y)
   await page.mouse.down()
-  await page.mouse.move(grip!.x + by.x, grip!.y + by.y, { steps })
+  await page.mouse.move(grip.x + by.x, grip.y + by.y, { steps })
   await page.mouse.up()
 }
 
@@ -100,7 +134,7 @@ test('a line drawn and moved in one browser reaches the other, and leaves in the
   expect(drawn).toHaveLength(2)
   await expect.poll(() => pointsOf(watcher)).toEqual(drawn)
 
-  await dragLine(page)
+  await dragStroke(page)
 
   await expect.poll(async () => (await pointsOf(page))[0].x).toBeGreaterThan(drawn[0].x)
   const moved = await pointsOf(page)
@@ -171,6 +205,40 @@ test('Delete all drawings empties the map for the whole session and the string, 
   await readerContext.close()
 })
 
+test('an imported stroke is moved and an imported note erased with no edit before, and the rest leaves as MDT wrote it', async ({ page }) => {
+  const { table } = decodeMdtString(DRAWN)
+  const read = luaToObjects(table)
+  const stroke = read.find((o) => o.kind === 'stroke')!
+  const note = read.find((o) => o.kind === 'note')!
+  await importString(page, DRAWN_SLUG, DRAWN)
+  await expect(strokesOn(page)).toHaveCount(read.filter((o) => o.kind === 'stroke').length)
+  const pins = await pinsOn(page).count()
+  const before = await pointsOf(page)
+
+  await dragStroke(page, { zoom: true })
+  await expect.poll(async () => (await pointsOf(page))[0].x).toBeGreaterThan(before[0].x)
+  const moved = await pointsOf(page)
+  await page.getByTitle('Fit').click()
+  await page.getByRole('button', { name: 'Erase', exact: true }).click()
+  await pinsOn(page).first().click()
+  await expect(pinsOn(page)).toHaveCount(pins - 1)
+
+  const copied = decodeMdtString(await copiedMdt(page)).table
+  const entries = [...(table.get('objects') as LuaTable)].filter(([key]) => key !== note.from)
+  expect([...(copied.get('objects') as LuaTable).values()]).toEqual(
+    entries.map(([key, entry]) => (key === stroke.from ? expect.anything() : entry)),
+  )
+  const out = luaToObjects(copied).find((o) => o.kind === 'stroke')!
+  // The two ends, to the tenth of MDT's unit that `l` keeps, as for the line above.
+  for (const [p, q] of [
+    [out.points[0], moved[0]],
+    [out.points.at(-1)!, moved.at(-1)!],
+  ]) {
+    expect(Math.abs(p.x - q.x)).toBeLessThan(0.2)
+    expect(Math.abs(p.y - q.y)).toBeLessThan(0.2)
+  }
+})
+
 test('a line one browser deletes while the other moves it comes back where it was moved, on Ctrl+Z', async ({ page, browser }) => {
   const eraserGate = await gateRelay(page)
   const slug = await firstDungeonSlug(page)
@@ -190,7 +258,7 @@ test('a line one browser deletes while the other moves it comes back where it wa
   await expect(strokesOn(page)).toHaveCount(0)
   // The removal is held back: the line is still there for the other browser to move.
   await expect(strokesOn(mover)).toHaveCount(1)
-  await dragLine(mover)
+  await dragStroke(mover)
   await expect.poll(async () => (await pointsOf(mover))[0].x).toBeGreaterThan(drawn[0].x)
   const moved = await pointsOf(mover)
   expect(eraserGate.release()).toBeGreaterThan(0)
@@ -222,7 +290,7 @@ for (const [hand, steps] of [
     await drawLine(page)
     const drawn = await pointsOf(page)
 
-    await dragLine(page, { by: { x: -30, y: 80 }, steps })
+    await dragStroke(page, { by: { x: -30, y: 80 }, steps })
 
     await expect.poll(async () => (await pointsOf(page))[0].y).toBeGreaterThan(drawn[0].y)
     const moved = await pointsOf(page)
