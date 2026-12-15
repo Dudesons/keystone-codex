@@ -7,11 +7,14 @@
  * app reads versioned files only.
  *
  *   npm run fetch:text-icons          # fill in what is missing
- *   FORCE=1 npm run fetch:text-icons  # re-fetch everything (a patch renamed a spell or changed an icon)
+ *   FORCE=1 npm run fetch:text-icons  # re-fetch what MDT lists (a patch renamed a spell or changed an icon)
  *
- * The table never loses an entry: a spell MDT takes out of its picker still stands in older routes.
- * The table is written only once everything was fetched. A spell Wowhead no longer knows is reported,
- * and its tag shows as text.
+ * The table never loses an entry: a spell MDT takes out of its picker still stands in older routes. Its
+ * entry stays as it was last fetched, under FORCE too, which goes by MDT's lists: the spells of the
+ * picker and the classes.
+ *
+ * The table is written only once everything was fetched. A spell Wowhead no longer knows is reported: it
+ * keeps the entry it had, or, with none, its tag shows as text.
  */
 
 import fs from 'node:fs'
@@ -35,7 +38,7 @@ function readModule(name) {
   return fs.readFileSync(file, 'utf8')
 }
 
-/** Runs a pool and stops on the first failure, so that the table is not written from half a pass. */
+/** Runs a pool to its end, then throws with every failure, so that the table is not written from half a pass. */
 async function all(items, worker) {
   const results = await pool(items, CONCURRENCY, worker)
   const failed = results.filter((r) => r.error !== undefined)
@@ -63,7 +66,8 @@ async function main() {
   const stale = (entry) => FORCE || lacksLabel(entry, LANGS)
 
   const spellIds = readPickerSpells(readModule('PresetTextSpells.lua')).filter((id) => stale(table.spells[id]))
-  const classes = Object.entries(readClassNames(readModule('PresetTextIcons.lua'))).filter(([token]) => stale(table.classes[token]))
+  const classNames = readClassNames(readModule('PresetTextIcons.lua'))
+  const classes = Object.entries(classNames).filter(([token]) => stale(table.classes[token]))
   console.log(`Text icons: ${spellIds.length} spells and ${classes.length} classes to fetch (${LANGS.join(', ')})`)
 
   const gone = []
@@ -86,7 +90,7 @@ async function main() {
   if (missing.length) throw new Error(`The table was not written. No image for: ${missing.map((i) => i.icon).join(', ')}`)
 
   // In MDT's order for the classes; ids sort themselves.
-  const order = Object.keys(readClassNames(readModule('PresetTextIcons.lua')))
+  const order = Object.keys(classNames)
   table.classes = Object.fromEntries(
     Object.entries(table.classes).sort(([a], [b]) => order.indexOf(a) - order.indexOf(b)),
   )
@@ -95,7 +99,10 @@ async function main() {
     `  ${Object.keys(table.spells).length} spells, ${Object.keys(table.classes).length} classes, ` +
       `${Object.keys(table.specs).length} specializations; ${images.filter((i) => i.result === 'downloaded').length} images downloaded`,
   )
-  if (gone.length) console.log(`  Wowhead no longer knows these spells, whose tag stays as text: ${gone.join(', ')}`)
+  const lacking = gone.filter((id) => !table.spells[id])
+  const kept = gone.filter((id) => table.spells[id])
+  if (lacking.length) console.log(`  Wowhead no longer knows these spells, whose tag stays as text: ${lacking.join(', ')}`)
+  if (kept.length) console.log(`  Wowhead no longer knows these spells, which keep the entry they had: ${kept.join(', ')}`)
 }
 
 main().catch((err) => {

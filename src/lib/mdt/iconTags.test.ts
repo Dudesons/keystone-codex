@@ -31,6 +31,11 @@ describe('readIconTag', () => {
     expect(readIconTag('spec:62:40')).toBeNull()
   })
 
+  it('ends a spell’s id at the first character that is no digit', () => {
+    expect(readIconTag('spell:2825abc')).toEqual({ kind: 'spell', id: 2825 })
+    expect(readIconTag('spell:0:5')).toBeNull()
+  })
+
   it('refuses an id the game would refuse', () => {
     expect(readIconTag('spell:2147483647')).toEqual({ kind: 'spell', id: 2147483647 })
     for (const id of ['', '0', '2147483648', '12345678901', 'abc', '-5']) {
@@ -41,15 +46,26 @@ describe('readIconTag', () => {
     expect(readIconTag('spec:1e9')).toBeNull()
   })
 
+  it('counts the digits of an id, zeros in front included: ten at most', () => {
+    expect(readIconTag('spell:0000002825')).toEqual({ kind: 'spell', id: 2825 })
+    expect(readIconTag('spell:00000002825')).toBeNull()
+  })
+
   it('hands back any other word as a name, in lower case: only the table knows the classes', () => {
     expect(readIconTag('Death Knight')).toEqual({ kind: 'name', name: 'death knight' })
     expect(readIconTag('Démoniste')).toEqual({ kind: 'name', name: 'démoniste' })
     expect(readIconTag('Mage:')).toEqual({ kind: 'name', name: 'mage' })
   })
 
+  it.each(['rt0', 'rt9'])('takes %s for a word: the markers go from 1 to 8', (name) => {
+    expect(readIconTag(name)).toEqual({ kind: 'name', name })
+  })
+
   it('draws nothing for a texture file, a word with an argument, or no name at all', () => {
     expect(readIconTag('icon:134400')).toBeNull()
+    expect(readIconTag('icon')).toBeNull()
     expect(readIconTag('skull:2')).toBeNull()
+    expect(readIconTag('tank:1')).toBeNull()
     expect(readIconTag(':skull')).toBeNull()
   })
 })

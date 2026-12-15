@@ -48,7 +48,7 @@ before you compare, and never conclude a dungeon changed from its size alone.
    `src/components/map/PoiLayer.tsx` knows how to show it; `genericAssignablePOI` is the one
    known and left open (#55).
 
-   **This step does not refresh a single tooltip you already have.** `npm run data` ends in
+   **This step does not refresh a single tooltip you already have.** `npm run data` runs
    `npm run fetch:assets`, which fetches only spells missing from `src/data/generated/spells.json`
    and never revisits a cached one. So severity 3 — the tooltip diff — is measuring nothing
    after a plain `npm run data`: every known spell's text comes back byte-identical, and the
@@ -268,10 +268,14 @@ moved between the two is what the cards written during the preview have to catch
   is now missing, and nothing else in this procedure surfaces it. Compare the line against what
   the run before it said. The non-zero exit added for a *failed* fetch does not cover this: a 404
   is expected and exits 0, precisely because 1300666 is real and would otherwise fail every run.
-- **`npm run fetch:text-icons` prints `Wowhead no longer knows these spells, whose tag stays as
-  text:` and their ids, and it must be read.** They are spells MDT's picker still offers and Wowhead
-  has no page for: the table gains no entry for them, and a plain run names them again. A newly
-  listed id is a spell the picker offers whose tag the site cannot draw.
+- **`npm run fetch:text-icons` names the spells Wowhead no longer knows, in one line or two, and they
+  must be read.** Both lines name spells MDT's picker still offers and Wowhead has no page for.
+  - `Wowhead no longer knows these spells, whose tag stays as text:` — the table has no entry for
+    them, and a plain run names them again. A newly listed id is a spell the picker offers whose tag
+    the site cannot draw.
+  - `Wowhead no longer knows these spells, which keep the entry they had:` — the table held them
+    already, so their tag is still drawn, with the icon and the names of an earlier fetch. This is
+    what `FORCE=1` prints for them; a plain run does not ask for an entry that is complete.
 - **Do not try to read the `.lua` diff yourself.** Coordinate floats drown the real change, and a
   naive line-by-line diff silently hides a changed scalar whose new value occurs anywhere else in
   the file — `["count"] = 0,` exists for dozens of other mobs, so six bosses losing thirty forces

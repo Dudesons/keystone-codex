@@ -77,7 +77,8 @@ const fontLoaded = (page: Page) =>
 /** The map's zoom, as the canvas's width on screen over its width in map pixels. */
 const zoomOf = async (page: Page) => (await page.locator('[data-map-canvas]').boundingBox())!.width / MAP_WIDTH
 
-/** What the icons say they are. */
+/** What the icons say they are. Waiting for these names is what waits for the icons: while the table
+    loads, a square stands in for each, with an icon's role and size and the tag for a name. */
 const namesOf = (icons: Locator) => icons.evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))
 
 /** The icons of a text and what is known of the text itself, on this screen. */
@@ -118,9 +119,7 @@ test('every kind of tag is an icon of the text’s size, before and after a zoom
   await importString(page, SLUG, exportSaying(EVERY_KIND))
   await fontLoaded(page)
   const text = textAt(page, STYLED)
-  const icons = text.getByRole('img')
-  await expect(icons).toHaveCount(5)
-  await expect.poll(() => namesOf(icons)).toEqual(EVERY_KIND_NAMES)
+  await expect.poll(() => namesOf(text.getByRole('img'))).toEqual(EVERY_KIND_NAMES)
   await expectSquaresInside(page, text, 5)
 
   const before = await zoomOf(page)
@@ -142,7 +141,7 @@ test('every kind of tag is an icon of the text’s size, before and after a zoom
 
 test('the tags leave in the copied MDT string as they came', async ({ page }) => {
   await importString(page, SLUG, exportSaying(EVERY_KIND))
-  await expect(textAt(page, STYLED).getByRole('img')).toHaveCount(5)
+  await expect.poll(() => namesOf(textAt(page, STYLED).getByRole('img'))).toEqual(EVERY_KIND_NAMES)
   const copied = textsOf(decodeMdtString(await copiedMdt(page)).table)
   expect(copied.map((t) => t.text)).toContain(EVERY_KIND)
 })
@@ -157,6 +156,9 @@ test('a text with no such tag does not fetch the table of icons, and one with a 
     page.on('request', (request) => urls.push(request.url()))
     await importString(page, SLUG, mdt)
     await shown(textAt(page, STYLED))
+    // A text asks for the table as it renders, and for its font once it is drawn: with the font loaded,
+    // a table it wanted is already in the list.
+    await fontLoaded(page)
     await context.close()
   }
 
@@ -164,11 +166,15 @@ test('a text with no such tag does not fetch the table of icons, and one with a 
   expect(urls.filter((url) => url.includes(TABLE_CHUNK))).toEqual([])
 
   // A marker and a role are drawn by the app itself.
-  await importedIn(exportSaying('{skull} {tank}'), (text) => expect(text.getByRole('img')).toHaveCount(2))
+  await importedIn(exportSaying('{skull} {tank}'), (text) =>
+    expect.poll(() => namesOf(text.getByRole('img'))).toEqual(['Skull', 'Tank']),
+  )
   expect(urls.filter((url) => url.includes(TABLE_CHUNK))).toEqual([])
 
   // The pattern the two checks above rest on still names the chunk.
-  await importedIn(exportSaying('{Mage}'), (text) => expect(text.getByRole('img', { name: 'Mage' })).toBeVisible())
+  await importedIn(exportSaying('{Mage}'), (text) =>
+    expect.poll(() => namesOf(text.getByRole('img'))).toEqual(['Mage']),
+  )
   expect(urls.filter((url) => url.includes(TABLE_CHUNK))).not.toEqual([])
 })
 
@@ -187,7 +193,7 @@ test('an icon turns with its text', async ({ page }) => {
   await importString(page, SLUG, exportSaying(EVERY_KIND, 30))
   await fontLoaded(page)
   const text = textAt(page, STYLED)
-  await expect(text.getByRole('img')).toHaveCount(5)
+  await expect.poll(() => namesOf(text.getByRole('img'))).toEqual(EVERY_KIND_NAMES)
   const { boxes, side } = await iconsOf(page, text)
   const bounding = side * (Math.cos(Math.PI / 6) + Math.sin(Math.PI / 6))
   for (const box of boxes) {

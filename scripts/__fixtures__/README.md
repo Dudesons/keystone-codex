@@ -111,3 +111,25 @@ cp "<MDT_PATH>/Locales/enUS.lua" "<MDT_PATH>/Locales/frFR.lua" scripts/__fixture
 
 The tests assert real strings read from them — `Mouchard %d interrogé`, `Buisson à baies` — so a
 translation MDT changes fails them, and you update the expectation deliberately.
+
+## PresetTextSpells.lua / PresetTextIcons.lua
+
+The two files of MDT behind the icon tags of its text objects, `{spell:2825}` or `{Mage}`, copied from
+a local WoW install running the addon's `6.3.37` release — GPL-2.0 like the rest of the addon. Their
+content is untouched, and their line endings are normalised to LF as those of `Locales/` are.
+
+They feed `readPickerSpells` and `readClassNames` (`text-icons.mjs`): the spells MDT's icon picker
+offers, and the class names a tag can carry. Whole files, because each function finds its table by the
+line that opens it. The class names stand inside six hundred lines of code, and the spells under a
+first table and between comments: that is what a sample of the rows we needed would have left out.
+
+To refresh them after an MDT update:
+
+```
+cp "<MDT_PATH>/Modules/PresetTextSpells.lua" "<MDT_PATH>/Modules/PresetTextIcons.lua" scripts/__fixtures__/
+```
+
+Then run `npm run fetch:text-icons` and commit what it writes. `text-icons.test.mjs` asserts 214 spells
+and 13 classes, so a list MDT changes fails it, and you update the number deliberately. It also checks
+the committed `src/data/generated/text-icons.json` against these two files, so a spell MDT added fails
+it until the table holds that spell.

@@ -1,5 +1,5 @@
 // ABOUTME: One of MDT's eight raid target markers, drawn as an SVG shape in MDT's colour.
-// ABOUTME: Shared by the map's blips and the marker palette, so both show the same thing.
+// ABOUTME: Shared by the map's blips, the marker palette and the text icons, so all show the same thing.
 
 import { RAID_MARKERS, type RaidMarker } from '../../lib/mdt/markers'
 

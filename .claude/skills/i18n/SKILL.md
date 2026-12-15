@@ -10,7 +10,7 @@ systems share the load, and **they must not be confused**:
 
 | | UI chrome | Written content | Game terms |
 | --- | --- | --- | --- |
-| What | Buttons, headings, legends, messages | Threats, traps, spell notes, prose | Dungeon names, mob names, spell names and descriptions, named map points |
+| What | Buttons, headings, legends, messages | Threats, traps, spell notes, prose | Dungeon names, mob names, spell names and descriptions, class and specialization names, named map points |
 | Where | `src/lib/i18n/en.ts` and `fr.ts` | `content/<dungeon>/*.md` and `*.fr.md` | `src/data/generated/` |
 | Who writes it | You, by hand | RwlRwlRwlRwl, by hand | **The pipeline** — MDT and Wowhead |
 | When | At build time | At build time (`codexData` plugin) | `npm run fetch:assets`; `npm run fetch:text-icons` for the names of classes and specializations; `npm run extract` for dungeon names and map points |

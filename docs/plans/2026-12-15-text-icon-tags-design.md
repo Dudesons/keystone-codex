@@ -159,6 +159,9 @@ The names of the three roles are interface words in both languages, as the marke
 
 - **`{spell:ID}` of another dungeon** is drawn only if that dungeon was opened in the same visit.
 - **`{voleuse}`** and the other feminine class names stay as text.
+- **A marker by a name only the game's chat knows** stays as text. MDT looks there last, in the
+  client's `ICON_TAG_LIST` (`:196-197`): no source of ours lists those names, and the picker never
+  inserts them.
 - **A patch that renames a spell or changes its icon** shows here after
   `FORCE=1 npm run fetch:text-icons`.
 

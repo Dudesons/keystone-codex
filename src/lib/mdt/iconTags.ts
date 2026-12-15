@@ -17,7 +17,9 @@ export type IconTag =
 
 /**
  * Every word that names a marker. MDT takes the English name and the client's; here each language
- * of the site counts for every reader, so a tag reads the same on both sides of a session.
+ * of the site counts for every reader, so a tag reads the same on both sides of a session. MDT also
+ * takes the names the game's chat knows (`ICON_TAG_LIST`, `Modules/PresetTextIcons.lua:196-197`), which
+ * are not read here: no source of ours lists them, and MDT's picker never inserts them.
  */
 const MARKERS = new Map<string, RaidMarker>([
   ...RAID_MARKERS.flatMap(({ marker, name }): [string, RaidMarker][] => [
