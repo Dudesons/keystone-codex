@@ -36,6 +36,9 @@ const SHAPES: Record<RaidMarker, { shape: string; detail?: string }> = {
 
 const OUTLINE = '#0b0d12'
 
+/** The dark outline every glyph drawn here shares, in units of its -1..1 box. */
+export const GLYPH_OUTLINE = { stroke: OUTLINE, strokeWidth: 0.14, strokeLinejoin: 'round' } as const
+
 export default function MarkerGlyph({
   marker,
   x = 0,
@@ -51,7 +54,7 @@ export default function MarkerGlyph({
   const { shape, detail } = SHAPES[marker]
   return (
     <g transform={`translate(${x} ${y}) scale(${size / 2})`}>
-      <path d={shape} fill={RAID_MARKERS[marker - 1].color} stroke={OUTLINE} strokeWidth={0.14} strokeLinejoin="round" />
+      <path d={shape} fill={RAID_MARKERS[marker - 1].color} {...GLYPH_OUTLINE} />
       {detail && <path d={detail} fill={OUTLINE} />}
     </g>
   )

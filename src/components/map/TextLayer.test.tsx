@@ -4,9 +4,12 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { loadDungeon } from '../../lib/codex'
+import { getDungeon, getSpell, iconUrl } from '../../lib/data'
 import { MAP_SCALE } from '../../lib/geometry'
 import type { MdtText, MdtTextStyle } from '../../lib/mdt/objects'
-import { renderEn } from '../../test/render'
+import { loadTextIcons } from '../../lib/textIcons'
+import { openEn, openFr, renderEn } from '../../test/render'
 import TextLayer from './TextLayer'
 
 afterEach(cleanup)
@@ -163,5 +166,59 @@ describe('TextLayer — the pointer', () => {
     fireEvent.click(box())
     expect(presses).toEqual([])
     expect(picked).toEqual(['a'])
+  })
+})
+
+describe('TextLayer — the icon tags', () => {
+  const SLUG = 'murder-row'
+  beforeAll(async () => {
+    await Promise.all([loadDungeon(SLUG, 'fr'), loadTextIcons()])
+  })
+  const icons = () => screen.getAllByRole('img').map((el) => el.getAttribute('aria-label'))
+
+  it('draws a marker and a role in place of their tags, each with its name', () => {
+    renderEn(<TextLayer texts={[text('{skull} then {tank}{healer}{dps}')]} />)
+    expect(box().textContent).toBe(' then ')
+    expect(icons()).toEqual(['Skull', 'Tank', 'Healer', 'Damage'])
+    for (const icon of screen.getAllByRole('img')) {
+      expect(icon.tagName).toBe('svg')
+      expect([icon.style.width, icon.style.height, icon.style.verticalAlign]).toEqual(['1em', '1em', 'top'])
+    }
+  })
+
+  it('draws a spell of the open dungeon from its own label', () => {
+    const id = getDungeon(SLUG)!.enemies.flatMap((e) => e.spells).find((s) => getSpell(s.id))!.id
+    const spell = getSpell(id)!
+    renderEn(<TextLayer texts={[text(`kick {spell:${id}}`)]} />)
+    expect(icons()).toEqual([spell.name])
+    expect(screen.getByRole('img').style.backgroundImage).toContain(iconUrl(spell.icon))
+  })
+
+  it('draws a spell, a class and a specialization from the table, zoomed as MDT crops them', async () => {
+    await openEn(<TextLayer texts={[text('{spell:2825} {Warlock} {spec:253}')]} />)
+    await screen.findByRole('img', { name: 'Bloodlust' })
+    expect(icons()).toEqual(['Bloodlust', 'Warlock', 'Beast Mastery Hunter'])
+    const warlock = screen.getByRole('img', { name: 'Warlock' })
+    expect(warlock.style.backgroundImage).toContain(iconUrl('classicon_warlock'))
+    expect(warlock.style.backgroundSize).toBe('120%')
+  })
+
+  it('names them in the reader’s language', async () => {
+    await openFr(<TextLayer texts={[text('{skull} {dps} {warlock}')]} />)
+    await screen.findByRole('img', { name: 'Démoniste' })
+    expect(icons()).toEqual(['Crâne', 'Dégâts', 'Démoniste'])
+  })
+
+  it('leaves as written a tag it has no icon for, in the colour around it', async () => {
+    await openEn(<TextLayer texts={[text('|cff1eff00{left}|r {icon:134400} {spell:1}')]} />)
+    expect(await screen.findByText('{left}')).toBeTruthy()
+    expect(box().textContent).toBe('{left} {icon:134400} {spell:1}')
+    expect(screen.getByText('{left}').style.color).toBe('rgb(30, 255, 0)')
+    expect(screen.queryByRole('img')).toBeNull()
+  })
+
+  it('draws a text that holds an icon alone', () => {
+    renderEn(<TextLayer texts={[text('{skull}')]} />)
+    expect(icons()).toEqual(['Skull'])
   })
 })
