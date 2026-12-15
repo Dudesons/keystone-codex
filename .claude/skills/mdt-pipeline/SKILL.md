@@ -206,8 +206,17 @@ each route of a batch a string of its own, re-encoded (a single route keeps the 
 `real-export-batch.txt` proves each one's CBOR is the slice MDT wrote. `encodeRoutes` writes it too, for the route panel's *Copy several…*: one route re-written as MDT2
 from its stored table (MDT refuses any other format, `Modules/Transmission.lua:20-23`, and a string
 stored verbatim from an import may be legacy), two or more wrapped around the tables their stored
-strings carry, with nothing added (no `uid`, no `addonVersion`; #110). `routeBatch.test.ts` proves the
+strings carry, with nothing added. `routeBatch.test.ts` proves the
 wrapper against `real-export-batch.txt`: the CBOR matches byte for byte.
+
+Every export leaves under a **`uid`**, which MDT looks for at an import to offer *Overwrite* rather than
+add a second route (`Modules/Presets.lua:402-520`). As in MDT, the route gets it at its first export and
+keeps it. The route on screen gets it through the shared document (`RouteActions.ensureUid` in
+[useRouteDoc.ts](../../../src/lib/mdt/useRouteDoc.ts)), which is saved over the stored string at every
+edit; any other gets it in its stored string (`withStoredUid` in
+[routeStore.ts](../../../src/lib/mdt/routeStore.ts)). `routeToLua` and `encodeRoutes` only write the one
+they are given. We add no author and no `addonVersion`: the codex knows no character to name, and MDT's
+import needs neither.
 
 ### Three quirks of the game's serializer
 

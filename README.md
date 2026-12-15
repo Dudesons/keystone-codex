@@ -234,7 +234,10 @@ A dungeon's **Route** tab lets you:
 - copy an MDT string that reimports in game, for the route open, or with *Copy several…* for
   several of your routes at once, ticked across the dungeons of the page's season: one string,
   written as MDT's *Multiple Routes* export writes it, which MDT imports through its own list.
-  Only routes with an enemy in a pull or a drawing are listed, as in MDT.
+  Only routes with an enemy in a pull or a drawing are listed, as in MDT. A route gets an identifier
+  the first time you copy it, by string or by link, and keeps it, as in MDT: copy it again after a
+  change, and whoever imports it is offered to replace the version they have, in MDT and here. In a
+  session, everyone copies the room's route under one identifier. A duplicate is another route.
 
 When a route exists, the codex cards carry a pip with the pull number, and hovering a pull
 highlights its mobs on the map.

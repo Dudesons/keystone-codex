@@ -153,7 +153,7 @@ describe('Writing several routes as MDT’s Multiple Routes export does', () => 
     expect(read.routes.map((r) => r.uid)).toEqual(decodeRoutes(batch).routes.map((r) => r.uid))
   })
 
-  it('wraps routes this app wrote, which carry no uid', () => {
+  it('wraps routes without a uid as they are, adding none', () => {
     const strings = ['Tuesday', 'Thursday'].map((name) => encodeMdtString(appRoute({ name })))
     const read = decodeRoutes(encodeRoutes(strings))
     expect(read.batch).toBe(true)
