@@ -17,7 +17,9 @@
  *
  * `l` is the one that reads as something it is not. MDT consumes it in disjoint groups of four,
  * so a stroke's interior vertices each appear twice: once ending a segment and once starting the
- * next. `luaToObjects` collapses those repeats and `strokeToLua` puts them back.
+ * next. `luaToObjects` collapses those repeats and `strokeToLua` puts them back. Where a segment does
+ * not start where the one before it ended, MDT's eraser took out what lay between: the stroke goes on
+ * after a gap, which `MdtStroke.breaks` keeps.
  *
  * Positions come out in map pixels: no component should have to know that MDT's Y axis points
  * up. An entry this app did not touch survives a round trip through `objectsToLua` unchanged,
@@ -67,8 +69,14 @@ export interface MdtNote {
 
 export interface MdtStroke {
   kind: 'stroke'
-  /** A plain polyline: each point once, however many times MDT's own `l` repeats it. */
+  /** The points the stroke goes through: each once, however many times MDT's own `l` repeats it. */
   points: Point[]
+  /**
+   * Where the pen was lifted: the index in `points` of each point that starts a new piece, in order.
+   * Absent on a stroke in one piece. MDT's eraser is what makes such gaps, and nothing here edits them,
+   * so an edit that adds or takes out points has to move these indices with them. `strokePieces` reads it.
+   */
+  breaks?: number[]
   sublevel: number
   /** MDT's hex colour, without the leading hash. */
   color: string
@@ -106,10 +114,24 @@ export const isTextObject = (o: MdtObject): o is MdtText => o.kind === 'note' &&
  */
 export const isBlankText = (text: MdtText): boolean => !hasVisibleText(text.text)
 
+/**
+ * A stroke's pieces, in order: the runs of points drawn without lifting the pen, each of at least two.
+ * A piece that is a single point is a dot, given as that point twice, the form a stroke that is nothing
+ * but a dot already has.
+ */
+export function strokePieces({ points, breaks = [] }: MdtStroke): Point[][] {
+  return [0, ...breaks].map((start, i) => {
+    const piece = points.slice(start, breaks[i])
+    return piece.length === 1 ? [piece[0], piece[0]] : piece
+  })
+}
+
 const asTable = (v: LuaValue | undefined): LuaTable | undefined => (v instanceof Map ? v : undefined)
 
 const intKeys = (table: LuaTable): number[] =>
   [...table.keys()].filter((k): k is number => typeof k === 'number').sort((a, b) => a - b)
+
+const samePoint = (a: Point, b: Point): boolean => a.x === b.x && a.y === b.y
 
 const HEX_COLOR = /^[0-9a-fA-F]{6}$/
 
@@ -173,23 +195,32 @@ export function luaToObjects(preset: LuaTable): MdtObject[] {
     const l = asTable(obj.get('l'))
     if (!l) continue
     const flat = intKeys(l).map((k) => Number(l.get(k)))
-    // `l` is x1,y1,x2,y2,…: an odd tail means a stroke still being drawn when it was saved.
     const points: Point[] = []
-    for (let i = 0; i + 1 < flat.length; i += 2) {
-      if (!Number.isFinite(flat[i]) || !Number.isFinite(flat[i + 1])) continue
-      const point = toPixels(flat[i], flat[i + 1])
+    const breaks: number[] = []
+    // `l` is x1,y1,x2,y2,…, read a segment at a time as MDT reads it. What is left after the last
+    // whole one is a stroke still being drawn when it was saved, and MDT draws nothing for it.
+    for (let i = 0; i + 3 < flat.length; i += 4) {
+      const segment = flat.slice(i, i + 4)
+      if (!segment.every(Number.isFinite)) continue
+      const start = toPixels(segment[0], segment[1])
+      const end = toPixels(segment[2], segment[3])
       // Every interior vertex arrives twice — see `strokeToLua` for why MDT writes it that way.
       // Collapsing the repeat is what turns those segment pairs back into the plain polyline the
-      // rest of the app works in, and it is the exact inverse of what the encoder does.
-      const last = points[points.length - 1]
-      if (last && last.x === point.x && last.y === point.y) continue
-      points.push(point)
+      // rest of the app works in, and it is the exact inverse of what the encoder does. Two copies that
+      // differ, however little, are the edges of a gap: MDT writes both copies of a joint from one
+      // value, and its mover shifts both by the same amount (`Modules/PresetObjects.lua:133-151`).
+      const last = points.at(-1)
+      if (!last || !samePoint(last, start)) {
+        if (last) breaks.push(points.length)
+        points.push(start)
+      }
+      if (!samePoint(start, end)) points.push(end)
     }
     // A stroke whose coordinates all collapse to one point is a dot, and a dot is something MDT
     // draws: `smooth` has it stamp a circle at each end of every segment, both of which sit here.
     // Kept as the degenerate two-point stroke the rest of the app can hold, rather than dropped —
     // dropping it would stop showing a mark the author left, and `strokeToLua` writes it back.
-    if (points.length === 1 && flat.length >= 4) points.push(points[0])
+    if (points.length === 1) points.push(points[0])
     if (points.length < 2) continue
 
     // MDT's own fallbacks (`Modules/PresetObjects.lua:184` and `:187-189`), copied rather
@@ -198,6 +229,7 @@ export function luaToObjects(preset: LuaTable): MdtObject[] {
     strokes.push({
       kind: 'stroke',
       points,
+      ...(breaks.length > 0 ? { breaks } : {}),
       sublevel,
       color: typeof color === 'string' && HEX_COLOR.test(color) ? color : 'ffffff',
       size: Number(d.get(1)) || 5,
@@ -276,7 +308,9 @@ export function objectsToLua(source: LuaTable | undefined, objects: MdtObject[])
 /**
  * Whether an object still says what the preset said, ignoring the two fields the app added. `from`
  * is provenance and the identifier is ours; neither reaches MDT, so neither can make an entry
- * dirty. A text's style is not compared either: nothing here edits it.
+ * dirty. A text's style is not compared either: nothing here edits it. Nor are a stroke's `breaks`, for
+ * the same reason and one more: a browser on a version that does not know them stores the stroke without
+ * them in a session's document, and an entry nobody touched must still go out as it came.
  */
 function sameObject(a: MdtObject, b: MdtObject): boolean {
   if (a.kind !== b.kind) return false
@@ -292,7 +326,7 @@ function sameObject(a: MdtObject, b: MdtObject): boolean {
       a.layer === b.layer &&
       a.isArrow === b.isArrow &&
       a.points.length === b.points.length &&
-      a.points.every((p, i) => p.x === b.points[i].x && p.y === b.points[i].y)
+      a.points.every((p, i) => samePoint(p, b.points[i]))
     )
   }
   return false
@@ -317,7 +351,8 @@ export const MDT_ARROW_DEFAULTS = Object.freeze({ size: 13, smooth: false, layer
 /**
  * The object moved by `by`, in map pixels: every point of a stroke, or a note's position. No other
  * field changes, `from` and `id` included, so a moved preset object still claims its entry and
- * `objectsToLua` rebuilds it because its points no longer match.
+ * `objectsToLua` rebuilds it because its points no longer match. A stroke keeps its pieces: `breaks`
+ * counts points, and a move neither adds nor drops one.
  */
 export function translateObject(object: MdtObject, by: Point): MdtObject {
   const shift = (p: Point): Point => ({ x: p.x + by.x, y: p.y + by.y })
@@ -382,10 +417,10 @@ function strokeToLua(stroke: MdtStroke): LuaTable {
 
   // Strings at one decimal: what the game writes in `l`, and unlike a note, which stores its
   // position as a full-precision number. The asymmetry is MDT's.
-  const coords = stroke.points.map((p) => {
+  const toCoords = (p: Point) => {
     const m = toMdtCoords(p.x, p.y)
     return { x: m.x.toFixed(1), y: m.y.toFixed(1) }
-  })
+  }
 
   /**
    * `l` holds one segment per four values, not one point per two.
@@ -395,32 +430,26 @@ function strokeToLua(stroke: MdtStroke): LuaTable {
    * the joins between them. Its own writer therefore repeats every interior vertex, and a flat
    * polyline handed to it comes out as every other segment: a line drawn solid here that reads
    * as dashed in game.
+   *
+   * Each piece is written on its own, with no segment from one to the next: that is all a gap is.
    */
   const l: LuaTable = new Map()
-  let i = 1
-  for (let s = 0; s + 1 < coords.length; s++) {
-    const from = coords[s]
-    const to = coords[s + 1]
-    // A segment whose ends round to the same place draws nothing, and with `smooth` set MDT still
-    // stamps a circle at each end of it — a blob on the line rather than nothing at all.
-    if (from.x === to.x && from.y === to.y) continue
-    l.set(i++, from.x)
-    l.set(i++, from.y)
-    l.set(i++, to.x)
-    l.set(i++, to.y)
-  }
-
-  // Never empty. A stroke every segment of which collapsed is a dot, which MDT draws, and the
-  // arrow gesture can make one: it has no sampling threshold, so a drag of a pixel at full zoom
-  // is under the tenth of a unit `l` stores and both ends round together. Emitting nothing would
-  // leave an object the game cannot draw and `luaToObjects` cannot read — and an entry the reader
-  // cannot read is one `objectsToLua` hands back verbatim from then on, so it would never leave.
-  if (l.size === 0 && coords.length > 0) {
-    const only = coords[0]
-    l.set(1, only.x)
-    l.set(2, only.y)
-    l.set(3, only.x)
-    l.set(4, only.y)
+  for (const piece of strokePieces(stroke)) {
+    const coords = piece.map(toCoords)
+    const drawn = coords.slice(1).flatMap((to, s) => {
+      const from = coords[s]
+      // A segment whose ends round to the same place draws nothing, and with `smooth` set MDT still
+      // stamps a circle at each end of it — a blob on the line rather than nothing at all.
+      return from.x === to.x && from.y === to.y ? [] : [from.x, from.y, to.x, to.y]
+    })
+    // Never empty. A piece every segment of which collapsed is a dot, which MDT draws, and the
+    // arrow gesture can make one: it has no sampling threshold, so a drag of a pixel at full zoom
+    // is under the tenth of a unit `l` stores and both ends round together. Emitting nothing would
+    // lose the piece, and a stroke that is nothing else would become an object the game cannot draw
+    // and `luaToObjects` cannot read — and an entry the reader cannot read is one `objectsToLua`
+    // hands back verbatim from then on, so it would never leave.
+    if (drawn.length === 0 && coords.length > 0) drawn.push(coords[0].x, coords[0].y, coords[0].x, coords[0].y)
+    for (const value of drawn) l.set(l.size + 1, value)
   }
 
   const obj: LuaTable = new Map()
