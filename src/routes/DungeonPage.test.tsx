@@ -1874,6 +1874,37 @@ describe('Selecting several pulls', () => {
     expect(selected(container)).toEqual([1])
   })
 
+  it('keeps the pull on screen current on leaving, when a peer has deleted a selected one', async () => {
+    const container = await openThreePulls()
+    fireEvent.change(screen.getByLabelText(/your name/i), { target: { value: 'Rwl' } })
+    fireEvent.click(screen.getByText('Open a session with this route'))
+    // This page is the host: the route it leaves with is its own three pulls. The room's code is
+    // what its header shows.
+    const room = container.querySelector('header')!.textContent!.match(/([A-Z2-9]{6}) · \d+/)![1]
+    const peer = renderHook(() => useRouteDoc(SLUG, lookup.dungeon.mdtIndex))
+    act(() => peer.result.current.joinRoom(room, 'guest'))
+    await waitFor(() => expect(peer.result.current.route.pulls).toHaveLength(3))
+
+    fireEvent.click(row(container, 0))
+    fireEvent.click(row(container, 2), { ctrlKey: true })
+    expect(selected(container)).toEqual([0, 2])
+
+    act(() => peer.result.current.actions.removePull(2))
+    await waitFor(() => expect(rows(container)).toHaveLength(2))
+    expect(selected(container)).toEqual([0])
+    expect(current(container)).toEqual([0])
+
+    fireEvent.click(screen.getByText('Leave'))
+    expect(rows(container)).toHaveLength(2)
+    expect(selected(container)).toEqual([0])
+    expect(current(container)).toEqual([0])
+
+    clickPack(container, 0)
+    expect(row(container, 0).textContent).not.toContain(EMPTY)
+    expect(row(container, 1).textContent).toContain(EMPTY)
+    peer.unmount()
+  })
+
   it('never shows a pull a peer has deleted as selected', async () => {
     // A real peer over the in-process channel, as in 'is withdrawn from a peer when Escape drops the
     // tool mid-drag' above.

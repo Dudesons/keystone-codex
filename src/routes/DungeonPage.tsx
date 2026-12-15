@@ -178,8 +178,9 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
   const currentPull = currentOf(selection)
 
   /** Joining or leaving a session can put another route on screen, where the other pulls selected
-      would be whichever ones sit at the same places. */
-  const keepCurrentPull = useCallback(() => setSelection((s) => s.slice(-1)), [])
+      would be whichever ones sit at the same places. The one kept is the one on screen, which the
+      stored list may not end on once a peer has deleted a pull. */
+  const keepCurrentPull = useCallback(() => setSelection([currentPull]), [currentPull])
 
   // `undefined` outside a session, the same guard `onCursorMove` uses below: a solo session
   // must publish nothing.
