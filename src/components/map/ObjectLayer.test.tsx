@@ -175,12 +175,12 @@ describe('Selecting a stroke', () => {
   })
 
   it('does not mark a stroke with no id as selected, even when selectedId is unset', () => {
-    // Covers decision 8b: an untouched preset object carries no id at all, so `selectedId ===
-    // stroke.id` (`undefined === undefined`) must not read as a match.
-    const untouched: MdtStroke = { ...stroke('placeholder'), id: undefined }
+    // A preview of a stroke being drawn carries no id, so `selectedId === stroke.id`
+    // (`undefined === undefined`) must not read as a match.
+    const preview: MdtStroke = { ...stroke('placeholder'), id: undefined }
     const { container } = renderEn(
       <svg>
-        <ObjectLayer strokes={[untouched]} onSelect={() => {}} />
+        <ObjectLayer strokes={[preview]} onSelect={() => {}} />
       </svg>,
     )
     expect(container.querySelector('[data-selected="true"]')).toBeNull()

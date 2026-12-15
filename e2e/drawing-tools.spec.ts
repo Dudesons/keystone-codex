@@ -3,6 +3,9 @@
 
 import fs from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
+import type { LuaTable } from '../src/lib/mdt/cbor'
+import { luaToObjects } from '../src/lib/mdt/objects'
+import { decodeMdtString } from '../src/lib/mdt/string'
 import { acceptInvitation, firstDungeonSlug, gateRelay, newParticipant, openSession } from './fixtures'
 
 /** A real MDT export carrying notes, strokes and arrows, on its own dungeon. */
@@ -65,12 +68,12 @@ async function drawLine(page: Page) {
   await page.mouse.up()
 }
 
-/** Moves the only line on the map with the Select tool, right and down. */
-async function dragLine(page: Page) {
+/** Moves the first stroke on the map with the Select tool, by default right and down. */
+async function dragStroke(page: Page, { by = { x: 90, y: 45 }, steps = 8 } = {}) {
   // Under Select the line is a handle. Grab it where nothing sits over it: a mob drawn on top would
   // take the press instead.
   await page.getByRole('button', { name: 'Select', exact: true }).click()
-  const grip = await page.locator('[data-hit]').evaluate((handle) => {
+  const grip = await page.locator('[data-testid="stroke-0"] > [data-hit]').evaluate((handle) => {
     const line = handle as SVGPolylineElement
     for (let i = 1; i < 20; i += 1) {
       const at = line.getPointAtLength((line.getTotalLength() * i) / 20).matrixTransform(line.getScreenCTM()!)
@@ -81,7 +84,7 @@ async function dragLine(page: Page) {
   expect(grip, 'some point of the line should be free to grab').not.toBeNull()
   await page.mouse.move(grip!.x, grip!.y)
   await page.mouse.down()
-  await page.mouse.move(grip!.x + 90, grip!.y + 45, { steps: 8 })
+  await page.mouse.move(grip!.x + by.x, grip!.y + by.y, { steps })
   await page.mouse.up()
 }
 
@@ -100,7 +103,7 @@ test('a line drawn and moved in one browser reaches the other, and leaves in the
   expect(drawn).toHaveLength(2)
   await expect.poll(() => pointsOf(watcher)).toEqual(drawn)
 
-  await dragLine(page)
+  await dragStroke(page)
 
   await expect.poll(async () => (await pointsOf(page))[0].x).toBeGreaterThan(drawn[0].x)
   const moved = await pointsOf(page)
@@ -171,6 +174,39 @@ test('Delete all drawings empties the map for the whole session and the string, 
   await readerContext.close()
 })
 
+test('an imported stroke is moved and an imported note erased with no edit before, and the rest leaves as MDT wrote it', async ({ page }) => {
+  const { table } = decodeMdtString(DRAWN)
+  const read = luaToObjects(table)
+  const stroke = read.find((o) => o.kind === 'stroke')!
+  const note = read.find((o) => o.kind === 'note')!
+  await importString(page, DRAWN_SLUG, DRAWN)
+  await expect(strokesOn(page)).toHaveCount(read.filter((o) => o.kind === 'stroke').length)
+  const pins = await pinsOn(page).count()
+  const before = await pointsOf(page)
+
+  await dragStroke(page)
+  await expect.poll(async () => (await pointsOf(page))[0].x).toBeGreaterThan(before[0].x)
+  const moved = await pointsOf(page)
+  await page.getByRole('button', { name: 'Erase', exact: true }).click()
+  await pinsOn(page).first().click()
+  await expect(pinsOn(page)).toHaveCount(pins - 1)
+
+  const copied = decodeMdtString(await copiedMdt(page)).table
+  const entries = [...(table.get('objects') as LuaTable)].filter(([key]) => key !== note.from)
+  expect([...(copied.get('objects') as LuaTable).values()]).toEqual(
+    entries.map(([key, entry]) => (key === stroke.from ? expect.anything() : entry)),
+  )
+  const out = luaToObjects(copied).find((o) => o.kind === 'stroke')!
+  // The two ends, to the tenth of MDT's unit that `l` keeps, as for the line above.
+  for (const [p, q] of [
+    [out.points[0], moved[0]],
+    [out.points.at(-1)!, moved.at(-1)!],
+  ]) {
+    expect(Math.abs(p.x - q.x)).toBeLessThan(0.2)
+    expect(Math.abs(p.y - q.y)).toBeLessThan(0.2)
+  }
+})
+
 test('a line one browser deletes while the other moves it comes back where it was moved, on Ctrl+Z', async ({ page, browser }) => {
   const eraserGate = await gateRelay(page)
   const slug = await firstDungeonSlug(page)
@@ -190,7 +226,7 @@ test('a line one browser deletes while the other moves it comes back where it wa
   await expect(strokesOn(page)).toHaveCount(0)
   // The removal is held back: the line is still there for the other browser to move.
   await expect(strokesOn(mover)).toHaveCount(1)
-  await dragLine(mover)
+  await dragStroke(mover)
   await expect.poll(async () => (await pointsOf(mover))[0].x).toBeGreaterThan(drawn[0].x)
   const moved = await pointsOf(mover)
   expect(eraserGate.release()).toBeGreaterThan(0)
@@ -209,4 +245,50 @@ test('a line one browser deletes while the other moves it comes back where it wa
   }
 
   await moverContext.close()
+})
+
+// At the zoom the map opens at, a line's handle is about 4 px wide on screen: the hand is off it
+// before it has gone the 4 px that tell a drag from a click.
+for (const [hand, steps] of [
+  ['slow', 60],
+  ['fast', 1],
+] as const) {
+  test(`a line dragged across itself by a ${hand} hand moves, at the zoom the map opens at`, async ({ page }) => {
+    await page.goto(`./#/d/${await firstDungeonSlug(page)}/route`)
+    await drawLine(page)
+    const drawn = await pointsOf(page)
+
+    await dragStroke(page, { by: { x: -30, y: 80 }, steps })
+
+    await expect.poll(async () => (await pointsOf(page))[0].y).toBeGreaterThan(drawn[0].y)
+    const moved = await pointsOf(page)
+    const by = { x: moved[0].x - drawn[0].x, y: moved[0].y - drawn[0].y }
+    expect(by.x / by.y).toBeCloseTo(-30 / 80, 2)
+    expect(moved[1].x - drawn[1].x).toBeCloseTo(by.x, 6)
+    expect(moved[1].y - drawn[1].y).toBeCloseTo(by.y, 6)
+  })
+}
+
+test('a note’s pin grabbed by its edge moves, and a click on it still selects it', async ({ page }) => {
+  await page.goto(`./#/d/${await firstDungeonSlug(page)}/route`)
+  await page.getByRole('button', { name: 'Note', exact: true }).click()
+  const surface = (await page.getByTestId('draw-surface').boundingBox())!
+  await page.mouse.click(surface.x + surface.width * 0.5, surface.y + surface.height * 0.5)
+  await expect(pinsOn(page)).toHaveCount(1)
+  // Drops the tool and the selection the new note came with.
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Select', exact: true }).click()
+  await expect(pinsOn(page)).not.toHaveAttribute('data-selected')
+
+  const before = (await pinsOn(page).boundingBox())!
+  const edge = { x: before.x + 2, y: before.y + before.height / 2 }
+  await page.mouse.move(edge.x, edge.y)
+  await page.mouse.down()
+  await page.mouse.move(edge.x - 60, edge.y, { steps: 8 })
+  await page.mouse.up()
+
+  await expect.poll(async () => Math.round((await pinsOn(page).boundingBox())!.x - before.x)).toBe(-60)
+  await expect(pinsOn(page)).not.toHaveAttribute('data-selected')
+  await pinsOn(page).click()
+  await expect(pinsOn(page)).toHaveAttribute('data-selected', 'true')
 })

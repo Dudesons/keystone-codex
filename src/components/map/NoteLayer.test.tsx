@@ -100,10 +100,9 @@ describe('NoteLayer', () => {
 })
 
 describe('Selecting and moving a note', () => {
-  it('is inert to selection when nothing has an id yet', () => {
-    // Covers decision 8b: a preset's untouched notes carry no id until the document adopts
-    // them, so a click must not crash reaching for one, and selection must not fire on
-    // `undefined`.
+  it('is inert to selection when no note has an id', () => {
+    // A note's id is optional, and only the route's document gives one: a click must not crash
+    // reaching for it, and selection must not fire on `undefined`.
     const picked: string[] = []
     renderEn(<NoteLayer notes={notes} transform={transform} onSelect={(id) => picked.push(id)} />)
     fireEvent.click(screen.getByTestId('note-pin-0'))
@@ -112,7 +111,7 @@ describe('Selecting and moving a note', () => {
     expect(screen.getByText('Lust, a lot of kicks to do')).toBeTruthy()
   })
 
-  it('selects a note on click instead of opening it, once it has an id', () => {
+  it('selects a note on click instead of opening it, when it has an id', () => {
     const picked: string[] = []
     renderEn(
       <NoteLayer notes={notesWithIds} transform={transform} onSelect={(id) => picked.push(id)} />,
@@ -189,7 +188,7 @@ describe('Selecting and moving a note', () => {
     expect(pin.style.transform).toBe('translate(60px, 120px)')
   })
 
-  it('does not move a note that has no id yet', () => {
+  it('does not move a note that has no id', () => {
     const moved: unknown[] = []
     renderEn(
       <NoteLayer notes={notes} transform={transform} onMove={(id, by) => moved.push([id, by])} />,

@@ -123,7 +123,7 @@ describe('TextLayer — the pointer', () => {
     expect(box(1).dataset.selected).toBe('true')
   })
 
-  it('leaves a text with no id alone: the document has not adopted it yet', () => {
+  it('leaves a text with no id alone', () => {
     renderEn(<TextLayer texts={[text('words')]} selectedId={undefined} onSelect={() => {}} onMove={() => {}} />)
     expect(box().tagName).toBe('DIV')
     expect(box().dataset.selected).toBeUndefined()
