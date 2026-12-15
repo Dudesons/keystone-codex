@@ -1,5 +1,5 @@
 // ABOUTME: Tests the export list: routes grouped by dungeon, the open route ticked, a dungeon's checkbox
-// ABOUTME: ticking or clearing its routes, and the ticked strings handed back in the list's order.
+// ABOUTME: ticking or clearing its routes, and the ticked routes handed back in the list's order.
 
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen } from '@testing-library/react'
@@ -93,12 +93,16 @@ describe('The export list', () => {
     expect(box(/^Tuesday/).checked).toBe(false)
   })
 
-  it('hands back the ticked strings in the list’s order, whatever order they were ticked in', () => {
+  it('hands back the ticked routes in the list’s order, each with its dungeon, whatever order they were ticked in', () => {
     const { onCopy } = open()
     fireEvent.click(box(/^Wednesday/))
     fireEvent.click(box(/^Thursday/))
     fireEvent.click(screen.getByRole('button', { name: 'Copy (3)' }))
-    expect(onCopy).toHaveBeenCalledWith([tuesday.mdt, thursday.mdt, wednesday.mdt])
+    expect(onCopy).toHaveBeenCalledWith([
+      { ...tuesday, slug: 'altar-of-fangs' },
+      { ...thursday, slug: 'altar-of-fangs' },
+      { ...wednesday, slug: 'murder-row' },
+    ])
   })
 
   it('says so when there is nothing to share, and offers only Cancel', () => {

@@ -16,7 +16,8 @@ import { enemyHealth } from '../lib/health'
 import { formatHealth } from '../lib/i18n/format'
 import { useRouteDoc, type RouteActions } from '../lib/mdt/useRouteDoc'
 import { emptyRoute, nextColor, routeToLua } from '../lib/mdt/route'
-import { encodeMdtString } from '../lib/mdt/string'
+import { readRouteString, writeIndex, writeRouteString } from '../lib/mdt/routeStore'
+import { decodeMdtString, encodeMdtString } from '../lib/mdt/string'
 import { HOLD_MS } from '../components/map/usePullDrag'
 import { SearchProvider } from '../components/SearchPalette'
 import { openEn, openFr } from '../test/render'
@@ -2596,5 +2597,50 @@ describe('The route list', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Routes' }))
     fireEvent.click(screen.getByRole('button', { name: '+ New route' }))
     expect(screen.getByDisplayValue('New route 2')).toBeDefined()
+  })
+})
+
+describe('A route exported again', () => {
+  const uidOf = (mdt: string) => decodeMdtString(mdt).table.get('uid')
+  const written: string[] = []
+
+  beforeEach(() => {
+    written.length = 0
+    // Only the clipboard is replaced: it is all a copy can be seen by, and jsdom has none.
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async (text: string) => void written.push(text) },
+    })
+  })
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'clipboard')
+  })
+
+  it('keeps the uid its first export gave it, through an edit and whichever button copies it', async () => {
+    const pack = [...lookup.packs.values()][0]
+    const route = { ...emptyRoute(SLUG, lookup.dungeon.mdtIndex, 'Week 5'), pulls: [{ color: nextColor(0), clones: pack.members }] }
+    writeRouteString(SLUG, 'aaaaaaaa', encodeMdtString(routeToLua(route)))
+    writeIndex(SLUG, { current: 'aaaaaaaa', order: ['aaaaaaaa'] })
+    await openEn(at(`/d/${SLUG}/route`))
+    await loaded()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy several…' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Copy (1)' }))
+    await waitFor(() => expect(written).toHaveLength(1))
+    const uid = uidOf(written[0])
+    expect(uid).toMatch(/^[a-zA-Z0-9()]{11}$/)
+
+    // The document is saved over the stored route here: a uid it did not know would be lost.
+    fireEvent.change(screen.getByDisplayValue('Week 5'), { target: { value: 'Week 6' } })
+    const saved = readRouteString(SLUG, 'aaaaaaaa')!
+    expect(decodeMdtString(saved).table.get('text')).toBe('Week 6')
+    expect(uidOf(saved)).toBe(uid)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy MDT string' }))
+    await waitFor(() => expect(written).toHaveLength(2))
+    fireEvent.click(screen.getByRole('button', { name: 'Copy a link to this route' }))
+    await waitFor(() => expect(written).toHaveLength(3))
+    const linked = new URLSearchParams(written[2].split('?')[1]).get('route')!
+    expect([uidOf(written[1]), uidOf(linked)]).toEqual([uid, uid])
   })
 })

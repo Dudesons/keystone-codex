@@ -3,7 +3,7 @@
 
 // @vitest-environment jsdom
 import { useState } from 'react'
-import { cleanup, createEvent, fireEvent, screen, within } from '@testing-library/react'
+import { cleanup, createEvent, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadDungeon } from '../../lib/codex'
 import { dungeonList, getLookup, getNpcLabel } from '../../lib/data'
@@ -30,6 +30,9 @@ const lookup = getLookup(SLUG)!
 const MDT_INDEX = lookup.dungeon.mdtIndex
 const packs = [...lookup.packs.values()]
 
+/** The uid the recorded document gives the route: the panel has to put it in the strings it writes. */
+const GIVEN_UID = 'Given(1)Uid'
+
 /**
  * The panel is a controlled view: it owns no route state, it calls `actions`. Recording the
  * calls is the point — it is what proves a click reaches the document — and a recorder is
@@ -55,6 +58,10 @@ function recorder() {
     toggleClones: log('toggleClones'),
     importRoute: log('importRoute'),
     reset: log('reset'),
+    ensureUid: () => {
+      log('ensureUid')()
+      return GIVEN_UID
+    },
   } as unknown as RouteActions
   // A list action answers with the route it leaves on screen: an empty one here.
   const answer = (name: string) => (...args: unknown[]) => {
@@ -902,6 +909,39 @@ describe('Export', () => {
     expect(written[0].startsWith('!~MDT2~')).toBe(true)
     vi.unstubAllGlobals()
   })
+
+  it('carries the uid the document gives the route, for MDT to recognise it by', async () => {
+    const written = clipboard()
+    mount()
+    fireEvent.click(screen.getByText('Copy MDT string'))
+    await screen.findByText(/MDT string copied/)
+    expect(uidOf(written[0])).toBe(GIVEN_UID)
+    vi.unstubAllGlobals()
+  })
+
+  it.each(['connecting', 'paused'] as const)(
+    'asks for no uid while a guest has received nothing of the room’s route (%s)',
+    async (status) => {
+      const written = clipboard()
+      const guest: CollabState = { ...offline, status, room: 'ABC123', mode: 'guest' }
+      const { calls } = mount({ route: emptyRoute(SLUG, MDT_INDEX), collab: guest })
+      fireEvent.click(screen.getByText('Copy MDT string'))
+      await screen.findByText(/MDT string copied/)
+      expect(uidOf(written[0])).toBeUndefined()
+      expect(calls).not.toContain('ensureUid()')
+      vi.unstubAllGlobals()
+    },
+  )
+
+  it('asks for one for a guest who holds the room’s route, paused included', async () => {
+    const written = clipboard()
+    const guest: CollabState = { ...offline, status: 'paused', room: 'ABC123', mode: 'guest' }
+    mount({ collab: guest })
+    fireEvent.click(screen.getByText('Copy MDT string'))
+    await screen.findByText(/MDT string copied/)
+    expect(uidOf(written[0])).toBe(GIVEN_UID)
+    vi.unstubAllGlobals()
+  })
 })
 
 describe('Copying several routes', () => {
@@ -963,6 +1003,47 @@ describe('Copying several routes', () => {
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Copy (1)' }))
     await screen.findByText(/MDT string copied/)
     expect(written).toEqual([readRouteString(SLUG, 'aaaaaaaa')])
+  })
+
+  it('gives each ticked route a uid of its own, kept in storage for the next export', async () => {
+    const written = clipboard()
+    mount({ routeList: mine })
+    fireEvent.click(screen.getByRole('button', { name: 'Copy several…' }))
+    fireEvent.click(box(/^Theirs ·/))
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Copy (2)' }))
+    await screen.findByText(/2 routes copied/)
+    const uids = decodeRoutes(written[0]).routes.map((r) => r.uid)
+    for (const uid of uids) expect(uid).toMatch(/^[a-zA-Z0-9()]{11}$/)
+    expect(new Set(uids).size).toBe(2)
+    expect([readRouteString(SLUG, 'aaaaaaaa'), readRouteString(OTHER, 'cccccccc')].map((mdt) => uidOf(mdt!))).toEqual(uids)
+  })
+
+  it('has the document give the open route its uid, and only that one', async () => {
+    clipboard()
+    const { calls } = mount({ routeList: mine })
+    fireEvent.click(screen.getByRole('button', { name: 'Copy several…' }))
+    fireEvent.click(box(/^Mine ·/))
+    fireEvent.click(box(/^Theirs ·/))
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Copy (1)' }))
+    await screen.findByText(/MDT string copied/)
+    expect(calls).toEqual([])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy several…' }))
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Copy (1)' }))
+    await waitFor(() => expect(calls).toEqual(['ensureUid()']))
+  })
+
+  it('leaves the room’s route alone when a guest copies their own, the one they had open included', async () => {
+    const written = clipboard()
+    const guest: CollabState = { ...offline, status: 'connected', room: 'ABC123', peers: peersOf(2), synced: true, mode: 'guest' }
+    const { calls } = mount({ routeList: { ...mine, locked: true }, collab: guest })
+    fireEvent.click(screen.getByRole('button', { name: 'Copy several…' }))
+    fireEvent.click(box(/^Mine ·/))
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Copy (1)' }))
+    await screen.findByText(/MDT string copied/)
+    expect(calls).toEqual([])
+    expect(uidOf(written[0])).toMatch(/^[a-zA-Z0-9()]{11}$/)
+    expect(uidOf(readRouteString(SLUG, 'aaaaaaaa')!)).toBe(uidOf(written[0]))
   })
 
   it('starts a guest with nothing ticked: the route on screen is the room’s', () => {
@@ -1290,7 +1371,18 @@ const clipboard = () => {
   return written
 }
 
+/** The uid a string carries. */
+const uidOf = (mdt: string) => decodeMdtString(mdt).table.get('uid')
+
 describe('Copying a link to the route', () => {
+  it('carries the uid the document gives the route, as the string does', async () => {
+    const written = clipboard()
+    mount()
+    fireEvent.click(screen.getByText('Copy a link to this route'))
+    await screen.findByText('Link copied.')
+    expect(uidOf(new URLSearchParams(written[0].split('?')[1]).get('route')!)).toBe(GIVEN_UID)
+  })
+
   it('writes a link carrying this route to the clipboard', async () => {
     const written = clipboard()
     mount()
