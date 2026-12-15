@@ -3,7 +3,7 @@
 
 import fs from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { acceptInvitation, firstDungeonSlug, newParticipant, openSession } from './fixtures'
+import { acceptInvitation, firstDungeonSlug, gateRelay, newParticipant, openSession } from './fixtures'
 
 /** The real export, and what `src/lib/mdt/__fixtures__/README.md` records it to carry. */
 const EXPORT = fs.readFileSync('src/lib/mdt/__fixtures__/real-export-markers.txt', 'utf8').trim()
@@ -19,17 +19,58 @@ const MARKERS: Record<string, number> = {
   '17:5': 3,
 }
 
+/** A second real export of the same dungeon: no marker, and eleven drawings. */
+const DRAWN = fs.readFileSync('src/lib/mdt/__fixtures__/real-export-strokes.txt', 'utf8').trim()
+const DRAWINGS = 11
+
 /** Every marker the map draws, in its layer above the blips. */
 const markersOn = (page: Page) => page.locator('[data-marker-clone]')
 /** The marker drawn for one clone, if it is the one named. */
 const markerOn = (page: Page, key: string, marker: number) =>
   page.locator(`[data-marker-clone="${key}"][data-marker="${marker}"]`)
 
-async function importString(page: Page, slug: string, mdt: string) {
-  await page.goto(`./#/d/${slug}/route`)
+/** Every stroke and note the map draws. */
+const drawingsOn = (page: Page) => page.locator('[data-testid^="stroke-"], [data-testid^="note-pin-"]')
+
+async function pasteString(page: Page, mdt: string) {
   await page.getByPlaceholder('Paste an MDT string here').fill(mdt)
   await page.getByRole('button', { name: 'Import', exact: true }).click()
 }
+
+async function importString(page: Page, slug: string, mdt: string) {
+  await page.goto(`./#/d/${slug}/route`)
+  await pasteString(page, mdt)
+}
+
+/** The room code, from the share link: `openSession` does not return it. */
+async function roomOf(page: Page) {
+  await page.getByRole('button', { name: 'Copy the link' }).click()
+  const link = await page.evaluate(() => navigator.clipboard.readText())
+  const room = link.slice(link.indexOf('?room=') + '?room='.length)
+  expect(room, 'the copied link should carry a room code').toBeTruthy()
+  return room
+}
+
+/**
+ * The unmarked blip nearest the middle of the map, as `layout.spec.ts` picks one: the first in the
+ * document sits under a neighbouring blip, which would take the click.
+ */
+const unmarkedBlip = (page: Page) =>
+  page.evaluate(() => {
+    const box = document.querySelector('[data-map-viewport]')!.getBoundingClientRect()
+    const centre = { x: box.left + box.width / 2, y: box.top + box.height / 2 }
+    const distance = (el: Element) => {
+      const r = el.getBoundingClientRect()
+      return Math.hypot(r.left + r.width / 2 - centre.x, r.top + r.height / 2 - centre.y)
+    }
+    const marked = new Set(
+      [...document.querySelectorAll('[data-marker-clone]')].map((el) => el.getAttribute('data-marker-clone')),
+    )
+    const [nearest] = [...document.querySelectorAll('[data-clone]')]
+      .filter((el) => !marked.has(el.getAttribute('data-clone')))
+      .sort((a, b) => distance(a) - distance(b))
+    return nearest.getAttribute('data-clone')!
+  })
 
 test('a route imported from MDT shows its raid markers on the right mobs', async ({ page }) => {
   await importString(page, SLUG, EXPORT)
@@ -43,11 +84,7 @@ test('a marker set in one browser reaches the other, and leaves in the MDT strin
   const slug = await firstDungeonSlug(page)
   await openSession(page, slug, 'Marker')
 
-  // `openSession` does not return the room code: the share link is where it appears.
-  await page.getByRole('button', { name: 'Copy the link' }).click()
-  const link = await page.evaluate(() => navigator.clipboard.readText())
-  const room = link.slice(link.indexOf('?room=') + '?room='.length)
-  expect(room, 'the copied link should carry a room code').toBeTruthy()
+  const room = await roomOf(page)
 
   const watcherContext = await newParticipant(browser)
   const watcher = await watcherContext.newPage()
@@ -56,18 +93,7 @@ test('a marker set in one browser reaches the other, and leaves in the MDT strin
   await page.getByRole('button', { name: 'Raid marker', exact: true }).click()
   await page.getByRole('button', { name: 'Star', exact: true }).click()
 
-  // The blip nearest the middle of the map, as `layout.spec.ts` picks one: the first in the
-  // document sits under a neighbouring blip, which would take the click.
-  const key = await page.evaluate(() => {
-    const box = document.querySelector('[data-map-viewport]')!.getBoundingClientRect()
-    const centre = { x: box.left + box.width / 2, y: box.top + box.height / 2 }
-    const distance = (el: Element) => {
-      const r = el.getBoundingClientRect()
-      return Math.hypot(r.left + r.width / 2 - centre.x, r.top + r.height / 2 - centre.y)
-    }
-    const [nearest] = [...document.querySelectorAll('[data-clone]')].sort((a, b) => distance(a) - distance(b))
-    return nearest.getAttribute('data-clone')!
-  })
+  const key = await unmarkedBlip(page)
   await page.locator(`[data-clone="${key}"]`).click()
 
   await expect(markerOn(page, key, 1)).toHaveCount(1)
@@ -83,5 +109,60 @@ test('a marker set in one browser reaches the other, and leaves in the MDT strin
   await expect(markersOn(reader)).toHaveCount(1)
 
   await watcherContext.close()
+  await readerContext.close()
+})
+
+test('an import wins over a first marker set at the same moment in another browser', async ({ page, browser }) => {
+  const markerGate = await gateRelay(page)
+  await importString(page, SLUG, EXPORT)
+  await openSession(page, SLUG, 'Marker')
+  const room = await roomOf(page)
+
+  const importerContext = await newParticipant(browser)
+  const importer = await importerContext.newPage()
+  const importerGate = await gateRelay(importer)
+  await acceptInvitation(importer, SLUG, room, 'Importer')
+  await expect(markersOn(importer)).toHaveCount(Object.keys(MARKERS).length)
+
+  markerGate.hold()
+  importerGate.hold()
+
+  await page.getByRole('button', { name: 'Raid marker', exact: true }).click()
+  await page.getByRole('button', { name: 'Star', exact: true }).click()
+  await page.locator(`[data-clone="${await unmarkedBlip(page)}"]`).click()
+  await expect(markersOn(page)).toHaveCount(Object.keys(MARKERS).length + 1)
+
+  await pasteString(importer, DRAWN)
+  await expect(drawingsOn(importer)).toHaveCount(DRAWINGS)
+  // The import is still held back, so the two edits are concurrent.
+  await expect(drawingsOn(page)).toHaveCount(0)
+
+  markerGate.release()
+  importerGate.release()
+
+  // The import has reached the first browser. Messages keep their order, so once the name given
+  // after it reaches the second, the marker set before it has too. Without that, the second browser
+  // would show no marker simply because nothing had arrived.
+  await expect(drawingsOn(page)).toHaveCount(DRAWINGS)
+  await page.getByPlaceholder('Route name').fill('After the race')
+  await expect(importer.getByPlaceholder('Route name')).toHaveValue('After the race')
+
+  for (const peer of [page, importer]) {
+    await expect(markersOn(peer)).toHaveCount(0)
+    await expect(drawingsOn(peer)).toHaveCount(DRAWINGS)
+  }
+
+  // What leaves is the imported route: a third browser, with no session, reads it back.
+  await page.getByRole('button', { name: 'Copy MDT string' }).click()
+  // The clipboard still holds the share link until the write lands. An MDT string starts with `!`.
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toMatch(/^!/)
+  const exported = await page.evaluate(() => navigator.clipboard.readText())
+  const readerContext = await newParticipant(browser)
+  const reader = await readerContext.newPage()
+  await importString(reader, SLUG, exported)
+  await expect(drawingsOn(reader)).toHaveCount(DRAWINGS)
+  await expect(markersOn(reader)).toHaveCount(0)
+
+  await importerContext.close()
   await readerContext.close()
 })
