@@ -53,6 +53,11 @@ before you compare, and never conclude a dungeon changed from its size alone.
    and never revisits a cached one. So severity 3 — the tooltip diff — is measuring nothing
    after a plain `npm run data`: every known spell's text comes back byte-identical, and the
    section will read empty whether or not anything moved.
+
+   `npm run data` then runs `npm run fetch:text-icons`, which reads the installed MDT's list of
+   text-tag spells and fetches the ones the table of `text-icons.json` lacks, with their icons: an
+   update that gained spells in MDT's picker adds them here. Commit `text-icons.json` and the new
+   images of `public/icons/` with the rest.
 4. **Only if a game patch landed too:** `FORCE=1 npm run fetch:assets`
    → verify: the run reports a number of spells to fetch, not `0 to fetch`. This re-downloads
    every tooltip in every language in `WOWHEAD_LOCALES` — 874 spells as of this writing — so it
@@ -81,6 +86,11 @@ before you compare, and never conclude a dungeon changed from its size alone.
    up. **If a test breaks on one of these names, read the dungeon file before assuming the update
    broke it** — on that run the cache had been wrong since before the update and the test was
    pinning it.
+
+   **The table of the text tags is refreshed on its own:** `FORCE=1 npm run fetch:text-icons`
+   re-fetches its spells, classes and specializations and their images, which is what a patch that
+   renamed a spell or changed its icon needs. If anything fails, the script exits non-zero and writes
+   no table.
 5. `npm run mdt:report`
    → verify: the report's title names both MDT versions, neither as `unknown`. The newer one
    renders `unknown` when `src/data/generated/mdt.json` is missing or the `.toc` carried no
@@ -258,6 +268,10 @@ moved between the two is what the cards written during the preview have to catch
   is now missing, and nothing else in this procedure surfaces it. Compare the line against what
   the run before it said. The non-zero exit added for a *failed* fetch does not cover this: a 404
   is expected and exits 0, precisely because 1300666 is real and would otherwise fail every run.
+- **`npm run fetch:text-icons` prints `Wowhead no longer knows these spells, whose tag stays as
+  text:` and their ids, and it must be read.** They are spells MDT's picker still offers and Wowhead
+  has no page for: the table gains no entry for them, and a plain run names them again. A newly
+  listed id is a spell the picker offers whose tag the site cannot draw.
 - **Do not try to read the `.lua` diff yourself.** Coordinate floats drown the real change, and a
   naive line-by-line diff silently hides a changed scalar whose new value occurs anywhere else in
   the file — `["count"] = 0,` exists for dozens of other mobs, so six bosses losing thirty forces

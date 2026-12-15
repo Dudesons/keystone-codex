@@ -13,7 +13,7 @@ systems share the load, and **they must not be confused**:
 | What | Buttons, headings, legends, messages | Threats, traps, spell notes, prose | Dungeon names, mob names, spell names and descriptions, named map points |
 | Where | `src/lib/i18n/en.ts` and `fr.ts` | `content/<dungeon>/*.md` and `*.fr.md` | `src/data/generated/` |
 | Who writes it | You, by hand | RwlRwlRwlRwl, by hand | **The pipeline** — MDT and Wowhead |
-| When | At build time | At build time (`codexData` plugin) | `npm run fetch:assets`; `npm run extract` for dungeon names and map points |
+| When | At build time | At build time (`codexData` plugin) | `npm run fetch:assets`; `npm run fetch:text-icons` for the names of classes and specializations; `npm run extract` for dungeon names and map points |
 
 **The rule that matters: no game term is ever translated by hand.** Writing `'Démembrer'` into
 `fr.ts` is a bug, not a translation — that name comes from Wowhead and updates itself on the
@@ -299,6 +299,20 @@ its two fields fall back to different places: the **name** to MDT's, the **type*
 English and then MDT's `creatureType` — Wowhead files some creatures under no type at all, and
 an English "Totem" in a French card beats an empty space.
 
+### Class and specialization names come from a table of their own
+
+The icon tags of MDT's text objects (`{Mage}`, `{spec:62}`, `{spell:2825}`) are named by
+`src/data/generated/text-icons.json`, which `npm run fetch:text-icons` writes (a spell of the open
+dungeon takes its label from the dungeon instead): for each spell of MDT's picker, each class and
+each specialization, an `icon` and a `text.<lang>.name`. A class's names are read from its Wowhead
+page, in every language of `WOWHEAD_LOCALES`, and a class goes by its name in any of them, whichever
+language the reader chose. Wowhead gives the masculine form, so a feminine one (`{voleuse}`) stays as
+text. A specialization is named with its class, `Arcane Mage`. As with
+`spells.json`, a language an entry lacks falls back to English.
+
+The three roles and the raid markers are not in that table: they are interface words, `textIcon.*` and
+`marker.*` in `en.ts` and `fr.ts`.
+
 ### Map points that name themselves come from MDT, not Wowhead
 
 A map point with no spell — "Snitch %d Interrogated", "Witherbark Prisoner" — names itself with a
@@ -375,6 +389,9 @@ fallback to English across the pool — so `fetch-assets.mjs` now refuses to run
 naming the language it has never seen. Commit the regenerated `spells.json`: CI runs no
 extraction script.
 
+Then run `npm run fetch:text-icons`, with no `FORCE`: an entry that lacks a language is fetched
+again, and the table's names in the new language come from it. Commit `text-icons.json`.
+
 **5. Translate content if you want to.** Entirely optional and always partial: a mob with no
 `<name>.<lang>.md` renders from the base. Nothing breaks by skipping this.
 
@@ -405,4 +422,5 @@ is **nested inside** the provider, not overwritten.
 3. Open the app **in both languages**: the switcher sits in the header of the home page and of
    each dungeon page. Check no hardcoded string is left.
 4. If `WOWHEAD_LOCALES` or `fetch-assets.mjs` changed: re-run `npm run fetch:assets` and
-   **commit `spells.json`** — CI runs no extraction script.
+   **commit `spells.json`** — CI runs no extraction script. A new language also needs
+   `npm run fetch:text-icons` and `text-icons.json` committed.
