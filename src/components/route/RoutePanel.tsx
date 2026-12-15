@@ -275,16 +275,10 @@ export default function RoutePanel({
   const hasRoute = route.pulls.some((pull) => pull.clones.length > 0)
 
   /**
-   * A guest whose document is empty and unsynced: the room's route has not arrived, as far as this panel
-   * can tell.
-   */
-  const nothingReceived = collab.mode === 'guest' && !collab.synced && !hasRoute
-
-  /**
    * A guest whose room's route has not arrived holds an empty document. A paused guest is not
    * waiting: it holds the route, though pausing leaves it unsynced.
    */
-  const awaitingRoom = nothingReceived && collab.status !== 'paused'
+  const awaitingRoom = collab.status !== 'paused' && collab.mode === 'guest' && !collab.synced && !hasRoute
 
   /** Distinct mobs in a pull, with their unit count. */
   const pullMobs = useMemo(() => {
@@ -438,13 +432,8 @@ export default function RoutePanel({
     }
   }
 
-  /**
-   * The route on screen as an MDT string, under the uid MDT recognises it by at the next import. A guest
-   * who has received nothing asks for none: a uid written to an empty document could win, once it meets
-   * the room's, over the one the room's route already left under.
-   */
-  const exported = (): string =>
-    encodeMdtString(routeToLua(nothingReceived ? route : { ...route, uid: actions.ensureUid() }))
+  /** The route on screen as an MDT string, under the uid MDT recognises it by at the next import. */
+  const exported = (): string => encodeMdtString(routeToLua({ ...route, uid: actions.ensureUid() }))
 
   const handleCopyRouteLink = async () => {
     try {
@@ -490,14 +479,15 @@ export default function RoutePanel({
 
   /**
    * The ticked routes as one MDT string on the clipboard, each under its uid: a lone route as its own
-   * string (`encodeRoutes`). The document gives the open route its uid before storage is read, since it is
-   * saved over the stored route at every edit.
+   * string (`encodeRoutes`). The open route's uid comes from the document, which is saved over the stored
+   * route at every edit.
    */
   const handleExportSeveral = async (routes: PickedRoute[]) => {
     setExportGroups(null)
     try {
-      if (routes.some((r) => r.slug === ownOpenRoute?.slug && r.id === ownOpenRoute.id)) actions.ensureUid()
-      await navigator.clipboard.writeText(encodeRoutes(routes.map((r) => withStoredUid(r.slug, r))))
+      const isOpen = (r: PickedRoute) => r.slug === ownOpenRoute?.slug && r.id === ownOpenRoute.id
+      const mdts = routes.map((r) => withStoredUid(r.slug, r, isOpen(r) ? actions.ensureUid() : undefined))
+      await navigator.clipboard.writeText(encodeRoutes(mdts))
       setMessage({
         kind: 'ok',
         text: routes.length === 1 ? t('route.copied') : plural('routeExport.copied', routes.length),

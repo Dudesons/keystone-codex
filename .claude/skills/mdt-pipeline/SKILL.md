@@ -209,14 +209,15 @@ stored verbatim from an import may be legacy), two or more wrapped around the ta
 strings carry, with nothing added. `routeBatch.test.ts` proves the
 wrapper against `real-export-batch.txt`: the CBOR matches byte for byte.
 
-Every export leaves under a **`uid`**, which MDT looks for at an import to offer *Overwrite* rather than
-add a second route (`Modules/Presets.lua:402-520`). As in MDT, the route gets it at its first export and
+An export leaves under a **`uid`**, which MDT looks for at an import to offer *Overwrite* rather than
+add a second route (`Modules/Presets.lua:402-522`). As in MDT, the route gets it at its first export and
 keeps it. The route on screen gets it through the shared document (`RouteActions.ensureUid` in
 [useRouteDoc.ts](../../../src/lib/mdt/useRouteDoc.ts)), which is saved over the stored string at every
 edit; any other gets it in its stored string (`withStoredUid` in
 [routeStore.ts](../../../src/lib/mdt/routeStore.ts)). `routeToLua` and `encodeRoutes` only write the one
-they are given. We add no author and no `addonVersion`: the codex knows no character to name, and MDT's
-import needs neither.
+they are given. A guest whose document may not be the room's route yet exports without one, since one
+written there could win over the one the room's route already left under. We add no author and no
+`addonVersion`: the codex knows no character to name, and MDT's import needs neither.
 
 ### Three quirks of the game's serializer
 

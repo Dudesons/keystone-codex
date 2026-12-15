@@ -4040,8 +4040,8 @@ describe('The uid of an exported route', () => {
   const named = (name: string, uid?: string) =>
     encodeMdtString(routeToLua({ ...emptyRoute(SLUG, MDT_INDEX, name), uid }))
   /** Asks for the route's uid, as the route panel does before it writes a string. */
-  const ask = (hook: Hook): string => {
-    let uid = ''
+  const ask = (hook: Hook): string | undefined => {
+    let uid: string | undefined
     act(() => {
       uid = hook.current.actions.ensureUid()
     })
@@ -4145,6 +4145,86 @@ describe('The uid of an exported route', () => {
     await waitFor(() => expect(host.result.current.route.uid).toBe(uid))
     expect(storedUid(host.result)).toBe(uid)
     expect(ask(host.result)).toBe(uid)
+    host.unmount()
+    guest.unmount()
+  })
+
+  it('is not given by a guest alone in the room, whatever they drew, synced or not', () => {
+    const { result, unmount } = mount()
+    act(() => result.current.joinRoom('UIDALONE', 'guest'))
+    act(() => result.current.actions.toggleClones(0, packB))
+    expect(ask(result)).toBeUndefined()
+
+    // A relay stores nothing: it answers for a room nobody else is in, and the guest is then synced.
+    const socket = SilentSocket.instances.at(-1)!
+    act(() => {
+      socket.readyState = SilentSocket.OPEN
+      socket.onopen?.()
+    })
+    act(() => socket.onmessage?.({ data: relaySyncStep2() }))
+    expect(result.current.collab.synced).toBe(true)
+    expect(ask(result)).toBeUndefined()
+    expect(exportedUid(result.current.route)).toBeUndefined()
+    unmount()
+  })
+
+  it('stays the one the route left under, when a guest exported before hearing of the route', () => {
+    vi.useFakeTimers()
+    const host = mount()
+    const guest = mount()
+    try {
+      // Built here and never reloaded, the host's route has no `source`: the guest's document, which has
+      // none either, would write its uid under the same key.
+      act(() => host.result.current.actions.toggleClones(0, packA))
+      const uid = ask(host.result)
+      act(() => host.result.current.joinRoom('UIDEARLY', 'host'))
+      act(() => setVisibility('hidden'))
+      act(() => void vi.advanceTimersByTime(5 * 60_000))
+      expect(host.result.current.collab.status).toBe('paused')
+      act(() => setVisibility('visible'))
+
+      act(() => guest.result.current.joinRoom('UIDEARLY', 'guest'))
+      act(() => guest.result.current.actions.toggleClones(0, packB))
+      expect(ask(guest.result)).toBeUndefined()
+
+      act(() => host.result.current.resumeRoom())
+      expect(firstPullKeys(guest.result.current.route)).toEqual(firstPullKeys(host.result.current.route))
+      expect([ask(host.result), ask(guest.result), storedUid(host.result)]).toEqual([uid, uid, uid])
+    } finally {
+      host.unmount()
+      guest.unmount()
+      setVisibility('visible')
+      vi.useRealTimers()
+    }
+  })
+
+  it('is given by a guest who holds nothing but a drawing of the room’s', async () => {
+    const { host, guest } = await twoPeers('UIDDRAWN', (actions) => void actions.addObject(aNote()))
+    await waitFor(() => expect(guest.result.current.route.objects).toHaveLength(1))
+    expect(ask(guest.result)).toMatch(MDT_UID)
+    host.unmount()
+    guest.unmount()
+  })
+
+  it('is given by a guest who drew the whole route in a room whose host is there', async () => {
+    const host = mount()
+    const guest = mount()
+    // Named, as the panel asks before joining: peers see a participant from its first change of presence.
+    act(() => host.result.current.setIdentity('Planner'))
+    act(() => guest.result.current.setIdentity('Guest'))
+    act(() => host.result.current.joinRoom('UIDBLANK', 'host'))
+    act(() => guest.result.current.joinRoom('UIDBLANK', 'guest'))
+    const socket = SilentSocket.instances.at(-1)!
+    act(() => {
+      socket.readyState = SilentSocket.OPEN
+      socket.onopen?.()
+    })
+    act(() => socket.onmessage?.({ data: relaySyncStep2() }))
+    await waitFor(() => expect(guest.result.current.collab.peers).toHaveLength(2))
+    act(() => guest.result.current.actions.toggleClones(0, packA))
+    const uid = ask(guest.result)
+    expect(uid).toMatch(MDT_UID)
+    await waitFor(() => expect(host.result.current.route.uid).toBe(uid))
     host.unmount()
     guest.unmount()
   })

@@ -17,7 +17,7 @@ write: the single one (`OpenExportDialog`, `Modules/PresetDialogs.lua:224-259`) 
 (`GetRouteExportData`, `Modules/RouteBatch.lua:136-144`). A preset therefore keeps the uid of its first
 export.
 
-**What MDT does with one.** `ImportPreset` (`Modules/Presets.lua:402-520`) looks for the uid among the
+**What MDT does with one.** `ImportPreset` (`Modules/Presets.lua:402-522`) looks for the uid among the
 dungeon's presets. A match opens *Overwrite* / *Make copy*. With no match the preset is added **with**
 its uid, which is what makes the next import of the same route a match. The batch import does the same
 (`RouteBatch.lua:209-230`). A copied preset loses its uid (`Presets.lua:342-360`).
@@ -56,8 +56,8 @@ divides 256, so every character is equally likely. MDT also checks its stored pr
 ### The route on screen: the shared document
 
 `Route.uid` is read from the document as `difficulty` is: what the document holds, else what `source`
-carries. `RouteActions` gains `ensureUid(): string`. It returns the route's uid, after writing one to
-the document when there is none. The write carries no origin, so Ctrl+Z never takes it back, and it
+carries. `RouteActions` gains `ensureUid(): string | undefined`. It returns the route's uid, after
+writing one to the document when there is none. The write carries no origin, so Ctrl+Z never takes it back, and it
 goes through the save and the session as any edit does.
 
 **The key names the preset it belongs to**, `uid@<tag of source>`, as `drawings` and `markers` do
@@ -66,22 +66,29 @@ uid given by a peer at the same moment would survive it, and the imported route 
 uid of the route it replaced. MDT would then offer to overwrite the wrong one. Under its own key that
 uid is never read again (#102). `importRoute` and `reset` also delete the keys they have seen.
 
-**A guest who has received nothing writes nothing.** Until the room's route arrives, a guest's document
-is empty, and a uid written there could later win over the one the room already has. The panel knows
-this state: a guest, not synced, with no clone in the route. It counts a paused guest too, unlike the
-"fetching the route" notice. The string then leaves without a uid.
+**A guest who may not hold the room's route yet writes nothing**, and the string leaves without a uid.
+A route built in this visit has no `source`, and neither has a guest's document before the room's route
+arrives: both would write under the same key, and the guest's uid could win over the one the route
+already left under. Two signs say that the document is the room's route:
+
+- it holds an edit somebody else made, which the document's own state vector tells;
+- or the guest is synced with a room somebody else is in, whose route may still be blank.
+
+Neither "synced" nor "the route has a clone" is enough. The relay stores nothing, so it answers a guest
+alone in a room it has just opened, and a guest can add a pack before the room's route arrives. The
+check sits in `ensureUid`, beside the write, and reads the session rather than React state.
 
 ### The other stored routes
 
-`withStoredUid(slug, route)` in `routeStore.ts` returns the string to export for a route of the export
+`withStoredUid(slug, route, uid?)` in `routeStore.ts` returns the string to export for a route of the export
 list. It reads the stored string again, since another tab or a peer may have changed it while the list
 was open. A string with a uid is returned as it is. Otherwise the uid is added to its table, written
 back under the same key with the same deflate variant, and returned. A route deleted meanwhile from
 another tab leaves as the list read it, and is not written back: a key brings a route back to the
 list. A refused write (quota) does not stop the copy.
 
-*Copy several…* calls `ensureUid` first when the reader's own route on screen is ticked, so that its
-uid is in the document. `withStoredUid` then finds it in storage. A guest's own routes are not on
+*Copy several…* hands it the uid `ensureUid` gives for the reader's own route on screen, when that one is
+ticked: the document is saved over the stored route at every edit. A guest's own routes are not on
 screen and only go through storage. `RouteExportDialog` hands back the ticked routes with their dungeon
 instead of their strings, and `encodeRoutes` is unchanged.
 
@@ -98,6 +105,10 @@ carrying both loses the second at the import, here (`decodeRoutes`) and in MDT
 - A route already in MDT without a uid is added once more, then recognised.
 - Two participants who each make the route's very first export before hearing of the other's copy two
   different uids. The room settles on one, so one of the two strings is not recognised later.
+- A route open in another tab loses the uid *Copy several…* gives it here at that tab's next edit, since
+  that tab saves over it what its own document holds. Its next export draws another. Taking a uid from
+  storage whenever it changes would be worse: in a session, another tab may have imported a different
+  route under the same key.
 - Pasting one's own route A into a session hosted on route B leaves both stored with A's uid, since the
   room's route is now a version of A. That is already so for a string from MDT.
 
@@ -113,9 +124,10 @@ TDD throughout.
   - an import and a reset drop it, also when a peer gives one at the same moment;
   - guest and host share it, and the host's storage holds it;
   - two first exports made at once settle on one;
-  - duplicating drops it; a guest's second copy drops it.
-- **`RoutePanel.test.tsx`:** each export carries the uid the document gives; a guest with an empty
-  document asks for none.
+  - duplicating drops it; a guest's second copy drops it;
+  - a guest alone in the room, or who has not heard of the route, gives none; one who holds a drawing of
+    the room's, or who draws the whole route with the host there, does.
+- **`RoutePanel.test.tsx`:** each export carries the uid the document gives, or none when it gives none.
 - **`DungeonPage.test.tsx`, real panel and real document:** *Copy several…* gives the open route a uid
   that survives the next edit.
 - **End to end, `e2e/route-uid.spec.ts`:** a route copied, changed and copied again keeps its uid, and

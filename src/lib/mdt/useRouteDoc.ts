@@ -561,8 +561,11 @@ export interface RouteActions {
    * and offers to overwrite the route it already has. It is the route's from then on: saved with it, and
    * shared with the session, so that everyone who exports the room's route exports one route. A route
    * that has one, imported or given here, is left as it is. Outside the undo history, like the name.
+   *
+   * `undefined`, with nothing written, for a guest whose document may not be the room's route yet: the
+   * room's may already have left under a `uid`, which one written here could win over once they meet.
    */
-  ensureUid(): string
+  ensureUid(): string | undefined
   /**
    * Adds an empty pull at `at`, at the end by default, in a colour neither neighbour has. A
    * position outside the list is kept inside it. MDT's `AddPull(index)` (`Modules/Pulls.lua:327`).
@@ -705,7 +708,7 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
   const objectSeqRef = useRef(0)
 
   /** The open session, with the means to unsubscribe from it before tearing it down. */
-  const sessionRef = useRef<{ provider: WebsocketProvider; detach: () => void } | null>(null)
+  const sessionRef = useRef<{ provider: WebsocketProvider; mode: 'host' | 'guest'; detach: () => void } | null>(null)
   const [collab, setCollab] = useState<CollabState>(() => ({
     status: 'off',
     room: null,
@@ -1071,6 +1074,26 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
     }
   }, [undoManager, sync])
 
+  /**
+   * Whether the document is the room's route, as far as a guest can tell: it holds an edit somebody else
+   * made, or the guest is synced with a room somebody else is in, whose route may still be blank. Being
+   * synced is not enough: the relay stores nothing, and answers as readily for a room it has just opened.
+   *
+   * Read from the session rather than from React state, so that `actions` stays the same object when the
+   * session's status changes.
+   */
+  const holdsRoomRoute = useCallback(() => {
+    const session = sessionRef.current
+    if (session?.mode !== 'guest') return true
+    const { synced, awareness } = session.provider
+    // Client 0 wrote `BLANK`, which every document starts from.
+    const authors = [...Y.decodeStateVector(Y.encodeStateVector(doc)).keys()]
+    return (
+      authors.some((client) => client !== 0 && client !== doc.clientID) ||
+      (synced && [...awareness.getStates().keys()].some((client) => client !== doc.clientID))
+    )
+  }, [doc])
+
   const actions = useMemo<RouteActions>(
     () => ({
       setName: (name) => doc.transact(() => doc.getMap('route').set('name', name)),
@@ -1080,7 +1103,7 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
       ensureUid: () => {
         const root = doc.getMap('route')
         const known = readUid(root, decodeSource(root.get('source') as string | undefined))
-        if (known !== undefined) return known
+        if (known !== undefined || !holdsRoomRoute()) return known
         const uid = newUid()
         doc.transact(() => root.set(adoptedKey(root, UID), uid))
         return uid
@@ -1309,7 +1332,7 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
         sync()
       },
     }),
-    [doc, withPulls, mergePulls, clearPulls, withObjects, withObject, withMarkers, currentMarkers, currentObjects, nextObjectId, undoManager, sync],
+    [doc, holdsRoomRoute, withPulls, mergePulls, clearPulls, withObjects, withObject, withMarkers, currentMarkers, currentObjects, nextObjectId, undoManager, sync],
   )
 
   const joinRoom = useCallback(
@@ -1348,6 +1371,7 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
       provider.on('sync', update)
       sessionRef.current = {
         provider,
+        mode,
         detach: () => {
           provider.awareness.off('change', update)
           provider.off('status', update)

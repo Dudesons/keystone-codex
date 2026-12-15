@@ -496,6 +496,12 @@ describe('withStoredUid', () => {
     expect(readRouteString(SLUG, 'aaaaaaaa')).toBe(mdt)
   })
 
+  it('gives the uid it is handed, for the route whose document has one', () => {
+    const route = listed('aaaaaaaa', routeNamed('Open'))
+    expect(uidOf(withStoredUid(SLUG, route, 'Abc(1)Def2G'))).toBe('Abc(1)Def2G')
+    expect(uidOf(withStoredUid(SLUG, route, 'Another(uid'))).toBe('Abc(1)Def2G')
+  })
+
   it('finds the same uid at the next export', () => {
     const route = listed('aaaaaaaa', routeNamed('Mine'))
     const first = withStoredUid(SLUG, route)

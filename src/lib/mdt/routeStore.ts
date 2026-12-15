@@ -43,18 +43,17 @@ export interface StoredRoutes {
 
 const ID_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789'
 
+/** `length` characters of `alphabet`, drawn evenly when its size divides 256. */
+const randomString = (alphabet: string, length: number): string =>
+  Array.from(crypto.getRandomValues(new Uint8Array(length)), (byte) => alphabet[byte % alphabet.length]).join('')
+
 /**
  * Eight characters of `ID_ALPHABET`. 36 does not divide 256, so the first four characters come up
  * slightly more often than the rest: harmless for an id, which has to be distinct, not secret.
  */
-export function randomId(): string {
-  return Array.from(
-    crypto.getRandomValues(new Uint8Array(8)),
-    (byte) => ID_ALPHABET[byte % ID_ALPHABET.length],
-  ).join('')
-}
+export const randomId = (): string => randomString(ID_ALPHABET, 8)
 
-/** MDT's `uidCharacters` (`Modules/Transmission.lua:9`). 64 divides 256, so each comes up as often. */
+/** MDT's `uidCharacters` (`Modules/Transmission.lua:9`). */
 const UID_ALPHABET = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789()'
 
 /**
@@ -62,12 +61,7 @@ const UID_ALPHABET = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ012345
  * (`GenerateUniqueID`, `Modules/Transmission.lua:488-499`). MDT then checks that none of its routes has
  * it; at 64^11 possible values, that check is left out.
  */
-export function newUid(): string {
-  return Array.from(
-    crypto.getRandomValues(new Uint8Array(11)),
-    (byte) => UID_ALPHABET[byte % UID_ALPHABET.length],
-  ).join('')
-}
+export const newUid = (): string => randomString(UID_ALPHABET, 11)
 
 /** An id no route of the dungeon has. `draw` is where ids come from: a parameter for the tests. */
 export function newRouteId(taken: Iterable<string>, draw: () => string = randomId): string {
@@ -396,14 +390,19 @@ export function shareableRoutes(slug: string): ShareableRoute[] {
  * session, may have changed the route since the list opened. A route deleted since then leaves as the
  * list read it, and is not written: a key alone brings a route back to its dungeon's list.
  *
- * For the route on screen, `RouteActions.ensureUid` comes first: the document is saved over this key at
- * every edit, so a `uid` written here alone would be lost at the next one.
+ * For the route on screen, `uid` is the one `RouteActions.ensureUid` gives: the document is saved over
+ * this key at every edit, so a `uid` written here alone would be lost at the next one. It is lost that
+ * way to a route open in another tab: that tab's document knows nothing of it.
  */
-export function withStoredUid(slug: string, route: Pick<ShareableRoute, 'id' | 'mdt'>): string {
+export function withStoredUid(
+  slug: string,
+  route: Pick<ShareableRoute, 'id' | 'mdt'>,
+  uid: string = newUid(),
+): string {
   const stored = readRouteString(slug, route.id)
   if (stored === null) return route.mdt
   if (routeInfo(stored)?.uid !== undefined) return stored
-  const mdt = edited(stored, (table) => table.set('uid', newUid()))
+  const mdt = edited(stored, (table) => table.set('uid', uid))
   try {
     writeRouteString(slug, route.id, mdt)
   } catch {

@@ -4,7 +4,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { decodeMdtString, encodeMdtString } from '../src/lib/mdt/string'
 import { acceptInvitation, gateRelay, newParticipant, openSession } from './fixtures'
-import { EXPORT, PULLS, SLUG, importString, rows } from './pulls'
+import { EMPTY, EXPORT, PULLS, SLUG, importString, reachableMobs, rows } from './pulls'
 import { copiedMdt } from './texts'
 
 const MDT_UID = /^[a-zA-Z0-9()]{11}$/
@@ -35,12 +35,11 @@ async function roomOf(page: Page) {
   return room
 }
 
-/** A session on the route made here, in the host's browser. */
-async function hostRoute(page: Page) {
-  await openSession(page, SLUG, 'Planner')
-  await importString(page, MADE_HERE)
-  await expect(rows(page)).toHaveCount(PULLS)
-  return roomOf(page)
+/** Adds a pack to the route's first pull, with a click on the map. */
+async function pullAPack(page: Page) {
+  const [mob] = await reachableMobs(page)
+  await page.locator(`[data-clone="${mob}"]`).click()
+  await expect(rows(page).nth(0)).not.toContainText(EMPTY)
 }
 
 test('a route changed and copied again replaces its first version in another reader’s list', async ({ page, browser }) => {
@@ -72,7 +71,10 @@ test('a route changed and copied again replaces its first version in another rea
 })
 
 test('a guest’s copy gives the room’s route the uid the host then exports it under', async ({ page, browser }) => {
-  const room = await hostRoute(page)
+  await openSession(page, SLUG, 'Planner')
+  await importString(page, MADE_HERE)
+  await expect(rows(page)).toHaveCount(PULLS)
+  const room = await roomOf(page)
   const context = await newParticipant(browser)
   const guest = await context.newPage()
   await acceptInvitation(guest, SLUG, room, 'Guest')
@@ -87,7 +89,11 @@ test('a guest’s copy gives the room’s route the uid the host then exports it
 })
 
 test('a guest who copies before the room’s route arrives leaves its uid as it was', async ({ page, browser }) => {
-  const room = await hostRoute(page)
+  // Built in this visit and never imported, the route has no preset under it, and neither has the document
+  // of a guest who has received nothing: a uid the guest wrote would be under the route's own key.
+  await openSession(page, SLUG, 'Planner')
+  await pullAPack(page)
+  const room = await roomOf(page)
   const uid = uidOf(await copiedMdt(page))
   expect(uid).toMatch(MDT_UID)
 
@@ -97,10 +103,13 @@ test('a guest who copies before the room’s route arrives leaves its uid as it 
   gate.hold()
   await acceptInvitation(guest, SLUG, room, 'Early guest')
   await expect(guest.getByText('Fetching the room’s route…')).toBeVisible()
+  await pullAPack(guest)
   expect(uidOf(await copiedMdt(guest))).toBeUndefined()
 
   gate.release()
-  await expect(rows(guest)).toHaveCount(PULLS)
+  // One pull each, side by side: each browser has heard of the other's.
+  await expect(rows(guest)).toHaveCount(2)
+  await expect(rows(page)).toHaveCount(2)
   expect(uidOf(await copiedMdt(guest))).toBe(uid)
   expect(uidOf(await copiedMdt(page))).toBe(uid)
   await context.close()

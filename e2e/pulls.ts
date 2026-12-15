@@ -1,5 +1,5 @@
 // ABOUTME: Reads the route panel's pull rows as a reader sees them, for the scenarios that edit pulls.
-// ABOUTME: Holds the real export those scenarios start from, and how it is pasted in.
+// ABOUTME: Holds the real export those scenarios start from, how it is pasted in, and the mobs a click reaches.
 
 import fs from 'node:fs'
 import type { Page } from '@playwright/test'
@@ -34,6 +34,26 @@ export const pullsAsRead = (page: Page) =>
       return { mobs: mobs.split(', ').sort(), forces, health }
     }),
   )
+
+/** The mobs a click reaches, under no neighbour, from the middle of the map outwards. */
+export const reachableMobs = (page: Page) =>
+  page.evaluate(() => {
+    const box = document.querySelector('[data-map-viewport]')!.getBoundingClientRect()
+    const middle = { x: box.left + box.width / 2, y: box.top + box.height / 2 }
+    return [...document.querySelectorAll('[data-clone]')]
+      .map((blip) => {
+        const r = blip.getBoundingClientRect()
+        const at = { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+        return {
+          key: blip.getAttribute('data-clone')!,
+          distance: Math.hypot(at.x - middle.x, at.y - middle.y),
+          reachable: blip.contains(document.elementFromPoint(at.x, at.y)),
+        }
+      })
+      .filter((blip) => blip.reachable)
+      .sort((a, b) => a.distance - b.distance)
+      .map((blip) => blip.key)
+  })
 
 export async function importString(page: Page, mdt: string) {
   await page.getByPlaceholder('Paste an MDT string here').fill(mdt)

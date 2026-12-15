@@ -919,27 +919,12 @@ describe('Export', () => {
     vi.unstubAllGlobals()
   })
 
-  it.each(['connecting', 'paused'] as const)(
-    'asks for no uid while a guest has received nothing of the room’s route (%s)',
-    async (status) => {
-      const written = clipboard()
-      const guest: CollabState = { ...offline, status, room: 'ABC123', mode: 'guest' }
-      const { calls } = mount({ route: emptyRoute(SLUG, MDT_INDEX), collab: guest })
-      fireEvent.click(screen.getByText('Copy MDT string'))
-      await screen.findByText(/MDT string copied/)
-      expect(uidOf(written[0])).toBeUndefined()
-      expect(calls).not.toContain('ensureUid()')
-      vi.unstubAllGlobals()
-    },
-  )
-
-  it('asks for one for a guest who holds the room’s route, paused included', async () => {
+  it('copies the route without a uid when the document gives none, to a guest still alone', async () => {
     const written = clipboard()
-    const guest: CollabState = { ...offline, status: 'paused', room: 'ABC123', mode: 'guest' }
-    mount({ collab: guest })
+    mount({ actions: { ...recorder().actions, ensureUid: () => undefined } })
     fireEvent.click(screen.getByText('Copy MDT string'))
     await screen.findByText(/MDT string copied/)
-    expect(uidOf(written[0])).toBe(GIVEN_UID)
+    expect(decodeMdtString(written[0]).table.has('uid')).toBe(false)
     vi.unstubAllGlobals()
   })
 })
@@ -1019,7 +1004,7 @@ describe('Copying several routes', () => {
   })
 
   it('has the document give the open route its uid, and only that one', async () => {
-    clipboard()
+    const written = clipboard()
     const { calls } = mount({ routeList: mine })
     fireEvent.click(screen.getByRole('button', { name: 'Copy several…' }))
     fireEvent.click(box(/^Mine ·/))
@@ -1030,7 +1015,9 @@ describe('Copying several routes', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Copy several…' }))
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Copy (1)' }))
-    await waitFor(() => expect(calls).toEqual(['ensureUid()']))
+    await waitFor(() => expect(written).toHaveLength(2))
+    expect(calls).toEqual(['ensureUid()'])
+    expect(uidOf(written[1])).toBe(GIVEN_UID)
   })
 
   it('leaves the room’s route alone when a guest copies their own, the one they had open included', async () => {

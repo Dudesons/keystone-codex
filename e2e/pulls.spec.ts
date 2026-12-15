@@ -4,7 +4,7 @@
 import fs from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { acceptInvitation, gateRelay, newParticipant, openSession } from './fixtures'
-import { EMPTY, EXPORT, PULLS, SLUG, forcesOf, importString, pullsAsRead, rowTexts, rows } from './pulls'
+import { EMPTY, EXPORT, PULLS, SLUG, forcesOf, importString, pullsAsRead, reachableMobs, rowTexts, rows } from './pulls'
 
 /** The room code, from the share link: `openSession` does not return it. */
 async function roomOf(page: Page) {
@@ -32,26 +32,6 @@ const packs = () => {
     ),
   )
 }
-
-/** The mobs a click reaches, under no neighbour, from the middle of the map outwards. */
-const reachableMobs = (page: Page) =>
-  page.evaluate(() => {
-    const box = document.querySelector('[data-map-viewport]')!.getBoundingClientRect()
-    const middle = { x: box.left + box.width / 2, y: box.top + box.height / 2 }
-    return [...document.querySelectorAll('[data-clone]')]
-      .map((blip) => {
-        const r = blip.getBoundingClientRect()
-        const at = { x: r.left + r.width / 2, y: r.top + r.height / 2 }
-        return {
-          key: blip.getAttribute('data-clone')!,
-          distance: Math.hypot(at.x - middle.x, at.y - middle.y),
-          reachable: blip.contains(document.elementFromPoint(at.x, at.y)),
-        }
-      })
-      .filter((blip) => blip.reachable)
-      .sort((a, b) => a.distance - b.distance)
-      .map((blip) => blip.key)
-  })
 
 /** Each pull's mobs and forces, in any order of pulls: the percentage beside them adds up down the list. */
 const pullsInAnyOrder = async (page: Page) =>
