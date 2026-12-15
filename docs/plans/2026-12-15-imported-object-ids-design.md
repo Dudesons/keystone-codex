@@ -52,10 +52,9 @@ it, and adopt only when it is there. `clearObjects` and the marker actions alrea
 - **It still happens outside undo**, so undoing the first edit takes back that edit alone.
 - **Two first edits at once, on one `source`.** One is lost, as decision 1 of
   `2026-08-18-mdt-object-editing-design.md` records. More gestures can now be that first edit.
-- **A stroke dragged across itself at the map's first zoom does not move**, imported or drawn here. Its
-  handle is then about 4 px wide, and `useObjectDrag` captures the pointer only after 4 px of travel,
-  from a move the handle hears. That is another defect, measured here and left alone. The end-to-end
-  scenario zooms in first.
+- **A stroke dragged across itself at the map's first zoom did not move**, imported or drawn here. That
+  was another defect, measured here and fixed on its own: see the pointer's capture in
+  `2026-12-14-drawing-tools-design.md`, amended on 2026-12-15.
 - **Mixed builds.** A tab on the previous build stores ids of the old form, which are read as they are. A
   selection made here before such a tab adopts is dropped when it does. Nothing needs migrating.
 
