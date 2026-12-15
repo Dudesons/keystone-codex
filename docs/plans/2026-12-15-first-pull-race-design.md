@@ -2,7 +2,7 @@
 
 **Goal:** on a route nobody has written yet, no pull is lost because two peers acted at the same
 moment. An import or a reset wins over a first pull made meanwhile, two first pulls are both kept,
-and a guest who edits before the room's route arrives does not replace it.
+and a guest who adds a pull before the room's route arrives does not replace it.
 
 **Tracks:** Dudesons/keystone-codex#118. Found while fixing #102, whose design is
 `2026-12-14-import-race-design.md`.
@@ -44,14 +44,15 @@ in every order of client ids.
 A guest joins with such a document, instead of one that holds nothing. Its early edit goes into the
 shared list. The route of a host who imported, reset or reopened it replaces that list, edit
 included. The route of a host who built it by hand since the page opened is in that same list, and
-the two merge.
+the two merge: the guest's pull comes before or after the host's, by client id, and a guest who
+only cleared or emptied its pull leaves an empty one. No mob is lost, nor counted twice.
 
 ### 2. The list is empty
 
 It could have held the one empty pull that a fresh route shows. Two first pulls would then have met
 in pull 1 instead of becoming two pulls. It does not, for two reasons:
 
-- **A pull's content may differ between browsers.** #104 gives each pull a random id. Two documents
+- **A pull's content may differ between browsers.** Each pull has a random id (#104). Two documents
   that hold different content under the same Y.js id never agree on it, and nothing reports it.
 - **A pull's shape may differ between builds.** Measured with one build that gives pulls an id and
   one that does not: clones are lost and the two documents stay different.
@@ -61,14 +62,13 @@ An empty list says nothing about what a pull is.
 ### 3. `BLANK` does not change
 
 Two builds can meet in one session, for as long as a page stays open across a deploy. If their
-`BLANK` differed, their first edits would race again, or worse. A test holds the update's bytes and
-has a document started from them meet the hook.
+`BLANK` differed, their first edits would race again, or worse. A test holds the update's bytes.
 
 ### Rejected
 
 - **One list per `source`, as #102 does for `objects` and `markers`.** It keeps a first pull out of
   an imported route. But two first pulls have the same `source`, none, so they still compete, and so
-  do a guest's early edit and a route built by hand. Three of the new tests still failed with it.
+  do a guest's early edit and a route built by hand. Those tests still failed with it.
 - **Writing the list when the page opens.** Each browser would create its own, so every meeting would
   be a race, where today only unwritten routes are.
 - **Blocking a guest's edits until the room answers.** It covers that case alone, and a relay that
@@ -76,16 +76,25 @@ has a document started from them meet the hook.
 
 ## What stays as it is
 
-- **Two first pulls at once give two pulls**, each with its pack. They can be merged from the menu.
+- **Two first pulls at once give two pulls**, each with its pack and both in the first colour. They
+  can be merged from the menu.
+- **A guest that resets or imports before the room's route arrives** replaces the room's route, as
+  both do at any later moment of a session. With a route built by hand, that happened in one order
+  of client ids and now happens in both, since the guest's list follows the shared one. With a route
+  opened from storage or imported, it still depends on the client ids.
 - **Two first object edits, or two first marker edits, at once, on one `source`.** One is lost, as
   the earlier designs record.
 - **A guest's object or marker drawn before the room's route arrives** is not shown once it has, when
   that route has a `source` (#102).
-- **Mixed builds.** A peer still on the previous build has no shared list. First edits made at once
-  with it race as they do today, until it reloads. Once the two have met, they edit together
+- **Mixed builds.** A page open since before the deploy has no shared list, so its first edit still
+  creates one. Y.js places that list after everything an updated peer wrote: it always wins, where it
+  won in one order of client ids. So until that page reloads, its first pull, made before it has met
+  an updated host, replaces the host's route. The other way round, an updated guest can no longer
+  replace the route of a host on the previous build. Once the two have met, they edit together
   normally.
-- **Nothing stored changes.** The document is never stored: `openDoc` rebuilds it from the MDT
-  string.
+- **What is stored.** The document never is: `openDoc` rebuilds it from the MDT string, so nothing
+  needs migrating. A guest joining an unwritten route still writes nothing on the host's side, unless
+  the host is on the previous build, which then stores an empty route.
 - **Undo.** Pull actions are not undoable, and the list is in place before the undo manager exists.
 
 ## Testing
@@ -97,12 +106,16 @@ has a document started from them meet the hook.
   - two first pulls at once;
   - a guest who edits before the room's route reaches it, the route being imported, then built by
     hand. The host's stored string is checked too, since that is what was overwritten;
-  - a document started from the bytes of `BLANK`, as another build would start it, against the hook's
-    own first pull.
-- **`e2e/pulls.spec.ts`**: two browsers on an unwritten route, held apart with `gateRelay`, each add
-  a first pack. Both show both. This is the race that fails every time without the fix: client ids
-  are random in a browser, so an import against a first pull fails only half the time. A guest adding
-  a pack while its messages are held would be no different from this one.
+  - the bytes an unwritten route starts from, spelled out, since two peers of one build would agree
+    on any others;
+  - a document started from those bytes, as another build would start it, against the hook's own first
+    pull;
+  - a guest joining an unwritten route, which writes nothing to the host's storage.
+- **`e2e/pulls.spec.ts`**: a host adds a pack to an unwritten route, and a guest, held with `gateRelay`
+  from before it joins, adds another before the room's route reaches it. Both browsers end with both
+  packs, and so does the host's own route once its page is reloaded. This race fails every time
+  without the fix. An import against a first pull would fail only half the time, since client ids
+  are random in a browser, so the unit tests hold that one.
 
 ## Files
 
