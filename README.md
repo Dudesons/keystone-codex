@@ -211,6 +211,9 @@ A dungeon's **Route** tab lets you:
 - open a pull's menu, from its `⋯` button or a right-click on its row, to insert an empty pull
   before or after it, merge it into the pull above or below, or clear it, as MDT's pull menu does.
   A merged pull keeps the colour of the pull it merged into;
+- drag a pull's number on the map onto another pull, its number or its outline, to merge the two, as in
+  MDT. With a finger, hold the number for a moment first: a finger that moves at once pans the map.
+  Escape, or a drop anywhere else, puts the number back. A merge cannot be undone;
 - select several pulls in the list to merge, clear or delete them at once from that menu:
   Ctrl+click adds or removes one, Shift+click adds a range, and *Select several* does it by plain
   clicks or taps. The last one selected is the current pull, the one the map adds to. In a
