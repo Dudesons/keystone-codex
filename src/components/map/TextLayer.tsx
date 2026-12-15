@@ -74,8 +74,8 @@ const SELECTED: CSSProperties = {
  *
  * A text lets the pointer through unless a tool can act on it: the mob under it still answers, and
  * there is nothing to open, since the words are already there to read. `onSelect` is that tool,
- * Select or Erase, and `onMove` comes with Select alone. Both need the text to carry an id, which a
- * preset's objects get once the document adopts them.
+ * Select or Erase, and `onMove` comes with Select alone. Both name the text by its id, which the
+ * route's document gives each of its objects.
  */
 export default function TextLayer({
   texts,
@@ -99,7 +99,7 @@ export default function TextLayer({
     <div className="pointer-events-none absolute inset-0 select-none">
       {texts.map((text, index) => {
         const { id } = text
-        // `undefined === undefined` would mark a text the document has not adopted yet.
+        // `undefined === undefined` would mark a text that carries no id.
         const selected = id != null && id === selectedId
         const blank = isBlankText(text)
         // An emptied text is a deleted one, but the reader may still be typing in its editor.
