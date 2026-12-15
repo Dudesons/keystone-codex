@@ -56,6 +56,13 @@ World of Warcraft and Blizzard Entertainment are trademarks or registered tradem
 Blizzard Entertainment, Inc. This project is neither affiliated with nor endorsed by Blizzard
 Entertainment.
 
+## Archivo Narrow — SIL Open Font License 1.1
+
+The map draws MDT's text objects in [Archivo
+Narrow](https://github.com/Omnibus-Type/ArchivoNarrow) Bold, the font MDT ships, copyright 2019 The
+Archivo Narrow Project Authors. It comes from the npm package `@fontsource/archivo-narrow`, whose
+`LICENSE` carries the full text, and the published site serves the font files itself.
+
 ## Wowhead
 
 Spell labels are fetched from `nether.wowhead.com`, icons and portraits from `wow.zamimg.com`

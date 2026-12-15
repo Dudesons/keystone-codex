@@ -30,6 +30,23 @@ describe('ObjectEditor', () => {
     expect(seen[0]).toMatchObject({ kind: 'note', text: 'kick then lust', id: '1:0' })
   })
 
+  it('edits a text object’s words as MDT stores them, and keeps its style', () => {
+    const style = { color: 'ff3030', size: 16, align: 'center' as const, background: true, rotation: 15 }
+    const seen: MdtObject[] = []
+    renderEn(
+      <ObjectEditor
+        object={{ ...note, text: '|cff1eff00kick|r', style }}
+        onChange={(o) => seen.push(o)}
+        onDelete={() => {}}
+      />,
+    )
+    expect(screen.queryByLabelText('Note text')).toBeNull()
+    const field = screen.getByLabelText('Text') as HTMLTextAreaElement
+    expect(field.value).toBe('|cff1eff00kick|r')
+    fireEvent.change(field, { target: { value: 'kick' } })
+    expect(seen).toEqual([{ ...note, text: 'kick', style }])
+  })
+
   it('reports a delete', () => {
     let deleted = 0
     renderEn(<ObjectEditor object={note} onChange={() => {}} onDelete={() => (deleted += 1)} />)

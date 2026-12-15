@@ -15,7 +15,7 @@ import { useI18n } from '../../lib/i18n/context'
 import { MAP_HEIGHT, MAP_WIDTH, roundedPolygonPath, toPixels, type Point } from '../../lib/geometry'
 import { useMinHeight, useMinWidth } from '../../lib/media'
 import type { Peer } from '../../lib/collab/presence'
-import { MDT_STROKE_DEFAULTS, type MdtNote, type MdtObject, type MdtStroke } from '../../lib/mdt/objects'
+import { isTextObject, MDT_STROKE_DEFAULTS, type MdtNote, type MdtObject, type MdtStroke } from '../../lib/mdt/objects'
 import type { Markers } from '../../lib/mdt/markers'
 import MobStats from '../codex/MobStats'
 import MapImage from '../MapImage'
@@ -25,6 +25,7 @@ import NoteLayer from './NoteLayer'
 import ObjectLayer from './ObjectLayer'
 import PeerCursors from './PeerCursors'
 import PoiLayer, { PoiTooltip } from './PoiLayer'
+import TextLayer from './TextLayer'
 import {
   BUTTON_STEP,
   WHEEL_STEP,
@@ -549,6 +550,18 @@ export default function DungeonMap({
                 </g>
               ))}
         </svg>
+
+        {/* Over the mobs and their markers, as MDT draws its texts, and zoomed with them. Under the
+            drawing surface, so a tool can draw across a text. */}
+        {objects && (
+          <TextLayer
+            texts={objects.filter(isTextObject)}
+            scale={transform.scale}
+            selectedId={selectedObjectId}
+            onSelect={onSelectObject}
+            onMove={onMoveObject}
+          />
+        )}
       </div>
 
       {/* Mounted before the HUD and legend below: neither of those carries a z-index, so with
@@ -593,7 +606,7 @@ export default function DungeonMap({
           member in the union, `filter` alone hands back `MdtObject[]`. */}
       {objects && (
         <NoteLayer
-          notes={objects.filter((o): o is MdtNote => o.kind === 'note')}
+          notes={objects.filter((o): o is MdtNote => o.kind === 'note' && !isTextObject(o))}
           transform={transform}
           selectedId={selectedObjectId}
           onSelect={onSelectObject}
