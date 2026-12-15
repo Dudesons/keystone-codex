@@ -1,4 +1,4 @@
-// ABOUTME: Tests how a stroke is drawn: its polyline, its width, its caps, its arrow head.
+// ABOUTME: Tests how a stroke is drawn: its polyline, its width, its caps, its arrow head, its gaps.
 // ABOUTME: Geometry is asserted on attributes, which is the one thing jsdom reports faithfully.
 
 // @vitest-environment jsdom
@@ -117,6 +117,94 @@ describe('An arrow’s head', () => {
     const [tip] = corners(down)
     expect(tip.x).toBeCloseTo(0, 6)
     expect(tip.y).toBeGreaterThan(100)
+  })
+})
+
+describe('A stroke partly erased in MDT', () => {
+  // Three pieces, the middle one a dot.
+  const erased: MdtStroke = {
+    ...line,
+    id: 'e',
+    points: [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 50, y: 0 },
+      { x: 90, y: 0 },
+      { x: 100, y: 0 },
+      { x: 110, y: 5 },
+    ],
+    breaks: [2, 3],
+  }
+  const PIECES = ['0,0 10,0', '50,0 50,0', '90,0 100,0 110,5']
+  const pointsIn = (container: Element, selector: string) =>
+    [...container.querySelectorAll(selector)].map((el) => el.getAttribute('points'))
+
+  it('draws one line for each piece, and none across a gap', () => {
+    const { container } = renderEn(<ObjectLayer strokes={[erased]} />, { wrapper: svg })
+    expect(pointsIn(container, 'polyline')).toEqual(PIECES)
+    // Still one stroke, with the width, the colour and the caps of one.
+    expect(container.querySelectorAll('[data-testid^="stroke-"]')).toHaveLength(1)
+    for (const piece of container.querySelectorAll('polyline')) {
+      expect(piece.getAttribute('stroke')).toBe('#ff3eff')
+      expect(piece.getAttribute('stroke-width')).toBe(String(5 * 0.3 * MAP_SCALE))
+      expect(piece.getAttribute('stroke-linecap')).toBe('round')
+    }
+  })
+
+  it('has a halo and a hit target for each piece, and none across a gap', () => {
+    const { container } = renderEn(<ObjectLayer strokes={[erased]} selectedId="e" onSelect={() => {}} />, { wrapper: svg })
+    expect(pointsIn(container, '[stroke="var(--color-gold-400)"]')).toEqual(PIECES)
+    expect(pointsIn(container, '[data-hit="e"]')).toEqual(PIECES)
+  })
+
+  it('can be reached by a piece that is a dot, as far as the dot is drawn', () => {
+    // A line of no length has no area under square caps, so the dot needs round ones to be hit. The
+    // other bands stay square: round caps would carry them into the gap.
+    const capsOf = (stroke: MdtStroke) => {
+      const { container } = renderEn(<ObjectLayer strokes={[stroke]} onSelect={() => {}} />, { wrapper: svg })
+      return [...container.querySelectorAll('[data-hit]')].map((band) => band.getAttribute('stroke-linecap'))
+    }
+    expect(capsOf(erased)).toEqual(['butt', 'round', 'butt'])
+    // MDT draws no circle for a stroke that is not smooth, so nothing shows there, and nothing answers.
+    expect(capsOf({ ...erased, smooth: false })).toEqual(['butt', 'butt', 'butt'])
+  })
+
+  it('is selected whole, whichever piece is clicked', () => {
+    const picked: string[] = []
+    const { container } = renderEn(<ObjectLayer strokes={[erased]} onSelect={(id) => picked.push(id)} />, { wrapper: svg })
+    for (const band of container.querySelectorAll('[data-hit]')) fireEvent.click(band)
+    expect(picked).toEqual(['e', 'e', 'e'])
+  })
+
+  it('is dragged whole by any of its pieces, in one move', () => {
+    const moves: [string, Point][] = []
+    const { container } = renderEn(
+      <ObjectLayer strokes={[erased]} scale={0.5} onSelect={() => {}} onMove={(id, by) => moves.push([id, by])} />,
+      { wrapper: svg },
+    )
+    const last = [...container.querySelectorAll('[data-hit]')].at(-1)!
+    fireEvent.pointerDown(last, { clientX: 100, clientY: 200, pointerId: 1 })
+    fireEvent.pointerMove(last, { clientX: 140, clientY: 220, pointerId: 1, buttons: 1 })
+    expect(container.querySelector('[data-testid="stroke-0"]')!.getAttribute('transform')).toBe('translate(80 40)')
+    fireEvent.pointerUp(last, { clientX: 140, clientY: 220, pointerId: 1 })
+    expect(moves).toEqual([['e', { x: 80, y: 40 }]])
+  })
+
+  it('keeps the head of an arrow on the last point left', () => {
+    // MDT's own arrows have one segment, so only a string written by hand holds such an arrow. MDT
+    // draws its head where `l` ends (`Modules/PresetObjects.lua:232-236`).
+    const { container } = renderEn(
+      <ObjectLayer strokes={[{ ...erased, points: erased.points.slice(0, 5), isArrow: true }]} />,
+      { wrapper: svg },
+    )
+    const [tip, left, right] = container
+      .querySelector('polygon')!
+      .getAttribute('points')!
+      .split(' ')
+      .map((pair) => pair.split(',').map(Number))
+    expect((tip[0] + (left[0] + right[0]) / 2) / 2).toBeCloseTo(100, 6)
+    expect(tip[0]).toBeGreaterThan(100)
+    expect(tip[1]).toBeCloseTo(0, 6)
   })
 })
 

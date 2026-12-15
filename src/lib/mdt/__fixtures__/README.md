@@ -65,8 +65,10 @@ would only test our reading of MDT's picker (`Modules/PresetTextIcons.lua`). It 
 - Its `objects` table holds two entries:
   - an upright text in the default style, `"test {star}{tank}{Death Knight}{spec:71}"`: a raid marker, a
     role, a class and a specialization, each inserted with MDT's *Insert Icon*. It holds no spell;
-  - a freehand stroke of 41 segments, partly rubbed out with MDT's eraser: at two places, a segment does
-    not start where the one before it ends. No test reads it yet (#114).
+  - a freehand stroke of 41 segments, partly rubbed out with MDT's eraser: at two places, before the
+    segments 21 and 22 counted from 0, a segment does not start where the one before it ends. It reads as
+    three pieces, of 22, 2 and 20 points. No other export holds such a stroke, so the tests of gaps in
+    `objects.test.ts`, `useRouteDoc.test.tsx` and `e2e/drawing-tools.spec.ts` rest on this one.
 
 The test compares the **decompressed CBOR**, not the final string: two correct deflate
 compressors produce different streams for the same input, and the game decompresses both.
