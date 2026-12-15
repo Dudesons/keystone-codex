@@ -11,7 +11,8 @@ import { useObjectDrag } from './useObjectDrag'
 /** How much of the box's width lies before the point it hangs by. */
 const SHARE = { left: 0, center: 0.5, right: 1 } as const
 
-/** The outline the game draws around each letter, and the shadow MDT adds (`:175`, `:1602`). */
+/** The outline the game draws around each letter, and the shadow MDT adds
+    (`Modules/PresetText.lua:175`, `:1602`). */
 const OUTLINE = 0.5 * MAP_SCALE
 const TEXT_SHADOW = [
   ...Array.from({ length: 8 }, (_, i) => {

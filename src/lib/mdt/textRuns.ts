@@ -37,7 +37,8 @@ export function parseTextRuns(text: string): TextRun[] {
   return runs
 }
 
-/** Whether anything of a text shows: spaces and colour codes alone do not (`:167-172`). */
+/** Whether anything of a text shows: spaces and colour codes alone do not, as in MDT
+    (`Modules/PresetText.lua:167-172`). */
 export function hasVisibleText(text: string): boolean {
   return parseTextRuns(text).some((run) => /\S/.test(run.text))
 }

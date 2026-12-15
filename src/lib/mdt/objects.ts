@@ -119,7 +119,10 @@ const toNumber = (v: LuaValue | undefined): number | undefined => {
   return Number.isNaN(n) ? undefined : n
 }
 
-/** A text object's style, with MDT's own bounds and fallbacks (`Modules/PresetText.lua:10-81`). */
+/**
+ * A text object's style, with MDT's own bounds and fallbacks (`Modules/PresetText.lua:10-81`). One
+ * differs: six characters that are no colour read as white, as a stroke's do, where MDT draws black.
+ */
 function readTextStyle(d: LuaTable): MdtTextStyle {
   const color = d.get(6)
   const align = d.get(8)

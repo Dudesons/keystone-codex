@@ -148,16 +148,20 @@ describe('TextLayer — the pointer', () => {
     expect(box().style.left).toBe('100px')
   })
 
-  it('keeps a press to itself, under Erase as under Select', () => {
-    // The eraser gives no way to move a text. A press left to the map would start a pan that takes
-    // the pointer, and the click would never reach the text.
+  it('keeps a press to itself and reports its click under Erase, which gives no way to move', () => {
+    // A press left to the map would start a pan that takes the pointer, and the click would never
+    // reach the text.
     const presses: string[] = []
+    const picked: string[] = []
     renderEn(
       <div onPointerDown={() => presses.push('map')}>
-        <TextLayer texts={[text('words', {}, 'a')]} onSelect={() => {}} />
+        <TextLayer texts={[text('words', {}, 'a')]} onSelect={(id) => picked.push(id)} />
       </div>,
     )
     fireEvent.pointerDown(box(), { clientX: 10, clientY: 10, pointerId: 1 })
+    fireEvent.pointerUp(box(), { clientX: 10, clientY: 10, pointerId: 1 })
+    fireEvent.click(box())
     expect(presses).toEqual([])
+    expect(picked).toEqual(['a'])
   })
 })

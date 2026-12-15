@@ -174,6 +174,36 @@ test('a rotated text turns around its centre, the way MDT turns it', async ({ pa
   await expect(high).toHaveCSS('color', 'rgb(255, 128, 0)')
 })
 
+test('a mob under a text answers with no tool, and Erase takes the text instead', async ({ page }) => {
+  await importString(page, SLUG, EXPORT)
+  await fontLoaded(page)
+  await drawLine(page)
+  await page.keyboard.press('Escape')
+
+  // Where the styled text lies over a mob, by what the browser itself finds under the pointer.
+  const spot = await textAt(page, STYLED).evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    for (let i = 1; i < 24; i += 1) {
+      for (let j = 1; j < 8; j += 1) {
+        const at = { x: r.x + (r.width * i) / 24, y: r.y + (r.height * j) / 8 }
+        if (document.elementFromPoint(at.x, at.y)?.closest('[data-clone]')) return at
+      }
+    }
+    return null
+  })
+  expect(spot, 'the styled text should lie over a mob, and let the pointer through to it').not.toBeNull()
+
+  const pull = page.locator('[data-pull="0"]')
+  await expect(pull).toHaveCount(0)
+  await page.mouse.click(spot!.x, spot!.y)
+  await expect(pull).toHaveCount(1)
+
+  await page.getByRole('button', { name: 'Erase', exact: true }).click()
+  await page.mouse.click(spot!.x, spot!.y)
+  await expect(texts(page)).toHaveText(TEXTS.map((t) => t.text).filter((_, i) => i !== STYLED))
+  await expect(pull).toHaveCount(1)
+})
+
 test('a text dragged here leaves in the MDT string with its flags and style', async ({ page }) => {
   await importString(page, SLUG, EXPORT)
   await drawLine(page)
