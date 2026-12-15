@@ -169,7 +169,8 @@ reapplies it.
   filter rests on one assumption: no tracked edit deletes an object's key and then sets it again. A
   key set again after a delete would have an earlier item to its left while being current, so the
   filter would keep it on undo. Today `updateObject` deletes absent keys, but no UI path changes an
-  object's set of keys.
+  object's set of keys. The one field edits do delete and set again, `shown`, is exempt from the
+  filter (amended on 2026-12-15, #120).
 - **Markers keep Yjs's own undo.** A marker key with no value is a mob with no marker, a state any
   route can be in, so the same race there removes the mob's marker and breaks nothing. The filter
   stays off markers for a reason a second probe showed: applied to every key, it also keeps a value
@@ -181,7 +182,10 @@ reapplies it.
   and marker edit, and stays true.
 - **The accepted cost.** A peer who moves an object at the same instant as a clear loses that
   move, since the clear deletes the object. It is the family `mergePull` already records
-  (`useRouteDoc.ts:789-793`): a peer deleting what someone else is editing.
+  (`useRouteDoc.ts:789-793`): a peer deleting what someone else is editing. Undoing the clear did
+  more than lose the move: it brought the object back with no place at all. A clear now hides the
+  objects, and undoing it brings the moved one back where the peer put it (amended on 2026-12-15,
+  #120: `2026-12-15-undo-removal-design.md`).
 
 ### 8. Words
 

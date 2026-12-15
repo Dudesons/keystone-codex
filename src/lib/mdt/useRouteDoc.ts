@@ -75,6 +75,7 @@ const IDLE_PAUSE_MS = 15 * 60_000
  * `Y.UndoManager` below tracks, with `MARKER_EDIT`, which is how the pull actions — which pass no
  * origin at all — stay outside undo without being touched: a bare `doc.transact(fn)` has a null
  * origin, and `Y.UndoManager`'s `trackedOrigins` must name the two explicitly to exclude them.
+ * Storing an object that is not yet shown is not an edit and passes none: see `addObject`.
  */
 export const OBJECT_EDIT = 'object-edit'
 
@@ -85,6 +86,29 @@ export const OBJECT_EDIT = 'object-edit'
  * and passes neither: see `withAdopted`.
  */
 export const MARKER_EDIT = 'marker-edit'
+
+/**
+ * The field a stored object carries while it is on the route. Removing the object deletes this field,
+ * and undoing the removal puts it back: the object itself stays in the document, hidden, until an
+ * import or a reset drops the whole array. MDT does the same with the `shown` flag of a stroke its
+ * author undoes (`luaToObjects`).
+ *
+ * Deleting the object instead would lose what a peer writes to it at the same moment. Y.js cannot
+ * revive a deleted map: undo would insert a copy of it, without any field the peer wrote
+ * (`yjs/src/structs/Item.js:209-222`), and a copy for each peer who undoes the same removal (#120).
+ * Here the peer's edit lands in the hidden object, and is there when the object comes back.
+ *
+ * Removing is deleting the field, never writing `false`, so that two peers who remove one object at
+ * once delete the same item, and either of them can bring the object back.
+ */
+const SHOWN = 'shown'
+
+/**
+ * The key of the stored objects. Not `objects`: a tab of a version that deletes what it removes stores
+ * its own there, without `SHOWN`. Read here, every drawing of the route would pass for a removed one,
+ * and this session would save the route without them.
+ */
+const DRAWINGS = 'drawings'
 
 /**
  * Whether undo may delete `item`, the `UndoManager`'s `deleteFilter`. It may not when `item` is a
@@ -104,6 +128,9 @@ export const MARKER_EDIT = 'marker-edit'
  * deletes again is current with `left !== null` too, so the filter keeps it on redo as well.
  * `updateObject` does delete absent keys, but no UI path changes an object's set of keys today.
  *
+ * `SHOWN` is the exception, and exempt: a removal deletes it and an undo sets it again. An object
+ * without it is a removed one, which is what undoing an addition or redoing a removal must leave.
+ *
  * Objects only. A marker key with no value is a mob with no marker, which is a state a route can be
  * in, and the same test on a marker would also keep a marker set again after *None* deleted its
  * key, which undo must take off.
@@ -113,7 +140,8 @@ export function undoMayDelete(item: Y.Item): boolean {
   const object = item.parent
   if (!(object instanceof Y.Map)) return true
   const objects = object._item?.parent
-  if (!(objects instanceof Y.Array) || !isAdoptedKey(objects._item?.parentSub, 'objects')) return true
+  if (!(objects instanceof Y.Array) || !isAdoptedKey(objects._item?.parentSub, DRAWINGS)) return true
+  if (item.parentSub === SHOWN) return true
   return object._map.get(item.parentSub) !== item
 }
 
@@ -143,7 +171,7 @@ type MarkerMap = Y.Map<number>
  * key that names the `source` it was read from, and only the current one's is read: see
  * `adopted`.
  *
- * `objects` and `markers` are two such keys, stored as `objects@…` and `markers@…`: see
+ * `drawings` and `markers` are two such keys, stored as `drawings@…` and `markers@…`: see
  * `adoptedKey`. A feature that edits something else the preset carries describes its key the same
  * way and goes through `withAdopted`, `adopted` and `forgetAdopted`, so adoption, undo and the
  * deletions above keep one shape. See `docs/plans/2026-12-14-raid-markers-design.md`, decision 3.
@@ -160,8 +188,11 @@ type MarkerMap = Y.Map<number>
 interface Adopted<T> {
   /** What the key starts with. The `source` the container was read from follows. */
   key: string
-  /** The origin every edit of this key passes to `doc.transact`, which is how undo finds it. */
-  origin: string
+  /**
+   * The origin every edit of this key passes to `doc.transact`, which is how undo finds it. `null` for
+   * a write undo must not see.
+   */
+  origin: string | null
   /** An empty instance, set in the document before `adopt` fills it. */
   create: () => T
   /** Fills the instance `create` made, once it is in the document, with what the preset carries. */
@@ -240,6 +271,7 @@ function makePull(color: string, clones: string[] = [], id: string = randomId())
   return map
 }
 
+/** An object for the document, hidden until it is given `SHOWN`. */
 const storeObject = (object: MdtObject, id: string): ObjectMap => {
   const map: ObjectMap = new Y.Map()
   for (const [key, value] of Object.entries(object)) map.set(key, value)
@@ -247,22 +279,31 @@ const storeObject = (object: MdtObject, id: string): ObjectMap => {
   return map
 }
 
+const show = (stored: ObjectMap): ObjectMap => {
+  stored.set(SHOWN, true)
+  return stored
+}
+
 /**
  * Reads the array back into the model. Stored flat rather than nested: `kind` is already the
  * discriminant, so a flat map needs no unwrapping and a new field on `MdtObject` needs no change
- * here.
+ * here. `SHOWN` is left out: it is the document's own, and no field of the model.
  *
  * This trusts the stored shape rather than validating it: the only writer is `storeObject`, and
  * an object arriving from a peer over Y.js was written by that same code on their end. Adding a
  * schema check here would guard against a bug that would have to be in `storeObject` itself, not
  * against anything a peer or a malformed document can actually produce.
  */
-const readObject = (map: ObjectMap): MdtObject => Object.fromEntries(map.entries()) as unknown as MdtObject
+const readObject = (map: ObjectMap): MdtObject =>
+  Object.fromEntries([...map.entries()].filter(([key]) => key !== SHOWN)) as unknown as MdtObject
 
-const readObjects = (stored: Y.Array<ObjectMap>): MdtObject[] => stored.toArray().map(readObject)
+/** The stored objects that are on the route, in order: the removed ones stay in the array. */
+const shownObjects = (objects: Y.Array<ObjectMap>): ObjectMap[] => objects.toArray().filter((map) => map.has(SHOWN))
 
-const indexOfObject = (objects: Y.Array<ObjectMap>, id: string): number =>
-  objects.toArray().findIndex((map) => map.get('id') === id)
+const readObjects = (stored: Y.Array<ObjectMap>): MdtObject[] => shownObjects(stored).map(readObject)
+
+const findObject = (objects: Y.Array<ObjectMap>, id: string): ObjectMap | undefined =>
+  shownObjects(objects).find((map) => map.get('id') === id)
 
 /**
  * The route's markers: the document's own once a marker edit has adopted them, and until then a
@@ -281,7 +322,7 @@ function readMarkers(root: Y.Map<unknown>, source: LuaTable | undefined): Marker
 function readRouteObjects(root: Y.Map<unknown>, source: LuaTable | undefined): MdtObject[] {
   // Absent until the first object edit: while it is, `objects` stays derived from `source`
   // exactly as before this key existed at all, so a session that never draws never writes it.
-  const stored = adopted<Y.Array<ObjectMap>>(root, 'objects')
+  const stored = adopted<Y.Array<ObjectMap>>(root, DRAWINGS)
   if (stored) return readObjects(stored)
   return source ? luaToObjects(source) : []
 }
@@ -870,14 +911,14 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
    * on deriving the objects from `source`.
    */
   const withObjects = useCallback(
-    (fn: (objects: Y.Array<ObjectMap>) => void) =>
+    (fn: (objects: Y.Array<ObjectMap>) => void, origin: string | null = OBJECT_EDIT) =>
       withAdopted<Y.Array<ObjectMap>>(
         {
-          key: 'objects',
-          origin: OBJECT_EDIT,
+          key: DRAWINGS,
+          origin,
           create: () => new Y.Array<ObjectMap>(),
           adopt: (stored, source) =>
-            stored.push(luaToObjects(source).map((o) => storeObject(o, nextObjectId()))),
+            stored.push(luaToObjects(source).map((o) => show(storeObject(o, nextObjectId())))),
         },
         fn,
       ),
@@ -1087,7 +1128,7 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
           // `source` above already hides the array, whose key names the `source` it was read from:
           // `objects` goes back to being derived, exactly as it would for a document that had never
           // adopted at all. Deleting it here only keeps the document from carrying it further.
-          forgetAdopted(root, 'objects')
+          forgetAdopted(root, DRAWINGS)
           // The same holds for adopted markers.
           forgetAdopted(root, 'markers')
         })
@@ -1115,7 +1156,7 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
           root.set('pulls', pulls)
           pulls.push([makePull(nextColor(0))])
           // As in `importRoute`, the new `source` already hides these: deleting them is cleanup.
-          forgetAdopted(root, 'objects')
+          forgetAdopted(root, DRAWINGS)
           forgetAdopted(root, 'markers')
         })
         // And for the same reason as `importRoute`: the stacks are about a route that no longer
@@ -1127,16 +1168,21 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
         // Minted inside the transaction, so the adopted objects still take the ids before it: the
         // counter's order is not load-bearing, but changing it for no reason is not either.
         let id = ''
+        // Stored hidden, then shown, and only the second is an edit undo takes back. Undoing an edit
+        // that had stored the object would delete it, with whatever a peer has written to it since.
+        let stored!: ObjectMap
         withObjects((objects) => {
           id = nextObjectId()
-          objects.push([storeObject(object, id)])
-        })
+          stored = storeObject(object, id)
+          objects.push([stored])
+        }, null)
+        withObjects(() => show(stored))
         return id
       },
 
       updateObject: (id, object) =>
         withObjects((objects) => {
-          const stored = objects.toArray().find((map) => map.get('id') === id)
+          const stored = findObject(objects, id)
           if (!stored) return
           // Set the fields on the map that is already there, rather than deleting the entry and
           // reinserting a copy the way `movePull` has to. Y.Array has no replace, and delete-then-
@@ -1154,21 +1200,18 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
           // would linger — provenance dropped from an object, or the fields of the other kind after
           // a note became a stroke.
           for (const key of [...stored.keys()]) {
-            if (key !== 'id' && !(key in object)) stored.delete(key)
+            if (key !== 'id' && key !== SHOWN && !(key in object)) stored.delete(key)
           }
         }),
 
       removeObject: (id) =>
-        withObjects((objects) => {
-          const index = indexOfObject(objects, id)
-          if (index >= 0) objects.delete(index, 1)
-        }),
+        withObjects((objects) => findObject(objects, id)?.delete(SHOWN)),
 
       moveObject: (id, by) => {
         // A press that never travelled is a click: no edit, and no undo step that takes back nothing.
         if (by.x === 0 && by.y === 0) return
         withObjects((objects) => {
-          const stored = objects.toArray().find((map) => map.get('id') === id)
+          const stored = findObject(objects, id)
           if (!stored) return
           // Read from the document, not from React state, which can lag behind a peer's edit.
           const moved = translateObject(readObject(stored), by)
@@ -1184,7 +1227,7 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
         // Nothing to clear means nothing written: no adoption, and no undo step that takes back
         // nothing, as `clearMarkers` does.
         if (currentObjects().length === 0) return
-        withObjects((objects) => objects.delete(0, objects.length))
+        withObjects((objects) => shownObjects(objects).forEach((stored) => stored.delete(SHOWN)))
       },
 
       setMarker: (ref, marker) => {

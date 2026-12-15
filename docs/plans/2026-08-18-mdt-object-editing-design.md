@@ -220,6 +220,11 @@ What the amendment costs:
   `source` it was read from, which closes that race (amended on 2026-12-15, #102:
   `2026-12-14-import-race-design.md`).
 
+**Removing an object hides it** (amended on 2026-12-15, #120). The object stays in the array without
+its `shown` field, because Y.js cannot revive a deleted map: undoing the removal brought the object
+back without what a peer had written to it meanwhile. Adding an object stores it outside undo, then
+shows it. See `2026-12-15-undo-removal-design.md`.
+
 `Ctrl+Z` / `Cmd+Z` on a document listener, active in Route mode only and inert while a note's text
 field has focus.
 
