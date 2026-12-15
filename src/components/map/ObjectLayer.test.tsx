@@ -157,6 +157,18 @@ describe('A stroke partly erased in MDT', () => {
     expect(pointsIn(container, '[data-hit="e"]')).toEqual(PIECES)
   })
 
+  it('can be reached by a piece that is a dot, as far as the dot is drawn', () => {
+    // A line of no length has no area under square caps, so the dot needs round ones to be hit. The
+    // other bands stay square: round caps would carry them into the gap.
+    const capsOf = (stroke: MdtStroke) => {
+      const { container } = renderEn(<ObjectLayer strokes={[stroke]} onSelect={() => {}} />, { wrapper: svg })
+      return [...container.querySelectorAll('[data-hit]')].map((band) => band.getAttribute('stroke-linecap'))
+    }
+    expect(capsOf(erased)).toEqual(['butt', 'round', 'butt'])
+    // MDT draws no circle for a stroke that is not smooth, so nothing shows there, and nothing answers.
+    expect(capsOf({ ...erased, smooth: false })).toEqual(['butt', 'butt', 'butt'])
+  })
+
   it('is selected whole, whichever piece is clicked', () => {
     const picked: string[] = []
     const { container } = renderEn(<ObjectLayer strokes={[erased]} onSelect={(id) => picked.push(id)} />, { wrapper: svg })

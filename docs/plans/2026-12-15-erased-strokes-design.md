@@ -98,17 +98,25 @@ beneath, as it does in MDT. The reader grabs what they see.
 
 Every band carries the same object, so a press on any piece selects, drags or erases the whole stroke.
 
+A dot's band has round caps, because a line of no length has no area without them. MDT picks a dot too, by
+the circles it draws there (`:223-227`). The other bands keep square caps: round ones would add 8 pixels
+at each end and close the second gap of the real export. A stroke that is nothing but a dot goes by the
+same rule, so it can be clicked now, where it could not before.
+
 ### 5. An arrow's head stays where it is
 
 MDT's arrows have one segment, so erasing it removes the arrow, and the string that leaves MDT has none. A
 `l` found empty is skipped here and handed back as it came, as before. Only a string written by hand can
 hold an arrow of several segments. With its last one gone, the head sits on the last point left, as in MDT,
-and points along the segment that ends there. Nothing changes in `arrowHead` or `arrowAngle`.
+and points along the segment that ends there, or across the gap when the last piece is a dot. Nothing
+changes in `arrowHead` or `arrowAngle`.
 
 ## Known limits
 
 - **In a session with a browser on the previous version,** a stroke that browser adopted has no `breaks`:
   it shows joined for everybody, and goes out joined once moved. Untouched, it goes out as it came.
+- **In the same session, a stroke whose `l` is not whole segments,** which MDT never writes, can go out
+  rewritten although nobody moved it: the previous version read one point more from the numbers left over.
 - **A stroke already moved here and exported before this change** holds the joining segments for good. They
   are segments like any other.
 
@@ -120,12 +128,13 @@ and points along the segment that ends there. Nothing changes in `arrowHead` or 
   the last, every other one. On small tables: a dot as a piece, at the end and in the middle; leftover
   numbers; a coordinate that is no number; a stroke without `breaks` going out untouched.
 - **Component, `ObjectLayer.test.tsx`**: a line, a halo and a band for each piece, none across a gap; any
-  band selects and drags the whole stroke; a dot drawn as one; one line for a stroke in one piece.
+  band selects and drags the whole stroke; a dot drawn as one, with a band that can be hit; one line for a
+  stroke in one piece.
 - **Y.js, `useRouteDoc.test.tsx`**: a guest reads the pieces, before and after a move and a colour change,
   and undo gives back the stroke as it came.
 - **End to end, `drawing-tools.spec.ts`**: the real export imported, its gaps seen on the map and open to
   the pointer, the stroke dragged by its middle piece, and the copied string holding the same segments,
-  shifted.
+  shifted. On a copy of it, a stroke dragged by a piece that is a dot.
 - **In the game, by Damien.** The steps are in the pull request.
 
 ## Files

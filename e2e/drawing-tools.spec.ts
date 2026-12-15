@@ -6,7 +6,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { MAP_SCALE } from '../src/lib/geometry'
 import type { LuaTable } from '../src/lib/mdt/cbor'
 import { luaToObjects } from '../src/lib/mdt/objects'
-import { decodeMdtString } from '../src/lib/mdt/string'
+import { decodeMdtString, encodeMdtString } from '../src/lib/mdt/string'
 import { acceptInvitation, firstDungeonSlug, gateRelay, newParticipant, openSession } from './fixtures'
 
 /** A real MDT export carrying notes, strokes and arrows, on its own dungeon. */
@@ -224,8 +224,8 @@ test('a stroke partly erased in MDT shows its gaps, and leaves with the same pie
   await importString(page, DRAWN_SLUG, ERASED)
   await expect(strokesOn(page)).toHaveCount(1)
   await page.getByRole('button', { name: 'Select', exact: true }).click()
-  // What the browser paints, and what it lets the pointer reach, halfway across each gap and on the
-  // last point before it. A mob may cover either on screen, so the bands are asked, not the topmost element.
+  // What the browser paints, and what it lets the pointer reach, halfway across each gap and just before
+  // the line stops for it. A mob may cover either on screen, so the bands are asked, not the topmost element.
   const across = await page.getByTestId('stroke-0').evaluate((group) => {
     const lines = [...group.querySelectorAll<SVGPolylineElement>('polyline:not([data-hit])')]
     const bands = [...group.querySelectorAll<SVGPolylineElement>('[data-hit]')]
@@ -263,6 +263,24 @@ test('a stroke partly erased in MDT shows its gaps, and leaves with the same pie
   is.forEach((v, i) => expect(Math.abs(v - was[i] - (i % 2 ? by.y : by.x))).toBeLessThan(0.06))
   // The text beside it was not touched, and goes out as MDT wrote it.
   for (const [key, entry] of entriesOf(table)) if (key !== from) expect(entriesOf(copied).get(key)).toEqual(entry)
+})
+
+test('a dot MDT’s eraser left of a stroke is a handle of it, like any other piece', async ({ page }) => {
+  // No export of ours holds one, so a copy of this one keeps its first segment, and a segment of no
+  // length where the stroke ended: what MDT's line tool can end on (`Modules/Toolbar.lua:491-507`),
+  // once the segment before it is erased.
+  const { table } = decodeMdtString(ERASED)
+  const { from } = luaToObjects(table).find((o) => o.kind === 'stroke')!
+  const entry = (table.get('objects') as LuaTable).get(from!) as LuaTable
+  const l = [...(entry.get('l') as LuaTable).values()]
+  const kept = [...l.slice(0, 4), ...l.slice(-2), ...l.slice(-2)]
+  entry.set('l', new Map(kept.map((v, i) => [i + 1, v])))
+  await importString(page, DRAWN_SLUG, encodeMdtString(table))
+  await expect(strokesOn(page)).toHaveCount(1)
+
+  const before = await pointsOf(page)
+  await dragStroke(page, { by: { x: -90, y: 45 }, piece: 1 })
+  await expect.poll(async () => (await pointsOf(page))[0].x).toBeLessThan(before[0].x)
 })
 
 test('a line one browser deletes while the other moves it comes back where it was moved, on Ctrl+Z', async ({ page, browser }) => {

@@ -91,7 +91,10 @@ export default function ObjectLayer({
         // One polyline for each piece, so that nothing is drawn, and nothing answers the pointer,
         // where MDT's eraser went: what lies under a gap is within reach, as it is in MDT, which picks
         // an object by what it draws (`Modules/PresetObjects.lua:391-406`).
-        const pieces = strokePieces(stroke).map((piece) => piece.map((p) => `${p.x},${p.y}`).join(' '))
+        const pieces = strokePieces(stroke).map((piece) => ({
+          points: piece.map((p) => `${p.x},${p.y}`).join(' '),
+          isDot: piece.every((p) => p.x === piece[0].x && p.y === piece[0].y),
+        }))
         return (
           <g
             key={`${testIdPrefix}-${index}`}
@@ -102,7 +105,7 @@ export default function ObjectLayer({
             {selected &&
               // A wider, gold halo behind the stroke — the same colour the app already uses for
               // a selected pull row (`RoutePanel`) and an active pack outline (`PackOutline`).
-              pieces.map((points, i) => (
+              pieces.map(({ points }, i) => (
                 <polyline
                   key={i}
                   points={points}
@@ -119,7 +122,7 @@ export default function ObjectLayer({
               // layer stays `pointer-events-none`; these paths alone opt back in, exactly as a
               // note's pin does. They exist only while something can select the stroke, and each
               // carries the whole of it.
-              pieces.map((points, i) => (
+              pieces.map(({ points, isDot }, i) => (
                 <polyline
                   key={i}
                   data-hit={stroke.id}
@@ -127,6 +130,9 @@ export default function ObjectLayer({
                   fill="none"
                   stroke="transparent"
                   strokeWidth={Math.max(widthOf(stroke) * 3, 16)}
+                  // A line of no length is nothing to hit without round caps, the same that draw the
+                  // dot. Any other band stops where its piece does, rather than reach into the gap.
+                  strokeLinecap={isDot && stroke.smooth ? 'round' : 'butt'}
                   className="pointer-events-auto"
                   style={{ cursor: 'pointer' }}
                   onPointerDown={(e) => {
@@ -146,7 +152,7 @@ export default function ObjectLayer({
                   }}
                 />
               ))}
-            {pieces.map((points, i) => (
+            {pieces.map(({ points }, i) => (
               <polyline
                 key={i}
                 points={points}
