@@ -511,6 +511,15 @@ describe('Editing pulls', () => {
     act(() => result.current.actions.movePull(1, 1))
     expect(result.current.route.pulls).toHaveLength(2)
   })
+
+  it('ignores a move of a pull the list does not hold', () => {
+    const { result } = mount()
+    act(() => result.current.actions.addPull())
+    const before = result.current.route.pulls
+    act(() => result.current.actions.movePull(2, -1))
+    act(() => result.current.actions.movePull(-1, 1))
+    expect(result.current.route.pulls).toEqual(before)
+  })
 })
 
 describe('Assigning clones', () => {

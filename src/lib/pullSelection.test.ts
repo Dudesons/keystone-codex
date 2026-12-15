@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import {
   clickPull,
   currentOf,
+  followPull,
   followPulls,
   openMenuOn,
   pullAfterDelete,
@@ -98,10 +99,11 @@ describe('A route that lost pulls', () => {
   })
 })
 
+/** Pulls named by one letter each; a dot is the empty pull shown for a document that holds none, which has no id. */
+const pulls = (names: string) =>
+  [...names].map((name) => ({ id: name === '.' ? undefined : name, color: 'ff3eff', clones: [] }))
+
 describe('A route edited by a peer', () => {
-  /** Pulls named by one letter each; a dot is the empty pull shown for a document that holds none, which has no id. */
-  const pulls = (names: string) =>
-    [...names].map((name) => ({ id: name === '.' ? undefined : name, color: 'ff3eff', clones: [] }))
   const follow = (selection: number[], before: string, after: string) =>
     followPulls(selection, pulls(before), pulls(after))
 
@@ -139,6 +141,27 @@ describe('A route edited by a peer', () => {
   it('goes on from the pull shown as current, when the position it has is past the end of the route', () => {
     expect(follow([4], 'AB', 'ABX')).toEqual([1])
     expect(follow([0, 4], 'AB', 'XAB')).toEqual([1])
+  })
+})
+
+describe('One pull of a route edited by a peer', () => {
+  const follow = (index: number, before: string, after: string) => followPull(index, pulls(before), pulls(after))
+
+  it('is found where it went', () => {
+    expect(follow(1, 'ABC', 'XABC')).toBe(2)
+    expect(follow(2, 'ABC', 'C')).toBe(0)
+    expect(follow(0, 'ABC', 'BCA')).toBe(2)
+  })
+
+  it('is nowhere once it is gone, whatever took its place', () => {
+    expect(follow(1, 'ABC', 'AC')).toBeNull()
+    expect(follow(1, 'ABC', 'XYZ')).toBeNull()
+    expect(follow(1, 'ABC', '.')).toBeNull()
+  })
+
+  it('is the first real pull, when it stood for a document that held none', () => {
+    expect(follow(0, '.', 'AB')).toBe(0)
+    expect(follow(0, '.', '.')).toBe(0)
   })
 })
 
