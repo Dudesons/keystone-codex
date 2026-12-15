@@ -23,13 +23,20 @@ const Glyph = ({ name, children }: { name: string; children: ReactNode }) => (
   </svg>
 )
 
-/** An icon of the game, a fifth larger than its square: that cuts off the border of its art, as MDT
-    does (`MythicDungeonTools_UI/Kit/Icon.lua`). */
+/**
+ * How large an icon's image is drawn, against its square. MDT draws the game's texture a fifth larger
+ * than the square, which cuts off the border of its art (`MythicDungeonTools_UI/Kit/Icon.lua`). That
+ * texture is 64 pixels wide, and the images we have from Wowhead are the 56 in its middle: part of the
+ * border is gone from them already.
+ */
+const IMAGE_SIZE = `${((1.2 * 56) / 64) * 100}%`
+
+/** An icon of the game, as much of its art in the square as MDT shows. */
 const GameIcon = ({ name, icon }: { name: string; icon: string }) => (
   <span
     role="img"
     aria-label={name}
-    style={{ ...SQUARE, backgroundImage: `url("${iconUrl(icon)}")`, backgroundPosition: 'center', backgroundSize: '120%' }}
+    style={{ ...SQUARE, backgroundImage: `url("${iconUrl(icon)}")`, backgroundPosition: 'center', backgroundSize: IMAGE_SIZE }}
   />
 )
 

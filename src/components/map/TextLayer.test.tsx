@@ -224,7 +224,8 @@ describe('TextLayer — the icon tags', () => {
     expect(icons()).toEqual(['Bloodlust', 'Warlock', 'Beast Mastery Hunter'])
     const warlock = screen.getByRole('img', { name: 'Warlock' })
     expect(warlock.style.backgroundImage).toContain(iconUrl('classicon_warlock'))
-    expect(warlock.style.backgroundSize).toBe('120%')
+    // MDT's 120 % is of the game's 64 pixels, and our images are the 56 in their middle.
+    expect(parseFloat(warlock.style.backgroundSize)).toBeCloseTo(105)
     expect([warlock.style.width, warlock.style.height, warlock.style.verticalAlign]).toEqual(['1em', '1em', 'top'])
   })
 

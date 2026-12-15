@@ -136,7 +136,10 @@ the font's size, the map's zoom, the alignment and the rotation with no code of 
 
 - A marker is `MarkerGlyph`. A role is `RoleGlyph`, a new sibling: a blue shield, a green cross, a red
   sword, with the same dark outline.
-- A game icon is a background image at 120 % of the square, centred, which is MDT's crop.
+- A game icon is a background image at 105 % of the square, centred, which shows what MDT shows. MDT's
+  120 % is of the game's texture, 64 pixels wide, and Wowhead's images are the 56 in its middle:
+  1.2 × 56 / 64 = 1.05. Measured on a capture of MDT beside the site: at 120 %, the site cut off 8 % of
+  each side of the image where the game cuts off 3 to 4 %.
 - It carries `role="img"` and a name: the marker's, the role's, the spell's, the class's, or the
   specialization's followed by its class, as MDT's picker names it.
 
