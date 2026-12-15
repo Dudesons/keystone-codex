@@ -22,8 +22,8 @@ import { toContainerPoint, type Transform } from './viewport'
  * POI underneath it. Only a pin itself opts back in with `pointer-events-auto`.
  *
  * While the select tool supplies `onSelect`/`onMove`, a plain click on a pin selects it instead
- * of opening it, and a drag moves it. Both are gated on the note already carrying an id — see
- * the note on `selected` below.
+ * of opening it, and a drag moves it. Both name the note by its id, which the route's document gives
+ * each of its objects.
  */
 export default function NoteLayer({
   notes,
@@ -78,9 +78,8 @@ export default function NoteLayer({
         const by = note.id != null && drag.dragging?.id === note.id ? drag.dragging.by : null
         const at = toContainerPoint(transform, by ? { x: note.at.x + by.x, y: note.at.y + by.y } : note.at)
         const open = pinned === index || (pinned == null && hovered === index)
-        // `undefined === undefined` would otherwise read as a match: a preset's untouched notes
-        // carry no id at all until the document adopts them, so comparing against `selectedId`
-        // unset must never mark one of them as selected.
+        // `undefined === undefined` would otherwise read as a match: the id is optional, so comparing
+        // against `selectedId` unset must never mark a note that has none as selected.
         const selected = note.id != null && note.id === selectedId
         return (
           // A single element, not the pin nested in a positioned wrapper: the transform, the

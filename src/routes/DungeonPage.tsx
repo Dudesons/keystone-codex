@@ -150,7 +150,7 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
    * reason: a preference about the next tap, not part of the route.
    */
   const [chosenMarker, setChosenMarker] = useState<RaidMarker | null>(DEFAULT_MARKER)
-  /** The object being edited, by the id plan 1 puts on a stored object. */
+  /** The object being edited, by its id. Selecting one writes nothing to the route. */
   const [selectedObject, setSelectedObject] = useState<string | null>(null)
   /** The gesture in flight, in map pixels. Empty between gestures. */
   const [progress, setProgress] = useState<Point[]>([])

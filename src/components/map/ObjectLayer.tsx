@@ -82,9 +82,9 @@ export default function ObjectLayer({
     <g className="pointer-events-none">
       {strokes.map((stroke, index) => {
         const color = colorOverride ?? `#${stroke.color}`
-        // `undefined === undefined` would otherwise read as a match: a preset's untouched
-        // strokes carry no id at all until the document adopts them (see `useRouteDoc.ts`), so
-        // comparing against `selectedId` unset must never mark one of them as selected.
+        // `undefined === undefined` would otherwise read as a match: a preview is no object of the
+        // route and carries no id, so comparing against `selectedId` unset must never mark it as
+        // selected.
         const selected = stroke.id != null && stroke.id === selectedId
         // Drawn where the hand has carried it, until the release writes the move.
         const by = stroke.id != null && drag.dragging?.id === stroke.id ? drag.dragging.by : null

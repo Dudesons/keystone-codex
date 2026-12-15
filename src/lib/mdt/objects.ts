@@ -58,9 +58,9 @@ export interface MdtNote {
    */
   from?: number
   /**
-   * Set once the object is stored in the document (see `useRouteDoc.ts`'s `withObjects`).
-   * Bookkeeping for selection and deletion: the encoder never reads it, so it cannot leak into
-   * an exported preset.
+   * Set on every object a route's document gives out, stored there or still read from its preset (see
+   * `useRouteDoc.ts`'s `presetObjects`). Bookkeeping for selection and deletion: the encoder never
+   * reads it, so it cannot leak into an exported preset.
    */
   id?: string
 }
@@ -85,9 +85,9 @@ export interface MdtStroke {
    */
   from?: number
   /**
-   * Set once the object is stored in the document (see `useRouteDoc.ts`'s `withObjects`).
-   * Bookkeeping for selection and deletion: the encoder never reads it, so it cannot leak into
-   * an exported preset.
+   * Set on every object a route's document gives out, stored there or still read from its preset (see
+   * `useRouteDoc.ts`'s `presetObjects`). Bookkeeping for selection and deletion: the encoder never
+   * reads it, so it cannot leak into an exported preset.
    */
   id?: string
 }

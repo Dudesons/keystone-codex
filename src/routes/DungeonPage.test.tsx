@@ -2,6 +2,8 @@
 // ABOUTME: Covers the header, the tab switch, and an unknown dungeon.
 
 // @vitest-environment jsdom
+import fs from 'node:fs'
+import path from 'node:path'
 import { act, cleanup, fireEvent, renderHook, screen, waitFor, within } from '@testing-library/react'
 import { Suspense } from 'react'
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
@@ -1223,6 +1225,158 @@ describe('The drawing tools', () => {
 
     fireEvent.keyDown(document, { key: 'z', ctrlKey: true })
     expect(counts()).toEqual([1, 1])
+  })
+
+  describe('on an imported route, as the first thing done to it', () => {
+    /** Two real MDT exports of Murder Row: strokes, arrows and notes; then text objects and a note. */
+    const exported = (name: string) => {
+      const fixture = path.join(__dirname, '..', 'lib', 'mdt', '__fixtures__', name)
+      return fs.existsSync(fixture) ? fs.readFileSync(fixture, 'utf8').trim() : ''
+    }
+    const drawn = exported('real-export-strokes.txt')
+    const texted = exported('real-export-text.txt')
+    const runImported = drawn && texted ? it : it.skip
+
+    const importOn = async (mdt: string) => {
+      const { container } = await openEn(at('/d/murder-row/route'))
+      await loaded()
+      fireEvent.change(screen.getByPlaceholderText(/Paste an MDT string here/), { target: { value: mdt } })
+      fireEvent.click(screen.getByRole('button', { name: 'Import' }))
+      sizeMap(container)
+      return container
+    }
+
+    /** What each kind of object is on the map: how to find the first, what takes its press, where it lies. */
+    const KINDS = [
+      {
+        what: 'a stroke',
+        mdt: drawn,
+        all: '[data-testid^="stroke-"]',
+        handle: (object: Element) => object.querySelector('[data-hit]')!,
+        left: (object: Element) => pointsOf(object)[0][0],
+        // The brush of the toolbar is not up under Select, so a swatch is the editor's.
+        editor: () => screen.queryByTestId('colour-ff365c'),
+      },
+      {
+        what: 'a note',
+        mdt: drawn,
+        all: '[data-testid^="note-pin-"]',
+        handle: (object: Element) => object,
+        left: (object: Element) => pinAt(object).x,
+        editor: () => screen.queryByLabelText('Note text'),
+      },
+      {
+        what: 'a text',
+        mdt: texted,
+        all: '[data-testid^="map-text-"]',
+        handle: (object: Element) => object,
+        left: (object: Element) => parseFloat((object as HTMLElement).style.left),
+        editor: () => screen.queryByLabelText('Text'),
+      },
+    ]
+
+    runImported.each(KINDS)('selects $what, and writes nothing', async ({ mdt, all, handle, editor }) => {
+      const container = await importOn(mdt)
+      fireEvent.click(screen.getByRole('button', { name: 'Select' }))
+      expect(editor()).toBeNull()
+
+      // Every change to the document saves the route, an adoption that shows nothing included.
+      const save = vi.spyOn(Storage.prototype, 'setItem')
+      try {
+        const press = { clientX: 130, clientY: 100, pointerId: 1 }
+        fireEvent.pointerDown(handle(container.querySelector(all)!), press)
+        fireEvent.pointerUp(handle(container.querySelector(all)!), press)
+        fireEvent.click(handle(container.querySelector(all)!))
+        expect((container.querySelector(all) as HTMLElement).dataset.selected).toBe('true')
+        expect(editor()).not.toBeNull()
+        expect(save).not.toHaveBeenCalled()
+      } finally {
+        save.mockRestore()
+      }
+    })
+
+    runImported.each(KINDS)('moves $what, and Ctrl+Z puts it back', async ({ mdt, all, handle, left }) => {
+      const container = await importOn(mdt)
+      fireEvent.click(screen.getByRole('button', { name: 'Select' }))
+      const before = left(container.querySelector(all)!)
+
+      const object = () => handle(container.querySelector(all)!)
+      fireEvent.pointerDown(object(), { clientX: 130, clientY: 100, pointerId: 1 })
+      fireEvent.pointerMove(object(), { clientX: 190, clientY: 100, pointerId: 1, buttons: 1 })
+      fireEvent.pointerUp(object(), { clientX: 190, clientY: 100, pointerId: 1 })
+      expect(left(container.querySelector(all)!)).toBeGreaterThan(before)
+
+      fireEvent.keyDown(document, { key: 'z', ctrlKey: true })
+      expect(left(container.querySelector(all)!)).toBe(before)
+    })
+
+    runImported.each(KINDS)('erases $what alone', async ({ mdt, all, handle }) => {
+      const container = await importOn(mdt)
+      const objects = () => container.querySelectorAll('[data-testid^="stroke-"], [data-testid^="note-pin-"], [data-testid^="map-text-"]').length
+      const [before, ofKind] = [objects(), container.querySelectorAll(all).length]
+
+      fireEvent.click(screen.getByRole('button', { name: 'Erase' }))
+      fireEvent.click(handle(container.querySelector(all)!))
+
+      expect(container.querySelectorAll(all)).toHaveLength(ofKind - 1)
+      expect(objects()).toBe(before - 1)
+    })
+
+    runImported('recolours a stroke from its editor', async () => {
+      const container = await importOn(drawn)
+      fireEvent.click(screen.getByRole('button', { name: 'Select' }))
+      fireEvent.click(container.querySelector('[data-testid="stroke-0"] [data-hit]')!)
+      fireEvent.click(screen.getByTestId('colour-38bdf8'))
+      expect(container.querySelector('[data-testid="stroke-0"] polyline:last-of-type')!.getAttribute('stroke')).toBe('#38bdf8')
+      // The editor stays on the stroke the edit has just put into the document.
+      expect((container.querySelector('[data-testid="stroke-0"]') as HTMLElement).dataset.selected).toBe('true')
+    })
+
+    /** A peer's document opened as a room on `drawn`, and this page in it as a guest. */
+    const joinPeer = async (room: string) => {
+      const peer = renderHook(() => useRouteDoc('murder-row', getLookup('murder-row')!.dungeon.mdtIndex))
+      act(() => void peer.result.current.actions.importRoute(drawn))
+      act(() => peer.result.current.joinRoom(room, 'host'))
+      const { container } = await openEn(at(`/d/murder-row/route?room=${room}`))
+      fireEvent.change(within(await screen.findByRole('dialog')).getByLabelText(/your name/i), { target: { value: 'Rwl' } })
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(`join room ${room}`, 'i') }))
+      const pins = () => container.querySelectorAll('[data-testid^="note-pin-"]')
+      await waitFor(() => expect(pins().length).toBeGreaterThan(0))
+      return { peer, pins }
+    }
+
+    runImported('keeps the selection when a peer’s first edit puts the drawings into the document', async () => {
+      const { peer, pins } = await joinPeer('IMPSEL')
+      const before = pins().length
+      fireEvent.click(screen.getByRole('button', { name: 'Select' }))
+      fireEvent.click(pins()[0])
+      const text = (screen.getByLabelText('Note text') as HTMLTextAreaElement).value
+      expect(text).not.toBe('')
+
+      act(() => void peer.result.current.actions.addObject({ kind: 'note', at: { x: 5, y: 5 }, sublevel: 1, text: 'theirs' }))
+      await waitFor(() => expect(pins()).toHaveLength(before + 1))
+
+      expect((pins()[0] as HTMLElement).dataset.selected).toBe('true')
+      expect((screen.getByLabelText('Note text') as HTMLTextAreaElement).value).toBe(text)
+      peer.unmount()
+    })
+
+    runImported('drops the selection when a peer imports a route, the same string included', async () => {
+      const { peer, pins } = await joinPeer('IMPOUT')
+      const before = pins().length
+      fireEvent.click(screen.getByRole('button', { name: 'Select' }))
+      fireEvent.click(pins()[0])
+      expect(screen.getByLabelText('Note text')).toBeDefined()
+
+      act(() => void peer.result.current.actions.importRoute(drawn))
+      await waitFor(() => expect(screen.queryByLabelText('Note text')).toBeNull())
+
+      expect([...pins()].filter((pin) => (pin as HTMLElement).dataset.selected)).toEqual([])
+      // Nothing is selected, so Delete takes nothing off the new route.
+      fireEvent.keyDown(document, { key: 'Delete' })
+      expect(pins()).toHaveLength(before)
+      peer.unmount()
+    })
   })
 })
 
