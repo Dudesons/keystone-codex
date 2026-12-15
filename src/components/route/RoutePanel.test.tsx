@@ -48,6 +48,9 @@ function recorder() {
     movePull: log('movePull'),
     mergePull: log('mergePull'),
     clearPull: log('clearPull'),
+    mergePulls: log('mergePulls'),
+    clearPulls: log('clearPulls'),
+    removePulls: log('removePulls'),
     setPullColor: log('setPullColor'),
     toggleClones: log('toggleClones'),
     importRoute: log('importRoute'),
@@ -554,11 +557,17 @@ describe('Pull menu', () => {
     expect(within(rowOf(container, 2)).getByTestId('pull-menu')).toBeDefined()
   })
 
-  it('does not select the pull when its menu opens', () => {
-    const picked: number[][] = []
-    const { container } = mount({ route: routeWith(3), onSelectionChange: (s) => picked.push(s) })
+  it('selects the pull its menu opens on, in place of the one selected', () => {
+    const { container, asked } = mountSelecting([0], { route: routeWith(3) })
     openMenu(container, 2)
-    expect(picked).toEqual([])
+    expect(asked).toEqual([[2]])
+    expect(within(rowOf(container, 2)).getByRole('button', { name: 'Merge up' })).toBeDefined()
+  })
+
+  it('asks for no other selection when it opens on the pull already selected', () => {
+    const { container, asked } = mountSelecting([2], { route: routeWith(3) })
+    openMenu(container, 2)
+    expect(asked).toEqual([])
   })
 
   // The pull current afterwards is the one MDT selects (`Modules/Pulls.lua:330`, `339`, `402`):
@@ -572,7 +581,11 @@ describe('Pull menu', () => {
     ['Clear pull', 'clearPull(1)', 1],
   ])('%s on the second pull reaches the document and makes the right pull current', (entry, call, current) => {
     const picked: number[][] = []
-    const { container, calls } = mount({ route: routeWith(3), onSelectionChange: (s) => picked.push(s) })
+    const { container, calls } = mount({
+      route: routeWith(3),
+      selection: [1],
+      onSelectionChange: (s) => picked.push(s),
+    })
     openMenu(container, 1)
     fireEvent.click(within(rowOf(container, 1)).getByRole('button', { name: entry }))
     expect(calls).toEqual([call])
@@ -620,6 +633,52 @@ describe('Pull menu', () => {
 
     expect(screen.queryByTestId('pull-menu')).toBeNull()
     expect(document.activeElement).toBe(name)
+  })
+})
+
+describe('The menu of several pulls', () => {
+  const rowOf = (container: HTMLElement, i: number) => container.querySelector(`[data-pull-row="${i}"]`) as HTMLElement
+  const openMenu = (container: HTMLElement, i: number) =>
+    fireEvent.click(within(rowOf(container, i)).getByRole('button', { name: 'Pull actions' }))
+  // Scoped to the menu: every row carries a *Delete* button of its own.
+  const entry = (name: string) => within(screen.getByTestId('pull-menu')).getByRole('button', { name })
+  const five = { route: routeWith(5) }
+
+  // Pulls 1, 4 and 2 selected in that order, the menu open on 4. Each result differs from what a
+  // mix-up of the clicked pull, the current one and the list's order would give.
+  it.each([
+    ['Insert before', 'addPull(4)', 4],
+    ['Insert after', 'addPull(5)', 5],
+    ['Merge', 'mergePulls([1,2], 4)', 2],
+    ['Clear pulls', 'clearPulls([1,4,2])', 2],
+    ['Delete', 'removePulls([1,4,2])', 1],
+  ])('%s acts on the selection and leaves one pull selected', (name, call, left) => {
+    const { container, calls, asked } = mountSelecting([1, 4, 2], five)
+    openMenu(container, 4)
+    fireEvent.click(entry(name))
+    expect(calls).toEqual([call])
+    expect(asked).toEqual([[left]])
+    expect(screen.queryByTestId('pull-menu')).toBeNull()
+  })
+
+  it('takes in the pull a right-click opens it on, when several are selected already', () => {
+    const { container, calls, asked } = mountSelecting([1, 4], five)
+    fireEvent.contextMenu(rowOf(container, 3))
+    expect(asked).toEqual([[1, 4, 3]])
+    fireEvent.click(entry('Merge'))
+    expect(calls).toEqual(['mergePulls([1,4], 3)'])
+    expect(asked.at(-1)).toEqual([2])
+  })
+
+  it('turns Select several off once an entry is chosen, and not before', () => {
+    const { container } = mountSelecting([0], five)
+    const selectSeveral = screen.getByRole('button', { name: 'Select several' })
+    fireEvent.click(selectSeveral)
+    fireEvent.click(rowOf(container, 1))
+    openMenu(container, 1)
+    expect(selectSeveral.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(entry('Merge'))
+    expect(selectSeveral.getAttribute('aria-pressed')).toBe('false')
   })
 })
 

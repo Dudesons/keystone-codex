@@ -258,7 +258,9 @@ export const en = {
   'route.insertAfter': 'Insert after',
   'route.mergeUp': 'Merge up',
   'route.mergeDown': 'Merge down',
+  'route.merge': 'Merge',
   'route.clearPull': 'Clear pull',
+  'route.clearPulls': 'Clear pulls',
   'route.hint':
     'Click a pack on the map to add it to the current pull. Ctrl+click targets a single mob. Clicking again removes it. In the list, Ctrl+click and Shift+click select several pulls.',
   'route.import': 'IMPORT',

@@ -256,7 +256,9 @@ export const fr: Dictionary = {
   'route.insertAfter': 'Insérer après',
   'route.mergeUp': 'Fusionner vers le haut',
   'route.mergeDown': 'Fusionner vers le bas',
+  'route.merge': 'Fusionner',
   'route.clearPull': 'Effacer le pull',
+  'route.clearPulls': 'Effacer les pulls',
   'route.hint':
     'Clique un pack sur la carte pour l’ajouter au pull courant. Ctrl+clic ne vise qu’un seul mob. Cliquer à nouveau retire. Dans la liste, Ctrl+clic et Shift+clic sélectionnent plusieurs pulls.',
   'route.import': 'IMPORTER',

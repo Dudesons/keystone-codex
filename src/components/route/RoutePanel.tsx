@@ -12,7 +12,7 @@ import { encodeMdtString } from '../../lib/mdt/string'
 import { MdtUserError } from '../../lib/mdt/errors'
 import { decodeRoutes, encodeRoutes, type IncomingRoutes } from '../../lib/mdt/routeBatch'
 import { findStoredMatch, shareableRoutes, type ImportOutcome, type ImportPick } from '../../lib/mdt/routeStore'
-import { clickPull, currentOf } from '../../lib/pullSelection'
+import { clickPull, currentOf, openMenuOn, pullAfterDelete, pullAfterMerge } from '../../lib/pullSelection'
 import { seasonOf } from '../../lib/seasons'
 import {
   forcesStanding,
@@ -199,15 +199,24 @@ export default function RoutePanel({
   const current = currentOf(selection)
   const selectOnly = (i: number) => onSelectionChange([i])
 
+  /** Whether pull `i`'s menu acts on the whole selection. */
+  const actsOnSeveral = (i: number) => selection.length > 1 && selection.includes(i)
+
+  const openMenu = (i: number) => {
+    const next = openMenuOn(selection, i)
+    if (next !== selection) onSelectionChange(next)
+    setMenuFor(i)
+  }
+
   const endDrag = () => {
     setDragFrom(null)
     setDropOver(null)
   }
 
   /**
-   * What an entry of a pull's menu does to the document, and the pull current afterwards: the one
-   * MDT selects (`Modules/Pulls.lua:330`, `339`, `402`). A merged pull sits where the upper of the
-   * two was.
+   * What an entry of a pull's menu does to the document, and the pull selected afterwards: the one
+   * MDT selects (`Modules/Pulls.lua:330`, `339`, `380`, `402`). A merged pull sits where its
+   * destination does among the pulls left.
    */
   const runPullAction = (i: number, action: PullMenuAction) => {
     switch (action) {
@@ -227,11 +236,28 @@ export default function RoutePanel({
         actions.mergePull(i, i + 1)
         selectOnly(i)
         break
+      case 'merge':
+        actions.mergePulls(
+          selection.filter((p) => p !== i),
+          i,
+        )
+        selectOnly(pullAfterMerge(selection, i))
+        break
       case 'clear':
-        actions.clearPull(i)
-        selectOnly(i)
+        if (actsOnSeveral(i)) {
+          actions.clearPulls(selection)
+          selectOnly(current)
+        } else {
+          actions.clearPull(i)
+          selectOnly(i)
+        }
+        break
+      case 'delete':
+        actions.removePulls(selection)
+        selectOnly(pullAfterDelete(selection, i, route.pulls.length))
         break
     }
+    setSelecting(false)
   }
 
   const stats = routeStats(route, lookup)
@@ -628,7 +654,7 @@ export default function RoutePanel({
                 onContextMenu={(e) => {
                   // As in MDT, a right-click on the row opens its menu, in place of the browser's.
                   e.preventDefault()
-                  setMenuFor(i)
+                  openMenu(i)
                 }}
                 // Shift+click would otherwise also select the page's text between two rows.
                 onMouseDown={(e) => {
@@ -727,8 +753,9 @@ export default function RoutePanel({
                   <PullMenu
                     index={i}
                     count={route.pulls.length}
+                    several={actsOnSeveral(i)}
                     open={menuFor === i}
-                    onOpenChange={(open) => setMenuFor(open ? i : null)}
+                    onOpenChange={(open) => (open ? openMenu(i) : setMenuFor(null))}
                     onAction={(action) => runPullAction(i, action)}
                   />
                 </div>
