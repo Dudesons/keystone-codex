@@ -2,8 +2,9 @@
 
 `real-export.txt`, `real-export-strokes.txt`, `real-export-markers.txt`,
 `real-export-batch.txt`, `real-export-text.txt` and `real-export-icons.txt` each hold a string
-exported from MDT in game. They are the only thing that proves a string produced here will be accepted by the game — the
-other tests only validate our own internal consistency and RFC 8949 conformance.
+exported from MDT in game. They are the only thing that proves a string produced here will be
+accepted by the game — the other tests only validate our own internal consistency and RFC 8949
+conformance.
 
 `real-export-strokes.txt` exists because `real-export.txt` carries notes only: it is the
 fixture behind `luaToObjects`'s stroke and arrow tests in `objects.test.ts`. Its `objects`
@@ -60,7 +61,7 @@ would only test our reading of MDT's picker (`Modules/PresetTextIcons.lua`). It 
 `iconTags.test.ts`, `codec.test.ts` and `e2e/text-icons.spec.ts`.
 
 - Exported from MDT 6.3.37 (`addonVersion` 6337). Dungeon: `murder-row` (`currentDungeonIdx` 160),
-  1 pull.
+  1 pull, empty.
 - Its `objects` table holds two entries:
   - an upright text in the default style, `"test {star}{tank}{Death Knight}{spec:71}"`: a raid marker, a
     role, a class and a specialization, each inserted with MDT's *Insert Icon*. It holds no spell;

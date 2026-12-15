@@ -497,11 +497,16 @@ describe('In-game compatibility, with icon tags', () => {
     expect(decoded.format).toBe('mdt2')
     expect(decoded.deflate).toBe('raw')
     // The fixture's own facts, recorded in `__fixtures__/README.md`.
+    expect(decoded.table.get('addonVersion')).toBe(6337)
     const route = luaToRoute(decoded.table)
     expect(route.name).toBe('icon route')
     expect(route.slug).toBe('murder-row')
     expect(route.pulls).toHaveLength(1)
     expect(route.objects).toHaveLength(2)
+    expect(luaToObjects(decoded.table)).toMatchObject([
+      { kind: 'stroke' },
+      { text: 'test {star}{tank}{Death Knight}{spec:71}' },
+    ])
   })
 
   run("re-encodes CBOR byte for byte identical to the game's", () => {
