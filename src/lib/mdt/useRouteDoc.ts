@@ -401,9 +401,30 @@ function seed(doc: Y.Doc, route: Route, sourceString?: string) {
   })
 }
 
-/** A document holding a stored route, or an empty one for a route not written yet. */
+/**
+ * What every document starts from: an empty list of pulls, as one Y.js update.
+ *
+ * The update names client 0 as its author, so the list has the same Y.js id in every browser, and
+ * peers who have never met already share it. First edits made at once go inside it and merge. Were
+ * each peer to create the list, the two would compete for one key, and Y.js would drop one of them
+ * whole, by client id (#118). An import, a reset and `seed` still set the key: their set follows this
+ * one, so it wins in every order of client ids.
+ *
+ * The update must stay the same from one build to the next, since a page left open across a deploy
+ * meets newer ones. That is also why the list holds no pull: what a pull holds may change, and two
+ * documents that start from different content under one id never agree on it.
+ */
+const BLANK = (() => {
+  const doc = new Y.Doc()
+  doc.clientID = 0
+  doc.getMap('route').set('pulls', new Y.Array<PullMap>())
+  return Y.encodeStateAsUpdate(doc)
+})()
+
+/** A document holding a stored route, or a blank one for a route not written yet. */
 function openDoc(mdt: string | null): Y.Doc {
   const doc = new Y.Doc()
+  Y.applyUpdate(doc, BLANK)
   if (mdt) {
     try {
       seed(doc, luaToRoute(decodeMdtString(mdt).table), mdt)
@@ -767,11 +788,8 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
     (fn: (pulls: Y.Array<PullMap>, root: Y.Map<unknown>) => void) => {
       const root = doc.getMap('route')
       doc.transact(() => {
-        let pulls = root.get('pulls') as Y.Array<PullMap> | undefined
-        if (!pulls) {
-          pulls = new Y.Array<PullMap>()
-          root.set('pulls', pulls)
-        }
+        // Always there: every document starts from `BLANK`, and no write deletes the key.
+        const pulls = root.get('pulls') as Y.Array<PullMap>
         if (pulls.length === 0) pulls.push([makePull(nextColor(0))])
         dropShadowedClones(pulls)
         settleIds(pulls)
@@ -1206,12 +1224,13 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
       // A guest adopts the room's document; it does not push its own into it. Two documents
       // that have each set `pulls` leave that one key to be arbitrated on merge, and the
       // loser's entire route is dropped — from the host's side, the route everyone came for.
-      // Handing the provider an empty document leaves the merge nothing to arbitrate. The
-      // host, by contrast, brings its route to the room, which is the point of opening one.
+      // Handing the provider a blank document leaves the merge nothing to arbitrate, even once the
+      // guest has added a pull to it before the room's route arrives: see `BLANK`. The host, by
+      // contrast, brings its route to the room, which is the point of opening one.
       // A host brings its own route — even straight after being a guest, when the document on
       // screen is the room it is leaving, which is no route of this reader's.
       const target =
-        mode === 'guest' ? new Y.Doc() : guest ? openDoc(readRouteString(slug, stored.current)) : doc
+        mode === 'guest' ? openDoc(null) : guest ? openDoc(readRouteString(slug, stored.current)) : doc
       setDoc(target)
 
       const provider = new WebsocketProvider(COLLAB_URL, roomName(slug, room), target)
