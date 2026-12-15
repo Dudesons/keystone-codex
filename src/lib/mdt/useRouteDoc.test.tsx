@@ -2419,23 +2419,30 @@ describe('An import racing a peer’s first edit', () => {
   })
 
   it.each([
-    ['higher', true],
-    ['lower', false],
-  ])('keeps what the importer marked since, when the racing peer’s client id is %s', (order, editorIsHigher) => {
-    // Y.js settles two concurrent sets of one key by client id, so each order is its own case.
+    ['importer', 'higher'],
+    ['importer', 'lower'],
+    ['resetter', 'higher'],
+    ['resetter', 'lower'],
+  ] as const)('keeps what the %s marked since, when the racing peer’s client id is %s', (who, order) => {
+    // Y.js settles two concurrent sets of one key by client id, so each order is its own case. The
+    // resetter's route was never imported: its `source` is absent until the reset.
+    const importing = who === 'importer'
     const edit = (actions: RouteActions) => actions.setMarker(c, 7)
-    const importThenEdit = (actions: RouteActions) => {
-      actions.importRoute(after)
+    const replaceThenEdit = (actions: RouteActions) => {
+      if (importing) actions.importRoute(after)
+      else actions.reset()
       actions.setMarker(a, 1)
     }
-    const hostEdits = (ids: PeerIds) => ids.host > ids.guest === editorIsHigher
+    const hostEdits = (ids: PeerIds) => ids.host > ids.guest === (order === 'higher')
     editAtOnce(
-      `RACEKEEP${order}`,
-      (actions) => void actions.importRoute(before),
-      (actions, _route, ids) => (hostEdits(ids) ? edit : importThenEdit)(actions),
-      (actions, _route, ids) => (hostEdits(ids) ? importThenEdit : edit)(actions),
+      `RACEKEEP${who}${order}`,
+      (actions) => {
+        if (importing) actions.importRoute(before)
+      },
+      (actions, _route, ids) => (hostEdits(ids) ? edit : replaceThenEdit)(actions),
+      (actions, _route, ids) => (hostEdits(ids) ? replaceThenEdit : edit)(actions),
       (host, guest) => {
-        expect(host.markers).toEqual({ [keyA]: 1, [keyB]: 2 })
+        expect(host.markers).toEqual(importing ? { [keyA]: 1, [keyB]: 2 } : { [keyA]: 1 })
         expect(guest.markers).toEqual(host.markers)
       },
     )

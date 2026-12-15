@@ -2,7 +2,7 @@
 
 **Goal:** after a route import, every peer shows and exports the imported preset's objects and
 markers, even when another peer's first edit was still in flight. Nothing drawn on the new route is
-lost to that edit.
+lost to that edit. The same holds after a reset.
 
 **Tracks:** Dudesons/keystone-codex#102.
 
@@ -33,10 +33,14 @@ Reproduced three ways:
 `objects` and `markers` become families of keys: `objects@<tag>` and `markers@<tag>`, where the tag
 names the `source` the container was read from.
 
-The tag is `${client}:${clock}`, the Y.js id of the item that holds `source`, or `''` when the route
-has no source. Every `root.set('source', …)` creates an item, so every import changes the tag, even an
-import of the same string, and the tag is the same on every peer. Nothing that writes `source` has to
-maintain it.
+The tag is `${client}:${clock}`, the Y.js id of the item that holds `source`, or `''` on a route that
+was never imported nor reset. Every `root.set('source', …)` creates an item, so every import changes
+the tag, even an import of the same string, and the tag is the same on every peer. Nothing that writes
+`source` has to maintain it.
+
+`reset` sets `source` to `''` instead of deleting it, so a reset changes the tag too. `decodeSource`
+already reads an empty string as no preset. Deleting `source` would leave the tag at `''` before and
+after a reset on a route that had none, and the two containers would compete again.
 
 Reading it takes `root._map` and `Item.id`, which Y.js's typings declare but its documentation does
 not cover. `undoMayDelete` already reads `_map`.
@@ -70,9 +74,8 @@ the `objects` family.
 
 ### 3. Import and reset still delete
 
-`importRoute` and `reset` delete every key of both families that they can see. After an import that is
-cleanup, since the new `source` already hides the old containers. A reset of a route with no `source`
-still depends on it: the tag is `''` before and after.
+`importRoute` and `reset` delete every key of both families that they can see. This is cleanup: the
+new `source` already hides the old containers.
 
 A container that escapes the deletion stays in the document, unread, until the next import or reset
 removes it.
@@ -85,8 +88,6 @@ adoption that follows a race.
 ## What stays as it is
 
 - **Two first edits at once, on one `source`.** One is lost, as both earlier designs record.
-- **A reset racing the first edit of a route with no `source`.** The tag is `''` before and after, so
-  that one edit survives the reset. Nothing else of the old route does: adoption had nothing to read.
 - **A level picked while a peer imports** survives the import. `difficulty` is not adopted, and its
   race is documented on `Adopted`.
 - **A peer's import does not clear my undo stack.** Undoing an edit made on the replaced route changes
@@ -102,7 +103,8 @@ adoption that follows a race.
   - After the race, both peers show and export the new preset's objects. The same for its markers,
     an import of the same string again included.
   - What the importer marked on the new route before the merge survives it, in both orders of client
-    ids.
+    ids. So does what a peer marked since resetting a route that was never imported, and the racing
+    edit does not.
   - The edit that follows the race applies to the new preset's content and reaches both peers, for
     each key. Undoing it takes back that edit alone.
   - A reset racing a first edit on an imported route leaves no object and no marker.
