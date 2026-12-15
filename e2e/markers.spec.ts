@@ -4,6 +4,7 @@
 import fs from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { acceptInvitation, firstDungeonSlug, gateRelay, newParticipant, openSession } from './fixtures'
+import { importString } from './texts'
 
 /** The real export, and what `src/lib/mdt/__fixtures__/README.md` records it to carry. */
 const EXPORT = fs.readFileSync('src/lib/mdt/__fixtures__/real-export-markers.txt', 'utf8').trim()
@@ -35,11 +36,6 @@ const drawingsOn = (page: Page) => page.locator('[data-testid^="stroke-"], [data
 async function pasteString(page: Page, mdt: string) {
   await page.getByPlaceholder('Paste an MDT string here').fill(mdt)
   await page.getByRole('button', { name: 'Import', exact: true }).click()
-}
-
-async function importString(page: Page, slug: string, mdt: string) {
-  await page.goto(`./#/d/${slug}/route`)
-  await pasteString(page, mdt)
 }
 
 /** The room code, from the share link: `openSession` does not return it. */
