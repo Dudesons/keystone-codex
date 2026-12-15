@@ -899,6 +899,84 @@ describe('Acting on several pulls at once', () => {
   })
 })
 
+describe('The id of a pull', () => {
+  const idsOf = (route: Route) => route.pulls.map((pull) => pull.id)
+  /** Three pulls holding packs A to C. */
+  const fill = (actions: RouteActions) => {
+    actions.addPull()
+    actions.addPull()
+    ;[packA, packB, packC].forEach((pack, i) => actions.toggleClones(i, pack))
+  }
+
+  it('is its own, and the same for every peer', async () => {
+    const { host, guest } = await twoPeers('PULLIDSAME', fill)
+    const ids = idsOf(host.result.current.route)
+    expect(ids.every((id) => typeof id === 'string' && id.length > 0)).toBe(true)
+    expect(new Set(ids).size).toBe(3)
+    expect(idsOf(guest.result.current.route)).toEqual(ids)
+    host.unmount()
+    guest.unmount()
+  })
+
+  it('stays with the pull through every edit that keeps it', () => {
+    const { result } = mount()
+    act(() => fill(result.current.actions))
+    const [a, b, c] = idsOf(result.current.route)
+
+    act(() => result.current.actions.movePull(0, 2))
+    expect(idsOf(result.current.route)).toEqual([b, c, a])
+
+    act(() => {
+      const { actions } = result.current
+      actions.setPullColor(2, 'abcdef')
+      actions.clearPull(0)
+      actions.addPull(0)
+      actions.mergePull(2, 3)
+    })
+    const [added, ...kept] = idsOf(result.current.route)
+    expect(kept).toEqual([b, a])
+    expect([a, b, c]).not.toContain(added)
+  })
+
+  it('is another one once a route is imported over the first, or read back from storage', () => {
+    const { result, unmount } = mount()
+    act(() => fill(result.current.actions))
+    const before = idsOf(result.current.route)
+    const shared = (route: Route) => idsOf(route).filter((id) => before.includes(id))
+
+    const string = encodeMdtString(routeToLua(result.current.route))
+    unmount()
+    const { result: reopened } = mount()
+    expect(reopened.current.route.pulls).toHaveLength(3)
+    expect(shared(reopened.current.route)).toEqual([])
+
+    act(() => void reopened.current.actions.importRoute(string))
+    expect(reopened.current.route.pulls).toHaveLength(3)
+    expect(shared(reopened.current.route)).toEqual([])
+  })
+
+  it('names the copy that holds the mobs, once two peers have moved the pull at the same moment', () => {
+    let moved: string | undefined
+    editAtOnce(
+      'PULLIDMOVE',
+      fill,
+      (actions, route) => {
+        moved = route.pulls[0].id
+        actions.movePull(0, 1)
+      },
+      (actions) => actions.movePull(0, 2),
+      (host, guest) => {
+        // Both copies survive, as they always have: the second reads as empty.
+        expect(host.pulls).toHaveLength(4)
+        expect(new Set(idsOf(host)).size).toBe(4)
+        const named = host.pulls.filter((pull) => pull.id === moved)
+        expect(named.map((pull) => keysOf(pull.clones))).toEqual([keysOf(packA)])
+        expect(guest.pulls).toEqual(host.pulls)
+      },
+    )
+  })
+})
+
 describe('Import and reset', () => {
   it('imports an MDT string and replaces the current route', () => {
     const { result } = mount()

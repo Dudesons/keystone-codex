@@ -46,7 +46,7 @@ const ID_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789'
  * Eight characters of `ID_ALPHABET`. 36 does not divide 256, so the first four characters come up
  * slightly more often than the rest: harmless for an id, which has to be distinct, not secret.
  */
-function randomId(): string {
+export function randomId(): string {
   return Array.from(
     crypto.getRandomValues(new Uint8Array(8)),
     (byte) => ID_ALPHABET[byte % ID_ALPHABET.length],

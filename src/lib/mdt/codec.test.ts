@@ -240,6 +240,12 @@ describe('MDT route', () => {
     expect(round.name).toBe('k0')
   })
 
+  it('leaves out of the string the ids a document gives its pulls', () => {
+    const route = luaToRoute(preset)
+    const held = { ...route, pulls: route.pulls.map((pull, i) => ({ ...pull, id: `pull-${i}` })) }
+    expect(encodeMdtString(routeToLua(held))).toBe(encodeMdtString(routeToLua(route)))
+  })
+
   it('preserves the preset fields it does not understand on re-export', () => {
     const withExtras = new Map(preset)
     withExtras.set('objects', seq(lua(['t', 'note'])))
