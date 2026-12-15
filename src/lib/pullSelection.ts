@@ -72,8 +72,9 @@ export function followPulls(selection: number[], before: Pull[], after: Pull[]):
   if (!before.some(({ id }) => placeOf.has(id))) return selection
 
   const followed = selection.flatMap((i) => (before[i]?.id === undefined ? i : (placeOf.get(before[i].id) ?? [])))
-  // A position kept for want of an id can be the one another pull moved to.
-  if (followed.length > 0) return [...new Set(followed)]
+  // A position kept for want of an id can be the one another pull moved to. The later of the two
+  // stays, so that the current pull remains last.
+  if (followed.length > 0) return followed.filter((place, i) => followed.lastIndexOf(place) === i)
 
   const current = currentOf(selection)
   const nearestFirst = [...before.slice(0, current).reverse(), ...before.slice(current + 1)]

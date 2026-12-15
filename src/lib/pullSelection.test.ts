@@ -137,8 +137,9 @@ describe('A route edited by a peer', () => {
 
   it('keeps the position of a pull that has no id, and names no pull twice', () => {
     expect(follow([1, 2], 'A.C', 'A.C')).toEqual([1, 2])
-    // C moved to the place the pull without an id had.
+    // C moved to the place the pull without an id had. It was current, and stays so.
     expect(follow([1, 2], 'A.C', 'AC.')).toEqual([1])
+    expect(follow([1, 0, 2], 'A.C', 'AC.')).toEqual([0, 1])
   })
 })
 
