@@ -10,6 +10,11 @@ fixture behind `luaToObjects`'s stroke and arrow tests in `objects.test.ts`. Its
 table holds 11 entries — 8 notes and 3 strokes: one freehand line, drawn with 108 points, and
 two 2-point arrows. (Two arrows, not one — the stroke tests check for exactly that.)
 
+None of those strokes was ever rubbed out in part. `real-export-icons.txt` holds one that was: a
+freehand stroke of 41 segments, where MDT's eraser left two gaps, before the segments 21 and 22 counted
+from 0. It reads as three pieces, of 22, 2 and 20 points. The tests of partly erased strokes in
+`objects.test.ts`, `useRouteDoc.test.tsx` and `e2e/drawing-tools.spec.ts` rest on it.
+
 `real-export-markers.txt` exists because neither `real-export.txt` nor `real-export-strokes.txt`
 carries a raid target marker: MDT creates `value.enemyAssignments` only when its marker menu is
 first opened, so `real-export.txt` holds it empty and `real-export-strokes.txt` not at all. It is

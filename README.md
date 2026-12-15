@@ -250,6 +250,8 @@ not part of the route, so two people in a session each keep their own. *Line* dr
 press to where you let go. *Note* drops a pin carrying text. *Select* edits what is already there, and a drag
 moves a stroke, an arrow, a line or a pin; a session sees the move once you let go. *Erase* removes one
 object, and *Delete all drawings* removes every stroke and note at once, everyone's in a session.
+A stroke partly rubbed out with MDT's eraser keeps its gaps, here and on the way back, and stays one stroke:
+whichever piece you take, all of it is selected, moved or erased.
 `Ctrl+Z` / `Ctrl+Shift+Z` undo and redo, a deletion of every drawing included. `Escape` drops both the
 selection and the tool. Undo takes back markers and drawings only: what happens to a pull — the pull menu's
 entries, *Clear pull* included, like deleting and moving a pull — is not undone.

@@ -108,6 +108,10 @@ document as an MDT string, so the raw entry is recoverable at export without a s
 
 Every loss in the table above travels the verbatim branch and never reaches our encoder.
 
+**Equality ignores a stroke's `breaks` too** (added on 2026-12-15, #114), where MDT's eraser left its
+gaps. Nothing here edits them, and a browser of an earlier version stores the stroke without them. See
+`2026-12-15-erased-strokes-design.md`.
+
 Both "was it parsed" and "was it modified" are **recomputed from `source` at export** by re-reading
 `luaToObjects`, rather than carried as a `dirty` flag. A flag can go stale; a comparison cannot. The
 object count is small enough that the cost is irrelevant.
