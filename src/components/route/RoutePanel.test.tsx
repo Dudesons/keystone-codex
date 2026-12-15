@@ -644,17 +644,18 @@ describe('The menu of several pulls', () => {
   const entry = (name: string) => within(screen.getByTestId('pull-menu')).getByRole('button', { name })
   const five = { route: routeWith(5) }
 
-  // Pulls 1, 4 and 2 selected in that order, the menu open on 4. Each result differs from what a
-  // mix-up of the clicked pull, the current one and the list's order would give.
+  // Pulls 7, 3, 1 and 5 selected in that order, the menu open on 3: the clicked pull (3), the
+  // current one (5), the highest (7) and the lowest (1) all differ, so each result tells which of
+  // them the panel acted on.
   it.each([
-    ['Insert before', 'addPull(4)', 4],
-    ['Insert after', 'addPull(5)', 5],
-    ['Merge', 'mergePulls([1,2], 4)', 2],
-    ['Clear pulls', 'clearPulls([1,4,2])', 2],
-    ['Delete', 'removePulls([1,4,2])', 1],
+    ['Insert before', 'addPull(3)', 3],
+    ['Insert after', 'addPull(4)', 4],
+    ['Merge', 'mergePulls([7,1,5], 3)', 2],
+    ['Clear pulls', 'clearPulls([7,3,1,5])', 5],
+    ['Delete', 'removePulls([7,3,1,5])', 1],
   ])('%s acts on the selection and leaves one pull selected', (name, call, left) => {
-    const { container, calls, asked } = mountSelecting([1, 4, 2], five)
-    openMenu(container, 4)
+    const { container, calls, asked } = mountSelecting([7, 3, 1, 5], { route: routeWith(8) })
+    openMenu(container, 3)
     fireEvent.click(entry(name))
     expect(calls).toEqual([call])
     expect(asked).toEqual([[left]])
