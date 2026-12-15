@@ -207,7 +207,7 @@ exports Mythic Dungeon Tools (MDT) strings — collaboratively, over Y.js throug
 | Path | Role | Edited |
 | --- | --- | --- |
 | `content/<dungeon>/*.md` | **The written content**: threat, role, spell notes, traps. One file per mob, YAML frontmatter plus prose. A `.fr.md` sibling holds the French version. | By hand |
-| `src/data/generated/*.json` | Mobs, clones, packs, forces — extracted from MDT; spell and creature labels per language, fetched from Wowhead. | **Generated, never by hand** |
+| `src/data/generated/*.json` | Mobs, clones, packs, forces — extracted from MDT; spell and creature labels per language, fetched from Wowhead; the icons and names of MDT's text tags (`text-icons.json`). | **Generated, never by hand** |
 | `public/maps/` | WebP maps assembled from MDT tiles. The home cards' smaller images are derived from them at build time and never committed. | **Generated** |
 | `public/tips/<dungeon>/` | Screenshots a card's `tips:` names by bare filename. | By hand |
 | `scripts/*.mjs` | Extraction chain (`npm run data`): reads the local WoW install, writes the versioned files. | By hand |

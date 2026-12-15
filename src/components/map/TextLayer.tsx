@@ -6,6 +6,7 @@ import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
 import { MAP_SCALE, type Point } from '../../lib/geometry'
 import { isBlankText, type MdtText } from '../../lib/mdt/objects'
 import { parseTextRuns } from '../../lib/mdt/textRuns'
+import TextIcon from './TextIcon'
 import { useObjectDrag } from './useObjectDrag'
 
 /** How much of the box's width lies before the point it hangs by. */
@@ -112,7 +113,7 @@ export default function TextLayer({
         }
         const runs = parseTextRuns(text.text).map((run, i) => (
           <span key={i} style={run.color ? { color: `#${run.color}` } : undefined}>
-            {run.text}
+            {run.tag ? <TextIcon tag={run.tag} text={run.text} /> : run.text}
           </span>
         ))
         if (!onSelect || id == null) {

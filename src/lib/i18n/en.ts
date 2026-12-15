@@ -217,6 +217,11 @@ export const en = {
   'marker.square': 'Square',
   'marker.cross': 'Cross',
   'marker.skull': 'Skull',
+  // Interface words too, for the role icons of a text: decision 5 of
+  // docs/plans/2026-12-15-text-icon-tags-design.md.
+  'textIcon.tank': 'Tank',
+  'textIcon.healer': 'Healer',
+  'textIcon.dps': 'Damage',
   'legend.pips': 'PIPS',
   'legend.ring': 'RING',
   'legend.kick': 'Spell to interrupt (from MDT)',
