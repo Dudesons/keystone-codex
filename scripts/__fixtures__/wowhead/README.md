@@ -72,6 +72,16 @@ Both `npc-ritual-chieftain` responses are also the pair behind the "Wowhead agre
 check: `270306` is the reference entry of `content/altar-of-fangs/`, and its English name here
 is what proves the two sources share an id space.
 
+## The class page
+
+`class-hunter.{en,fr}.html` hold the lines of `wowhead.com/hunter` and `wowhead.com/fr/hunter` that
+name the class (`g_pageInfo`) or link one of its specializations (`spells=-12.<class>.<spec>`), each
+line verbatim and the rest of the page left out: a page weighs over a megabyte. They feed
+`parseClassPage` (`scripts/text-icons.mjs`).
+
+The French page is the one that matters. Its introduction links *Beast Mastery* again, with another
+icon (`ability_hunter_beasttaming`), so only the *Specs* list may be read.
+
 ## Refreshing them
 
 ```bash
@@ -81,3 +91,12 @@ curl -s "https://nether.wowhead.com/tooltip/spell/1306911?dataEnv=1&locale=0" \
 
 Locale codes live in `WOWHEAD_LOCALES` (`scripts/config.mjs`) and were established by probing,
 not from documentation: `0` is English, `2` is French.
+
+The class page's fixtures are the lines of a page that hold `g_pageInfo` or `spells=-12.`, as they are.
+From the source of `https://www.wowhead.com/hunter`, saved as `hunter.html`:
+
+```bash
+grep -E 'g_pageInfo|spells=-12\.' hunter.html > scripts/__fixtures__/wowhead/class-hunter.en.html
+```
+
+The French page is `https://www.wowhead.com/fr/hunter`, for `class-hunter.fr.html`.

@@ -2,11 +2,15 @@
 // ABOUTME: jsdom lays nothing out, so a style is read here and its effect in e2e/text-objects.spec.ts.
 
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen } from '@testing-library/react'
+import { flushSync } from 'react-dom'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { loadDungeon } from '../../lib/codex'
+import { getDungeon, getSpell, iconUrl } from '../../lib/data'
 import { MAP_SCALE } from '../../lib/geometry'
 import type { MdtText, MdtTextStyle } from '../../lib/mdt/objects'
-import { renderEn } from '../../test/render'
+import { loadTextIcons } from '../../lib/textIcons'
+import { FIRST_LOAD, openEn, openFr, renderEn, renderFr } from '../../test/render'
 import TextLayer from './TextLayer'
 
 afterEach(cleanup)
@@ -41,8 +45,8 @@ describe('TextLayer — the style', () => {
   })
 
   it('gives a part of the text its own colour, and leaves the rest to the text', () => {
-    renderEn(<TextLayer texts={[text('Kick |cff1eff00Bolt|r first\nthen {skull}')]} />)
-    expect(box().textContent).toBe('Kick Bolt first\nthen {skull}')
+    renderEn(<TextLayer texts={[text('Kick |cff1eff00Bolt|r first\nthen stop')]} />)
+    expect(box().textContent).toBe('Kick Bolt first\nthen stop')
     expect(screen.getByText('Bolt').style.color).toBe('rgb(30, 255, 0)')
     expect(box().querySelectorAll('span')).toHaveLength(3)
     expect([...box().querySelectorAll('span')].filter((s) => s.style.color)).toHaveLength(1)
@@ -163,5 +167,92 @@ describe('TextLayer — the pointer', () => {
     fireEvent.click(box())
     expect(presses).toEqual([])
     expect(picked).toEqual(['a'])
+  })
+})
+
+describe('TextLayer — an icon tag while the table loads', () => {
+  it('names the button it stands alone in, by the tag and then by the icon', async () => {
+    // Meets the table unloaded, so it stands before every test that draws from it. The first render is
+    // committed and read in one go: the table can arrive before an awaited `act` ends.
+    await act(async () => {
+      flushSync(() => {
+        renderEn(<TextLayer texts={[text('{Mage}', {}, 'a')]} onSelect={() => {}} onMove={() => {}} />)
+      })
+      expect(screen.getByRole('button', { name: '{Mage}' })).toBe(box())
+      expect(box().textContent).toBe('')
+    })
+    expect(await screen.findByRole('button', { name: 'Mage' }, FIRST_LOAD)).toBe(box())
+  })
+})
+
+describe('TextLayer — the icon tags', () => {
+  const SLUG = 'murder-row'
+  beforeAll(async () => {
+    await Promise.all([loadDungeon(SLUG, 'fr'), loadTextIcons()])
+  })
+  const icons = () => screen.getAllByRole('img').map((el) => el.getAttribute('aria-label'))
+
+  it('draws a marker and a role in place of their tags, each with its name', () => {
+    renderEn(<TextLayer texts={[text('{skull} then {tank}{healer}{dps}')]} />)
+    expect(box().textContent).toBe(' then ')
+    expect(icons()).toEqual(['Skull', 'Tank', 'Healer', 'Damage'])
+    for (const icon of screen.getAllByRole('img')) {
+      expect(icon.tagName).toBe('svg')
+      expect([icon.style.width, icon.style.height, icon.style.verticalAlign]).toEqual(['1em', '1em', 'top'])
+    }
+  })
+
+  it('draws a spell of the open dungeon from its own label', () => {
+    const id = getDungeon(SLUG)!.enemies.flatMap((e) => e.spells).find((s) => getSpell(s.id))!.id
+    const spell = getSpell(id)!
+    renderEn(<TextLayer texts={[text(`kick {spell:${id}}`)]} />)
+    expect(icons()).toEqual([spell.name])
+    expect(screen.getByRole('img').style.backgroundImage).toContain(iconUrl(spell.icon))
+  })
+
+  it('names a spell of the open dungeon in the reader’s language', () => {
+    const { id } = getDungeon(SLUG)!
+      .enemies.flatMap((e) => e.spells)
+      .find((s) => getSpell(s.id)?.icon && getSpell(s.id)!.name !== getSpell(s.id, 'fr')!.name)!
+    renderFr(<TextLayer texts={[text(`{spell:${id}}`)]} />)
+    expect(icons()).toEqual([getSpell(id, 'fr')!.name])
+  })
+
+  it('draws a spell, a class and a specialization from the table, zoomed as MDT crops them', async () => {
+    await openEn(<TextLayer texts={[text('{spell:2825} {Warlock} {spec:253}')]} />)
+    await screen.findByRole('img', { name: 'Bloodlust' })
+    expect(icons()).toEqual(['Bloodlust', 'Warlock', 'Beast Mastery Hunter'])
+    const warlock = screen.getByRole('img', { name: 'Warlock' })
+    expect(warlock.style.backgroundImage).toContain(iconUrl('classicon_warlock'))
+    // MDT's 120 % is of the game's 64 pixels, and our images are the 56 in their middle.
+    expect(parseFloat(warlock.style.backgroundSize)).toBeCloseTo(105)
+    expect([warlock.style.width, warlock.style.height, warlock.style.verticalAlign]).toEqual(['1em', '1em', 'top'])
+  })
+
+  it('names them in the reader’s language', async () => {
+    await openFr(<TextLayer texts={[text('{skull} {dps} {warlock}')]} />)
+    await screen.findByRole('img', { name: 'Démoniste' })
+    expect(icons()).toEqual(['Crâne', 'Dégâts', 'Démoniste'])
+  })
+
+  it('leaves as written a tag it has no icon for, in the colour around it', async () => {
+    await openEn(<TextLayer texts={[text('|cff1eff00{left}|r {icon:134400} {spell:1}')]} />)
+    expect(await screen.findByText('{left}')).toBeTruthy()
+    expect(box().textContent).toBe('{left} {icon:134400} {spell:1}')
+    expect(screen.getByText('{left}').style.color).toBe('rgb(30, 255, 0)')
+    expect(screen.queryByRole('img')).toBeNull()
+  })
+
+  it('leaves as written a spell of the open dungeon that has no icon', async () => {
+    await loadDungeon('ruby-life-pools', 'en')
+    expect(getSpell(181089)).toMatchObject({ name: 'Encounter Event', icon: null })
+    await openEn(<TextLayer texts={[text('{spell:181089}')]} />)
+    expect(box().textContent).toBe('{spell:181089}')
+    expect(screen.queryByRole('img')).toBeNull()
+  })
+
+  it('draws a text that holds an icon alone', () => {
+    renderEn(<TextLayer texts={[text('{skull}')]} />)
+    expect(icons()).toEqual(['Skull'])
   })
 })

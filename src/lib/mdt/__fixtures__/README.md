@@ -11,11 +11,6 @@ fixture behind `luaToObjects`'s stroke and arrow tests in `objects.test.ts`. Its
 table holds 11 entries — 8 notes and 3 strokes: one freehand line, drawn with 108 points, and
 two 2-point arrows. (Two arrows, not one — the stroke tests check for exactly that.)
 
-None of those strokes was ever rubbed out in part. `real-export-icons.txt` holds one that was: a
-freehand stroke of 41 segments, where MDT's eraser left two gaps, before the segments 21 and 22 counted
-from 0. It reads as three pieces, of 22, 2 and 20 points. The tests of partly erased strokes in
-`objects.test.ts`, `useRouteDoc.test.tsx` and `e2e/drawing-tools.spec.ts` rest on it.
-
 `real-export-markers.txt` exists because neither `real-export.txt` nor `real-export-strokes.txt`
 carries a raid target marker: MDT creates `value.enemyAssignments` only when its marker menu is
 first opened, so `real-export.txt` holds it empty and `real-export-strokes.txt` not at all. It is
@@ -60,6 +55,20 @@ would only test our reading of that file. It is the fixture behind the text test
   - a plain note: `"plain note"`, and no `tx`.
 - Both texts are upright, so neither has the rotation MDT keeps in `d[10]`: `objects.test.ts` adds
   one to their entries. No text holds an inline colour (`|cff…|r`) or an icon tag (`{skull}`).
+
+`real-export-icons.txt` exists because no text of the others holds an icon tag: a tag written by hand
+would only test our reading of MDT's picker (`Modules/PresetTextIcons.lua`). It is the fixture behind
+`iconTags.test.ts`, `codec.test.ts` and `e2e/text-icons.spec.ts`.
+
+- Exported from MDT 6.3.37 (`addonVersion` 6337). Dungeon: `murder-row` (`currentDungeonIdx` 160),
+  1 pull, empty.
+- Its `objects` table holds two entries:
+  - an upright text in the default style, `"test {star}{tank}{Death Knight}{spec:71}"`: a raid marker, a
+    role, a class and a specialization, each inserted with MDT's *Insert Icon*. It holds no spell;
+  - a freehand stroke of 41 segments, partly rubbed out with MDT's eraser: at two places, before the
+    segments 21 and 22 counted from 0, a segment does not start where the one before it ends. It reads as
+    three pieces, of 22, 2 and 20 points. No other export holds such a stroke, so the tests of gaps in
+    `objects.test.ts`, `useRouteDoc.test.tsx` and `e2e/drawing-tools.spec.ts` rest on this one.
 
 The test compares the **decompressed CBOR**, not the final string: two correct deflate
 compressors produce different streams for the same input, and the game decompresses both.

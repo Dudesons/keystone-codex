@@ -9,8 +9,8 @@ import { GENERATED_DIR } from './config.mjs'
  * Every `<slug>.json` in the directory, sorted by slug.
  *
  * A dungeon file is recognised the way `src/lib/data.ts` recognises one — by its `enemies`
- * list — so `dungeons.json`, `seasons.json`, `spells.json`, `npcs.json` and `mdt.json` are left
- * out without being named.
+ * list — so `dungeons.json`, `seasons.json`, `spells.json`, `npcs.json`, `text-icons.json` and
+ * `mdt.json` are left out without being named.
  */
 export function readGeneratedDungeons(dir = GENERATED_DIR) {
   return fs

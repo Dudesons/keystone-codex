@@ -125,7 +125,7 @@ Commit the generated files, the maps, any new stubs and the report together, the
 npm run data
 ```
 
-Chains the four scripts, which read the WoW installation and write versioned files —
+Chains the five scripts, which read the WoW installation and write versioned files —
 **the app never reads `D:\jeux` at runtime**, which is what makes it shareable.
 
 | Script | Role |
@@ -133,6 +133,7 @@ Chains the four scripts, which read the WoW installation and write versioned fil
 | `npm run extract` | `Midnight/*.lua` → `src/data/generated/*.json` (mobs, clones, packs, forces) |
 | `npm run build:maps` | 150 PNG tiles → one 1920×1280 WebP image per dungeon |
 | `npm run fetch:assets` | spell IDs → names, icons, descriptions (Wowhead); mob portraits |
+| `npm run fetch:text-icons` | the spells of MDT's text picker and the classes and specializations → icons and names, per language (Wowhead) |
 | `npm run scaffold` | creates the missing `.md` cards — **never overwrites an existing file** |
 
 If WoW is installed elsewhere: `MDT_PATH="D:\other\path\MythicDungeonTools" npm run extract`.
@@ -259,7 +260,9 @@ entries, *Clear pull* included, like deleting and moving a pull — is not undon
 A text made with MDT's *Text* tool shows as it does in game: its colour, size, alignment, background and
 rotation, with the parts coloured by `|cffRRGGBB…|r`. *Select* moves it and rewrites its words, colour codes
 included. It keeps its style on the way back to MDT, where the style is set. A text left empty is deleted, as
-in MDT. An icon tag such as `{skull}` shows as it is written.
+in MDT. The icon tags of MDT's text — a raid marker, a role, a class, a specialization, a spell of MDT's
+picker or of the open dungeon, such as `{skull}`, `{tank}`, `{Mage}`, `{spec:62}` or `{spell:2825}` — show as
+their icon in the line, at the size of the text. Any other tag stays as it is written.
 
 Every route is saved to `localStorage`, each under its own key, encoded as an MDT string — that
 format already carries everything, drawings and notes included, so what an imported route drew
