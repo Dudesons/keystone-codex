@@ -88,9 +88,9 @@ before you compare, and never conclude a dungeon changed from its size alone.
    pinning it.
 
    **The table of the text tags is refreshed on its own:** `FORCE=1 npm run fetch:text-icons`
-   re-fetches its spells, classes and specializations and their images, which is what a patch that
-   renamed a spell or changed its icon needs. If anything fails, the script exits non-zero and writes
-   no table.
+   re-fetches the spells, classes and specializations MDT's picker offers, and every image, which is
+   what a patch that renamed a spell or changed its icon needs. A spell MDT has dropped keeps the
+   entry it had. If anything fails, the script exits non-zero and writes no table.
 5. `npm run mdt:report`
    → verify: the report's title names both MDT versions, neither as `unknown`. The newer one
    renders `unknown` when `src/data/generated/mdt.json` is missing or the `.toc` carried no
