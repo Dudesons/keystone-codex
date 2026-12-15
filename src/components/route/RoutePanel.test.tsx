@@ -525,6 +525,29 @@ describe('Pull menu', () => {
   const rowOf = (container: HTMLElement, i: number) => container.querySelectorAll('ol > li')[i] as HTMLElement
   const openMenu = (container: HTMLElement, i: number) =>
     fireEvent.click(within(rowOf(container, i)).getByRole('button', { name: 'Pull actions' }))
+  const { actions, listActions } = recorder()
+  const panelOf = (route: Route, selection = [0]) => (
+    <RoutePanel
+      slug={SLUG}
+      lookup={lookup}
+      route={route}
+      actions={actions}
+      routeList={oneRoute}
+      listActions={listActions}
+      selection={selection}
+      onSelectionChange={() => {}}
+      hoveredPull={null}
+      onHoverPull={() => {}}
+      onFocusMob={() => {}}
+      onHoverMob={() => {}}
+      collab={offline}
+      onJoinRoom={() => {}}
+      onLeaveRoom={() => {}}
+      onResumeRoom={() => {}}
+      onSetIdentity={() => {}}
+      pendingRoom={null}
+    />
+  )
 
   it('gives every pull a menu', () => {
     mount({ route: routeWith(3) })
@@ -597,30 +620,7 @@ describe('Pull menu', () => {
   // outside (a keyboard click on its Delete fires none) or by a peer must not leave the menu to open
   // on whichever row next takes that place, and take focus from wherever the reader is typing.
   it('does not reopen on a new row once the list has changed under it', () => {
-    const { actions, listActions } = recorder()
-    const panel = (pulls: number) => (
-      <RoutePanel
-        slug={SLUG}
-        lookup={lookup}
-        route={routeWith(pulls)}
-        actions={actions}
-        routeList={oneRoute}
-        listActions={listActions}
-        selection={[0]}
-        onSelectionChange={() => {}}
-        hoveredPull={null}
-        onHoverPull={() => {}}
-        onFocusMob={() => {}}
-        onHoverMob={() => {}}
-        collab={offline}
-        onJoinRoom={() => {}}
-        onLeaveRoom={() => {}}
-        onResumeRoom={() => {}}
-        onSetIdentity={() => {}}
-        pendingRoom={null}
-      />
-    )
-    const { container, rerender } = renderEn(panel(3))
+    const { container, rerender } = renderEn(panelOf(routeWith(3)))
     openMenu(container, 2)
     expect(screen.getAllByTestId('pull-menu')).toHaveLength(1)
 
@@ -628,11 +628,36 @@ describe('Pull menu', () => {
     name.focus()
     expect(document.activeElement).toBe(name)
 
-    rerender(panel(2))
-    rerender(panel(3))
+    rerender(panelOf(routeWith(2)))
+    rerender(panelOf(routeWith(3)))
 
     expect(screen.queryByTestId('pull-menu')).toBeNull()
     expect(document.activeElement).toBe(name)
+  })
+
+  // A move deletes a pull and inserts it elsewhere in one transaction: the number of pulls stays,
+  // and the menu's index now names another row than the ones selected.
+  it('closes the menu of several when the pulls come back in another order', () => {
+    const route = routeWith(4)
+    const { container, rerender } = renderEn(panelOf(route, [2, 3]))
+    openMenu(container, 2)
+    expect(screen.getAllByTestId('pull-menu')).toHaveLength(1)
+
+    rerender(panelOf({ ...route, pulls: [...route.pulls.slice(1), route.pulls[0]] }, [2, 3]))
+
+    expect(screen.queryByTestId('pull-menu')).toBeNull()
+  })
+
+  // Every document update hands the panel a new `pulls` array, a peer's drawing included: the
+  // menu closes on what the rows hold, not on the array being another one.
+  it('keeps the menu open when the pulls come back equal, in objects built anew', () => {
+    const route = routeWith(4)
+    const { container, rerender } = renderEn(panelOf(route, [2, 3]))
+    openMenu(container, 2)
+
+    rerender(panelOf({ ...route, pulls: structuredClone(route.pulls) }, [2, 3]))
+
+    expect(screen.getAllByTestId('pull-menu')).toHaveLength(1)
   })
 })
 

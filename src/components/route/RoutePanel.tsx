@@ -185,11 +185,14 @@ export default function RoutePanel({
   const [dropOver, setDropOver] = useState<number | null>(null)
   /** The pull whose menu is open, if any: one at a time. */
   const [menuFor, setMenuFor] = useState<number | null>(null)
-  // The index names a row only while the list is as it was, so a change of length closes the menu.
+  // The index names a row only while the list is as it was, so a change in what the rows hold
+  // closes the menu: a peer's move keeps their number. What they hold is compared, not the
+  // `route.pulls` reference, which is new on every document update, a peer's drawing included.
   // Done while rendering, so no commit shows a menu open on a row it was not opened on.
-  const [seenPulls, setSeenPulls] = useState(route.pulls.length)
-  if (seenPulls !== route.pulls.length) {
-    setSeenPulls(route.pulls.length)
+  const rowsHeld = JSON.stringify(route.pulls)
+  const [seenRows, setSeenRows] = useState(rowsHeld)
+  if (seenRows !== rowsHeld) {
+    setSeenRows(rowsHeld)
     setMenuFor(null)
   }
 

@@ -1933,6 +1933,33 @@ describe('Selecting several pulls', () => {
     expect(current(container)).toEqual([0])
     peer.unmount()
   })
+
+  it('closes the menu of several when a peer moves a pull, though the number of rows stays', async () => {
+    // Each pull holds a pack of its own: a move then changes what the rows hold, not just a colour.
+    const peer = renderHook(() => useRouteDoc(SLUG, lookup.dungeon.mdtIndex))
+    act(() => {
+      peer.result.current.actions.addPull()
+      peer.result.current.actions.addPull()
+    })
+    act(() => {
+      for (let i = 0; i < 3; i++) peer.result.current.actions.toggleClones(i, packs[i].members)
+    })
+    act(() => peer.result.current.joinRoom('MENUMV', 'host'))
+
+    const { container } = await openEn(at(`/d/${SLUG}/route?room=MENUMV`))
+    fireEvent.change(within(await screen.findByRole('dialog')).getByLabelText(/your name/i), { target: { value: 'Rwl' } })
+    fireEvent.click(screen.getByRole('button', { name: /join room menumv/i }))
+    await waitFor(() => expect(rows(container)).toHaveLength(3))
+    fireEvent.click(row(container, 1))
+    fireEvent.click(row(container, 2), { ctrlKey: true })
+    fireEvent.click(within(row(container, 1)).getByRole('button', { name: 'Pull actions' }))
+    expect(within(screen.getByTestId('pull-menu')).getByRole('button', { name: 'Merge' })).toBeDefined()
+
+    act(() => peer.result.current.actions.movePull(0, 2))
+    await waitFor(() => expect(screen.queryByTestId('pull-menu')).toBeNull())
+    expect(rows(container)).toHaveLength(3)
+    peer.unmount()
+  })
 })
 
 describe('The route list', () => {

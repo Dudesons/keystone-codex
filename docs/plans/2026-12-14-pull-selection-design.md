@@ -92,7 +92,7 @@ pullAfterDelete(selection: number[], anchor: number, count: number): number
   state, so the panel and the map never see an index past the end.
 
 A peer's insert, delete or move can leave an entry naming another pull, as it can for the current pull
-today. The rows show what is selected, and the menu closes when the number of pulls changes, so the
+today. The rows show what is selected, and the menu closes when what the rows hold changes, so the
 reader sees the selection before acting on it.
 
 **Back to one pull.** Every place that sets the current pull today selects that pull alone: `+ Pull`,
