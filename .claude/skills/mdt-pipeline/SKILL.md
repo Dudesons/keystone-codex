@@ -229,9 +229,13 @@ back everything we never learned to edit, byte for byte.
 
 `objects` is the one key that is rebuilt rather than copied, because deleting a drawing means it
 must stop being exported. The promise there is narrower and is held by the same principle: an
-entry no object claims through its `from` index is re-emitted verbatim, and only an entry this app
-actually edited passes through the encoder. See
-[the object editing design](../../../docs/plans/2026-08-18-mdt-object-editing-design.md) for why a
+entry whose object is unchanged, or that we could not read, is re-emitted verbatim; an entry we
+could read and that no object claims is a deletion; only an edited entry passes through the
+encoder. Even then, an edited note is written over a copy of its own entry: only its position,
+sublevel and text change. A text object therefore keeps `tx` and its style in `d[6..10]`
+(`Modules/PresetText.lua:45-50`), as MDT's own move keeps them (`:1493`). A stroke is rebuilt
+whole: MDT writes no stroke field the model does not hold. See the
+[object editing design](../../../docs/plans/2026-08-18-mdt-object-editing-design.md) for why a
 whole-model rebuild is not an option.
 
 `value.enemyAssignments` is patched rather than rebuilt. `markersToLua` (`markers.ts`) compares the
@@ -259,6 +263,9 @@ bespoke JSON: the format already carries everything.
 - a **batch actually exported from the game**, `__fixtures__/real-export-batch.txt` — MDT's
   multi-route wrapper, read by [routeBatch.test.ts](../../../src/lib/mdt/routeBatch.test.ts) and
   written back by `encodeRoutes` to the same bytes.
+- **text objects actually exported from the game**, `__fixtures__/real-export-text.txt` —
+  MDT's `tx` notes and their style, read by `codec.test.ts`, `objects.test.ts`,
+  `useRouteDoc.test.tsx` and `e2e/text-objects.spec.ts`, which prove an edit made here keeps them.
 
 The test compares the **decompressed CBOR**, not the final string: two correct deflate
 implementations produce different streams for the same input, and the game decompresses both.

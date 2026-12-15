@@ -1,7 +1,7 @@
 # In-game compatibility fixtures
 
-`real-export.txt`, `real-export-strokes.txt`, `real-export-markers.txt` and
-`real-export-batch.txt` each hold a string exported from MDT in game.
+`real-export.txt`, `real-export-strokes.txt`, `real-export-markers.txt`,
+`real-export-batch.txt` and `real-export-text.txt` each hold a string exported from MDT in game.
 They are the only thing that proves a string produced here will be accepted by the game — the
 other tests only validate our own internal consistency and RFC 8949 conformance.
 
@@ -10,10 +10,11 @@ fixture behind `luaToObjects`'s stroke and arrow tests in `objects.test.ts`. Its
 table holds 11 entries — 8 notes and 3 strokes: one freehand line, drawn with 108 points, and
 two 2-point arrows. (Two arrows, not one — the stroke tests check for exactly that.)
 
-`real-export-markers.txt` exists because neither of the others carries a raid target marker: MDT
-creates `value.enemyAssignments` only when its marker menu is first opened, so `real-export.txt`
-holds it empty and `real-export-strokes.txt` not at all. It is the fixture behind
-`markers.test.ts`, `codec.test.ts`, `useRouteDoc.test.tsx` and `e2e/markers.spec.ts`.
+`real-export-markers.txt` exists because neither `real-export.txt` nor `real-export-strokes.txt`
+carries a raid target marker: MDT creates `value.enemyAssignments` only when its marker menu is
+first opened, so `real-export.txt` holds it empty and `real-export-strokes.txt` not at all. It is
+the fixture behind `markers.test.ts`, `codec.test.ts`, `useRouteDoc.test.tsx` and
+`e2e/markers.spec.ts`.
 
 - Dungeon: `murder-row` (`currentDungeonIdx` 160), 1 pull.
 - Markers, as `enemyIdx:cloneIdx → marker`: `11:13 → 4` (triangle), `11:16 → 5` (moon),
@@ -37,6 +38,22 @@ wrapper: its eight routes, each encoded alone, wrap back into the same CBOR byte
   (`den-of-nalorakk`, 14 pulls), `batch route 7` (`the-blinding-vale`, 12 pulls) and
   `batch route 8` (`the-blinding-vale`, 13 pulls).
 - Every route carries a `uid`, as MDT's export gives each one (`RouteBatch.lua:136-139`).
+
+`real-export-text.txt` exists because none of the others carries a text object, the styled labels
+MDT stores as notes flagged `tx` (`Modules/PresetText.lua:45-50`). A `tx` entry written by hand
+would only test our reading of that file. It is the fixture behind the text tests of
+`objects.test.ts`, `codec.test.ts`, `useRouteDoc.test.tsx` and `e2e/text-objects.spec.ts`.
+
+- Exported from MDT 6.3.37 (`addonVersion` 6337). Dungeon: `murder-row` (`currentDungeonIdx` 160),
+  1 pull, empty.
+- One raid marker, as `enemyIdx:cloneIdx → marker`: `5:1 → 8` (skull).
+- Its `objects` table holds three entries, whose `d` ends in:
+  - a styled text: `"pull this pack"`, `"ff3030"`, `16`, `"CENTER"`, `true` — text, colour, size,
+    alignment, background;
+  - a text in the default style: `"plain text"`, `"ffffff"`, `12`, `"LEFT"`, and no background key;
+  - a plain note: `"plain note"`, and no `tx`.
+- Both texts are upright, so neither has the rotation MDT keeps in `d[10]`: `objects.test.ts` adds
+  one to their entries. No text holds an inline colour (`|cff…|r`) or an icon tag (`{skull}`).
 
 The test compares the **decompressed CBOR**, not the final string: two correct deflate
 compressors produce different streams for the same input, and the game decompresses both.
