@@ -172,7 +172,7 @@ browser. Reading a dungeon of the index before its load throws `DungeonNotLoaded
 ## The end-to-end suite
 
 `e2e/batch.spec.ts`, `e2e/batch-export.spec.ts`, `e2e/drawing.spec.ts`, `e2e/drawing-tools.spec.ts`, `e2e/key-level.spec.ts`, `e2e/layout.spec.ts`, `e2e/loading.spec.ts`, `e2e/maps.spec.ts`, `e2e/markers.spec.ts`, `e2e/names.spec.ts`, `e2e/plan.spec.ts`, `e2e/pull-drag.spec.ts`, `e2e/pull-follow.spec.ts`, `e2e/pull-selection.spec.ts`, `e2e/pulls.spec.ts`, `e2e/rank.spec.ts`, `e2e/routes.spec.ts`, `e2e/search.spec.ts`, `e2e/seasons.spec.ts`,
-`e2e/session.spec.ts`, `e2e/share.spec.ts`, `e2e/smoke.spec.ts`, `e2e/text-objects.spec.ts` and `e2e/tips.spec.ts` run
+`e2e/session.spec.ts`, `e2e/share.spec.ts`, `e2e/smoke.spec.ts`, `e2e/text-icons.spec.ts`, `e2e/text-objects.spec.ts` and `e2e/tips.spec.ts` run
 under Playwright, not Vitest. `e2e/**` is
 excluded from the `app` project in `vite.config.ts` on purpose: Vitest's default `include`
 (`**/*.{test,spec}.?(c|m)[jt]s?(x)`) would otherwise collect the Playwright specs too and try to
