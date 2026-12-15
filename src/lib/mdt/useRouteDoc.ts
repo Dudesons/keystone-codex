@@ -113,7 +113,7 @@ export function undoMayDelete(item: Y.Item): boolean {
   const object = item.parent
   if (!(object instanceof Y.Map)) return true
   const objects = object._item?.parent
-  if (!(objects instanceof Y.Array) || objects._item?.parentSub !== 'objects') return true
+  if (!(objects instanceof Y.Array) || !isAdoptedKey(objects._item?.parentSub, 'objects')) return true
   return object._map.get(item.parentSub) !== item
 }
 
@@ -131,16 +131,21 @@ type ObjectMap = Y.Map<unknown>
 type MarkerMap = Y.Map<number>
 
 /**
- * A key of the route's map that starts life as a reading of the imported preset.
+ * A key of the route's map that starts life as a reading of the imported preset, one for each
+ * `source` it is read from.
  *
  * Absent until the first edit, which adopts what `source` carries into it and then applies
  * itself. The adoption stays outside undo, so undoing the first edit leaves the key in place. While
  * it is absent, `readRoute` derives the same data from `source`, so a session that never edits it
  * leaves the document as it was. `importRoute` and `reset` delete the key in their own
- * transactions: an adopted key is a reading of the previous preset and must not outlive it.
+ * transactions: an adopted key is a reading of the previous preset and must not outlive it. Their
+ * delete misses a container a peer creates at the same moment, so each container lives under a
+ * key that names the `source` it was read from, and only the current one's is read: see
+ * `adopted`.
  *
- * `objects` and `markers` are two such keys. A feature that edits something else the preset
- * carries describes its key the same way and goes through `withAdopted`, so adoption, undo and the
+ * `objects` and `markers` are two such keys, stored as `objects@…` and `markers@…`: see
+ * `adoptedKey`. A feature that edits something else the preset carries describes its key the same
+ * way and goes through `withAdopted`, `adopted` and `forgetAdopted`, so adoption, undo and the
  * deletions above keep one shape. See `docs/plans/2026-12-14-raid-markers-design.md`, decision 3.
  *
  * `difficulty`, the key level, is the exception, though the preset carries it too. An edit
@@ -148,15 +153,16 @@ type MarkerMap = Y.Map<number>
  * the level stays outside undo, like the name. It keeps the rest of the shape: absent until set,
  * read from `source` meanwhile, and deleted by `importRoute` and `reset`.
  *
- * Between peers the key is last-writer-wins, as the adopted keys are. A level picked while a
- * peer imports survives the import: its delete removes only the value the importer had seen, so
- * the new preset then shows the picked level rather than its own.
+ * Between peers the key is last-writer-wins, as the adopted keys are. Its key names no `source`, so
+ * a level picked while a peer imports survives the import: its delete removes only the value the
+ * importer had seen, and the new preset then shows the picked level rather than its own.
  */
 interface Adopted<T> {
+  /** What the key starts with. The `source` the container was read from follows. */
   key: string
   /** The origin every edit of this key passes to `doc.transact`, which is how undo finds it. */
   origin: string
-  /** An empty instance, set under `key` before `adopt` fills it. */
+  /** An empty instance, set in the document before `adopt` fills it. */
   create: () => T
   /** Fills the instance `create` made, once it is in the document, with what the preset carries. */
   adopt: (stored: T, source: LuaTable) => void
@@ -176,6 +182,43 @@ function decodeSource(raw: string | undefined): LuaTable | undefined {
   }
   sourceCache.set(raw, table)
   return table
+}
+
+/** Whether `name` is the key of a container of `key`'s, whichever `source` it was read from. */
+const isAdoptedKey = (name: string | null | undefined, key: string) => name?.startsWith(`${key}@`) ?? false
+
+/**
+ * Names the value `source` holds right now: the Y.js id of its item, or `''` when there is none.
+ * Every `set` creates an item, so each import and each reset has its own tag, even an import of
+ * the same string, and every peer reads the same one. Y.js offers no public way to an item's id.
+ */
+function sourceTag(root: Y.Map<unknown>): string {
+  const item = root._map.get('source')
+  return item && !item.deleted ? `${item.id.client}:${item.id.clock}` : ''
+}
+
+/** The key that holds the container of `key` read from the current `source`. */
+const adoptedKey = (root: Y.Map<unknown>, key: string) => `${key}@${sourceTag(root)}`
+
+/**
+ * The container of an adopted key read from the current `source`, or `undefined` when no edit has
+ * adopted it yet.
+ *
+ * Each `source` has its own key because `importRoute` and `reset` cannot delete what they have not
+ * seen: a container a peer creates at the same moment survives them, holding the replaced preset's
+ * content (#102). Under its own key it is never read again, and it never competes with the
+ * container of the new `source`, which Y.js would settle by client id, losing one of the two whole.
+ */
+function adopted<T>(root: Y.Map<unknown>, key: string): T | undefined {
+  return root.get(adoptedKey(root, key)) as T | undefined
+}
+
+/**
+ * Deletes every container of an adopted key this peer has seen, whichever `source` it was read
+ * from.
+ */
+function forgetAdopted(root: Y.Map<unknown>, key: string): void {
+  for (const name of [...root.keys()]) if (isAdoptedKey(name, key)) root.delete(name)
 }
 
 const refKey = (ref: CloneRef) => cloneKey(ref.enemyIdx, ref.cloneIdx)
@@ -221,7 +264,7 @@ const indexOfObject = (objects: Y.Array<ObjectMap>, id: string): number =>
  * reading of `source`, exactly as `objects` is read.
  */
 function readMarkers(root: Y.Map<unknown>, source: LuaTable | undefined): Markers {
-  const stored = root.get('markers') as MarkerMap | undefined
+  const stored = adopted<MarkerMap>(root, 'markers')
   if (stored) return stored.toJSON() as Markers
   return source ? luaToMarkers(source) : {}
 }
@@ -233,7 +276,7 @@ function readMarkers(root: Y.Map<unknown>, source: LuaTable | undefined): Marker
 function readRouteObjects(root: Y.Map<unknown>, source: LuaTable | undefined): MdtObject[] {
   // Absent until the first object edit: while it is, `objects` stays derived from `source`
   // exactly as before this key existed at all, so a session that never draws never writes it.
-  const stored = root.get('objects') as Y.Array<ObjectMap> | undefined
+  const stored = adopted<Y.Array<ObjectMap>>(root, 'objects')
   if (stored) return readObjects(stored)
   return source ? luaToObjects(source) : []
 }
@@ -740,7 +783,7 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
 
   /**
    * Runs `fn` against one adopted key of the route's map, creating it from `source` on the first
-   * call. Sets the key in the document before `adopt` fills it.
+   * call since that `source` was set. Sets the key in the document before `adopt` fills it.
    *
    * Adopting and editing are two transactions. The adoption passes no origin, as the pull actions
    * do, so the `UndoManager` never records it: it is a reading of the preset, not an edit of this
@@ -752,15 +795,15 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
   const withAdopted = useCallback(
     <T>(spec: Adopted<T>, fn: (stored: T) => void) => {
       const root = doc.getMap('route')
-      if (!root.get(spec.key)) {
+      if (!adopted(root, spec.key)) {
         doc.transact(() => {
           const stored = spec.create()
-          root.set(spec.key, stored)
+          root.set(adoptedKey(root, spec.key), stored)
           const source = decodeSource(root.get('source') as string | undefined)
           if (source) spec.adopt(stored, source)
         })
       }
-      doc.transact(() => fn(root.get(spec.key) as T), spec.origin)
+      doc.transact(() => fn(adopted<T>(root, spec.key)!), spec.origin)
     },
     [doc],
   )
@@ -820,9 +863,9 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
    * pull's, and not the adoption a first edit makes (`withAdopted`).
    *
    * Scoped to `root`, not to the object array or the marker map: neither exists until its first
-   * edit, and `importRoute`, `reset` or a peer's adoption can put another in its place, so there
-   * would be nothing stable to scope to here. Watching the root covers whichever container holds the
-   * key when an edit lands. Isolation therefore comes from the origin, not the scope:
+   * edit, and an import, a reset or a peer's adoption can each bring another, so there would be
+   * nothing stable to scope to here. Watching the root covers whichever container an edit lands
+   * in. Isolation therefore comes from the origin, not the scope:
    * `trackedOrigins` names `OBJECT_EDIT` and `MARKER_EDIT` explicitly, because the default,
    * `new Set([null])`, would also capture every pull action, every adoption and every peer's
    * incoming change, none of which pass an origin at all.
@@ -982,18 +1025,15 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
           const pulls = new Y.Array<PullMap>()
           root.set('pulls', pulls)
           pulls.push(imported.pulls.map((p) => makePull(p.color, p.clones.map(refKey))))
-          // An adopted array is only ever a reading of the *previous* `source`. Left in place,
-          // it would outlive the preset it was adopted from: an entry whose `from` happened to
-          // collide with one of the new preset's own keys would be claimed and silently
-          // synthesised over that preset's own object. Deleting it here, in the same
-          // transaction, means a peer can never observe a route whose `source` and `objects`
-          // disagree about which preset they came from — `objects` goes back to being derived
-          // from the new `source`, exactly as it would for a document that had never adopted at
-          // all.
-          root.delete('objects')
-          // The same reasoning holds for adopted markers: they are a reading of the previous
-          // `source`, and must give way to the new one's.
-          root.delete('markers')
+          // An adopted array is only ever a reading of the *previous* `source`. Read against this
+          // one, an entry whose `from` happened to collide with one of the new preset's own keys
+          // would be claimed and silently synthesised over that preset's own object. The `set` of
+          // `source` above already hides the array, whose key names the `source` it was read from:
+          // `objects` goes back to being derived, exactly as it would for a document that had never
+          // adopted at all. Deleting it here only keeps the document from carrying it further.
+          forgetAdopted(root, 'objects')
+          // The same holds for adopted markers.
+          forgetAdopted(root, 'markers')
         })
         // The stacks outlive the transaction above: this hook's `UndoManager` is memoised on
         // `[doc]`, and importing does not replace the document. A stack item recorded against a
@@ -1010,17 +1050,17 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
         doc.transact(() => {
           const root = doc.getMap('route')
           root.set('name', DEFAULT_ROUTE_NAME)
-          root.delete('source')
+          // An empty `source` rather than none. `decodeSource` reads both as no preset, but only a
+          // `set` gives this reset a tag of its own, which hides whatever was adopted before it,
+          // the edits of a peer it has not heard of yet included.
+          root.set('source', '')
           root.delete('difficulty')
           const pulls = new Y.Array<PullMap>()
           root.set('pulls', pulls)
           pulls.push([makePull(nextColor(0))])
-          // Same reasoning as `importRoute`: an adopted array is a reading of the source that no
-          // longer exists after this. Left behind, every adopted object would vanish from export
-          // anyway (there is no `source` left for it to claim a key in), but silently — this
-          // makes the model agree with that outcome instead of disagreeing with it.
-          root.delete('objects')
-          root.delete('markers')
+          // As in `importRoute`, the new `source` already hides these: deleting them is cleanup.
+          forgetAdopted(root, 'objects')
+          forgetAdopted(root, 'markers')
         })
         // And for the same reason as `importRoute`: the stacks are about a route that no longer
         // exists, and nothing left on them can change what the reset route shows.

@@ -12,7 +12,7 @@ import * as decoding from 'lib0/decoding'
 import * as encoding from 'lib0/encoding'
 import * as syncProtocol from 'y-protocols/sync'
 import { Awareness } from 'y-protocols/awareness'
-import { messageSync } from 'y-websocket'
+import { messageSync, WebsocketProvider } from 'y-websocket'
 import * as Y from 'yjs'
 import { loadDungeon } from '../codex'
 import { cloneKey, dungeonList, getLookup } from '../data'
@@ -214,6 +214,29 @@ function updatesDuring(edit: () => void): number {
     broadcast.unsubscribe(channel, listener)
   }
   return updates
+}
+
+/**
+ * A bare document in the room joined last, connected the way the app's peers are: a real
+ * `WebsocketProvider` on the URL the hook dialled, whose socket is silent, so it meets the others
+ * over the same in-process channel. No hook sits on top of it, so it shows what a peer's document
+ * holds, which the hook's own reading hides. `close` ends the provider and the `Awareness` timer it
+ * leaves running: see 'destroys the awareness instance when a session ends, not just the socket'.
+ */
+function bareDocInRoom(): { doc: Y.Doc; routeKeys: () => string[]; close: () => void } {
+  const url = SilentSocket.instances.at(-1)!.url.split('?')[0]
+  const room = url.slice(url.lastIndexOf('/') + 1)
+  const doc = new Y.Doc()
+  const provider = new WebsocketProvider(url.slice(0, url.lastIndexOf('/')), room, doc)
+  return {
+    doc,
+    routeKeys: () => [...doc.getMap('route').keys()],
+    close: () => {
+      provider.destroy()
+      provider.awareness.destroy()
+      doc.destroy()
+    },
+  }
 }
 
 /**
@@ -2398,6 +2421,231 @@ describe('Raid markers in the document', () => {
     // Every marker they held was read, and taken off: nothing is left to keep them.
     expect(out.has(12)).toBe(false)
     expect(out.has(17)).toBe(false)
+  })
+})
+
+/**
+ * A peer's first object or marker edit adopts its key while another peer imports (#102). The
+ * import's delete reaches only what the importer has seen, so it leaves the container that the
+ * first edit creates at the same moment.
+ */
+describe('An import racing a peer’s first edit', () => {
+  const [a, b, c] = [packA[0], packB[0], packC[0]]
+  const [keyA, keyB, keyC] = [a, b, c].map((ref) => cloneKey(ref.enemyIdx, ref.cloneIdx))
+
+  /** A genuine MDT string for this dungeon carrying `markers`, as `mdtString` carries pulls. */
+  const marking = (name: string, markers: Route['markers']) =>
+    encodeMdtString(routeToLua({ ...emptyRoute(SLUG, MDT_INDEX, name), markers }))
+  const before = marking('Before', { [keyA]: 4 })
+  const after = marking('After', { [keyB]: 2 })
+
+  /** What `plain` carries, and a route's objects compared with it: adoption adds ids to them. */
+  const plainObjects = () => luaToObjects(decodeMdtString(plain).table)
+  const withoutIds = (objects: readonly MdtObject[]) => objects.map((o) => ({ ...o, id: undefined }))
+
+  runBothFixtures('shows and exports the imported preset’s objects', () => {
+    editAtOnce(
+      'RACEOBJ',
+      (actions) => void actions.importRoute(drawnHere),
+      (actions) => void actions.addObject(aNote('on the replaced route')),
+      (actions) => void actions.importRoute(plain),
+      (host, guest) => {
+        for (const route of [host, guest]) {
+          // Derived from the new `source`: nothing is adopted, so nothing carries an id.
+          expect(route.objects).toEqual(plainObjects())
+          expect(routeToLua(route).get('objects')).toEqual(decodeMdtString(plain).table.get('objects'))
+        }
+      },
+    )
+  })
+
+  it('shows and exports the imported preset’s markers', () => {
+    const assignments = (table: LuaTable) => asTable(table.get('value'))!.get('enemyAssignments')
+    editAtOnce(
+      'RACEMARK',
+      (actions) => void actions.importRoute(before),
+      (actions) => actions.setMarker(c, 7),
+      (actions) => void actions.importRoute(after),
+      (host, guest) => {
+        for (const route of [host, guest]) {
+          expect(route.markers).toEqual({ [keyB]: 2 })
+          expect(assignments(routeToLua(route))).toEqual(assignments(decodeMdtString(after).table))
+        }
+      },
+    )
+  })
+
+  it('drops the racing edit even when the same preset is imported again', () => {
+    editAtOnce(
+      'RACESAME',
+      (actions) => void actions.importRoute(before),
+      (actions) => actions.setMarker(c, 7),
+      (actions) => void actions.importRoute(before),
+      (host, guest) => {
+        expect(host.markers).toEqual({ [keyA]: 4 })
+        expect(guest.markers).toEqual(host.markers)
+      },
+    )
+  })
+
+  it('drops the racing edit when the same peer imported the replaced preset', () => {
+    // A tag of the client id alone would be the host's for both of its imports, so the guest's
+    // marker, read from the first, would be taken for one read from the second.
+    editAtOnce(
+      'RACEOWN',
+      (actions) => void actions.importRoute(before),
+      (actions) => void actions.importRoute(after),
+      (actions) => actions.setMarker(c, 7),
+      (host, guest) => {
+        expect(host.markers).toEqual({ [keyB]: 2 })
+        expect(guest.markers).toEqual(host.markers)
+      },
+    )
+  })
+
+  it.each([
+    ['an import', 'RACEFORGETIMP', (actions: RouteActions): void => void actions.importRoute(after)],
+    ['a reset', 'RACEFORGETRES', (actions: RouteActions): void => actions.reset()],
+  ] as const)('leaves no adopted container in the room after %s', (_, room, replace) => {
+    const { result, unmount } = mount()
+    act(() => result.current.joinRoom(room, 'host'))
+    const bare = bareDocInRoom()
+    try {
+      act(() => void result.current.actions.addObject(aNote()))
+      act(() => result.current.actions.setMarker(c, 7))
+      const adoptedKeys = (prefix: string) => bare.routeKeys().filter((key) => key.startsWith(`${prefix}@`))
+      // Asserted first: a document that never heard of the edits would pass the checks below.
+      expect(adoptedKeys('objects')).toHaveLength(1)
+      expect(adoptedKeys('markers')).toHaveLength(1)
+
+      act(() => replace(result.current.actions))
+      expect(adoptedKeys('objects')).toEqual([])
+      expect(adoptedKeys('markers')).toEqual([])
+    } finally {
+      bare.close()
+      unmount()
+    }
+  })
+
+  runBothFixtures('leaves nothing of an imported route when the racing peer resets it', () => {
+    editAtOnce(
+      'RACERESET',
+      (actions) => void actions.importRoute(drawnHere),
+      (actions) => {
+        actions.addObject(aNote('on the replaced route'))
+        actions.setMarker(c, 7)
+      },
+      (actions) => actions.reset(),
+      (host, guest) => {
+        for (const route of [host, guest]) {
+          expect(route.objects).toEqual([])
+          expect(route.markers).toEqual({})
+        }
+      },
+    )
+  })
+
+  runBothFixtures('applies the next object edits to the imported preset, on both peers', () => {
+    editAtOnce(
+      'RACEOBJNEXT',
+      (actions) => void actions.importRoute(drawnHere),
+      (actions) => void actions.addObject(aNote('on the replaced route')),
+      (actions) => void actions.importRoute(plain),
+      (host, guest) => {
+        const expected = [...plainObjects(), aNote('host'), aNote('guest')]
+        expect(withoutIds(host.objects)).toEqual(withoutIds(expected))
+        expect(guest.objects).toEqual(host.objects)
+      },
+      (host, guest) => {
+        host.addObject(aNote('host'))
+        guest.addObject(aNote('guest'))
+      },
+    )
+  })
+
+  it('applies the next marker edits to the imported preset, on both peers', () => {
+    editAtOnce(
+      'RACEMARKNEXT',
+      (actions) => void actions.importRoute(before),
+      (actions) => actions.setMarker(c, 7),
+      (actions) => void actions.importRoute(after),
+      (host, guest) => {
+        expect(host.markers).toEqual({ [keyA]: 1, [keyB]: 2, [keyC]: 3 })
+        expect(guest.markers).toEqual(host.markers)
+      },
+      (host, guest) => {
+        host.setMarker(a, 1)
+        guest.setMarker(c, 3)
+      },
+    )
+  })
+
+  runBothFixtures('undoes the next object edit alone', () => {
+    // The host's edit adopts the new preset, and the guest's lands in what it adopted: an undo that
+    // took the adoption back would take the guest's note with it.
+    editAtOnce(
+      'RACEOBJUNDO',
+      (actions) => void actions.importRoute(drawnHere),
+      (actions) => void actions.addObject(aNote('on the replaced route')),
+      (actions) => void actions.importRoute(plain),
+      (host, guest) => {
+        expect(withoutIds(host.objects)).toEqual(withoutIds([...plainObjects(), aNote('guest')]))
+        expect(guest.objects).toEqual(host.objects)
+      },
+      (host, guest) => {
+        host.addObject(aNote('host'))
+        guest.addObject(aNote('guest'))
+        host.undo()
+      },
+    )
+  })
+
+  it('undoes the next marker edit alone', () => {
+    editAtOnce(
+      'RACEMARKUNDO',
+      (actions) => void actions.importRoute(before),
+      (actions) => actions.setMarker(c, 7),
+      (actions) => void actions.importRoute(after),
+      (host, guest) => {
+        expect(host.markers).toEqual({ [keyB]: 2, [keyC]: 3 })
+        expect(guest.markers).toEqual(host.markers)
+      },
+      (host, guest) => {
+        host.setMarker(a, 1)
+        guest.setMarker(c, 3)
+        host.undo()
+      },
+    )
+  })
+
+  it.each([
+    ['importer', 'higher'],
+    ['importer', 'lower'],
+    ['resetter', 'higher'],
+    ['resetter', 'lower'],
+  ] as const)('keeps what the %s marked since, when the racing peer’s client id is %s', (who, order) => {
+    // Y.js settles two concurrent sets of one key by client id, so each order is its own case. The
+    // resetter's route was never imported: its `source` is absent until the reset.
+    const importing = who === 'importer'
+    const edit = (actions: RouteActions) => actions.setMarker(c, 7)
+    const replaceThenEdit = (actions: RouteActions) => {
+      if (importing) actions.importRoute(after)
+      else actions.reset()
+      actions.setMarker(a, 1)
+    }
+    const hostEdits = (ids: PeerIds) => ids.host > ids.guest === (order === 'higher')
+    editAtOnce(
+      `RACEKEEP${who}${order}`,
+      (actions) => {
+        if (importing) actions.importRoute(before)
+      },
+      (actions, _route, ids) => (hostEdits(ids) ? edit : replaceThenEdit)(actions),
+      (actions, _route, ids) => (hostEdits(ids) ? replaceThenEdit : edit)(actions),
+      (host, guest) => {
+        expect(host.markers).toEqual(importing ? { [keyA]: 1, [keyB]: 2 } : { [keyA]: 1 })
+        expect(guest.markers).toEqual(host.markers)
+      },
+    )
   })
 })
 
