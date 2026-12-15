@@ -328,7 +328,7 @@ const objectById = (route: Route, id: string) => route.objects.find((o) => o.id 
  * Imports `drawnHere` and adopts its objects, so that each carries an id, with this session's undo
  * stack left empty: the note added to adopt them is undone at once. Where a test's undo must reach
  * one edit and nothing before it, a stack holding the edit that made the object would let an undo
- * that changes nothing pass on to that edit and delete the object (`UndoManager.js:63-111`).
+ * that changes nothing pass on to that edit and take the object off (`UndoManager.js:63-111`).
  */
 function adoptDrawn(actions: RouteActions) {
   actions.importRoute(drawnHere)
@@ -2711,12 +2711,39 @@ describe('An import racing a peer’s first edit', () => {
       act(() => result.current.actions.setMarker(c, 7))
       const adoptedKeys = (prefix: string) => bare.routeKeys().filter((key) => key.startsWith(`${prefix}@`))
       // Asserted first: a document that never heard of the edits would pass the checks below.
-      expect(adoptedKeys('objects')).toHaveLength(1)
+      expect(adoptedKeys('drawings')).toHaveLength(1)
       expect(adoptedKeys('markers')).toHaveLength(1)
 
       act(() => replace(result.current.actions))
-      expect(adoptedKeys('objects')).toEqual([])
+      expect(adoptedKeys('drawings')).toEqual([])
       expect(adoptedKeys('markers')).toEqual([])
+    } finally {
+      bare.close()
+      unmount()
+    }
+  })
+
+  runDrawn('keeps the preset’s drawings when a tab of a version that hides none stores them', async () => {
+    const { result, unmount } = mount()
+    act(() => void result.current.actions.importRoute(drawnHere))
+    const before = result.current.route.objects
+    expect(before.length).toBeGreaterThan(0)
+    act(() => result.current.joinRoom('OLDERTAB', 'host'))
+    const bare = bareDocInRoom()
+    try {
+      const root = bare.doc.getMap<unknown>('route')
+      await waitFor(() => expect(root.get('source')).toBeTruthy())
+
+      // What such a tab leaves on its first object edit: every object, and no field that shows it.
+      const { client, clock } = root._map.get('source')!.id
+      const stored = new Y.Array<Y.Map<unknown>>()
+      root.set(`objects@${client}:${clock}`, stored)
+      stored.push(before.map((object, i) => new Y.Map(Object.entries({ ...object, id: `older-${i}` }))))
+      // Sent after the objects, so reading it here says they have arrived.
+      root.set('name', 'From the other tab')
+      await waitFor(() => expect(result.current.route.name).toBe('From the other tab'))
+
+      expect(result.current.route.objects).toEqual(before)
     } finally {
       bare.close()
       unmount()
@@ -3059,6 +3086,51 @@ describe('Undoing my own object edits', () => {
     // not put back an array adopted from the preset reset just discarded.
     expect(result.current.route.objects).toEqual([])
   })
+
+  it('removes an object again when its removal is undone and redone, as often as asked', () => {
+    const { result } = mount()
+    let id = ''
+    act(() => void (id = result.current.actions.addObject(aNote())))
+    act(() => result.current.actions.removeObject(id))
+    for (let i = 0; i < 2; i++) {
+      act(() => result.current.actions.undo())
+      expect(result.current.route.objects).toEqual([{ ...aNote(), id }])
+      act(() => result.current.actions.redo())
+      expect(result.current.route.objects).toEqual([])
+    }
+  })
+
+  it('takes back an addition after its removal was undone, and puts both back in order', () => {
+    const { result } = mount()
+    let id = ''
+    act(() => void (id = result.current.actions.addObject(aNote())))
+    act(() => result.current.actions.removeObject(id))
+    const shown = () => result.current.route.objects.length
+    act(() => result.current.actions.undo())
+    expect(shown()).toBe(1)
+    act(() => result.current.actions.undo())
+    expect(shown()).toBe(0)
+    expect(result.current.canUndo).toBe(false)
+    act(() => result.current.actions.redo())
+    expect(result.current.route.objects).toEqual([{ ...aNote(), id }])
+    act(() => result.current.actions.redo())
+    expect(shown()).toBe(0)
+    expect(result.current.canRedo).toBe(false)
+  })
+
+  it('writes nothing to an object already removed', () => {
+    // An editor open on an object a peer removes can still send a keystroke or a drag for it.
+    const { result } = mount()
+    let id = ''
+    act(() => void (id = result.current.actions.addObject(aNote())))
+    act(() => result.current.actions.removeObject(id))
+    act(() => result.current.actions.updateObject(id, { ...aNote('too late'), id }))
+    act(() => result.current.actions.moveObject(id, { x: 3, y: -4 }))
+    act(() => result.current.actions.removeObject(id))
+    // One undo, so none of the three left a step of its own.
+    act(() => result.current.actions.undo())
+    expect(result.current.route.objects).toEqual([{ ...aNote(), id }])
+  })
 })
 
 describe('Undoing an edit a peer made at the same instant', () => {
@@ -3163,9 +3235,189 @@ describe('Undoing an edit a peer made at the same instant', () => {
     )
   })
 
+  it.each([
+    {
+      what: 'a peer’s move of a note',
+      room: 'BACKMOVENOTE',
+      object: aNote(),
+      edit: (actions: RouteActions, object: MdtObject) => actions.moveObject(object.id!, { x: 3, y: -4 }),
+      expected: { ...aNote(), at: { x: 8, y: 2 } },
+    },
+    {
+      what: 'a peer’s move of a stroke',
+      room: 'BACKMOVELINE',
+      object: aLine(),
+      edit: (actions: RouteActions, object: MdtObject) => actions.moveObject(object.id!, { x: 3, y: -4 }),
+      expected: {
+        ...aLine(),
+        points: [
+          { x: 13, y: 16 },
+          { x: 33, y: 36 },
+        ],
+      },
+    },
+    {
+      what: 'a peer’s new text',
+      room: 'BACKTEXT',
+      object: aNote(),
+      edit: (actions: RouteActions, object: MdtObject) =>
+        actions.updateObject(object.id!, { ...(object as MdtNote), text: 'theirs' }),
+      expected: aNote('theirs'),
+    },
+    {
+      what: 'a peer’s new colour',
+      room: 'BACKCOLOUR',
+      object: aLine(),
+      edit: (actions: RouteActions, object: MdtObject) =>
+        actions.updateObject(object.id!, { ...(object as MdtStroke), color: '4ade80' }),
+      expected: { ...aLine(), color: '4ade80' },
+    },
+  ])('brings a removed object back whole, with $what', ({ room, object, edit, expected }) => {
+    let id = ''
+    editAtOnce(
+      room,
+      (actions) => void (id = actions.addObject(object)),
+      (actions) => actions.removeObject(id),
+      (actions, route) => edit(actions, route.objects[0]),
+      (host, guest) => {
+        expect(host.objects).toEqual([{ ...expected, id }])
+        expect(guest.objects).toEqual(host.objects)
+        expect(luaToObjects(routeToLua(host))).toHaveLength(1)
+      },
+      (host, _guest, converged) => {
+        // The removal stands until it is undone, whatever the peer did to the object.
+        expect(converged.host.objects).toEqual([])
+        expect(converged.guest.objects).toEqual([])
+        host.undo()
+      },
+    )
+  })
+
+  it('brings every cleared object back whole, the one a peer moved meanwhile included', () => {
+    let moved = ''
+    let left = ''
+    editAtOnce(
+      'BACKCLEAR',
+      (actions) => {
+        moved = actions.addObject(aNote())
+        left = actions.addObject(aLine())
+      },
+      (actions) => actions.clearObjects(),
+      (actions) => actions.moveObject(moved, { x: 3, y: -4 }),
+      (host, guest) => {
+        expect(host.objects).toEqual([
+          { ...aNote(), at: { x: 8, y: 2 }, id: moved },
+          { ...aLine(), id: left },
+        ])
+        expect(guest.objects).toEqual(host.objects)
+      },
+      (host) => host.undo(),
+    )
+  })
+
+  it('brings an object I added back whole on redo, with the move a peer made while I undid it', () => {
+    let id = ''
+    editAtOnce(
+      'BACKREDO',
+      (actions) => void (id = actions.addObject(aNote())),
+      (actions) => actions.undo(),
+      (actions) => actions.moveObject(id, { x: 3, y: -4 }),
+      (host, guest) => {
+        expect(host.objects).toEqual([{ ...aNote(), at: { x: 8, y: 2 }, id }])
+        expect(guest.objects).toEqual(host.objects)
+      },
+      (host) => host.redo(),
+    )
+  })
+
+  it('goes on saving the route after bringing back an object a peer moved meanwhile', () => {
+    let id = ''
+    editAtOnce(
+      'BACKSAVE',
+      (actions) => void (id = actions.addObject(aNote())),
+      (actions) => actions.removeObject(id),
+      (actions) => actions.moveObject(id, { x: 3, y: -4 }),
+      () => {
+        // The host's own route: a guest saves nothing. A save that fails says nothing either, so only
+        // what storage holds tells the two apart.
+        const saved = luaToRoute(decodeMdtString(readRouteString(SLUG, loadRoutes(SLUG).current)!).table)
+        expect(saved.name).toBe('Named after the undo')
+        expect(saved.objects.map((o) => (o as MdtNote).text)).toEqual(['here'])
+      },
+      (host) => {
+        host.undo()
+        host.setName('Named after the undo')
+      },
+    )
+  })
+
+  runBothFixtures('brings an object back once when two peers remove it at once and both undo', () => {
+    let id = ''
+    let shown = 0
+    editAtOnce(
+      'BACKONCE',
+      adoptDrawn,
+      (actions, route) => {
+        shown = route.objects.length
+        id = firstStroke(route).id!
+        actions.removeObject(id)
+      },
+      (actions, route) => actions.removeObject(firstStroke(route).id!),
+      (host, guest) => {
+        expect(host.objects.filter((o) => o.id === id)).toHaveLength(1)
+        expect(host.objects).toHaveLength(shown)
+        expect(guest.objects).toEqual(host.objects)
+        // Two copies of an imported object claim one entry of the preset between them.
+        expect(asTable(routeToLua(host).get('objects'))!.size).toBe(shown)
+      },
+      (host, guest) => {
+        host.undo()
+        guest.undo()
+      },
+    )
+  })
+
+  it('brings an object back once when two peers each remove it and undo that at once', () => {
+    let id = ''
+    const removeAndUndo = (actions: RouteActions) => {
+      actions.removeObject(id)
+      actions.undo()
+    }
+    editAtOnce(
+      'BACKTWICE',
+      (actions) => void (id = actions.addObject(aNote())),
+      removeAndUndo,
+      removeAndUndo,
+      (host, guest) => {
+        expect(host.objects).toEqual([{ ...aNote(), id }])
+        expect(guest.objects).toEqual(host.objects)
+      },
+    )
+  })
+
+  it.each(['host', 'guest'] as const)(
+    'brings an object two peers removed at once back when the %s alone undoes, and nothing else changes',
+    (who) => {
+      let ids: string[] = []
+      editAtOnce(
+        `BACKONE${who.toUpperCase()}`,
+        // The host's: had its undo found nothing to take back, it would go on to its earlier edit and
+        // take one of these off.
+        (actions) => void (ids = [actions.addObject(aNote('earlier')), actions.addObject(aNote())]),
+        (actions) => actions.removeObject(ids[1]),
+        (actions) => actions.removeObject(ids[1]),
+        (host, guest) => {
+          expect(host.objects.map((o) => o.id)).toEqual(ids)
+          expect(guest.objects).toEqual(host.objects)
+        },
+        (host, guest) => ({ host, guest })[who].undo(),
+      )
+    },
+  )
+
   it('still takes back, in one undo, a key an edit added to an object', () => {
     // The filter's first line lets undo delete a key that overwrote nothing. Undoing the add would
-    // delete the whole object, which says nothing of that: this edit has to be the one undone.
+    // hide the whole object, which says nothing of that: this edit has to be the one undone.
     const { result } = mount()
     let id = ''
     act(() => void (id = result.current.actions.addObject(aLine())))

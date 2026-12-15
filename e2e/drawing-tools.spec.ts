@@ -3,7 +3,7 @@
 
 import fs from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { acceptInvitation, firstDungeonSlug, newParticipant, openSession } from './fixtures'
+import { acceptInvitation, firstDungeonSlug, gateRelay, newParticipant, openSession } from './fixtures'
 
 /** A real MDT export carrying notes, strokes and arrows, on its own dungeon. */
 const DRAWN = fs.readFileSync('src/lib/mdt/__fixtures__/real-export-strokes.txt', 'utf8').trim()
@@ -53,14 +53,8 @@ async function pointsOf(page: Page) {
     })
 }
 
-test('a line drawn and moved in one browser reaches the other, and leaves in the MDT string', async ({ page, browser }) => {
-  const slug = await firstDungeonSlug(page)
-  await openSession(page, slug, 'Liner')
-  const room = await roomOf(page)
-  const watcherContext = await newParticipant(browser)
-  const watcher = await watcherContext.newPage()
-  await acceptInvitation(watcher, slug, room, 'Watcher')
-
+/** Draws a line with the Line tool. */
+async function drawLine(page: Page) {
   await page.getByRole('button', { name: 'Line', exact: true }).click()
   const box = (await page.getByTestId('draw-surface').boundingBox())!
   const start = { x: box.x + box.width * 0.3, y: box.y + box.height * 0.4 }
@@ -69,31 +63,44 @@ test('a line drawn and moved in one browser reaches the other, and leaves in the
   await page.mouse.down()
   await page.mouse.move(end.x, end.y, { steps: 8 })
   await page.mouse.up()
+}
+
+/** Moves the only line on the map with the Select tool, right and down. */
+async function dragLine(page: Page) {
+  // Under Select the line is a handle. Grab it where nothing sits over it: a mob drawn on top would
+  // take the press instead.
+  await page.getByRole('button', { name: 'Select', exact: true }).click()
+  const grip = await page.locator('[data-hit]').evaluate((handle) => {
+    const line = handle as SVGPolylineElement
+    for (let i = 1; i < 20; i += 1) {
+      const at = line.getPointAtLength((line.getTotalLength() * i) / 20).matrixTransform(line.getScreenCTM()!)
+      if (document.elementFromPoint(at.x, at.y) === line) return { x: at.x, y: at.y }
+    }
+    return null
+  })
+  expect(grip, 'some point of the line should be free to grab').not.toBeNull()
+  await page.mouse.move(grip!.x, grip!.y)
+  await page.mouse.down()
+  await page.mouse.move(grip!.x + 90, grip!.y + 45, { steps: 8 })
+  await page.mouse.up()
+}
+
+test('a line drawn and moved in one browser reaches the other, and leaves in the MDT string', async ({ page, browser }) => {
+  const slug = await firstDungeonSlug(page)
+  await openSession(page, slug, 'Liner')
+  const room = await roomOf(page)
+  const watcherContext = await newParticipant(browser)
+  const watcher = await watcherContext.newPage()
+  await acceptInvitation(watcher, slug, room, 'Watcher')
+
+  await drawLine(page)
 
   await expect(strokesOn(watcher)).toHaveCount(1)
   const drawn = await pointsOf(page)
   expect(drawn).toHaveLength(2)
   await expect.poll(() => pointsOf(watcher)).toEqual(drawn)
 
-  // Under Select the line is a handle. Grab it where nothing sits over it: a mob drawn on top would
-  // take the press instead.
-  await page.getByRole('button', { name: 'Select', exact: true }).click()
-  const grip = await page.evaluate(
-    ({ start, end }) => {
-      for (let i = 1; i < 20; i += 1) {
-        const x = start.x + ((end.x - start.x) * i) / 20
-        const y = start.y + ((end.y - start.y) * i) / 20
-        if (document.elementFromPoint(x, y)?.hasAttribute('data-hit')) return { x, y }
-      }
-      return null
-    },
-    { start, end },
-  )
-  expect(grip, 'some point of the line should be free to grab').not.toBeNull()
-  await page.mouse.move(grip!.x, grip!.y)
-  await page.mouse.down()
-  await page.mouse.move(grip!.x + 90, grip!.y + 45, { steps: 8 })
-  await page.mouse.up()
+  await dragLine(page)
 
   await expect.poll(async () => (await pointsOf(page))[0].x).toBeGreaterThan(drawn[0].x)
   const moved = await pointsOf(page)
@@ -162,4 +169,44 @@ test('Delete all drawings empties the map for the whole session and the string, 
 
   await watcherContext.close()
   await readerContext.close()
+})
+
+test('a line one browser deletes while the other moves it comes back where it was moved, on Ctrl+Z', async ({ page, browser }) => {
+  const eraserGate = await gateRelay(page)
+  const slug = await firstDungeonSlug(page)
+  await openSession(page, slug, 'Eraser')
+  const room = await roomOf(page)
+  const moverContext = await newParticipant(browser)
+  const mover = await moverContext.newPage()
+  const moverGate = await gateRelay(mover)
+  await acceptInvitation(mover, slug, room, 'Mover')
+  await drawLine(page)
+  await expect(strokesOn(mover)).toHaveCount(1)
+  const drawn = await pointsOf(page)
+
+  eraserGate.hold()
+  moverGate.hold()
+  await page.getByRole('button', { name: 'Delete all drawings', exact: true }).click()
+  await expect(strokesOn(page)).toHaveCount(0)
+  // The removal is held back: the line is still there for the other browser to move.
+  await expect(strokesOn(mover)).toHaveCount(1)
+  await dragLine(mover)
+  await expect.poll(async () => (await pointsOf(mover))[0].x).toBeGreaterThan(drawn[0].x)
+  const moved = await pointsOf(mover)
+  expect(eraserGate.release()).toBeGreaterThan(0)
+  expect(moverGate.release()).toBeGreaterThan(0)
+
+  await expect(strokesOn(mover)).toHaveCount(0)
+  // Nothing on the first map can show that the move has arrived: the line is gone there. Messages
+  // keep their order, so a name given after the move and read here says it has.
+  await mover.getByPlaceholder('Route name').fill('After the race')
+  await expect(page.getByPlaceholder('Route name')).toHaveValue('After the race')
+
+  await page.keyboard.press('Control+z')
+  for (const peer of [page, mover]) {
+    await expect(strokesOn(peer)).toHaveCount(1)
+    await expect.poll(() => pointsOf(peer)).toEqual(moved)
+  }
+
+  await moverContext.close()
 })

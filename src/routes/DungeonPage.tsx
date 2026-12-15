@@ -218,7 +218,7 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
       }
       actions.removeObject(id)
       // The editor is showing whatever was selected; erasing that very object must not leave it
-      // pointed at something the document no longer holds.
+      // pointed at something the route no longer shows.
       setSelectedObject((current) => (current === id ? null : current))
     },
     [tool, actions],

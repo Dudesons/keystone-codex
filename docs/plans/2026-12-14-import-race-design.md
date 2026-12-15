@@ -31,7 +31,8 @@ Reproduced three ways:
 ### 1. An adopted container lives under a key that names its `source`
 
 `objects` and `markers` become families of keys: `objects@<tag>` and `markers@<tag>`, where the tag
-names the `source` the container was read from.
+names the `source` the container was read from. The objects' key is `drawings@<tag>` since #120, which
+changed what a stored object holds (amended on 2026-12-15: `2026-12-15-undo-removal-design.md`).
 
 The tag is `${client}:${clock}`, the Y.js id of the item that holds `source`, or `''` when the
 document holds no `source`: a route never imported, reset or reopened from storage. Every

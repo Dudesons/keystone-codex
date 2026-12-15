@@ -26,7 +26,8 @@ export function newParticipant(browser: Browser, viewport?: ViewportSize) {
  * timing could promise.
  *
  * The socket, the relay and every message are real. Only the delivery is late, as on a slow network.
- * Call it before the page opens its session: it sees only the sockets opened after it.
+ * Call it before the page first loads. It sees only the sockets of a page loaded after it, and going
+ * from the home page to a route loads nothing: only the address's hash changes.
  *
  * `release` returns how many messages it let through: zero says the gate held nothing, so a test
  * that relies on the delay can tell that it never happened.
