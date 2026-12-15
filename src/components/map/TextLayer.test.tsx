@@ -41,8 +41,8 @@ describe('TextLayer — the style', () => {
   })
 
   it('gives a part of the text its own colour, and leaves the rest to the text', () => {
-    renderEn(<TextLayer texts={[text('Kick |cff1eff00Bolt|r first\nthen {skull}')]} />)
-    expect(box().textContent).toBe('Kick Bolt first\nthen {skull}')
+    renderEn(<TextLayer texts={[text('Kick |cff1eff00Bolt|r first\nthen stop')]} />)
+    expect(box().textContent).toBe('Kick Bolt first\nthen stop')
     expect(screen.getByText('Bolt').style.color).toBe('rgb(30, 255, 0)')
     expect(box().querySelectorAll('span')).toHaveLength(3)
     expect([...box().querySelectorAll('span')].filter((s) => s.style.color)).toHaveLength(1)

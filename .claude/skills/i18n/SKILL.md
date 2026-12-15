@@ -28,6 +28,7 @@ next patch.
 | [locales.ts](../../../src/lib/i18n/locales.ts) | `LOCALES`, `Locale`, `DEFAULT_LOCALE`, `isLocale` |
 | [en.ts](../../../src/lib/i18n/en.ts) | The reference dictionary |
 | [fr.ts](../../../src/lib/i18n/fr.ts) | The translation, typed against English |
+| [dictionaries.ts](../../../src/lib/i18n/dictionaries.ts) | `DICTIONARIES`, the dictionary of each locale |
 | [detect.ts](../../../src/lib/i18n/detect.ts) | `resolveLocale` — a pure function |
 | [format.ts](../../../src/lib/i18n/format.ts) | `translate`, `pluralize`, `formatNumber`, `formatPercent`, `formatHealth` |
 | [context.tsx](../../../src/lib/i18n/context.tsx) | `LocaleProvider`, `useI18n` |
@@ -358,7 +359,7 @@ locale — `deDE`, say — as `client`. That one is not probed: it is the name o
 new language with no change of its own.
 
 **3. Write the dictionary.** Copy `fr.ts` to `<lang>.ts`, translate the values, register it in
-the `DICTIONARIES` map of [context.tsx](../../../src/lib/i18n/context.tsx). Do not chase the
+the `DICTIONARIES` map of [dictionaries.ts](../../../src/lib/i18n/dictionaries.ts). Do not chase the
 key list by hand — `npm run typecheck` prints exactly what is missing or surplus, and keeps
 failing until the file is complete. That is the whole point of the typed dictionary.
 

@@ -48,8 +48,28 @@ describe('parseTextRuns', () => {
   it('leaves what is no code as it is written', () => {
     expect(parseTextRuns('a | b')).toEqual([{ text: 'a | b' }])
     expect(parseTextRuns('|cffxyz000no')).toEqual([{ text: '|cffxyz000no' }])
-    expect(parseTextRuns('{skull} first {spell:1234}')).toEqual([{ text: '{skull} first {spell:1234}' }])
     expect(parseTextRuns('ends on |')).toEqual([{ text: 'ends on |' }])
+  })
+
+  it('makes each icon tag a run of its own, which keeps the tag as it is written', () => {
+    expect(parseTextRuns('{skull} first {spell:1234}')).toEqual([
+      { text: '{skull}', tag: 'skull' },
+      { text: ' first ' },
+      { text: '{spell:1234}', tag: 'spell:1234' },
+    ])
+    expect(parseTextRuns('|cffff0000on {Death Knight}|r{x}')).toEqual([
+      { text: 'on ', color: 'ff0000' },
+      { text: '{Death Knight}', color: 'ff0000', tag: 'Death Knight' },
+      { text: '{x}', tag: 'x' },
+    ])
+  })
+
+  it('leaves as text what MDT does not take for a tag', () => {
+    expect(parseTextRuns('a { b } c {}')).toEqual([{ text: 'a ' }, { text: '{ b }', tag: ' b ' }, { text: ' c {}' }])
+    expect(parseTextRuns('{skull and }')).toEqual([{ text: '{skull and }', tag: 'skull and ' }])
+    expect(parseTextRuns('{{skull}}')).toEqual([{ text: '{' }, { text: '{skull}', tag: 'skull' }, { text: '}' }])
+    expect(parseTextRuns('{skull')).toEqual([{ text: '{skull' }])
+    expect(parseTextRuns('{sk|cffff0000ull|r}')).toEqual([{ text: '{sk' }, { text: 'ull', color: 'ff0000' }, { text: '}' }])
   })
 })
 

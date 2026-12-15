@@ -12,13 +12,10 @@
 import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { PluralKey, TranslationKey } from './en'
-import { en } from './en'
-import { fr } from './fr'
+import { DICTIONARIES } from './dictionaries'
 import { resolveLocale } from './detect'
 import { formatHealth, formatNumber, formatPercent, pluralize, translate, type Params } from './format'
 import { STORAGE_KEY, type Locale } from './locales'
-
-const DICTIONARIES = { en, fr } as const
 
 export interface I18n {
   locale: Locale
