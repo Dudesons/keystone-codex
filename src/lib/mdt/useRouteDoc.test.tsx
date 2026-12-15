@@ -99,6 +99,7 @@ const packs = [...lookup.packs.values()]
 const packA = packs[0].members
 const packB = packs[1].members
 const packC = packs[2].members
+const packD = packs[3].members
 
 const mount = () => renderHook(() => useRouteDoc(SLUG, MDT_INDEX))
 
@@ -134,6 +135,19 @@ interface PeerIds {
   guest: number
 }
 
+/** Pauses both sessions, runs `edit`, which makes each peer's edit, and resumes both: the edits are concurrent. */
+function editApart(host: ReturnType<typeof mount>, guest: ReturnType<typeof mount>, edit: () => void) {
+  act(() => setVisibility('hidden'))
+  act(() => void vi.advanceTimersByTime(5 * 60_000))
+  expect(host.result.current.collab.status).toBe('paused')
+  expect(guest.result.current.collab.status).toBe('paused')
+
+  edit()
+
+  act(() => host.result.current.resumeRoom())
+  act(() => guest.result.current.resumeRoom())
+}
+
 /**
  * Has two peers in one room each make an edit before seeing the other's, then reconnects them and
  * hands both routes to `check`.
@@ -167,16 +181,10 @@ function editAtOnce(
     const idOf = (peer: typeof host) => self(peer.result.current.collab.peers).clientId
     const ids = { host: idOf(host), guest: idOf(guest) }
 
-    act(() => setVisibility('hidden'))
-    act(() => void vi.advanceTimersByTime(5 * 60_000))
-    expect(host.result.current.collab.status).toBe('paused')
-    expect(guest.result.current.collab.status).toBe('paused')
-
-    act(() => hostEdit(host.result.current.actions, host.result.current.route, ids))
-    act(() => guestEdit(guest.result.current.actions, guest.result.current.route, ids))
-
-    act(() => host.result.current.resumeRoom())
-    act(() => guest.result.current.resumeRoom())
+    editApart(host, guest, () => {
+      act(() => hostEdit(host.result.current.actions, host.result.current.route, ids))
+      act(() => guestEdit(guest.result.current.actions, guest.result.current.route, ids))
+    })
     if (afterwards) {
       act(() =>
         afterwards(host.result.current.actions, guest.result.current.actions, {
@@ -1022,6 +1030,84 @@ describe('The id of a pull', () => {
         host.movePull(from, converged.host.pulls.length - 1 - from)
       },
     )
+  })
+
+  it('stays with a copy when two peers move the original at the same moment again', () => {
+    vi.useFakeTimers()
+    const host = mount()
+    const guest = mount()
+    try {
+      act(() => host.result.current.joinRoom('PULLIDTWICE', 'host'))
+      act(() => guest.result.current.joinRoom('PULLIDTWICE', 'guest'))
+      act(() => fill(host.result.current.actions))
+      expect(guest.result.current.route.pulls).toEqual(host.result.current.route.pulls)
+
+      const holdsPackA = (route: Route) => route.pulls.findIndex((pull) => keysOf(pull.clones).join() === keysOf(packA).join())
+      const firstId = host.result.current.route.pulls[0].id
+
+      editApart(host, guest, () => {
+        act(() => host.result.current.actions.movePull(0, 1))
+        act(() => guest.result.current.actions.movePull(0, 2))
+      })
+      expect(host.result.current.route.pulls).toHaveLength(4)
+      expect(keysOf(host.result.current.route.pulls[3].clones)).toEqual([])
+
+      // The last pull is A's empty copy: the pack goes there, and it is named from now on.
+      act(() => host.result.current.actions.toggleClones(3, packD))
+      const copyId = host.result.current.route.pulls[3].id
+      expect(guest.result.current.route.pulls[3].id).toBe(copyId)
+
+      // B, A, C, then the copy holding D. One peer moves A to the top, the other past C: each leaves a
+      // fresh copy, both above the copy holding D, and the second of them is read under the id the
+      // older copy was named by.
+      const at = holdsPackA(host.result.current.route)
+      expect(at).toBe(1)
+      editApart(host, guest, () => {
+        act(() => host.result.current.actions.movePull(at, -at))
+        act(() => guest.result.current.actions.movePull(at, 1))
+      })
+
+      const { pulls } = host.result.current.route
+      const named = (pack: typeof packA) => pulls.filter((pull) => keysOf(pull.clones).join() === keysOf(pack).join())
+      expect(named(packD).map((pull) => pull.id)).toEqual([copyId])
+      expect(named(packA).map((pull) => pull.id)).toEqual([firstId])
+      expect(new Set(pulls.map((pull) => pull.id)).size).toBe(pulls.length)
+      expect(guest.result.current.route.pulls).toEqual(pulls)
+    } finally {
+      host.unmount()
+      guest.unmount()
+      setVisibility('visible')
+      vi.useRealTimers()
+    }
+  })
+
+  it('is the same for every peer, and stays, for a pull stored without one', async () => {
+    const { host, guest } = await twoPeers('PULLIDBARE', fill)
+    const bare = bareDocInRoom()
+    try {
+      const stored = () => bare.doc.getMap('route').get('pulls') as Y.Array<Y.Map<unknown>> | undefined
+      await waitFor(() => expect(stored()?.length).toBe(3))
+
+      // What a tab of a version that writes no id leaves in the document.
+      const bareMap = new Y.Map<unknown>()
+      bareMap.set('color', 'abcdef')
+      bareMap.set('clones', new Y.Array<string>())
+      stored()!.insert(1, [bareMap])
+    } finally {
+      bare.close()
+    }
+    await waitFor(() => expect(host.result.current.route.pulls).toHaveLength(4))
+    await waitFor(() => expect(guest.result.current.route.pulls).toHaveLength(4))
+
+    const id = host.result.current.route.pulls[1].id
+    expect(typeof id === 'string' && id.length > 0).toBe(true)
+    expect(guest.result.current.route.pulls[1].id).toBe(id)
+
+    act(() => host.result.current.actions.movePull(1, 2))
+    expect(host.result.current.route.pulls[3].id).toBe(id)
+    await waitFor(() => expect(guest.result.current.route.pulls[3].id).toBe(id))
+    host.unmount()
+    guest.unmount()
   })
 })
 

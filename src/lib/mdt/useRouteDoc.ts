@@ -187,6 +187,9 @@ function decodeSource(raw: string | undefined): LuaTable | undefined {
 /** Whether `name` is the key of a container of `key`'s, whichever `source` it was read from. */
 const isAdoptedKey = (name: string | null | undefined, key: string) => name?.startsWith(`${key}@`) ?? false
 
+/** Names an item by its Y.js id, which every peer reads the same and no later edit changes. */
+const itemTag = ({ id }: Y.Item): string => `${id.client}:${id.clock}`
+
 /**
  * Names the value `source` holds right now: the Y.js id of its item, or `''` when there is none.
  * Every `set` creates an item, so each import and each reset has its own tag, even an import of
@@ -194,7 +197,7 @@ const isAdoptedKey = (name: string | null | undefined, key: string) => name?.sta
  */
 function sourceTag(root: Y.Map<unknown>): string {
   const item = root._map.get('source')
-  return item && !item.deleted ? `${item.id.client}:${item.id.clock}` : ''
+  return item && !item.deleted ? itemTag(item) : ''
 }
 
 /** The key that holds the container of `key` read from the current `source`. */
@@ -303,17 +306,18 @@ function dropShadowedClones(pulls: Y.Array<PullMap>): void {
 }
 
 /**
- * The id each pull is read under, in the list's order, none for a pull that has none. An id names one
- * pull, and no write can promise that between peers: two who move one pull at once each insert a copy
- * of it. The first copy, which holds the clones, keeps the id; a later one is read under an id derived
- * from it, the same on every peer.
+ * The id each pull is read under, in the list's order: the one it stores, unless a pull above it has the
+ * same. An id names one pull, and no write can promise that between peers: two who move one pull at once
+ * each insert a copy of it. The first copy, which holds the clones, keeps the id. A later one is read
+ * under the id of its own item, the same on every peer and whatever other copies there are. So is a pull
+ * stored without an id, by a tab of a version that writes none.
  */
-function pullIds(pulls: Y.Array<PullMap>): (string | undefined)[] {
+function pullIds(pulls: Y.Array<PullMap>): string[] {
   const taken = new Set<string>()
   return pulls.map((pull) => {
-    let id = pull.get('id') as string | undefined
-    while (id !== undefined && taken.has(id)) id += '+'
-    if (id !== undefined) taken.add(id)
+    const stored = pull.get('id') as string | undefined
+    const id = stored === undefined || taken.has(stored) ? itemTag(pull._item!) : stored
+    taken.add(id)
     return id
   })
 }
@@ -325,7 +329,7 @@ function pullIds(pulls: Y.Array<PullMap>): (string | undefined)[] {
 function settleIds(pulls: Y.Array<PullMap>): void {
   pullIds(pulls).forEach((id, i) => {
     const pull = pulls.get(i)
-    if (id !== undefined && pull.get('id') !== id) pull.set('id', id)
+    if (pull.get('id') !== id) pull.set('id', id)
   })
 }
 
@@ -988,7 +992,7 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
           const moved = pulls.get(index)
           const clones = (moved.get('clones') as Y.Array<string>).toArray()
           const color = moved.get('color') as string
-          const id = moved.get('id') as string | undefined
+          const id = moved.get('id') as string
           // Y.Array has no move operation: remove, then reinsert a copy, under the same id.
           pulls.delete(index, 1)
           pulls.insert(target, [makePull(color, clones, id)])

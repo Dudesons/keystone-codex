@@ -55,13 +55,14 @@ action touches an id.
 **Where it is absent:**
 
 - a pull read from an MDT string, until a document holds it;
-- the empty pull `readRoute` shows for a document that has none yet;
-- a pull moved by a peer whose tab still runs the version before this one.
+- the empty pull `readRoute` shows for a document that has none yet.
 
-**Ids are unique in a route as read.** `readRoute` gives the later copies of an id a derived one, the same on
-every peer, as it already reads a clone in the first pull that holds it. The next pull write stores it, as it
-deletes the copies of a clone a read skips, so a copy keeps its id when one is then moved past the other. After
-two peers move a pull at once, a selection therefore follows the copy that holds the mobs.
+**Ids are unique in a route as read.** `readRoute` reads the later copies of an id under the Y.js id of their
+own item, the same on every peer, as it already reads a clone in the first pull that holds it. A pull stored
+without an id, by a tab of the version before this one, is read the same way. The next pull write stores
+these ids, as it deletes the copies of a clone a read skips. A copy therefore keeps its id when one is then
+moved past the other, or when the original is moved twice at once again. After two peers move a pull at once,
+a selection follows the copy that holds the mobs.
 
 **The id never leaves the document.** `pullsToLua` writes a pull's clones and colour, and nothing else.
 
@@ -77,7 +78,7 @@ followPulls(selection: number[], before: Pull[], after: Pull[]): number[]
 - **No id in common:** another route is on screen, opened, imported or received on joining. The positions
   stay as they are, as today.
 - **Otherwise, each entry goes where its pull went**, in the same click order. An entry whose pull is gone is
-  dropped. An entry that names no id keeps its position, as every entry does today.
+  dropped.
 - **Nothing left:** decision 3.
 
 The result never names a pull twice.
@@ -94,7 +95,9 @@ holds the list together with the pulls it was made on.
 - **`withinRoute` still applies at the read**, not to the stored list. A route just opened reaches the screen
   one render after the selection naming its last pull, and the two routes share no id, so the stored
   position survives until then. From the next edit of that route on, `followPulls` starts from the list as
-  `withinRoute` shows it: a position left past the end would otherwise name the next pull a peer adds.
+  `withinRoute` shows it: a position left past the end would otherwise name the next pull a peer adds. A room
+  whose route nobody has edited yet holds no pull, and the empty one on screen has no id: its first edit is
+  another route's arrival, and a position left past the end then names the last pull.
 
 `DungeonPage` replaces its state and its call to `withinRoute` with this hook. `RoutePanel`, `PullMenu` and the
 map do not change.
@@ -110,13 +113,14 @@ map do not change.
 ### Cost
 
 One short string per pull in the shared document, five source files changed and one added. A peer on the
-version before this one can join: it ignores the ids, and the pulls it moves lose theirs. Such a pull leaves
-the selection when it moves, and can then be selected by position until everyone has reloaded.
+version before this one can join: it ignores the ids, and the pulls it writes get theirs from the tabs of this
+version. A selected pull it moves leaves the selection, and can be selected again.
 
 ### Not in this pull request
 
 - **A row dragged in the list, or hovered, while a peer edits.** Both are positions too. They last as long as
   one gesture.
+- **An open briefing.** It stays on its row when a peer's edit moves its pull, as it does today.
 - **The order of two selected pulls in the list.** Entries follow pulls and keep their click order.
 - **Undo for pull actions** (Dudesons/keystone-codex#105).
 
@@ -124,11 +128,12 @@ the selection when it moves, and can then be selected by position until everyone
 
 - **Unit (`pullSelection.test.ts`), `followPulls`:** an insertion above and below; a move of a selected pull,
   and of another one across it; a deletion of a selected pull that is not current, of the current one, and of
-  every selected one, with a pull left above and with none; no id in common, with a position past the end; entries
-  without an id; click order kept.
+  every selected one, with a pull left above and with none; no id in common, with a position past the end; the empty
+  pull of a document that holds none; click order kept.
 - **Unit (`useRouteDoc.test.tsx`), with two synced documents:** both read the same ids; an id survives a move,
   a recolour and an insertion; two pulls never share one, after two peers move the same pull at once; the copy
-  that holds the mobs keeps the id.
+  that holds the mobs keeps the id; a copy keeps its id when they do it again; a pull stored without an id
+  gets one, the same for both.
 - **Unit (codec):** a route with ids and the same route without them give the same MDT table.
 - **Integration (`DungeonPage.test.tsx`), with a real peer:** the three measured cases; a peer merging a
   selected pull away; a pause during which the peer reorders the route. The existing tests on opening a longer

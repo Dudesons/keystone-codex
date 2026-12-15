@@ -99,7 +99,7 @@ describe('A route that lost pulls', () => {
 })
 
 describe('A route edited by a peer', () => {
-  /** Pulls named by one letter each; a dot is a pull without an id. */
+  /** Pulls named by one letter each; a dot is the empty pull shown for a document that holds none, which has no id. */
   const pulls = (names: string) =>
     [...names].map((name) => ({ id: name === '.' ? undefined : name, color: 'ff3eff', clones: [] }))
   const follow = (selection: number[], before: string, after: string) =>
@@ -133,6 +133,7 @@ describe('A route edited by a peer', () => {
   it('keeps the positions when the route on screen is another one, even past its end', () => {
     expect(follow([0, 4], 'ABC', 'VWXYZ')).toEqual([0, 4])
     expect(follow([4], '.', 'VWXYZ')).toEqual([4])
+    expect(follow([4], '.', '.')).toEqual([4])
   })
 
   it('goes on from the pull shown as current, when the position it has is past the end of the route', () => {
@@ -140,12 +141,6 @@ describe('A route edited by a peer', () => {
     expect(follow([0, 4], 'AB', 'XAB')).toEqual([1])
   })
 
-  it('keeps the position of a pull that has no id, and names no pull twice', () => {
-    expect(follow([1, 2], 'A.C', 'A.C')).toEqual([1, 2])
-    // C moved to the place the pull without an id had. It was current, and stays so.
-    expect(follow([1, 2], 'A.C', 'AC.')).toEqual([1])
-    expect(follow([1, 0, 2], 'A.C', 'AC.')).toEqual([0, 1])
-  })
 })
 
 describe('The pull selected after a merge', () => {
