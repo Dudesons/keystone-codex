@@ -10,10 +10,11 @@ fixture behind `luaToObjects`'s stroke and arrow tests in `objects.test.ts`. Its
 table holds 11 entries — 8 notes and 3 strokes: one freehand line, drawn with 108 points, and
 two 2-point arrows. (Two arrows, not one — the stroke tests check for exactly that.)
 
-`real-export-markers.txt` exists because neither of the others carries a raid target marker: MDT
-creates `value.enemyAssignments` only when its marker menu is first opened, so `real-export.txt`
-holds it empty and `real-export-strokes.txt` not at all. It is the fixture behind
-`markers.test.ts`, `codec.test.ts`, `useRouteDoc.test.tsx` and `e2e/markers.spec.ts`.
+`real-export-markers.txt` exists because neither `real-export.txt` nor `real-export-strokes.txt`
+carries a raid target marker: MDT creates `value.enemyAssignments` only when its marker menu is
+first opened, so `real-export.txt` holds it empty and `real-export-strokes.txt` not at all. It is
+the fixture behind `markers.test.ts`, `codec.test.ts`, `useRouteDoc.test.tsx` and
+`e2e/markers.spec.ts`.
 
 - Dungeon: `murder-row` (`currentDungeonIdx` 160), 1 pull.
 - Markers, as `enemyIdx:cloneIdx → marker`: `11:13 → 4` (triangle), `11:16 → 5` (moon),
@@ -45,6 +46,7 @@ would only test our reading of that file. It is the fixture behind the text test
 
 - Exported from MDT 6.3.37 (`addonVersion` 6337). Dungeon: `murder-row` (`currentDungeonIdx` 160),
   1 pull, empty.
+- One raid marker, as `enemyIdx:cloneIdx → marker`: `5:1 → 8` (skull).
 - Its `objects` table holds three entries, whose `d` ends in:
   - a styled text: `"pull this pack"`, `"ff3030"`, `16`, `"CENTER"`, `true` — text, colour, size,
     alignment, background;

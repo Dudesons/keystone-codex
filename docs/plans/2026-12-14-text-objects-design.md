@@ -10,8 +10,9 @@ here. Back in the game it is still the styled label the group placed, not a plai
 Read in the installed 6.3.37 release. `Modules/PresetText.lua` and `Modules/PresetObjects.lua` are
 identical at `ptr-12.2` (c5c9ceb), the revision the issue cites.
 
-- **The storage.** A text object is a note with two more flags and five more fields, so that an
-  older MDT still shows a pin (`PresetText.lua:45-50`):
+- **The storage.** A text object is a note with one more flag, `tx`, and five more fields, so that
+  an older MDT still shows a pin (`PresetText.lua:45-50`). A plain note already carries `n`
+  (`Toolbar.lua:610-611`):
 
   ```lua
   ---d: x,y,sublevel,shown,text,colorstring,fontSize,justifyH,background,rotation
@@ -105,9 +106,30 @@ A stroke claimed and modified is still rebuilt by `strokeToLua`. MDT's three str
 - `sublevel`, `shown`, `colorstring`, `drawLayer` and `smooth`;
 - `l` and `t`.
 
-A stroke loses nothing today. Copying its entry too would also mean deleting keys when `smooth`
-turns off or an arrow stops being one, for no loss anyone has seen. If MDT ever adds a stroke
+No stroke field is lost today. Copying its entry too would also mean deleting keys when `smooth`
+turns off or an arrow stops being one, for no field loss anyone has seen. If MDT ever adds a stroke
 field, this rule is where to extend.
+
+What is lost is geometry, not a field: MDT's eraser can remove a segment from the middle of a
+stroke (`PresetObjects.lua:437-446`), and `luaToObjects` flattens what is left into one polyline,
+so an edited stroke gets that segment back. That predates this change and is out of scope here.
+
+### Known limits
+
+- **A text emptied here leaves with a blank `d[5]`.** It goes out with `tx = true` and no visible
+  text. MDT itself deletes a text emptied in its editor (`PresetText.lua:457-481`,
+  `CommitPresetTextEdit`), so the game draws a label too small to find. Our map still shows the
+  pin, so leaving the entry out at export would drop something the user still sees. That rule
+  belongs to #112, which will draw text objects.
+- **Rewriting a rotated text can shift it in game.** MDT moves the anchor to compensate for the
+  new size (`keepPointInPlace`, `PresetText.lua:434-444`, called at `:485`), which needs font
+  metrics we do not have. An upright text is not affected: the edit keeps the alignment, so `f`,
+  the alignment's anchor factor, is the same before and after. With `w`, `h` the old size and
+  `w'`, `h'` the new one, the function adds `(0.5 - f)(w - w') + (f - 0.5)(w - w')` to `d[1]` and
+  `(h' - h)/2 + (h - h')/2` to `d[2]`. Both are zero, because the call passes `u = f` and `v = 0`
+  and `rotatePoint` is the identity at a rotation of 0 (an absent `d[10]`, or a multiple of 360).
+  MDT leaves the position where it was, and so does our encoder, to the last bit of the pixel
+  round trip.
 
 ## Alternatives rejected
 
@@ -117,7 +139,7 @@ field, this rule is where to extend.
   stored twice, once in the model and once in `source`. #112 may model the style to draw it; the
   encoder should still start from the copy.
 - **One generic copy for every object kind.** That is decision 4's case: it costs key deletions
-  for strokes, against no loss.
+  for strokes, against no field lost.
 
 ## Neighbouring work
 
@@ -150,9 +172,13 @@ reading of `PresetText.lua`.
 **Unit**, in `objects.test.ts`, against that fixture:
 
 - a moved text object changes `d[1]` and `d[2]` only; every other key and field is the source's;
-- a rewritten text changes `d[5]` only;
+- a rewritten text changes `d[5]` only, its position aside, which can differ in the last bit of the
+  pixel round trip and is checked to within that;
 - a moved default-style text gains no key: no `d[9]`, no `d[10]`;
-- a moved text keeps the rotation in `d[10]`, whether or not it has a background in `d[9]`;
+- a moved text keeps the rotation in `d[10]`, with a background in `d[9]`, with a null there, and
+  with no `d[9]` at all. No export of ours holds a rotated text. The game writes a hole in an
+  `objects` table as a null (`real-export-batch.txt`, four times), and how it writes one in a
+  note's `d` is not known;
 - the entries nobody touched are still handed back by reference;
 - the source table is unchanged after the export;
 - a moved plain note keeps `n` and its five fields;
@@ -175,7 +201,8 @@ every field we do not write.
 2. under *Select*, drag the text object's pin;
 3. copy the MDT string and decode it in the test, importing `decodeMdtString` from
    `src/lib/mdt/string.ts`;
-4. check that the moved entry has its new position, and that `tx` and `d[6..10]` are still the
+4. check that the moved entry's `d[1]` and `d[2]` are both smaller than the source's (the drag
+   goes left and down, and MDT's y axis points up), and that `tx` and `d[6..10]` are still the
    fixture's.
 
 No e2e spec imports from `src/lib/` yet. The plan checks that Playwright's transform handles it.
@@ -192,9 +219,13 @@ No e2e spec imports from `src/lib/` yet. The plan checks that Playwright's trans
 
 The pull request body lists it. The tests prove serialisation, not acceptance by the client.
 
-1. In MDT, build a route with two texts: one styled and rotated, with a coloured word and an icon,
-   and one in the default style. Export it.
-2. Import that same string here. Draw a line to adopt the objects, until #106 lands. Then move the
-   styled text and rewrite the default one.
-3. Copy the MDT string and import it in MDT. Both texts should keep their style, with the first at
-   its new position and the second with its new text. Neither should be a note pin.
+1. In MDT, build a route with three texts:
+   - (a) styled and rotated, with a background, a coloured word and an icon;
+   - (b) in the default style but rotated, so with no background;
+   - (c) in the default style, upright.
+
+   Export it.
+2. Import that same string here. Draw a line to adopt the objects, until #106 lands. Then move (a)
+   and (b), and rewrite (c).
+3. Copy the MDT string and import it in MDT. Each should come back as a text with its style: (a)
+   and (b) at their new place, (c) with its new words. None should be a note pin.

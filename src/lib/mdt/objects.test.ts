@@ -646,9 +646,20 @@ describe('objectsToLua — an edited MDT text object, from a real export', () =>
 
     const out = objectsToLua(source, objects.map((o) => (o === styled ? rewritten : o)))
     const entry = emittedAt(out, styled)
-    expect(asTable(entry.get('d'))!.get(5)).toBe(text)
+    const d = asTable(entry.get('d'))!
+    const beforeD = asTable(before.get('d'))!
+    expect(d.get(5)).toBe(text)
+    // A rewrite also sends the position through `toPixels` and back, which can change the last bit
+    // of a coordinate. The position is not what this test is about, so it is checked to within that
+    // and put back with the text: the bytes then compare what the copy kept, and a renewed fixture
+    // cannot fail them over a rounding.
+    expect(d.get(1)).toBeCloseTo(beforeD.get(1) as number, 6)
+    expect(d.get(2)).toBeCloseTo(beforeD.get(2) as number, 6)
 
-    const restored = new Map(entry).set('d', new Map(asTable(entry.get('d'))!).set(5, asTable(before.get('d'))!.get(5)!))
+    const restored = new Map(entry).set(
+      'd',
+      new Map(d).set(1, beforeD.get(1)!).set(2, beforeD.get(2)!).set(5, beforeD.get(5)!),
+    )
     expect(toHex(encodeCbor(restored))).toBe(toHex(encodeCbor(before)))
   })
 
@@ -664,16 +675,21 @@ describe('objectsToLua — an edited MDT text object, from a real export', () =>
   })
 
   runText.each([
-    ['with a background', 'styled'],
-    ['without one', 'plainText'],
-  ] as const)('keeps the rotation of a moved text %s', (_, pick) => {
-    // The fixture's texts are upright, so the angle is added here, where MDT stores it: `d[10]`, in
-    // whole degrees (`Modules/PresetText.lua:45-50`). With no background, `d[9]` is missing and
-    // the key stands past a gap.
+    ['with a background', 'styled', undefined],
+    ['with a null where the background would be', 'plainText', null],
+    ['with no key where the background would be', 'plainText', undefined],
+  ] as const)('keeps the rotation of a moved text %s', (_, pick, hole) => {
+    // No export of ours holds a rotated text, and the fixture's texts are upright, so the angle is
+    // added here, where MDT stores it: `d[10]`, in whole degrees (`Modules/PresetText.lua:45-50`).
+    // A text with no background has no `d[9]`. How the game writes that hole is not known for a
+    // note's `d`; in `real-export-batch.txt` it writes a hole in a route's `objects` table as an
+    // explicit null (four times), so both shapes are tried: a null at `d[9]`, and no key at all.
     const fixture = textFixture()
     const text = fixture[pick]
     const before = fixture.entryOf(text)
-    const beforeD = fixture.dOf(text).set(10, 30)
+    const beforeD = fixture.dOf(text)
+    if (hole === null) beforeD.set(9, null)
+    beforeD.set(10, 30)
 
     const out = objectsToLua(fixture.source, fixture.objects.map((o) => (o === text ? translateObject(text, by) : o)))
     const d = asTable(emittedAt(out, text).get('d'))!

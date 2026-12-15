@@ -76,6 +76,8 @@ test('a text object dragged here leaves in the MDT string with its flags and sty
   expect(entry, 'the dragged text should leave as a text object').toBeDefined()
   const d = dOf(entry!)
   expect([...d.keys()]).toEqual([...source.keys()])
-  expect(d.get(1)).not.toBe(source.get(1))
+  // The drag goes left and down, and MDT's y axis points up: both coordinates get smaller.
+  expect(d.get(1) as number).toBeLessThan(source.get(1) as number)
+  expect(d.get(2) as number).toBeLessThan(source.get(2) as number)
   for (const key of [3, 4, 5, 6, 7, 8, 9, 10]) expect(d.get(key)).toEqual(source.get(key))
 })

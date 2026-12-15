@@ -10,6 +10,9 @@
  *     l: x1,y1,x2,y2 per segment — four values at a time, not a flat polyline
  *     t: triangle rotation
  *     n: true   →  the object is a note, and d = { x, y, sublevel, shown, text }
+ *     tx: true  →  beside `n`, the note is a text object, styled by d[6..10]: colorstring,
+ *                  fontSize, justifyH, background, rotation (`Modules/PresetText.lua:45-50`).
+ *                  The model holds none of them; `objectsToLua` keeps them.
  *
  * `l` is the one that reads as something it is not. MDT consumes it in disjoint groups of four,
  * so a stroke's interior vertices each appear twice: once ending a segment and once starting the
@@ -255,7 +258,7 @@ export const MDT_ARROW_DEFAULTS = Object.freeze({ size: 13, smooth: false, layer
 /**
  * The object moved by `by`, in map pixels: every point of a stroke, or a note's position. No other
  * field changes, `from` and `id` included, so a moved preset object still claims its entry and
- * `objectsToLua` synthesises it because its points no longer match.
+ * `objectsToLua` rebuilds it because its points no longer match.
  */
 export function translateObject(object: MdtObject, by: Point): MdtObject {
   const shift = (p: Point): Point => ({ x: p.x + by.x, y: p.y + by.y })
