@@ -257,6 +257,13 @@ function dropShadowedClones(pulls: Y.Array<PullMap>): void {
   })
 }
 
+/**
+ * The pulls `indices` names in a list of `count`, once each, in the list's order. Deleting them from
+ * the last keeps the others' indices true meanwhile.
+ */
+const pullsNamed = (indices: number[], count: number): number[] =>
+  [...new Set(indices)].filter((i) => i >= 0 && i < count).sort((a, b) => a - b)
+
 function readRoute(root: Y.Map<unknown>, slug: string, mdtIndex: number): Route {
   const pullsArr = root.get('pulls') as Y.Array<PullMap> | undefined
   const pulls: Pull[] = []
@@ -394,10 +401,24 @@ export interface RouteActions {
    */
   mergePull(from: number, into: number): void
   /**
+   * Merges every pull of `from` into pull `into`, as `mergePull` does one, in a single edit: a peer
+   * never sees part of the merge. An index outside the list, a repeat and `into` itself are ignored
+   * in `from`. Does nothing for an `into` outside the list.
+   */
+  mergePulls(from: number[], into: number): void
+  /**
    * Empties a pull, which keeps its colour and its place. MDT's `ClearPull` wipes the colour too
    * (`Modules/Pulls.lua:334-340`), and with automatic colouring gives one back by position.
    */
   clearPull(index: number): void
+  /** Empties every pull of `indices`, as `clearPull` does one, in a single edit. */
+  clearPulls(indices: number[]): void
+  /**
+   * Deletes every pull of `indices` in a single edit, except that the list's last pull stays, mobs
+   * and all, when they name every pull: MDT's rule (`Modules/SidebarModel.lua:331-352`). `removePull`
+   * differs there: deleting the route's only pull leaves an empty one.
+   */
+  removePulls(indices: number[]): void
   setPullColor(index: number, color: string): void
   /** Adds the clones to the pull, or removes them if they are all already in it. */
   toggleClones(pullIndex: number, refs: CloneRef[]): void
@@ -680,6 +701,36 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
     [doc],
   )
 
+  const mergePulls = useCallback(
+    (from: number[], into: number) =>
+      withPulls((pulls) => {
+        if (into < 0 || into >= pulls.length) return
+        const sources = pullsNamed(from, pulls.length).filter((i) => i !== into)
+        if (sources.length === 0) return
+        const clonesOf = (i: number) => pulls.get(i).get('clones') as Y.Array<string>
+        // Poured into the destination's own array rather than rebuilt as `movePull` rebuilds:
+        // a pack a peer adds to the destination meanwhile survives, and the destination's
+        // colour stays without anything choosing it. A peer merging the destination the other
+        // way at the same moment deletes the pull this pours into, and both pulls' clones are
+        // lost: the same family as a peer deleting a pull someone else is editing.
+        clonesOf(into).push(sources.flatMap((i) => clonesOf(i).toArray()))
+        for (const i of sources.reverse()) pulls.delete(i, 1)
+      }),
+    [withPulls],
+  )
+
+  const clearPulls = useCallback(
+    (indices: number[]) =>
+      withPulls((pulls) => {
+        for (const i of pullsNamed(indices, pulls.length)) {
+          // Emptied in place: a pack a peer adds to it meanwhile stays.
+          const clones = pulls.get(i).get('clones') as Y.Array<string>
+          if (clones.length > 0) clones.delete(0, clones.length)
+        }
+      }),
+    [withPulls],
+  )
+
   /**
    * `${clientID}:${n}`: deterministic, unique across peers because the client id is, and
    * testable without stubbing a random source. Reads `doc.clientID` fresh on every call, so it
@@ -848,6 +899,13 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
           if (pulls.length === 0) pulls.push([makePull(nextColor(0))])
         }),
 
+      removePulls: (indices) =>
+        withPulls((pulls) => {
+          const gone = pullsNamed(indices, pulls.length)
+          if (gone.length === pulls.length) gone.pop()
+          for (const i of gone.reverse()) pulls.delete(i, 1)
+        }),
+
       movePull: (index, delta) =>
         withPulls((pulls) => {
           const target = index + delta
@@ -860,27 +918,11 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
           pulls.insert(target, [makePull(color, clones)])
         }),
 
-      mergePull: (from, into) =>
-        withPulls((pulls) => {
-          const inRange = (i: number) => i >= 0 && i < pulls.length
-          if (from === into || !inRange(from) || !inRange(into)) return
-          // Poured into the destination's own array rather than rebuilt as `movePull` rebuilds:
-          // a pack a peer adds to the destination meanwhile survives, and the destination's
-          // colour stays without anything choosing it. A peer merging the destination the other
-          // way at the same moment deletes the pull this pours into, and both pulls' clones are
-          // lost: the same family as a peer deleting a pull someone else is editing.
-          const moving = (pulls.get(from).get('clones') as Y.Array<string>).toArray()
-          ;(pulls.get(into).get('clones') as Y.Array<string>).push(moving)
-          pulls.delete(from, 1)
-        }),
+      mergePull: (from, into) => mergePulls([from], into),
+      mergePulls,
 
-      clearPull: (index) =>
-        withPulls((pulls) => {
-          if (index < 0 || index >= pulls.length) return
-          // Emptied in place: a pack a peer adds to it meanwhile stays.
-          const clones = pulls.get(index).get('clones') as Y.Array<string>
-          if (clones.length > 0) clones.delete(0, clones.length)
-        }),
+      clearPull: (index) => clearPulls([index]),
+      clearPulls,
 
       setPullColor: (index, color) =>
         withPulls((pulls) => {
@@ -1075,7 +1117,7 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
         sync()
       },
     }),
-    [doc, withPulls, withObjects, withMarkers, currentMarkers, currentObjects, nextObjectId, undoManager, sync],
+    [doc, withPulls, mergePulls, clearPulls, withObjects, withMarkers, currentMarkers, currentObjects, nextObjectId, undoManager, sync],
   )
 
   const joinRoom = useCallback(
