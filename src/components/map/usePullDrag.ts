@@ -30,6 +30,11 @@ export interface CarriedNumber {
 export interface PullDrag {
   carried: CarriedNumber | null
   /** Each of these answers whether the event is this gesture's own, which the map then leaves alone. */
+  /**
+   * Starts afresh at every first press, in case the release of the last one was never seen. The map listens in
+   * the capture phase: a layer over it may keep its press to itself, and `press` would never hear it.
+   */
+  begin(e: ReactPointerEvent<HTMLElement>): void
   press(e: ReactPointerEvent<HTMLElement>): boolean
   move(e: ReactPointerEvent<HTMLElement>): boolean
   release(e: ReactPointerEvent<HTMLElement>): void
@@ -37,7 +42,7 @@ export interface PullDrag {
   cancel(e: ReactPointerEvent<HTMLElement>): void
   /** Whether a click on the map is the one a carried number's release fired, which nothing must hear. */
   swallowsClick(): boolean
-  /** Whether a context menu asked of the map comes from a finger, or a button, still on a number. */
+  /** Whether a context menu asked of the map comes from a finger holding a number, or follows one carried. */
   swallowsMenu(): boolean
 }
 
@@ -73,7 +78,7 @@ export function usePullDrag(
   onMerge: ((from: PullShape, into: PullShape) => void) | undefined,
 ): PullDrag {
   const gesture = useRef<Gesture | null>(null)
-  /** A number was carried since the last press, so the click its release may fire is not one. */
+  /** A number was carried since the last first press, so the click its release may fire is not one. */
   const wasCarried = useRef(false)
   const [held, setHeld] = useState<{ id: string; at: Point; finger: boolean; onMap: boolean } | null>(null)
 
@@ -147,6 +152,11 @@ export function usePullDrag(
 
   return {
     carried,
+    begin: (e) => {
+      if (!e.isPrimary) return
+      forget()
+      wasCarried.current = false
+    },
     press: (e) => {
       if (!e.isPrimary) {
         // A second finger. While a number is carried it calls the gesture off; before that, it ends the wait.
@@ -157,9 +167,6 @@ export function usePullDrag(
         letGo()
         return true
       }
-      // A first press always starts afresh, in case the release of the last one was never seen.
-      forget()
-      wasCarried.current = false
       if (!onMerge || e.button !== 0) return false
       // A note's pin, a button and the legend lie over the map, and their press is theirs.
       if (!(e.target as Element).closest('[data-map-canvas]')) return false
@@ -219,6 +226,6 @@ export function usePullDrag(
       wasCarried.current = false
       return swallow
     },
-    swallowsMenu: () => gesture.current !== null || wasCarried.current,
+    swallowsMenu: () => gesture.current?.finger === true || wasCarried.current,
   }
 }

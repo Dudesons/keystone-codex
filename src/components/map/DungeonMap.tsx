@@ -373,6 +373,7 @@ export default function DungeonMap({
       data-panning={panning}
       data-carrying={carried !== null}
       data-map-viewport
+      onPointerDownCapture={pullDrag.begin}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}

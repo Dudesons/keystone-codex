@@ -731,6 +731,15 @@ describe('Dragging a pull’s number', () => {
       fireEvent.pointerUp(surface, { ...mouse, buttons: 0 })
     })
 
+    it('leaves the context menu of a Ctrl-click to the mob beneath a number', () => {
+      const menus: CloneRef[] = []
+      const { blip } = mountPulls({ onCloneContextMenu: (ref) => menus.push(ref) })
+      // A Mac browser sends a Ctrl-click as a primary press, then the menu.
+      fireEvent.pointerDown(blip, { ...mouse, ctrlKey: true, clientX: MOB.x, clientY: MOB.y })
+      fireEvent.contextMenu(blip)
+      expect(menus).toHaveLength(1)
+    })
+
     it('pans from a number, as from anywhere, when nothing can be merged', () => {
       const { press, move, view } = mountPulls({ onMergePull: undefined })
       const before = view()
@@ -819,6 +828,39 @@ describe('Dragging a pull’s number', () => {
       // From the keyboard: no press comes first.
       fireEvent.click(screen.getByTitle('Zoom in'))
       expect(view()).not.toBe(before)
+    })
+
+    it('leaves the first tap on a drawing its click, after a number was carried and no click came of it', () => {
+      const { press, move, release, show, container } = mountPulls()
+      press(finger)
+      wait(HOLD_MS)
+      move(OTHER, finger)
+      release(OTHER, finger)
+      const drawing = {
+        kind: 'stroke' as const,
+        id: 'stroke-1',
+        points: [{ x: 100, y: 100 }, { x: 300, y: 300 }],
+        sublevel: 1,
+        color: 'ff365c',
+        size: 5,
+        smooth: true,
+        layer: -8,
+        isArrow: false,
+      }
+      const selected: string[] = []
+      // A tool is picked: the page then passes no `onMergePull`.
+      show(pulls, {
+        onMergePull: undefined,
+        objects: [drawing],
+        onSelectObject: (id) => void selected.push(id),
+        onMoveObject: () => {},
+      })
+      const hit = container.querySelector(`[data-hit="${drawing.id}"]`)!
+      // The drawing keeps its press to itself, so the map's container never hears it bubble.
+      fireEvent.pointerDown(hit, { ...finger, clientX: 200, clientY: 200 })
+      fireEvent.pointerUp(hit, { ...finger, buttons: 0, clientX: 200, clientY: 200 })
+      fireEvent.click(hit)
+      expect(selected).toEqual([drawing.id])
     })
 
     it('calls it off at a second finger, and stays still until both are up', () => {
