@@ -316,6 +316,18 @@ function readMarkers(root: Y.Map<unknown>, source: LuaTable | undefined): Marker
 }
 
 /**
+ * The objects the preset in `source` carries, each under the id it goes by both before and after an
+ * edit adopts it, so that the first edit can name one (#106).
+ *
+ * The id is the object's key in the preset's own table, then the tag of the `source` it was read
+ * from. Every import has a tag of its own, so an id kept from one preset names nothing in the next,
+ * and every peer reads the same ids, so two who adopt at once store the same ones. The `@` keeps them
+ * apart from `nextObjectId`'s, which hold none.
+ */
+const presetObjects = (root: Y.Map<unknown>, source: LuaTable) =>
+  luaToObjects(source).map((object) => ({ ...object, id: `${object.from}@${sourceTag(root)}` }))
+
+/**
  * The route's objects: the document's own once an object edit has adopted them, and until then a
  * reading of `source`, as `readMarkers` reads the markers.
  */
@@ -324,7 +336,7 @@ function readRouteObjects(root: Y.Map<unknown>, source: LuaTable | undefined): M
   // exactly as before this key existed at all, so a session that never draws never writes it.
   const stored = adopted<Y.Array<ObjectMap>>(root, DRAWINGS)
   if (stored) return readObjects(stored)
-  return source ? luaToObjects(source) : []
+  return source ? presetObjects(root, source) : []
 }
 
 /**
@@ -574,13 +586,14 @@ export interface RouteActions {
    * `route.objects` is the wrong answer the moment a peer inserts concurrently.
    */
   addObject(object: MdtObject): string
-  /** Replaces one object by identity. */
+  /** Replaces one object by identity. An id no object of the route carries writes nothing. */
   updateObject(id: string, object: MdtObject): void
+  /** Takes one object off the route. An id no object of the route carries writes nothing. */
   removeObject(id: string): void
   /**
    * Moves one object by `by`, in map pixels. It writes a stroke's `points` or a note's `at` and no
    * other field, so a peer's change to another field at the same moment survives it. A move of
-   * nothing writes nothing, and an id no object carries does nothing.
+   * nothing writes nothing, and neither does an id no object of the route carries.
    */
   moveObject(id: string, by: Point): void
   /**
@@ -657,7 +670,7 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
   }))
 
   /**
-   * `n` in every id this hook instance mints, `${doc.clientID}:${n}`. A ref rather than a
+   * `n` in every object id this hook instance mints, `${doc.clientID}:${n}`. A ref rather than a
    * module-level counter: it must survive `doc` being swapped out (a guest joining a room gets a
    * fresh `Y.Doc`, with its own `clientID`), but a plain module variable would be shared by every
    * mounted `useRouteDoc` — including two peers in the same tab, as the collaboration tests set
@@ -871,9 +884,10 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
   )
 
   /**
-   * `${clientID}:${n}`: deterministic, unique across peers because the client id is, and
-   * testable without stubbing a random source. Reads `doc.clientID` fresh on every call, so it
-   * always names whichever document this hook currently holds.
+   * The id of an object made here, `${clientID}:${n}`: deterministic, unique across peers because the
+   * client id is, and testable without stubbing a random source. Reads `doc.clientID` fresh on every
+   * call, so it always names whichever document this hook currently holds. An imported object's id is
+   * its preset's: see `presetObjects`.
    */
   const nextObjectId = useCallback(() => `${doc.clientID}:${objectSeqRef.current++}`, [doc])
 
@@ -918,11 +932,11 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
           origin,
           create: () => new Y.Array<ObjectMap>(),
           adopt: (stored, source) =>
-            stored.push(luaToObjects(source).map((o) => show(storeObject(o, nextObjectId())))),
+            stored.push(presetObjects(doc.getMap('route'), source).map((o) => show(storeObject(o, o.id)))),
         },
         fn,
       ),
-    [withAdopted, nextObjectId],
+    [doc, withAdopted],
   )
 
   /** Runs `fn` against the document's markers, adopting the preset's on the first call. */
@@ -953,6 +967,19 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
     const root = doc.getMap('route')
     return readRouteObjects(root, decodeSource(root.get('source') as string | undefined))
   }, [doc])
+
+  /**
+   * Runs `fn` against the object `id` names, as one edit. When the route shows no such object, because
+   * a peer removed it or an import replaced it, this writes nothing: no undo step, and no adoption of
+   * a preset nobody has edited.
+   */
+  const withObject = useCallback(
+    (id: string, fn: (stored: ObjectMap) => void) => {
+      if (!currentObjects().some((object) => object.id === id)) return
+      withObjects((objects) => fn(findObject(objects, id)!))
+    },
+    [currentObjects, withObjects],
+  )
 
   /**
    * Undo covers this session's own object and marker edits and nothing else: not a peer's, not a
@@ -1165,25 +1192,17 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
       },
 
       addObject: (object) => {
-        // Minted inside the transaction, so the adopted objects still take the ids before it: the
-        // counter's order is not load-bearing, but changing it for no reason is not either.
-        let id = ''
+        const id = nextObjectId()
         // Stored hidden, then shown, and only the second is an edit undo takes back. Undoing an edit
         // that had stored the object would delete it, with whatever a peer has written to it since.
-        let stored!: ObjectMap
-        withObjects((objects) => {
-          id = nextObjectId()
-          stored = storeObject(object, id)
-          objects.push([stored])
-        }, null)
+        const stored = storeObject(object, id)
+        withObjects((objects) => objects.push([stored]), null)
         withObjects(() => show(stored))
         return id
       },
 
       updateObject: (id, object) =>
-        withObjects((objects) => {
-          const stored = findObject(objects, id)
-          if (!stored) return
+        withObject(id, (stored) => {
           // Set the fields on the map that is already there, rather than deleting the entry and
           // reinserting a copy the way `movePull` has to. Y.Array has no replace, and delete-then-
           // insert does not merge: two peers doing it to the same object at once leaves **two**
@@ -1204,15 +1223,12 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
           }
         }),
 
-      removeObject: (id) =>
-        withObjects((objects) => findObject(objects, id)?.delete(SHOWN)),
+      removeObject: (id) => withObject(id, (stored) => stored.delete(SHOWN)),
 
       moveObject: (id, by) => {
         // A press that never travelled is a click: no edit, and no undo step that takes back nothing.
         if (by.x === 0 && by.y === 0) return
-        withObjects((objects) => {
-          const stored = findObject(objects, id)
-          if (!stored) return
+        withObject(id, (stored) => {
           // Read from the document, not from React state, which can lag behind a peer's edit.
           const moved = translateObject(readObject(stored), by)
           // One field, not the whole object as `updateObject` writes it: each field of a `Y.Map` is
@@ -1256,7 +1272,7 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
         sync()
       },
     }),
-    [doc, withPulls, mergePulls, clearPulls, withObjects, withMarkers, currentMarkers, currentObjects, nextObjectId, undoManager, sync],
+    [doc, withPulls, mergePulls, clearPulls, withObjects, withObject, withMarkers, currentMarkers, currentObjects, nextObjectId, undoManager, sync],
   )
 
   const joinRoom = useCallback(

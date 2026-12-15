@@ -212,9 +212,8 @@ What the amendment costs:
 - Peers receive two updates for a first edit instead of one. Between the two they hold the adopted
   array, which renders exactly as the derived objects did.
 - A session that edits, then undoes, leaves the array in the document. It draws the same objects
-  and exports the same string. The imported objects keep the ids adoption gave them, so they stay
-  selectable, as they were after the edit. Decision 1's promise still holds for a session that
-  never draws.
+  and exports the same string, under the same ids (decision 10). Decision 1's promise still holds
+  for a session that never draws.
 - An import that raced a peer's first edit could keep the previous preset's array, under the
   one-transaction design and this one alike. An adopted array now lives under a key that names the
   `source` it was read from, which closes that race (amended on 2026-12-15, #102:
@@ -234,6 +233,12 @@ Selection and deletion need a stable identifier, and a Y.Array index is not one 
 edit. There is no id generator anywhere in `src/` today. A counter scoped to the Y.js client id is
 deterministic, testable without a stub, and does not depend on what jsdom exposes of
 `crypto.randomUUID`.
+
+**An imported object's id comes from its preset** (amended on 2026-12-15, #106):
+`${from}@${sourceTag}`, its entry's key in the `source` it was read from. Adoption used to mint it, so
+until some other edit an imported object had none, and nothing could select, move or erase it. It now
+has one id before and after adoption, the same on every peer and different for every import. See
+`2026-12-15-imported-object-ids-design.md`.
 
 ## What gets built
 

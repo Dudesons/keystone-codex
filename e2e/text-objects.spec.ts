@@ -51,10 +51,7 @@ async function copiedMdt(page: Page) {
 /** The text objects the copied string carries. */
 const copiedTexts = async (page: Page) => textsOf(decodeMdtString(await copiedMdt(page)).table)
 
-/**
- * Draws a line near the bottom of the map. Until #106 lands, a preset's objects take a click or a
- * drag only once an edit has adopted them, and this is one.
- */
+/** Draws a line near the bottom of the map. */
 async function drawLine(page: Page) {
   const strokes = await page.locator('[data-testid^="stroke-"]').count()
   await page.getByRole('button', { name: 'Line', exact: true }).click()
@@ -177,8 +174,6 @@ test('a rotated text turns around its centre, the way MDT turns it', async ({ pa
 test('a mob under a text answers with no tool, and Erase takes the text instead', async ({ page }) => {
   await importString(page, SLUG, EXPORT)
   await fontLoaded(page)
-  await drawLine(page)
-  await page.keyboard.press('Escape')
 
   // Where the styled text lies over a mob, by what the browser itself finds under the pointer.
   const spot = await textAt(page, STYLED).evaluate((el) => {
@@ -206,7 +201,6 @@ test('a mob under a text answers with no tool, and Erase takes the text instead'
 
 test('a text dragged here leaves in the MDT string with its flags and style', async ({ page }) => {
   await importString(page, SLUG, EXPORT)
-  await drawLine(page)
 
   await page.getByRole('button', { name: 'Select', exact: true }).click()
   const text = textAt(page, STYLED)
@@ -234,7 +228,6 @@ test('a text dragged here leaves in the MDT string with its flags and style', as
 
 test('a text rewritten keeps its style, and one emptied is deleted until an undo', async ({ page }) => {
   await importString(page, SLUG, EXPORT)
-  await drawLine(page)
   await page.getByRole('button', { name: 'Select', exact: true }).click()
   await textAt(page, STYLED).click()
   const field = page.getByLabel('Text', { exact: true })
