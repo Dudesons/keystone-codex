@@ -12,7 +12,8 @@
  *     n: true   →  the object is a note, and d = { x, y, sublevel, shown, text }
  *     tx: true  →  beside `n`, the note is a text object, styled by d[6..10]: colorstring,
  *                  fontSize, justifyH, background, rotation (`Modules/PresetText.lua:45-50`).
- *                  The model holds none of them; `objectsToLua` keeps them.
+ *                  The model reads them as `style` and never writes them: `objectsToLua`
+ *                  keeps the entry's own.
  *
  * `l` is the one that reads as something it is not. MDT consumes it in disjoint groups of four,
  * so a stroke's interior vertices each appear twice: once ending a segment and once starting the
@@ -25,12 +26,31 @@
 
 import type { LuaTable, LuaValue } from './cbor'
 import { toMdtCoords, toPixels, type Point } from '../geometry'
+import { hasVisibleText } from './textRuns'
+
+/**
+ * How MDT draws a text object. Read from the preset and never written back: nothing here edits it,
+ * and `noteToLua` writes an edited note over a copy of its own entry, style included.
+ */
+export interface MdtTextStyle {
+  /** Six hex digits, in lower case and without a hash. */
+  color: string
+  /** The font's height in MDT's units, 6 to 48. */
+  size: number
+  /** The side of the text that `at` marks: it is the top of the upright text on this side. */
+  align: 'left' | 'center' | 'right'
+  background: boolean
+  /** Degrees counter-clockwise around the text's centre, from 0 up to 360. */
+  rotation: number
+}
 
 export interface MdtNote {
   kind: 'note'
   at: Point
   sublevel: number
   text: string
+  /** Present when the note is one of MDT's text objects, which the map draws as styled text. */
+  style?: MdtTextStyle
   /**
    * The integer key this object came from in the preset's `objects` table. Absent when the app
    * created it. This is what lets `objectsToLua` hand an untouched entry back byte for byte
@@ -74,10 +94,47 @@ export interface MdtStroke {
 
 export type MdtObject = MdtNote | MdtStroke
 
+/** A note MDT draws as styled text rather than as a pin. */
+export type MdtText = MdtNote & { style: MdtTextStyle }
+
+export const isTextObject = (o: MdtObject): o is MdtText => o.kind === 'note' && o.style !== undefined
+
+/**
+ * Whether a text object shows nothing. MDT deletes such a text when its editor closes
+ * (`Modules/PresetText.lua:457-481`). Here it stays in the document, where an undo finds it, and
+ * counts as deleted: the map does not draw it and `objectsToLua` leaves it out.
+ */
+export const isBlankText = (text: MdtText): boolean => !hasVisibleText(text.text)
+
 const asTable = (v: LuaValue | undefined): LuaTable | undefined => (v instanceof Map ? v : undefined)
 
 const intKeys = (table: LuaTable): number[] =>
   [...table.keys()].filter((k): k is number => typeof k === 'number').sort((a, b) => a - b)
+
+const HEX_COLOR = /^[0-9a-fA-F]{6}$/
+
+/** What Lua's `tonumber` gives for a stored value, which a hand-made string can make anything. */
+const toNumber = (v: LuaValue | undefined): number | undefined => {
+  const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN
+  return Number.isNaN(n) ? undefined : n
+}
+
+/**
+ * A text object's style, with MDT's own bounds and fallbacks (`Modules/PresetText.lua:10-81`). One
+ * differs: six characters that are no colour read as white, as a stroke's do, where MDT draws black.
+ */
+function readTextStyle(d: LuaTable): MdtTextStyle {
+  const color = d.get(6)
+  const align = d.get(8)
+  const rotation = toNumber(d.get(10)) ?? 0
+  return {
+    color: typeof color === 'string' && HEX_COLOR.test(color) ? color.toLowerCase() : 'ffffff',
+    size: Math.min(48, Math.max(6, toNumber(d.get(7)) ?? 12)),
+    align: align === 'CENTER' ? 'center' : align === 'RIGHT' ? 'right' : 'left',
+    background: d.get(9) === true,
+    rotation: Math.abs(rotation) <= 360 ? (rotation + 360) % 360 : 0,
+  }
+}
 
 export function luaToObjects(preset: LuaTable): MdtObject[] {
   const raw = asTable(preset.get('objects'))
@@ -107,6 +164,7 @@ export function luaToObjects(preset: LuaTable): MdtObject[] {
         at: toPixels(x, y),
         sublevel,
         text: typeof text === 'string' ? text : '',
+        ...(obj.get('tx') === true ? { style: readTextStyle(d) } : {}),
         from: key,
       })
       continue
@@ -141,7 +199,7 @@ export function luaToObjects(preset: LuaTable): MdtObject[] {
       kind: 'stroke',
       points,
       sublevel,
-      color: typeof color === 'string' && /^[0-9a-fA-F]{6}$/.test(color) ? color : 'ffffff',
+      color: typeof color === 'string' && HEX_COLOR.test(color) ? color : 'ffffff',
       size: Number(d.get(1)) || 5,
       smooth: d.get(7) === true,
       layer: Number(d.get(6)) || 0,
@@ -162,7 +220,8 @@ export function luaToObjects(preset: LuaTable): MdtObject[] {
  *
  *   - an entry some object claims through `from` is re-emitted **verbatim** when that object still
  *     equals what `luaToObjects` read from it. When it does not, it is rebuilt: a note over a copy of
- *     its own entry, a stroke from nothing;
+ *     its own entry, a stroke from nothing. A text object emptied here is a deletion too, as it is
+ *     in MDT's own editor;
  *   - an entry nobody claims is **omitted** if `luaToObjects` had parsed it — that is a deletion —
  *     and re-emitted verbatim if it had not, because an entry we never understood is not ours to
  *     rewrite;
@@ -198,7 +257,7 @@ export function objectsToLua(source: LuaTable | undefined, objects: MdtObject[])
         const original = asRead.get(key)
         if (original && sameObject(object, original)) {
           out.set(next++, raw.get(key)!)
-        } else {
+        } else if (!isTextObject(object) || !isBlankText(object)) {
           // An edited note is written over its own entry, so what we do not model — a text object's
           // `tx` and its style — goes back to MDT as MDT wrote it. Only an entry read as a note is a
           // note's to copy: anything else would lend it keys no note has.
@@ -217,7 +276,7 @@ export function objectsToLua(source: LuaTable | undefined, objects: MdtObject[])
 /**
  * Whether an object still says what the preset said, ignoring the two fields the app added. `from`
  * is provenance and the identifier is ours; neither reaches MDT, so neither can make an entry
- * dirty.
+ * dirty. A text's style is not compared either: nothing here edits it.
  */
 function sameObject(a: MdtObject, b: MdtObject): boolean {
   if (a.kind !== b.kind) return false

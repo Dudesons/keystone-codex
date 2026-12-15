@@ -24,7 +24,7 @@ import type { LuaTable } from './cbor'
 import { luaToObjects, translateObject, type MdtObject } from './objects'
 import { luaToMarkers, type Markers, type RaidMarker } from './markers'
 import { readPeers, type Peer } from '../collab/presence'
-import { deleteRouteString, importRoutes as importIntoLists, loadRoutes, newRouteId, readRouteString, retitle, saveRoute, uniqueName, writeIndex, writeRouteString, type ImportOutcome, type ImportPick, type RouteEntry, type StoredRoutes } from './routeStore'
+import { deleteRouteString, importRoutes as importIntoLists, loadRoutes, newRouteId, randomId, readRouteString, retitle, saveRoute, uniqueName, writeIndex, writeRouteString, type ImportOutcome, type ImportPick, type RouteEntry, type StoredRoutes } from './routeStore'
 
 /**
  * Where a session meets.
@@ -187,6 +187,9 @@ function decodeSource(raw: string | undefined): LuaTable | undefined {
 /** Whether `name` is the key of a container of `key`'s, whichever `source` it was read from. */
 const isAdoptedKey = (name: string | null | undefined, key: string) => name?.startsWith(`${key}@`) ?? false
 
+/** Names an item by its Y.js id, which every peer reads the same and no later edit changes. */
+const itemTag = ({ id }: Y.Item): string => `${id.client}:${id.clock}`
+
 /**
  * Names the value `source` holds right now: the Y.js id of its item, or `''` when there is none.
  * Every `set` creates an item, so each import and each reset has its own tag, even an import of
@@ -194,7 +197,7 @@ const isAdoptedKey = (name: string | null | undefined, key: string) => name?.sta
  */
 function sourceTag(root: Y.Map<unknown>): string {
   const item = root._map.get('source')
-  return item && !item.deleted ? `${item.id.client}:${item.id.clock}` : ''
+  return item && !item.deleted ? itemTag(item) : ''
 }
 
 /** The key that holds the container of `key` read from the current `source`. */
@@ -228,8 +231,10 @@ const parseRef = (key: string): CloneRef => {
   return { enemyIdx, cloneIdx }
 }
 
-function makePull(color: string, clones: string[] = []): PullMap {
+/** A pull for the document, under an id of its own unless it stands in for one that had an id. */
+function makePull(color: string, clones: string[] = [], id: string = randomId()): PullMap {
   const map = new Y.Map() as PullMap
+  map.set('id', id)
   map.set('color', color)
   map.set('clones', Y.Array.from(clones))
   return map
@@ -301,6 +306,34 @@ function dropShadowedClones(pulls: Y.Array<PullMap>): void {
 }
 
 /**
+ * The id each pull is read under, in the list's order: the one it stores, unless a pull above it has the
+ * same. An id names one pull, and no write can promise that between peers: two who move one pull at once
+ * each insert a copy of it. The first copy, which holds the clones the pull had, keeps the id. A later
+ * one is read under the id of its own item, the same on every peer and whatever other copies there are.
+ * So is a pull stored without an id, by a tab of a version that writes none.
+ */
+function pullIds(pulls: Y.Array<PullMap>): string[] {
+  const taken = new Set<string>()
+  return pulls.map((pull) => {
+    const stored = pull.get('id') as string | undefined
+    const id = stored === undefined || taken.has(stored) ? itemTag(pull._item!) : stored
+    taken.add(id)
+    return id
+  })
+}
+
+/**
+ * Stores each pull under the id it is read under, for the reason `dropShadowedClones` gives. Left as
+ * the race wrote them, two copies of a pull would swap ids once one moved past the other.
+ */
+function settleIds(pulls: Y.Array<PullMap>): void {
+  pullIds(pulls).forEach((id, i) => {
+    const pull = pulls.get(i)
+    if (pull.get('id') !== id) pull.set('id', id)
+  })
+}
+
+/**
  * The pulls `indices` names in a list of `count`, once each, in the list's order. Deleting them from
  * the last keeps the others' indices true meanwhile.
  */
@@ -317,6 +350,7 @@ function readRoute(root: Y.Map<unknown>, slug: string, mdtIndex: number): Route 
   // converges on the same document, so every peer reads the same route from it. A read skips the
   // later copies; the next pull write deletes them (`dropShadowedClones`).
   const seen = new Set<string>()
+  const ids = pullsArr ? pullIds(pullsArr) : []
   pullsArr?.forEach((pull, i) => {
     const clones = pull.get('clones') as PullShape['clones'] | undefined
     const keys: string[] = []
@@ -326,6 +360,7 @@ function readRoute(root: Y.Map<unknown>, slug: string, mdtIndex: number): Route 
       keys.push(key)
     }
     pulls.push({
+      id: ids[i],
       color: (pull.get('color') as string) || nextColor(i),
       clones: keys.map(parseRef),
     })
@@ -756,6 +791,7 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
         const pulls = root.get('pulls') as Y.Array<PullMap>
         if (pulls.length === 0) pulls.push([makePull(nextColor(0))])
         dropShadowedClones(pulls)
+        settleIds(pulls)
         fn(pulls, root)
       })
     },
@@ -974,9 +1010,10 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
           const moved = pulls.get(index)
           const clones = (moved.get('clones') as Y.Array<string>).toArray()
           const color = moved.get('color') as string
-          // Y.Array has no move operation: remove, then reinsert a copy.
+          const id = moved.get('id') as string
+          // Y.Array has no move operation: remove, then reinsert a copy, under the same id.
           pulls.delete(index, 1)
-          pulls.insert(target, [makePull(color, clones)])
+          pulls.insert(target, [makePull(color, clones, id)])
         }),
 
       mergePull: (from, into) => mergePulls([from], into),

@@ -1,8 +1,16 @@
-// ABOUTME: Tests the selection of pulls: clicks, the menu opening, a list that shrank, merges and deletions.
+// ABOUTME: Tests the selection of pulls: clicks, the menu opening, a list that changed, merges and deletions.
 // ABOUTME: Indices count from 0, where MDT's count from 1.
 
 import { describe, expect, it } from 'vitest'
-import { clickPull, currentOf, openMenuOn, pullAfterDelete, pullAfterMerge, withinRoute } from './pullSelection'
+import {
+  clickPull,
+  currentOf,
+  followPulls,
+  openMenuOn,
+  pullAfterDelete,
+  pullAfterMerge,
+  withinRoute,
+} from './pullSelection'
 
 const PLAIN = { toggle: false, range: false }
 const TOGGLE = { toggle: true, range: false }
@@ -87,6 +95,50 @@ describe('A route that lost pulls', () => {
 
   it('falls back on its last pull when none is left', () => {
     expect(withinRoute([4, 5], 3)).toEqual([2])
+  })
+})
+
+describe('A route edited by a peer', () => {
+  /** Pulls named by one letter each; a dot is the empty pull shown for a document that holds none, which has no id. */
+  const pulls = (names: string) =>
+    [...names].map((name) => ({ id: name === '.' ? undefined : name, color: 'ff3eff', clones: [] }))
+  const follow = (selection: number[], before: string, after: string) =>
+    followPulls(selection, pulls(before), pulls(after))
+
+  it('keeps the selection on its pulls when one is added above, between or below them', () => {
+    expect(follow([3, 1], 'ABCD', 'XABCD')).toEqual([4, 2])
+    expect(follow([3, 1], 'ABCD', 'ABXCD')).toEqual([4, 1])
+    expect(follow([3, 1], 'ABCD', 'ABCDX')).toEqual([3, 1])
+  })
+
+  it('follows a selected pull that moves, and stays put as another crosses it', () => {
+    expect(follow([0, 2], 'ABCD', 'BCDA')).toEqual([3, 1])
+    expect(follow([1], 'ABCD', 'DABC')).toEqual([2])
+  })
+
+  it('drops a pull that is gone, current or not', () => {
+    expect(follow([0, 3], 'ABCD', 'BCD')).toEqual([2])
+    expect(follow([0, 3], 'ABCD', 'ABC')).toEqual([0])
+  })
+
+  it('falls back, once every selected pull is gone, on the nearest one left above the current pull', () => {
+    // C was current. B went too, so A is the nearest left, though D is nearer in the list.
+    expect(follow([1, 2], 'ABCD', 'XAD')).toEqual([1])
+  })
+
+  it('falls back on the nearest one below when none is left above', () => {
+    expect(follow([0, 1], 'ABCD', 'XCD')).toEqual([1])
+  })
+
+  it('keeps the positions when the route on screen is another one, even past its end', () => {
+    expect(follow([0, 4], 'ABC', 'VWXYZ')).toEqual([0, 4])
+    expect(follow([4], '.', 'VWXYZ')).toEqual([4])
+    expect(follow([4], '.', '.')).toEqual([4])
+  })
+
+  it('goes on from the pull shown as current, when the position it has is past the end of the route', () => {
+    expect(follow([4], 'AB', 'ABX')).toEqual([1])
+    expect(follow([0, 4], 'AB', 'XAB')).toEqual([1])
   })
 })
 

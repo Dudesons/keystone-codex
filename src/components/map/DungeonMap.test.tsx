@@ -1039,6 +1039,48 @@ describe('Preset notes', () => {
     fireEvent.pointerMove(pin, { pointerId: 3, clientX: 160, clientY: 140 })
     expect(captured).toEqual([])
   })
+
+  const label = {
+    ...note,
+    text: 'pull this pack',
+    id: 'a:1',
+    style: { color: 'ff3030', size: 16, align: 'center' as const, background: true, rotation: 0 },
+  }
+
+  it('writes a text object on the map, and gives a pin to the plain note only', () => {
+    const { container } = mount({ objects: [label, note] })
+    expect(screen.getAllByTestId(/^note-pin-/)).toHaveLength(1)
+    const text = screen.getByTestId('map-text-0')
+    expect(text.textContent).toBe('pull this pack')
+    // Inside the canvas, whose transform zooms it with the map, and after the mobs it lies over.
+    const canvas = container.querySelector('[data-map-canvas]')!
+    expect(canvas.contains(text)).toBe(true)
+    expect(canvas.querySelector('svg')!.compareDocumentPosition(text)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+
+  it('moves a text under Select by the hand’s travel over the zoom, without panning the map', () => {
+    const moved: [string, Point][] = []
+    const { container } = mount({
+      objects: [label],
+      onSelectObject: () => {},
+      onMoveObject: (id, by) => moved.push([id, by]),
+    })
+    // Same stub and arithmetic as the "reports a move in map coordinates" test above: the map then
+    // sits at scale 1000 / 1280 = 0.78125, where 50 px of travel are 64 map pixels.
+    const surface = container.querySelector('.map-surface')!
+    Object.defineProperty(surface, 'clientWidth', { configurable: true, value: 2000 })
+    Object.defineProperty(surface, 'clientHeight', { configurable: true, value: 1000 })
+    fireEvent.click(screen.getByTitle('Fit'))
+    const canvas = container.querySelector<HTMLElement>('[data-map-canvas]')!
+    expect(canvas.style.transform).toBe('translate(250px, 0px) scale(0.78125)')
+
+    const text = screen.getByTestId('map-text-0')
+    fireEvent.pointerDown(text, { button: 0, pointerId: 3, clientX: 100, clientY: 100 })
+    fireEvent.pointerMove(text, { pointerId: 3, clientX: 150, clientY: 125, buttons: 1 })
+    fireEvent.pointerUp(text, { pointerId: 3, clientX: 150, clientY: 125 })
+    expect(moved).toEqual([['a:1', { x: 64, y: 32 }]])
+    expect(canvas.style.transform).toBe('translate(250px, 0px) scale(0.78125)')
+  })
 })
 
 describe('Tips badge', () => {

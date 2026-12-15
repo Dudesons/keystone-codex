@@ -28,6 +28,11 @@ export const PULL_COLORS = [
 ]
 
 export interface Pull {
+  /**
+   * Names the pull while a document holds it, so that a reader's selection can follow it through a
+   * peer's edits. Absent from a pull read out of an MDT string, and never written to one.
+   */
+  id?: string
   color: string
   clones: CloneRef[]
 }

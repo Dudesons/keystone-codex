@@ -1,4 +1,4 @@
-// ABOUTME: Tests the drag pins and strokes share: the threshold, the translation over the scale,
+// ABOUTME: Tests the drag pins, texts and strokes share: the threshold, the translation over the scale,
 // ABOUTME: the preview while it moves, and the click its release fires, swallowed once.
 
 // @vitest-environment jsdom

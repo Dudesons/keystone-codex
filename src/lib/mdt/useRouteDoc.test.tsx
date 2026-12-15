@@ -19,7 +19,7 @@ import { cloneKey, dungeonList, getLookup } from '../data'
 import type { Peer } from '../collab/presence'
 import type { LuaTable, LuaValue } from './cbor'
 import { luaToMarkers } from './markers'
-import { luaToObjects, type MdtNote, type MdtObject, type MdtStroke } from './objects'
+import { isTextObject, luaToObjects, type MdtNote, type MdtObject, type MdtStroke } from './objects'
 import { toPixels } from '../geometry'
 import { MdtUserError } from './errors'
 import { decodeMdtString, encodeMdtString } from './string'
@@ -99,6 +99,7 @@ const packs = [...lookup.packs.values()]
 const packA = packs[0].members
 const packB = packs[1].members
 const packC = packs[2].members
+const packD = packs[3].members
 
 const mount = () => renderHook(() => useRouteDoc(SLUG, MDT_INDEX))
 
@@ -134,6 +135,19 @@ interface PeerIds {
   guest: number
 }
 
+/** Pauses both sessions, runs `edit`, which makes each peer's edit, and resumes both: the edits are concurrent. */
+function editApart(host: ReturnType<typeof mount>, guest: ReturnType<typeof mount>, edit: () => void) {
+  act(() => setVisibility('hidden'))
+  act(() => void vi.advanceTimersByTime(5 * 60_000))
+  expect(host.result.current.collab.status).toBe('paused')
+  expect(guest.result.current.collab.status).toBe('paused')
+
+  edit()
+
+  act(() => host.result.current.resumeRoom())
+  act(() => guest.result.current.resumeRoom())
+}
+
 /**
  * Has two peers in one room each make an edit before seeing the other's, then reconnects them and
  * hands both routes to `check`.
@@ -167,16 +181,10 @@ function editAtOnce(
     const idOf = (peer: typeof host) => self(peer.result.current.collab.peers).clientId
     const ids = { host: idOf(host), guest: idOf(guest) }
 
-    act(() => setVisibility('hidden'))
-    act(() => void vi.advanceTimersByTime(5 * 60_000))
-    expect(host.result.current.collab.status).toBe('paused')
-    expect(guest.result.current.collab.status).toBe('paused')
-
-    act(() => hostEdit(host.result.current.actions, host.result.current.route, ids))
-    act(() => guestEdit(guest.result.current.actions, guest.result.current.route, ids))
-
-    act(() => host.result.current.resumeRoom())
-    act(() => guest.result.current.resumeRoom())
+    editApart(host, guest, () => {
+      act(() => hostEdit(host.result.current.actions, host.result.current.route, ids))
+      act(() => guestEdit(guest.result.current.actions, guest.result.current.route, ids))
+    })
     if (afterwards) {
       act(() =>
         afterwards(host.result.current.actions, guest.result.current.actions, {
@@ -820,7 +828,6 @@ describe('Clearing a pull', () => {
 })
 
 describe('Acting on several pulls at once', () => {
-  const packD = packs[3].members
   const packE = packs[4].members
 
   /** Five pulls holding packs A to E, coloured by position. */
@@ -919,6 +926,186 @@ describe('Acting on several pulls at once', () => {
         expect(contents(guest)).toEqual(expected)
       },
     )
+  })
+})
+
+describe('The id of a pull', () => {
+  const idsOf = (route: Route) => route.pulls.map((pull) => pull.id)
+  /** Three pulls holding packs A to C. */
+  const fill = (actions: RouteActions) => {
+    actions.addPull()
+    actions.addPull()
+    ;[packA, packB, packC].forEach((pack, i) => actions.toggleClones(i, pack))
+  }
+
+  it('is its own, and the same for every peer', async () => {
+    const { host, guest } = await twoPeers('PULLIDSAME', fill)
+    const ids = idsOf(host.result.current.route)
+    expect(ids.every((id) => typeof id === 'string' && id.length > 0)).toBe(true)
+    expect(new Set(ids).size).toBe(3)
+    expect(idsOf(guest.result.current.route)).toEqual(ids)
+    host.unmount()
+    guest.unmount()
+  })
+
+  it('stays with the pull through every edit that keeps it', () => {
+    const { result } = mount()
+    act(() => fill(result.current.actions))
+    const [a, b, c] = idsOf(result.current.route)
+
+    act(() => result.current.actions.movePull(0, 2))
+    expect(idsOf(result.current.route)).toEqual([b, c, a])
+
+    act(() => {
+      const { actions } = result.current
+      actions.setPullColor(2, 'abcdef')
+      actions.clearPull(0)
+      actions.addPull(0)
+      actions.mergePull(2, 3)
+    })
+    const [added, ...kept] = idsOf(result.current.route)
+    expect(kept).toEqual([b, a])
+    expect([a, b, c]).not.toContain(added)
+  })
+
+  it('is another one once a route is imported over the first, or read back from storage', () => {
+    const { result, unmount } = mount()
+    act(() => fill(result.current.actions))
+    const before = idsOf(result.current.route)
+    const shared = (route: Route) => idsOf(route).filter((id) => before.includes(id))
+
+    const string = encodeMdtString(routeToLua(result.current.route))
+    unmount()
+    const { result: reopened } = mount()
+    expect(reopened.current.route.pulls).toHaveLength(3)
+    expect(shared(reopened.current.route)).toEqual([])
+
+    act(() => void reopened.current.actions.importRoute(string))
+    expect(reopened.current.route.pulls).toHaveLength(3)
+    expect(shared(reopened.current.route)).toEqual([])
+  })
+
+  it('names the copy that holds the mobs, once two peers have moved the pull at the same moment', () => {
+    let moved: string | undefined
+    editAtOnce(
+      'PULLIDMOVE',
+      fill,
+      (actions, route) => {
+        moved = route.pulls[0].id
+        actions.movePull(0, 1)
+      },
+      (actions) => actions.movePull(0, 2),
+      (host, guest) => {
+        // Both copies survive, as they always have: the second reads as empty.
+        expect(host.pulls).toHaveLength(4)
+        expect(new Set(idsOf(host)).size).toBe(4)
+        const named = host.pulls.filter((pull) => pull.id === moved)
+        expect(named.map((pull) => keysOf(pull.clones))).toEqual([keysOf(packA)])
+        expect(guest.pulls).toEqual(host.pulls)
+      },
+    )
+  })
+
+  it('stays with the pull that holds the mobs when it is then moved past its empty copy', () => {
+    let moved: string | undefined
+    const holdsPackA = (route: Route) => route.pulls.findIndex((pull) => pull.clones.length > 0 && pull.id === moved)
+    editAtOnce(
+      'PULLIDPAST',
+      fill,
+      (actions, route) => {
+        moved = route.pulls[0].id
+        actions.movePull(0, 1)
+      },
+      (actions) => actions.movePull(0, 2),
+      (host, guest) => {
+        expect(keysOf(host.pulls[3].clones)).toEqual(keysOf(packA))
+        expect(host.pulls[3].id).toBe(moved)
+        expect(new Set(idsOf(host)).size).toBe(4)
+        expect(guest.pulls).toEqual(host.pulls)
+      },
+      (host, _guest, converged) => {
+        // B, A, C, then A's empty copy: A goes past it, to the end.
+        const from = holdsPackA(converged.host)
+        host.movePull(from, converged.host.pulls.length - 1 - from)
+      },
+    )
+  })
+
+  it('stays with a copy when two peers move the original at the same moment again', () => {
+    vi.useFakeTimers()
+    const host = mount()
+    const guest = mount()
+    try {
+      act(() => host.result.current.joinRoom('PULLIDTWICE', 'host'))
+      act(() => guest.result.current.joinRoom('PULLIDTWICE', 'guest'))
+      act(() => fill(host.result.current.actions))
+      expect(guest.result.current.route.pulls).toEqual(host.result.current.route.pulls)
+
+      const holdsPackA = (route: Route) => route.pulls.findIndex((pull) => keysOf(pull.clones).join() === keysOf(packA).join())
+      const firstId = host.result.current.route.pulls[0].id
+
+      editApart(host, guest, () => {
+        act(() => host.result.current.actions.movePull(0, 1))
+        act(() => guest.result.current.actions.movePull(0, 2))
+      })
+      expect(host.result.current.route.pulls).toHaveLength(4)
+      expect(keysOf(host.result.current.route.pulls[3].clones)).toEqual([])
+
+      // The last pull is A's empty copy: the pack goes there, and it is named from now on.
+      act(() => host.result.current.actions.toggleClones(3, packD))
+      const copyId = host.result.current.route.pulls[3].id
+      expect(guest.result.current.route.pulls[3].id).toBe(copyId)
+
+      // B, A, C, then the copy holding D. One peer moves A to the top, the other past C: each leaves a
+      // fresh copy, both above the copy holding D.
+      const at = holdsPackA(host.result.current.route)
+      expect(at).toBe(1)
+      editApart(host, guest, () => {
+        act(() => host.result.current.actions.movePull(at, -at))
+        act(() => guest.result.current.actions.movePull(at, 1))
+      })
+
+      const { pulls } = host.result.current.route
+      const named = (pack: typeof packA) => pulls.filter((pull) => keysOf(pull.clones).join() === keysOf(pack).join())
+      expect(named(packD).map((pull) => pull.id)).toEqual([copyId])
+      expect(named(packA).map((pull) => pull.id)).toEqual([firstId])
+      expect(new Set(pulls.map((pull) => pull.id)).size).toBe(pulls.length)
+      expect(guest.result.current.route.pulls).toEqual(pulls)
+    } finally {
+      host.unmount()
+      guest.unmount()
+      setVisibility('visible')
+      vi.useRealTimers()
+    }
+  })
+
+  it('is the same for every peer, and stays, for a pull stored without one', async () => {
+    const { host, guest } = await twoPeers('PULLIDBARE', fill)
+    const bare = bareDocInRoom()
+    try {
+      const stored = () => bare.doc.getMap('route').get('pulls') as Y.Array<Y.Map<unknown>> | undefined
+      await waitFor(() => expect(stored()?.length).toBe(3))
+
+      // What a tab of a version that writes no id leaves in the document.
+      const bareMap = new Y.Map<unknown>()
+      bareMap.set('color', 'abcdef')
+      bareMap.set('clones', new Y.Array<string>())
+      stored()!.insert(1, [bareMap])
+    } finally {
+      bare.close()
+    }
+    await waitFor(() => expect(host.result.current.route.pulls).toHaveLength(4))
+    await waitFor(() => expect(guest.result.current.route.pulls).toHaveLength(4))
+
+    const id = host.result.current.route.pulls[1].id
+    expect(typeof id === 'string' && id.length > 0).toBe(true)
+    expect(guest.result.current.route.pulls[1].id).toBe(id)
+
+    act(() => host.result.current.actions.movePull(1, 2))
+    expect(host.result.current.route.pulls[3].id).toBe(id)
+    await waitFor(() => expect(guest.result.current.route.pulls[3].id).toBe(id))
+    host.unmount()
+    guest.unmount()
   })
 })
 
@@ -3715,5 +3902,53 @@ describe('MDT text objects', () => {
       for (const key of [6, 7, 8, 9, 10]) expect(d.get(key)).toEqual(before.get(key))
       expect(d.get(edited)).not.toEqual(before.get(edited))
     }
+  })
+
+  runText('shows a guest the host’s texts in their style, before and after an edit adopts them', async () => {
+    const stylesOf = (objects: MdtObject[]) => objects.map((o) => (o.kind === 'note' ? o.style : undefined))
+    const host = mountText()
+    act(() => void host.result.current.actions.importRoute(texted))
+    const expected = stylesOf(host.result.current.route.objects)
+    expect(expected.filter(Boolean)).toHaveLength(2)
+    act(() => host.result.current.joinRoom('TEXTSTYLE', 'host'))
+    const guest = mountText()
+    act(() => guest.result.current.joinRoom('TEXTSTYLE', 'guest'))
+
+    await waitFor(() => expect(stylesOf(guest.result.current.route.objects)).toEqual(expected))
+    expect(guest.result.current.route.objects.every((o) => o.id == null)).toBe(true)
+
+    // The host's first edit puts every object into the document, style included.
+    act(() => void host.result.current.actions.addObject(aNote('adopt')))
+    await waitFor(() => expect(guest.result.current.route.objects).toHaveLength(expected.length + 1))
+    expect(guest.result.current.route.objects.every((o) => o.id != null)).toBe(true)
+    expect(stylesOf(guest.result.current.route.objects)).toEqual([...expected, undefined])
+
+    const text = guest.result.current.route.objects.find(isTextObject)!
+    act(() => guest.result.current.actions.updateObject(text.id!, { ...text, text: 'theirs' }))
+    await waitFor(() =>
+      expect(objectById(host.result.current.route, text.id!)).toMatchObject({ text: 'theirs', style: text.style }),
+    )
+    host.unmount()
+    guest.unmount()
+  })
+
+  runText('deletes an emptied text from what it exports, and brings it back with one undo', () => {
+    const { result } = mountText()
+    act(() => {
+      result.current.actions.importRoute(texted)
+      result.current.actions.addObject(aNote('adopt'))
+      result.current.actions.undo()
+    })
+    const text = result.current.route.objects.find(isTextObject)!
+    const exported = () => luaToObjects(routeToLua(result.current.route)).map((o) => (o as MdtNote).text)
+    const before = exported()
+    expect(before).toContain(text.text)
+
+    act(() => result.current.actions.updateObject(text.id!, { ...text, text: '' }))
+    expect(exported()).toEqual(before.filter((words) => words !== text.text))
+
+    act(() => result.current.actions.undo())
+    expect(exported()).toEqual(before)
+    expect(objectById(result.current.route, text.id!)).toEqual(text)
   })
 })
