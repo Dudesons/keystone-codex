@@ -28,8 +28,9 @@ import { useRouteDoc } from '../lib/mdt/useRouteDoc'
 import { PULL_OUTLINE_PADDING, convexHull, expandPolygon, toPixels, type Point } from '../lib/geometry'
 import { useI18n } from '../lib/i18n/context'
 import { parseFocus } from '../lib/tips'
-import { currentOf, withinRoute } from '../lib/pullSelection'
+import { currentOf } from '../lib/pullSelection'
 import type { CloneRef, Enemy } from '../lib/types'
+import { usePullSelection } from './usePullSelection'
 
 /**
  * A side panel folded into a drawer over the map: on its own side, at its docked width, and across
@@ -123,8 +124,6 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
   const [selectedPack, setSelectedPack] = useState<number | null>(null)
   const [hoveredNpc, setHoveredNpc] = useState<number | null>(null)
   const [focusNpc, setFocusNpc] = useState<number | null>(null)
-  /** The pulls last selected, in click order. Local, as the brush is: a peer selects their own. */
-  const [lastSelection, setSelection] = useState<number[]>([0])
   const [hoveredPull, setHoveredPull] = useState<number | null>(null)
 
   /** The mob the route tab's left column shows. Kept when the cursor leaves the map, so the
@@ -172,17 +171,13 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
     canRedo,
   } = useRouteDoc(slug, lookup.dungeon.mdtIndex)
 
-  /** What of it the route still has: a peer can delete a pull it names. The stored list keeps the
-      entries past the end, since a route just opened reaches the screen one render after the
-      selection naming its last pull is set. */
-  const selection = withinRoute(lastSelection, route.pulls.length)
+  const [selection, setSelection] = usePullSelection(route.pulls)
   /** The pull a mob clicked on the map goes to. */
   const currentPull = currentOf(selection)
 
   /** Joining or leaving a session can put another route on screen, where the other pulls selected
-      would be whichever ones sit at the same places. The one kept is the one on screen, which the
-      stored list may not end on once a peer has deleted a pull. */
-  const keepCurrentPull = useCallback(() => setSelection([currentPull]), [currentPull])
+      would be whichever ones sit at the same places. The one kept is the one on screen. */
+  const keepCurrentPull = useCallback(() => setSelection([currentPull]), [currentPull, setSelection])
 
   // `undefined` outside a session, the same guard `onCursorMove` uses below: a solo session
   // must publish nothing.
