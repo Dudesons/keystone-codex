@@ -35,6 +35,7 @@ import PullMenu, { type PullMenuAction } from './PullMenu'
 import RouteImportDialog, { type ImportRow } from './RouteImportDialog'
 import RouteExportDialog, { type ExportGroup } from './RouteExportDialog'
 import RouteSwitcher from './RouteSwitcher'
+import { useHeldPull } from './useHeldPull'
 
 /**
  * The forces readout is three elements deep — the running total, the percentage and the bar —
@@ -179,9 +180,13 @@ export default function RoutePanel({
   const [pasted, setPasted] = useState<{ rows: ImportRow[]; batch: boolean } | null>(null)
   /** The routes worth sharing of this dungeon's season, while the export list is open. */
   const [exportGroups, setExportGroups] = useState<ExportGroup[] | null>(null)
-  const [expanded, setExpanded] = useState<number | null>(null)
-  /** The pull being dragged, and the row it would land on. Both null when nothing is dragging. */
-  const [dragFrom, setDragFrom] = useState<number | null>(null)
+  /** The pull whose briefing is open, if any: one at a time. */
+  const [expanded, setExpanded] = useHeldPull(route.pulls)
+  /**
+   * The pull being dragged, and the row it would land on. Both null when nothing is dragging. The pull
+   * is followed through a peer's edits; the row stays, being whichever is under the pointer.
+   */
+  const [dragFrom, setDragFrom] = useHeldPull(route.pulls)
   const [dropOver, setDropOver] = useState<number | null>(null)
   /** The pull whose menu is open, if any: one at a time. */
   const [menuFor, setMenuFor] = useState<number | null>(null)
@@ -632,6 +637,12 @@ export default function RoutePanel({
                 data-drop-target={isDropTarget ? 'true' : undefined}
                 onDragStart={(e) => {
                   setDragFrom(i)
+                  // Firefox ends a drag in silence once its row has left the page (its bug 460801), which
+                  // leaves the row it was over here.
+                  setDropOver(null)
+                  // Heard on the row itself, not through React: a browser ends a drag on the element it
+                  // started from, and a peer's deletion may have taken the list's last rows off the page.
+                  e.currentTarget.addEventListener('dragend', endDrag, { once: true })
                   // Firefox refuses to start a drag without payload, and `effectAllowed`
                   // is what makes the cursor say "move" rather than "copy".
                   e.dataTransfer?.setData?.('text/plain', String(i))
@@ -653,7 +664,6 @@ export default function RoutePanel({
                   }
                   endDrag()
                 }}
-                onDragEnd={endDrag}
                 onContextMenu={(e) => {
                   // As in MDT, a right-click on the row opens its menu, in place of the browser's.
                   e.preventDefault()

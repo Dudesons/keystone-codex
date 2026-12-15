@@ -221,7 +221,8 @@ A dungeon's **Route** tab lets you:
   mob's on its card and on the map, a pull's total in its row — is the one MDT shows at that
   level. The level belongs to the route, as MDT's `difficulty`: a session shares it, and an
   export carries it;
-- unfold a pull's **briefing**: its mobs, what to interrupt there, and their traps;
+- unfold a pull's **briefing**: its mobs, what to interrupt there, and their traps. It stays on that
+  pull when somebody else in the session edits the list, and closes if they delete it;
 - hover a mob on the map to read its entry and its worth in a column beside the map, without
   leaving the tab; right-click a mob to hold that entry in place while you compare another;
 - **draw on the map**, and read back what an imported route drew;

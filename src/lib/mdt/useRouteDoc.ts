@@ -491,6 +491,7 @@ export interface RouteActions {
    */
   addPull(at?: number): void
   removePull(index: number): void
+  /** Moves a pull `delta` rows down the list. Does nothing when it, or where it would go, is outside the list. */
   movePull(index: number, delta: number): void
   /**
    * Merges pull `from` into pull `into`: `into` takes `from`'s clones and keeps its own colour, and
@@ -1006,7 +1007,7 @@ export function useRouteDoc(slug: string, mdtIndex: number) {
       movePull: (index, delta) =>
         withPulls((pulls) => {
           const target = index + delta
-          if (target < 0 || target >= pulls.length) return
+          if (index < 0 || index >= pulls.length || target < 0 || target >= pulls.length) return
           const moved = pulls.get(index)
           const clones = (moved.get('clones') as Y.Array<string>).toArray()
           const color = moved.get('color') as string

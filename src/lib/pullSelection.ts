@@ -81,6 +81,20 @@ export function followPulls(selection: number[], before: Pull[], after: Pull[]):
   return nearestFirst.flatMap(({ id }) => placeOf.get(id) ?? []).slice(0, 1)
 }
 
+/**
+ * Where pull `index` of the pulls `before` is among the pulls `after`, or null once it is gone: deleted,
+ * merged into another, or left behind with its route.
+ *
+ * Only the empty pull shown for a document that holds none has no id. The first pull the document gets
+ * takes its place.
+ */
+export function followPull(index: number, before: Pull[], after: Pull[]): number | null {
+  const { id } = before[index]
+  if (id === undefined) return index
+  const place = after.findIndex((pull) => pull.id === id)
+  return place < 0 ? null : place
+}
+
 /** How far a pull moves up the list once the selected pulls above it are gone. */
 const selectedAbove = (selection: number[], index: number) => selection.filter((i) => i < index).length
 
