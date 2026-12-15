@@ -1,5 +1,5 @@
-// ABOUTME: Tests reading a preset's drawn objects and rebuilding that table, against two real
-// ABOUTME: in-game exports: one carrying five notes, one carrying freehand strokes and two arrows.
+// ABOUTME: Tests reading a preset's drawn objects and rebuilding that table, against three real
+// ABOUTME: in-game exports: five notes; freehand strokes and two arrows; MDT's text objects.
 
 import fs from 'node:fs'
 import path from 'node:path'
@@ -14,7 +14,8 @@ import {
   objectsToLua,
   translateObject,
 } from './objects'
-import type { MdtNote, MdtStroke } from './objects'
+import type { MdtNote, MdtObject, MdtStroke } from './objects'
+import { encodeCbor } from './cbor'
 import type { LuaTable, LuaValue } from './cbor'
 
 /** A second, local copy of `objects.ts`'s module-private helper — see the file's own note on why. */
@@ -29,6 +30,59 @@ const run = raw ? it : it.skip
 const drawings = path.join(__dirname, '__fixtures__', 'real-export-strokes.txt')
 const drawn = fs.existsSync(drawings) ? fs.readFileSync(drawings, 'utf8').trim() : ''
 const runDrawn = drawn ? it : it.skip
+
+/** The export carrying MDT text objects: see `__fixtures__/README.md`. */
+const textExport = path.join(__dirname, '__fixtures__', 'real-export-text.txt')
+const texted = fs.existsSync(textExport) ? fs.readFileSync(textExport, 'utf8').trim() : ''
+const runText = texted ? it : it.skip
+
+/**
+ * The text fixture, decoded afresh for each test, and its three notes of interest: the styled
+ * text, the text left in MDT's default style, and the plain note. Each is told apart by its own
+ * entry, never by its position, so a re-export in another order still finds them.
+ */
+function textFixture() {
+  const source = decodeMdtString(texted).table
+  const raw = asTable(source.get('objects'))!
+  const objects = luaToObjects(source)
+  const entryOf = (o: MdtObject) => asTable(raw.get(o.from!))!
+  const dOf = (o: MdtObject) => asTable(entryOf(o).get('d'))!
+  const notes = objects.filter((o): o is MdtNote => o.kind === 'note')
+  const isText = (n: MdtNote) => entryOf(n).get('tx') === true
+  const styled = notes.find((n) => isText(n) && dOf(n).get(9) === true)!
+  const plainText = notes.find((n) => isText(n) && dOf(n).get(9) !== true)!
+  const plainNote = notes.find((n) => !isText(n))!
+  return { source, raw, objects, entryOf, dOf, styled, plainText, plainNote }
+}
+
+describe('real-export-text.txt — what the text tests rest on', () => {
+  runText('holds a styled text, a text in the default style and a plain note', () => {
+    const { styled, plainText, plainNote } = textFixture()
+    expect(styled, 'a text object with a background').toBeDefined()
+    expect(plainText, 'a text object with no background').toBeDefined()
+    expect(plainNote, 'a note with no tx').toBeDefined()
+  })
+
+  runText('styles its styled text in every field but the rotation', () => {
+    const { styled, plainText, dOf } = textFixture()
+    const d = dOf(styled)
+    expect(d.get(6)).not.toBe('ffffff')
+    expect(d.get(7)).not.toBe(12)
+    expect(['CENTER', 'RIGHT']).toContain(d.get(8))
+    expect(d.get(9)).toBe(true)
+    // Both texts are upright: MDT stores no angle for them. The encoder's tests add one.
+    expect(d.has(10)).toBe(false)
+    expect(dOf(plainText).has(10)).toBe(false)
+  })
+
+  runText('numbers its objects 1..n, as MDT writes them', () => {
+    // The encoder's tests find an edited entry at its own key in the output. That holds because
+    // nothing before it is deleted and MDT writes this table as a sequence.
+    const { raw } = textFixture()
+    const keys = [...raw.keys()]
+    expect(keys).toEqual(keys.map((_, i) => i + 1))
+  })
+})
 
 describe('luaToObjects — notes, from a real export', () => {
   const notes = () =>
@@ -201,6 +255,20 @@ describe('objectsToLua — what it refuses to touch', () => {
   it('is empty for a preset with no objects at all', () => {
     expect(objectsToLua(undefined, []).size).toBe(0)
     expect(objectsToLua(new Map(), []).size).toBe(0)
+  })
+
+  runDrawn('builds a note from nothing when the entry it claims was read as a stroke', () => {
+    // The model should never produce this. If it ever does, a stroke's `l` must not leak into a
+    // note: the copy is only for an entry read as a note.
+    const source = preset()
+    const objects = luaToObjects(source)
+    const stroke = objects.find((o) => o.kind === 'stroke')!
+    const impostor: MdtNote = { kind: 'note', at: toPixels(300, -250), sublevel: 1, text: 'odd', from: stroke.from }
+
+    const out = objectsToLua(source, objects.map((o) => (o === stroke ? impostor : o)))
+    const entry = asTable(out.get(stroke.from!))!
+    expect([...entry.keys()].sort()).toEqual(['d', 'n'])
+    expect([...asTable(entry.get('d'))!.keys()]).toEqual([1, 2, 3, 4, 5])
   })
 
   it('copies a key it cannot interpret straight through', () => {
@@ -523,5 +591,142 @@ describe('objectsToLua — a moved object', () => {
       return l?.get(1) === first.x.toFixed(1) && l?.get(2) === first.y.toFixed(1)
     })!
     expect(asTable(entry.get('t'))!.get(1)).toBeCloseTo(arrowAngle(arrow.points), 9)
+  })
+})
+
+describe('objectsToLua — an edited MDT text object, from a real export', () => {
+  const toHex = (bytes: Uint8Array) => Buffer.from(bytes).toString('hex')
+  // Ten of MDT's units right and five down, as in `a moved object` above.
+  const by = toPixels(10, -5)
+
+  /** The output entry an edited object lands in: its own key, since nothing before it is deleted. */
+  const emittedAt = (out: LuaTable, o: MdtObject) => asTable(out.get(o.from!))!
+
+  runText('keeps a moved text object’s flags and style, and moves only its position', () => {
+    const { source, objects, entryOf, styled } = textFixture()
+    const before = entryOf(styled)
+    const beforeD = asTable(before.get('d'))!
+    const moved = translateObject(styled, by)
+
+    const out = objectsToLua(source, objects.map((o) => (o === styled ? moved : o)))
+    const entry = emittedAt(out, styled)
+    const d = asTable(entry.get('d'))!
+
+    expect(entry).not.toBe(before)
+    expect(entry.get('tx')).toBe(true)
+    expect(entry.get('n')).toBe(true)
+    // No key gained, none lost, none reordered: the entry's and its `d`'s.
+    expect([...entry.keys()]).toEqual([...before.keys()])
+    expect([...d.keys()]).toEqual([...beforeD.keys()])
+    expect(d.get(1)).toBeCloseTo((beforeD.get(1) as number) + 10, 6)
+    expect(d.get(2)).toBeCloseTo((beforeD.get(2) as number) - 5, 6)
+    for (const [key, value] of beforeD) if (key !== 1 && key !== 2) expect(d.get(key)).toBe(value)
+  })
+
+  runText('writes every field it did not move as MDT’s own bytes', () => {
+    // Put the two moved numbers back, on a copy, and the entry must encode to the bytes of the one
+    // MDT wrote. The comparison rebuilds nothing from the model, so it is not our encoder checked
+    // against itself: `codec.test.ts` already proves `encodeCbor` reproduces the fixture's bytes.
+    const { source, objects, entryOf, styled } = textFixture()
+    const before = entryOf(styled)
+    const beforeD = asTable(before.get('d'))!
+    const out = objectsToLua(source, objects.map((o) => (o === styled ? translateObject(styled, by) : o)))
+    const entry = emittedAt(out, styled)
+
+    const restored = new Map(entry).set('d', new Map(asTable(entry.get('d'))!).set(1, beforeD.get(1)!).set(2, beforeD.get(2)!))
+    expect(toHex(encodeCbor(restored))).toBe(toHex(encodeCbor(before)))
+  })
+
+  runText('keeps a rewritten text object’s style, and rewrites only its text', () => {
+    const { source, objects, entryOf, styled } = textFixture()
+    const before = entryOf(styled)
+    // An inline colour and an icon tag are characters of the text, and go out as they are.
+    const text = '|cff00ff00rewritten|r {skull}'
+    const rewritten = { ...styled, text }
+
+    const out = objectsToLua(source, objects.map((o) => (o === styled ? rewritten : o)))
+    const entry = emittedAt(out, styled)
+    const d = asTable(entry.get('d'))!
+    const beforeD = asTable(before.get('d'))!
+    expect(d.get(5)).toBe(text)
+    // A rewrite also sends the position through `toPixels` and back, which can change the last bit
+    // of a coordinate. The position is not what this test is about, so it is checked to within that
+    // and put back with the text: the bytes then compare what the copy kept, and a renewed fixture
+    // cannot fail them over a rounding.
+    expect(d.get(1)).toBeCloseTo(beforeD.get(1) as number, 6)
+    expect(d.get(2)).toBeCloseTo(beforeD.get(2) as number, 6)
+
+    const restored = new Map(entry).set(
+      'd',
+      new Map(d).set(1, beforeD.get(1)!).set(2, beforeD.get(2)!).set(5, beforeD.get(5)!),
+    )
+    expect(toHex(encodeCbor(restored))).toBe(toHex(encodeCbor(before)))
+  })
+
+  runText('adds nothing to a moved text in the default style', () => {
+    const { source, objects, entryOf, plainText } = textFixture()
+    const before = entryOf(plainText)
+    const out = objectsToLua(source, objects.map((o) => (o === plainText ? translateObject(plainText, by) : o)))
+    const entry = emittedAt(out, plainText)
+
+    expect(entry.get('tx')).toBe(true)
+    expect([...entry.keys()]).toEqual([...before.keys()])
+    expect([...asTable(entry.get('d'))!.keys()]).toEqual([...asTable(before.get('d'))!.keys()])
+  })
+
+  runText.each([
+    ['with a background', 'styled', undefined],
+    ['with a null where the background would be', 'plainText', null],
+    ['with no key where the background would be', 'plainText', undefined],
+  ] as const)('keeps the rotation of a moved text %s', (_, pick, hole) => {
+    // No export of ours holds a rotated text, and the fixture's texts are upright, so the angle is
+    // added here, where MDT stores it: `d[10]`, in whole degrees (`Modules/PresetText.lua:45-50`).
+    // A text with no background has no `d[9]`. How the game writes that hole is not known for a
+    // note's `d`; in `real-export-batch.txt` it writes a hole in a route's `objects` table as an
+    // explicit null (four times), so both shapes are tried: a null at `d[9]`, and no key at all.
+    const fixture = textFixture()
+    const text = fixture[pick]
+    const before = fixture.entryOf(text)
+    const beforeD = fixture.dOf(text)
+    if (hole === null) beforeD.set(9, null)
+    beforeD.set(10, 30)
+
+    const out = objectsToLua(fixture.source, fixture.objects.map((o) => (o === text ? translateObject(text, by) : o)))
+    const d = asTable(emittedAt(out, text).get('d'))!
+    expect(emittedAt(out, text)).not.toBe(before)
+    expect(d.get(10)).toBe(30)
+    expect([...d.keys()]).toEqual([...beforeD.keys()])
+  })
+
+  runText('keeps a moved plain note a plain note', () => {
+    const { source, objects, entryOf, plainNote } = textFixture()
+    const before = entryOf(plainNote)
+    const out = objectsToLua(source, objects.map((o) => (o === plainNote ? translateObject(plainNote, by) : o)))
+    const entry = emittedAt(out, plainNote)
+
+    expect(entry.has('tx')).toBe(false)
+    expect([...entry.keys()]).toEqual([...before.keys()])
+    expect([...asTable(entry.get('d'))!.keys()]).toEqual([...asTable(before.get('d'))!.keys()])
+  })
+
+  runText('hands back every entry it did not edit by reference', () => {
+    const { source, raw, objects, styled } = textFixture()
+    const out = objectsToLua(source, objects.map((o) => (o === styled ? translateObject(styled, by) : o)))
+    const emitted = [...out.values()]
+    for (const o of objects) if (o !== styled) expect(emitted).toContain(raw.get(o.from!))
+  })
+
+  runText('leaves the source table as it was', () => {
+    // `route.source` is read again on every export: a copy written through to it would change what
+    // the next export compares against.
+    const { source, raw, objects, styled, plainText } = textFixture()
+    const snapshot = toHex(encodeCbor(raw))
+    objectsToLua(
+      source,
+      objects.map((o) =>
+        o === styled ? translateObject(styled, by) : o === plainText ? { ...plainText, text: 'rewritten' } : o,
+      ),
+    )
+    expect(toHex(encodeCbor(raw))).toBe(snapshot)
   })
 })
