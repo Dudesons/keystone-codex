@@ -12,6 +12,7 @@ import {
   blipRadius,
   fitTransform,
   focusTransform,
+  pinchTransform,
   toContainerPoint,
   toMapPoint,
   zoomAt,
@@ -57,6 +58,10 @@ describe('fitTransform', () => {
   })
 })
 
+/** A container the whole map fits at 0.5, above `MIN_SCALE`, and a phone's, which it fits at 0.195. */
+const LARGE = { width: MAP_WIDTH / 2, height: MAP_HEIGHT / 2 }
+const PHONE = { width: 375, height: 494 }
+
 describe('zoomAt', () => {
   const start: Transform = { scale: 1, tx: 120, ty: -40 }
 
@@ -64,7 +69,7 @@ describe('zoomAt', () => {
     // This is the whole contract: whatever is under the cursor stays under the cursor.
     const pivot = { x: 500, y: 300 }
     const before = toMap(start, pivot)
-    const after = toMap(zoomAt(start, WHEEL_STEP, pivot), pivot)
+    const after = toMap(zoomAt(start, WHEEL_STEP, pivot, LARGE), pivot)
     expect(after.x).toBeCloseTo(before.x, 9)
     expect(after.y).toBeCloseTo(before.y, 9)
   })
@@ -72,35 +77,84 @@ describe('zoomAt', () => {
   it('pins the pivot when zooming out too', () => {
     const pivot = { x: 40, y: 900 }
     const before = toMap(start, pivot)
-    const after = toMap(zoomAt(start, 1 / BUTTON_STEP, pivot), pivot)
+    const after = toMap(zoomAt(start, 1 / BUTTON_STEP, pivot, LARGE), pivot)
     expect(after.x).toBeCloseTo(before.x, 9)
     expect(after.y).toBeCloseTo(before.y, 9)
   })
 
   it('multiplies the scale by the factor', () => {
-    expect(zoomAt(start, 2, { x: 0, y: 0 }).scale).toBeCloseTo(2, 9)
+    expect(zoomAt(start, 2, { x: 0, y: 0 }, LARGE).scale).toBeCloseTo(2, 9)
   })
 
   it('comes back where it started after zooming in then out', () => {
     const pivot = { x: 333, y: 222 }
-    const round = zoomAt(zoomAt(start, WHEEL_STEP, pivot), 1 / WHEEL_STEP, pivot)
+    const round = zoomAt(zoomAt(start, WHEEL_STEP, pivot, LARGE), 1 / WHEEL_STEP, pivot, LARGE)
     expect(round.scale).toBeCloseTo(start.scale, 9)
     expect(round.tx).toBeCloseTo(start.tx, 9)
     expect(round.ty).toBeCloseTo(start.ty, 9)
   })
 
   it('clamps the scale at both ends', () => {
-    expect(zoomAt({ ...start, scale: MAX_SCALE }, 4, { x: 0, y: 0 }).scale).toBe(MAX_SCALE)
-    expect(zoomAt({ ...start, scale: MIN_SCALE }, 0.1, { x: 0, y: 0 }).scale).toBe(MIN_SCALE)
+    expect(zoomAt({ ...start, scale: MAX_SCALE }, 4, { x: 0, y: 0 }, LARGE).scale).toBe(MAX_SCALE)
+    expect(zoomAt({ ...start, scale: MIN_SCALE }, 0.1, { x: 0, y: 0 }, LARGE).scale).toBe(MIN_SCALE)
+  })
+
+  it('zooms out to the whole map where that is smaller than the lowest scale, and no further', () => {
+    const whole = fitTransform(PHONE)
+    expect(whole.scale).toBeLessThan(MIN_SCALE)
+    const pivot = { x: PHONE.width / 2, y: PHONE.height / 2 }
+    expect(zoomAt({ ...start, scale: MIN_SCALE }, 0.1, pivot, PHONE).scale).toBeCloseTo(whole.scale, 9)
+    // From the whole map, zooming out leaves it where it is: it must never come closer.
+    expect(zoomAt(whole, 1 / BUTTON_STEP, pivot, PHONE)).toEqual(whole)
   })
 
   it('does not drift the view once the clamp bites', () => {
     // The translation is derived from the clamped scale, not from the requested factor.
     // Otherwise holding the wheel at max zoom would slide the map sideways for free.
     const pinned: Transform = { scale: MAX_SCALE, tx: 77, ty: -13 }
-    const after = zoomAt(pinned, 3, { x: 500, y: 300 })
+    const after = zoomAt(pinned, 3, { x: 500, y: 300 }, LARGE)
     expect(after.tx).toBeCloseTo(pinned.tx, 9)
     expect(after.ty).toBeCloseTo(pinned.ty, 9)
+  })
+})
+
+describe('pinchTransform', () => {
+  const start: Transform = { scale: 1, tx: 120, ty: -40 }
+  const from: [Point, Point] = [{ x: 100, y: 200 }, { x: 200, y: 200 }]
+
+  it('zooms by as much as the fingers move apart', () => {
+    expect(pinchTransform(start, from, [{ x: 50, y: 200 }, { x: 250, y: 200 }], LARGE).scale).toBeCloseTo(2, 9)
+    expect(pinchTransform(start, from, [{ x: 110, y: 200 }, { x: 190, y: 200 }], LARGE).scale).toBeCloseTo(0.8, 9)
+  })
+
+  it('keeps under the middle of the fingers what was there, wherever they go', () => {
+    const to: [Point, Point] = [{ x: 300, y: 100 }, { x: 500, y: 350 }]
+    const after = toMap(pinchTransform(start, from, to, LARGE), { x: 400, y: 225 })
+    const before = toMap(start, { x: 150, y: 200 })
+    expect(after.x).toBeCloseTo(before.x, 9)
+    expect(after.y).toBeCloseTo(before.y, 9)
+  })
+
+  it('carries the map without zooming it when the fingers keep their distance', () => {
+    const to: [Point, Point] = [{ x: 130, y: 180 }, { x: 230, y: 180 }]
+    expect(pinchTransform(start, from, to, LARGE)).toEqual({ scale: 1, tx: 150, ty: -60 })
+  })
+
+  it('stops at both limits, and still keeps the middle in place there', () => {
+    const apart: [Point, Point] = [{ x: -5000, y: 200 }, { x: 5300, y: 200 }]
+    const zoomed = pinchTransform(start, from, apart, LARGE)
+    expect(zoomed.scale).toBe(MAX_SCALE)
+    expect(toMap(zoomed, { x: 150, y: 200 }).x).toBeCloseTo(toMap(start, { x: 150, y: 200 }).x, 9)
+
+    const together: [Point, Point] = [{ x: 149, y: 200 }, { x: 151, y: 200 }]
+    expect(pinchTransform(start, from, together, PHONE).scale).toBeCloseTo(fitTransform(PHONE).scale, 9)
+  })
+
+  it('survives two fingers reported at one point', () => {
+    const one: [Point, Point] = [{ x: 150, y: 200 }, { x: 150, y: 200 }]
+    for (const [a, b] of [[one, from], [from, one], [one, one]]) {
+      expect(Object.values(pinchTransform(start, a, b, LARGE)).every(Number.isFinite)).toBe(true)
+    }
   })
 })
 

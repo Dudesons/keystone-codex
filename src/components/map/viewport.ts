@@ -12,6 +12,7 @@
 import type { Rank } from '../../lib/content'
 import { MAP_HEIGHT, MAP_WIDTH, type Point } from '../../lib/geometry'
 
+/** The lowest scale, except in a container the whole map fits only below it: see `zoomAt`. */
 export const MIN_SCALE = 0.4
 export const MAX_SCALE = 6
 
@@ -84,15 +85,39 @@ export function focusTransform(points: Point[], size: Size, padding = FOCUS_PADD
  * The pivot stays put under the cursor: that is the whole point, and it is why the
  * translation has to move too. Scale is clamped, and when the clamp bites the translation
  * must not move either — hence deriving `k` from the clamped scale rather than from `factor`.
+ *
+ * `size` is the container's: the map zooms out to the whole of it, which a small container fits
+ * below `MIN_SCALE`. Held at `MIN_SCALE` there, zooming out of the fitted map would bring it closer.
  */
-export function zoomAt(current: Transform, factor: number, pivot: Point): Transform {
-  const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, current.scale * factor))
+export function zoomAt(current: Transform, factor: number, pivot: Point, size: Size): Transform {
+  const lowest = Math.min(MIN_SCALE, fitTransform(size).scale)
+  const scale = Math.min(MAX_SCALE, Math.max(lowest, current.scale * factor))
   const k = scale / current.scale
   return {
     scale,
     tx: pivot.x - (pivot.x - current.tx) * k,
     ty: pivot.y - (pivot.y - current.ty) * k,
   }
+}
+
+/**
+ * The map under two fingers that went from `from` to `to`, in container pixels, since it was at `start`.
+ *
+ * It zooms by as much as they moved apart, and what was under the middle of both is still there. The
+ * browser can report two fingers on one pixel, hence the floor under their distance.
+ */
+export function pinchTransform(
+  start: Transform,
+  from: [Point, Point],
+  to: [Point, Point],
+  size: Size,
+): Transform {
+  const apart = ([a, b]: [Point, Point]) => Math.max(1, Math.hypot(a.x - b.x, a.y - b.y))
+  const middle = ([a, b]: [Point, Point]): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })
+  const was = middle(from)
+  const is = middle(to)
+  const zoomed = zoomAt(start, apart(to) / apart(from), was, size)
+  return { ...zoomed, tx: zoomed.tx + is.x - was.x, ty: zoomed.ty + is.y - was.y }
 }
 
 /**

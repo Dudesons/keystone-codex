@@ -1,7 +1,7 @@
 // ABOUTME: The drawing gesture over the map: press, move, release, in map pixels.
 // ABOUTME: Deliberately a hit target — mounted only while a tool needs one, and it stops the pan.
 
-import { useRef } from 'react'
+import { useImperativeHandle, useRef, type Ref } from 'react'
 import type { Point } from '../../lib/geometry'
 import { toMapPoint, type Transform } from './viewport'
 
@@ -12,11 +12,20 @@ import { toMapPoint, type Transform } from './viewport'
  */
 const MIN_SAMPLE_DISTANCE = 6
 
+export interface DrawSurfaceHandle {
+  /**
+   * Drops the stroke in flight, if any: the map takes its finger when a second one lands to zoom. Asked for, since
+   * `lostpointercapture` tells the surface only at that finger's next move, and never if it has not moved yet.
+   */
+  abandon(): void
+}
+
 export default function DrawSurface({
   transform,
   mode,
   onProgress,
   onCommit,
+  ref,
 }: {
   transform: Transform
   /** 'point' reports one position on release; 'line' reports two; 'freehand' reports many. */
@@ -25,9 +34,21 @@ export default function DrawSurface({
   onProgress?: (points: Point[]) => void
   /** Fires once on release, with the whole gesture. */
   onCommit: (points: Point[]) => void
+  ref?: Ref<DrawSurfaceHandle>
 }) {
   /** The gesture in flight. Null between gestures, which is also how a cancel is remembered. */
   const gesture = useRef<{ points: Point[]; last: Point } | null>(null)
+
+  /**
+   * Commits nothing: the pointer was taken away mid-stroke, and guessing what the hand meant is worse
+   * than losing it.
+   */
+  const abandon = () => {
+    if (!gesture.current) return
+    gesture.current = null
+    onProgress?.([])
+  }
+  useImperativeHandle(ref, () => ({ abandon }))
 
   const at = (e: React.PointerEvent): { map: Point; container: Point } => {
     const rect = e.currentTarget.getBoundingClientRect()
@@ -47,7 +68,8 @@ export default function DrawSurface({
         if (e.button !== 0) return
         // The container above owns panning and takes pointer capture past 4px of movement. Stopping
         // here is what keeps a stroke from becoming a pan — and it is why drag-to-pan is gone while
-        // a tool is active. Escape drops the tool, which is the way back.
+        // a tool is active. Escape drops the tool, which is the way back. Two fingers still carry the
+        // map: the container takes the second one before this surface hears it.
         e.stopPropagation()
         // Unlike the container, this surface captures from the first press rather than after some
         // travel: it exists only while a tool is active, so there is no click it would otherwise
@@ -90,11 +112,8 @@ export default function DrawSurface({
         onCommit(g.points)
       }}
       onPointerCancel={(e) => {
-        // A cancelled gesture commits nothing: the browser took the pointer away mid-stroke, and
-        // guessing what the hand meant is worse than losing it.
         e.currentTarget.releasePointerCapture?.(e.pointerId)
-        gesture.current = null
-        onProgress?.([])
+        abandon()
       }}
     />
   )

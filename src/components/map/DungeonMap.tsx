@@ -1,7 +1,7 @@
 // ABOUTME: The interactive map: pan and zoom, mob blips, pack and pull outlines, legend.
 // ABOUTME: Rendering only; the pan, zoom and layout arithmetic lives in viewport.ts.
 
-import type { ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CloneRef, Enemy, Pack } from '../../lib/types'
 import {
@@ -20,7 +20,7 @@ import { isTextObject, MDT_STROKE_DEFAULTS, type MdtNote, type MdtObject, type M
 import type { Markers } from '../../lib/mdt/markers'
 import MobStats from '../codex/MobStats'
 import MapImage from '../MapImage'
-import DrawSurface from './DrawSurface'
+import DrawSurface, { type DrawSurfaceHandle } from './DrawSurface'
 import CarriedPull from './CarriedPull'
 import MarkerGlyph from './MarkerGlyph'
 import NoteLayer from './NoteLayer'
@@ -29,6 +29,7 @@ import PeerCursors from './PeerCursors'
 import PoiLayer, { PoiTooltip } from './PoiLayer'
 import PullNumber from './PullNumber'
 import TextLayer from './TextLayer'
+import { usePinch } from './usePinch'
 import { usePullDrag } from './usePullDrag'
 import {
   BUTTON_STEP,
@@ -189,9 +190,10 @@ export default function DungeonMap({
    * has learnt the code wants the map bare.
    *
    * It sits top-right, which nothing else claims — both tooltips and the relay notice sit along
-   * the top-left and centre, and the zoom cluster along the bottom-right.
+   * the top-left and centre, and the zoom cluster along the bottom-right, where it stops.
    */
-  const showLegend = legendChoice ?? (wideEnough && tallEnough)
+  const legendOpensItself = wideEnough && tallEnough
+  const showLegend = legendChoice ?? legendOpensItself
   /**
    * Pip kinds the reader has switched off from the legend.
    *
@@ -222,7 +224,19 @@ export default function DungeonMap({
     onHoverClone?.(null)
   }
 
-  const drag = useRef<{ x: number; y: number; tx: number; ty: number; moved: boolean } | null>(null)
+  const drag = useRef<{ pointerId: number; x: number; y: number; tx: number; ty: number; moved: boolean } | null>(null)
+  /**
+   * The map as the last event left it, which React may not have drawn yet: a finger can land between a move and
+   * its render, and what it starts from must count that move.
+   */
+  const latest = useRef(transform)
+  const moveMap = useCallback((next: (current: Transform) => Transform) => {
+    latest.current = next(latest.current)
+    setTransform(latest.current)
+  }, [])
+  const pinch = usePinch(latest, moveMap)
+  const drawSurface = useRef<DrawSurfaceHandle>(null)
+  const legendButton = useRef<HTMLButtonElement>(null)
   const pullDrag = usePullDrag(
     pullShapes ?? NO_PULLS,
     transform,
@@ -254,8 +268,8 @@ export default function DungeonMap({
     const el = containerRef.current
     if (!el) return
     const size = { width: el.clientWidth, height: el.clientHeight }
-    setTransform(focusTransform(focusRef.current?.points ?? [], size))
-  }, [])
+    moveMap(() => focusTransform(focusRef.current?.points ?? [], size))
+  }, [moveMap])
 
   /**
    * Two effects rather than one, because they answer different questions. The first is "does the
@@ -291,20 +305,55 @@ export default function DungeonMap({
     const el = containerRef.current
     if (!el) return
     const onWheel = (e: WheelEvent) => {
+      // Its wheel scrolls it, where the map is too low for all of it.
+      if (onSolidLegend(e)) return
       e.preventDefault()
       const rect = el.getBoundingClientRect()
       const pivot = { x: e.clientX - rect.left, y: e.clientY - rect.top }
       const factor = e.deltaY < 0 ? WHEEL_STEP : 1 / WHEEL_STEP
-      setTransform((t) => zoomAt(t, factor, pivot))
+      const size = { width: el.clientWidth, height: el.clientHeight }
+      moveMap((t) => zoomAt(t, factor, pivot, size))
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
-  }, [])
+  }, [moveMap])
+
+  const onPointerDownCapture = (e: React.PointerEvent<HTMLElement>) => {
+    pullDrag.begin(e)
+    // A finger on the legend scrolls it, and makes no pair with one on the map.
+    if (onSolidLegend(e)) return
+    const isPinch = pinch.press(e, () => {
+      // Under *Select*, a first finger that does not pan the map is on an object, which it may be carrying. A
+      // pull's number answers for itself: a second finger ends the wait on one, and calls off one in hand, which
+      // then takes both fingers.
+      if (!drag.current && onMoveObject) return false
+      return !pullDrag.press(e)
+    })
+    if (!isPinch) return
+    drawSurface.current?.abandon()
+    e.stopPropagation()
+  }
+
+  const onPointerMoveCapture = (e: React.PointerEvent<HTMLElement>) => {
+    // Nothing else hears them, the peers' cursor included: it would jump from one finger to the other.
+    if (pinch.move(e)) e.stopPropagation()
+  }
+
+  const onPointerLiftCapture = (e: React.PointerEvent<HTMLElement>) => {
+    const left = pinch.lift(e)
+    if (!left) return
+    const { tx, ty } = latest.current
+    // Already a drag: the finger has been moving the map all along, so it has no threshold to cross.
+    drag.current = { ...left, tx, ty, moved: true }
+  }
 
   const onPointerDown = (e: React.PointerEvent<HTMLElement>) => {
     if (pullDrag.press(e)) return
     if (e.button !== 0) return
-    drag.current = { x: e.clientX, y: e.clientY, tx: transform.tx, ty: transform.ty, moved: false }
+    // Beside another finger on the map that holds something, a pan would move what it holds from under it.
+    if (pinch.crowded()) return
+    const { tx, ty } = latest.current
+    drag.current = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, tx, ty, moved: false }
     setPanning(true)
   }
 
@@ -318,7 +367,7 @@ export default function DungeonMap({
 
     if (pullDrag.move(e)) return
     const d = drag.current
-    if (!d) return
+    if (d?.pointerId !== e.pointerId) return
     const dx = e.clientX - d.x
     const dy = e.clientY - d.y
     if (!d.moved && Math.hypot(dx, dy) > 4) {
@@ -329,11 +378,12 @@ export default function DungeonMap({
       // it keeps the pan alive outside the map, and stops it from landing as a click.
       ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
     }
-    if (d.moved) setTransform((t) => ({ ...t, tx: d.tx + dx, ty: d.ty + dy }))
+    if (d.moved) moveMap((t) => ({ ...t, tx: d.tx + dx, ty: d.ty + dy }))
   }
 
   const endDrag = (e: React.PointerEvent) => {
     ;(e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId)
+    if (drag.current?.pointerId !== e.pointerId) return
     drag.current = null
     setPanning(false)
   }
@@ -385,11 +435,14 @@ export default function DungeonMap({
   return (
     <div
       ref={containerRef}
-      className="map-surface relative h-full w-full overflow-hidden bg-ink-950"
+      className="map-surface relative isolate h-full w-full overflow-hidden bg-ink-950"
       data-panning={panning}
       data-carrying={carried !== null}
       data-map-viewport
-      onPointerDownCapture={pullDrag.begin}
+      onPointerDownCapture={onPointerDownCapture}
+      onPointerMoveCapture={onPointerMoveCapture}
+      onPointerUpCapture={onPointerLiftCapture}
+      onPointerCancelCapture={onPointerLiftCapture}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -621,6 +674,7 @@ export default function DungeonMap({
           meant for the zoom, fit and legend buttons that come after it. */}
       {drawing && (
         <DrawSurface
+          ref={drawSurface}
           transform={transform}
           mode={drawing.mode}
           onProgress={drawing.onProgress}
@@ -632,19 +686,33 @@ export default function DungeonMap({
         transform={transform}
         onFit={fit}
         legendOpen={showLegend}
+        legendButton={legendButton}
         onToggleLegend={() => setLegendChoice(!showLegend)}
         onZoom={(dir) =>
-          setTransform((t) => {
+          moveMap((t) => {
             const el = containerRef.current
             if (!el) return t
             // The buttons zoom on the middle of the view, where the wheel zooms on the cursor.
-            const pivot = { x: el.clientWidth / 2, y: el.clientHeight / 2 }
-            return zoomAt(t, dir > 0 ? BUTTON_STEP : 1 / BUTTON_STEP, pivot)
+            const size = { width: el.clientWidth, height: el.clientHeight }
+            const pivot = { x: size.width / 2, y: size.height / 2 }
+            return zoomAt(t, dir > 0 ? BUTTON_STEP : 1 / BUTTON_STEP, pivot, size)
           })
         }
       />
 
-      {showLegend && <Legend hidden={hiddenPips} onToggle={togglePip} version={lookup.dungeon.mdtVersion} />}
+      {showLegend && (
+        <Legend
+          hidden={hiddenPips}
+          onToggle={togglePip}
+          version={lookup.dungeon.mdtVersion}
+          askedFor={!legendOpensItself}
+          onClose={() => {
+            setLegendChoice(false)
+            // The button that had the focus goes with the legend.
+            legendButton.current?.focus()
+          }}
+        />
+      )}
       {hoverClone && !suppressCloneTooltip && (
         <CloneTooltip slug={slug} lookup={lookup} cloneKeyStr={hoverClone} />
       )}
@@ -845,17 +913,23 @@ function Blip({
   )
 }
 
+/** Whether an event is for the legend where it takes the pointer: see `Legend`. */
+const onSolidLegend = (e: { target: EventTarget | null }) =>
+  (e.target as Element).closest('[data-map-legend="solid"]') !== null
+
 function MapHud({
   transform,
   onFit,
   onZoom,
   legendOpen,
+  legendButton,
   onToggleLegend,
 }: {
   transform: Transform
   onFit: () => void
   onZoom: (dir: number) => void
   legendOpen: boolean
+  legendButton: Ref<HTMLButtonElement>
   onToggleLegend: () => void
 }) {
   const { t, formatPercent } = useI18n()
@@ -867,6 +941,7 @@ function MapHud({
         {formatPercent(transform.scale * 100)}
       </span>
       <button
+        ref={legendButton}
         className={`${btn} w-auto px-2 text-xs ${legendOpen ? 'border-gold-500 text-gold-400' : ''}`}
         // Said as well as coloured: whether the legend is open depends on the window too.
         aria-pressed={legendOpen}
@@ -891,12 +966,30 @@ function Legend({
   hidden,
   onToggle,
   version,
+  askedFor,
+  onClose,
 }: {
   hidden: ReadonlySet<string>
   onToggle: (name: string) => void
   version: string
+  /** The window is too small for it to open by itself: the reader asked for it, and it covers most of the map. */
+  askedFor: boolean
+  onClose: () => void
 }) {
   const { t } = useI18n()
+  const scroller = useRef<HTMLDivElement>(null)
+  /** Measured rather than worked out from the window: how tall the legend is depends on the language. */
+  const [scrolls, setScrolls] = useState(false)
+  useLayoutEffect(() => {
+    const el = scroller.current
+    if (!el) return
+    const measure = () => setScrolls(el.scrollHeight > el.clientHeight)
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  const solid = askedFor || scrolls
   // `name` is the pip's own key, the same one the blip tags its `data-badge` with.
   const rows: [name: string, color: string, glyph: string, label: string][] = [
     ['kick', '#d64550', 'K', t('legend.kick')],
@@ -926,73 +1019,95 @@ function Legend({
     // otherwise stop answering the cursor. The pip rows opt back in individually with `pointer-events-auto`, so
     // the map still hears a click through everything here that is only explanation — which is
     // why the credit below is text and not a link, and why nothing else in here is clickable.
-    <div className="pointer-events-none absolute top-3 right-3 w-60 rounded border border-ink-700 bg-ink-900/95 p-3 text-xs shadow-lg">
-      <div className="mb-1.5 text-[10px] font-bold tracking-widest text-ink-400">{t('legend.pips')}</div>
-      {rows.map(([name, color, glyph, label]) => {
-        const off = hidden.has(name)
-        return (
-          <button
-            key={name}
-            type="button"
-            aria-pressed={!off}
-            // Named explicitly: read from its contents the name comes out as the glyph welded to
-            // the label — "KSpell to interrupt (from MDT)" — which is the label with noise in
-            // front of it. The glyph is there to be matched against the map by eye.
-            aria-label={label}
-            onClick={() => onToggle(name)}
-            // Opacity rather than a strikethrough or a swatch change: what a switched-off row
-            // has to look like is the map without it, and the map's own pips are what fade.
-            className={`pointer-events-auto mb-1 flex w-full items-center gap-2 rounded text-left transition hover:bg-ink-800 ${
-              off ? 'opacity-40' : ''
-            }`}
-          >
-            <span
-              className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[9px] font-bold text-ink-950"
-              style={{ background: color }}
+    //
+    // Solid, it keeps its presses instead: a finger has to scroll it without panning the map, and a tap
+    // on its words must not open the card of a mob hidden beneath. The notes' pins come later in the page and
+    // would lie over it, hence the `z-10`, which the map's `isolate` keeps from the panels around it.
+    //
+    // It stops short of the zoom cluster: 12 px above it and below the cluster, the cluster's 32, and 8 between.
+    <div
+      className={`${solid ? 'z-10' : 'pointer-events-none'} absolute top-3 right-3 flex max-h-[calc(100%-4rem)] w-60 flex-col rounded border border-ink-700 bg-ink-900/95 text-xs shadow-lg`}
+      data-map-legend={solid ? 'solid' : 'open'}
+      onPointerDown={solid ? (e) => e.stopPropagation() : undefined}
+    >
+      {solid && (
+        <button
+          type="button"
+          aria-label={t('common.close')}
+          onClick={onClose}
+          className="absolute top-1 right-1 h-8 w-8 rounded bg-ink-900 text-base text-ink-300 transition hover:text-gold-400"
+        >
+          ×
+        </button>
+      )}
+      <div ref={scroller} className="thin-scroll min-h-0 overflow-y-auto overscroll-contain p-3">
+        <div className="mb-1.5 text-[10px] font-bold tracking-widest text-ink-400">{t('legend.pips')}</div>
+        {rows.map(([name, color, glyph, label]) => {
+          const off = hidden.has(name)
+          return (
+            <button
+              key={name}
+              type="button"
+              aria-pressed={!off}
+              // Named explicitly: read from its contents the name comes out as the glyph welded to
+              // the label — "KSpell to interrupt (from MDT)" — which is the label with noise in
+              // front of it. The glyph is there to be matched against the map by eye.
+              aria-label={label}
+              onClick={() => onToggle(name)}
+              // Opacity rather than a strikethrough or a swatch change: what a switched-off row
+              // has to look like is the map without it, and the map's own pips are what fade.
+              className={`pointer-events-auto mb-1 flex w-full items-center gap-2 rounded text-left transition hover:bg-ink-800 ${
+                off ? 'opacity-40' : ''
+              }`}
             >
-              {glyph}
+              <span
+                className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[9px] font-bold text-ink-950"
+                style={{ background: color }}
+              >
+                {glyph}
+              </span>
+              <span className="text-ink-300">{label}</span>
+            </button>
+          )
+        })}
+        <div className="mt-2.5 mb-1.5 text-[10px] font-bold tracking-widest text-ink-400">
+          {t('legend.ring')}
+        </div>
+        {ringRows.map(([color, label]) => (
+          <div key={label} className="mb-1 flex items-center gap-2">
+            <span
+              className="h-4 w-4 shrink-0 rounded-full border-[3px] bg-ink-850"
+              style={{ borderColor: color }}
+            />
+            <span className="text-ink-300">{label}</span>
+          </div>
+        ))}
+
+        <div className="mt-2.5 mb-1.5 text-[10px] font-bold tracking-widest text-ink-400">
+          {t('legend.blip')}
+        </div>
+        {blipRows.map(([size, label]) => (
+          <div key={label} className="mb-1 flex items-center gap-2">
+            <span className="flex h-4 w-4 shrink-0 items-center justify-center">
+              <span
+                className="shrink-0 rounded-full bg-ink-600"
+                style={{ width: size, height: size }}
+              />
             </span>
             <span className="text-ink-300">{label}</span>
-          </button>
-        )
-      })}
-      <div className="mt-2.5 mb-1.5 text-[10px] font-bold tracking-widest text-ink-400">
-        {t('legend.ring')}
-      </div>
-      {ringRows.map(([color, label]) => (
-        <div key={label} className="mb-1 flex items-center gap-2">
-          <span
-            className="h-4 w-4 shrink-0 rounded-full border-[3px] bg-ink-850"
-            style={{ borderColor: color }}
-          />
-          <span className="text-ink-300">{label}</span>
-        </div>
-      ))}
+          </div>
+        ))}
 
-      <div className="mt-2.5 mb-1.5 text-[10px] font-bold tracking-widest text-ink-400">
-        {t('legend.blip')}
-      </div>
-      {blipRows.map(([size, label]) => (
-        <div key={label} className="mb-1 flex items-center gap-2">
-          <span className="flex h-4 w-4 shrink-0 items-center justify-center">
-            <span
-              className="shrink-0 rounded-full bg-ink-600"
-              style={{ width: size, height: size }}
-            />
-          </span>
-          <span className="text-ink-300">{label}</span>
+        {/* The credit the codex and route tabs have nowhere else to put: both fill the viewport,
+            so `SiteFooter` only reaches the home and briefing pages. Text and no link, because
+            the panel is transparent to the pointer and a link here could not be clicked. */}
+        <div className="mt-2.5 mb-1 text-[10px] font-bold tracking-widest text-ink-400">
+          {t('credits.sources')}
         </div>
-      ))}
-
-      {/* The credit the codex and route tabs have nowhere else to put: both fill the viewport,
-          so `SiteFooter` only reaches the home and briefing pages. Text and no link, because
-          the panel is transparent to the pointer and a link here could not be clicked. */}
-      <div className="mt-2.5 mb-1 text-[10px] font-bold tracking-widest text-ink-400">
-        {t('credits.sources')}
+        <p className="text-[10px] leading-snug text-ink-500">
+          {t('credits.mdt', { version })} {t('credits.blizzardShort')}
+        </p>
       </div>
-      <p className="text-[10px] leading-snug text-ink-500">
-        {t('credits.mdt', { version })} {t('credits.blizzardShort')}
-      </p>
     </div>
   )
 }
