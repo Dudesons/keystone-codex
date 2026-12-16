@@ -86,3 +86,12 @@ export const formatHealth = (locale: Locale, value: number): string => {
     maximumFractionDigits: digits,
   }).format(rounded)
 }
+
+/**
+ * An ability's damage, from a thousand up: three significant digits, as many as the estimate is worth, and the
+ * suffix our cards are written with, `820k` and `1.28M`, in either language.
+ */
+export const formatDamage = (locale: Locale, value: number): string => {
+  const rounded = Number(value.toPrecision(3))
+  return rounded >= 1e6 ? `${formatNumber(locale, rounded / 1e6)}M` : `${formatNumber(locale, rounded / 1e3)}k`
+}

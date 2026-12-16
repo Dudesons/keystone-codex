@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import type { HighlightMob } from '../../lib/highlights'
 import { portraitUrl } from '../../lib/data'
 import SpellChip from './SpellChip'
+import TrapText from './TrapText'
 
 export default function BossStrip({ slug, bosses }: { slug: string; bosses: HighlightMob[] }) {
   if (!bosses.length) return null
@@ -33,11 +34,12 @@ export default function BossStrip({ slug, bosses }: { slug: string; bosses: High
             </h3>
           </div>
 
-          {/* Authored markdown, already inline-rendered by the derivation. */}
           {boss.trapHtml && (
-            <p
+            <TrapText
+              slug={slug}
+              npcId={boss.npcId}
+              html={boss.trapHtml}
               className="mt-2 text-xs leading-relaxed text-ink-400"
-              dangerouslySetInnerHTML={{ __html: boss.trapHtml }}
             />
           )}
 

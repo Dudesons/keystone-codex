@@ -229,8 +229,11 @@ A dungeon's **Route** tab lets you:
 - pick the **key level**, +1 to +35, in the dungeon's header, which the Codex tab shows too
   (+10 until you pick one, or the imported route's own level): every health on the page — a
   mob's on its card and on the map, a pull's total in its row — is the one MDT shows at that
-  level. The level belongs to the route, as MDT's `difficulty`: a session shares it, and an
-  export carries it;
+  level. The damage its card and its trap quote follows it too, before armour and defensives; MDT
+  shows none, and Wowhead gives a Mythic 0's. A shield or a healing absorb stays as Wowhead gives it,
+  and `?` stands for a figure Wowhead does not have. The level belongs to the route, as MDT's
+  `difficulty`: a session shares it, and an export carries it. A dungeon's briefing page has no route,
+  and gives its traps' damage at +10;
 - unfold a pull's **briefing**: its mobs, what to interrupt there, and their traps. It stays on that
   pull when somebody else in the session edits the list, and closes if they delete it;
 - hover a mob on the map to read its entry and its worth in a column beside the map, without

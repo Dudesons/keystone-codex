@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react'
 import type { DungeonLookup } from '../../lib/data'
 import { cloneKey, dungeonName, getNpcLabel } from '../../lib/data'
 import { getMobContent, inlineMarkdown } from '../../lib/content'
+import { writtenAtLevel } from '../../lib/damage'
 import { pullHealth } from '../../lib/health'
 import { frontalList, getIndicators, kickList } from '../../lib/indicators'
 import { useKeyLevel } from '../../lib/keyLevel'
@@ -871,6 +872,7 @@ function PullMobLine({
   onHover: () => void
 }) {
   const { t, locale } = useI18n()
+  const level = useKeyLevel()
   const ind = getIndicators(slug, enemy, locale)
   const kicks = kickList(slug, enemy, locale)
   // Only frontals reach the briefing. `dodge` and `soak` stay in the codex: `dodge` is used
@@ -904,7 +906,7 @@ function PullMobLine({
       )}
       {trap && (
         <div className="text-[11px] text-threat-lethal">
-          ⚠ <span dangerouslySetInnerHTML={{ __html: inlineMarkdown(trap) }} />
+          ⚠ <span dangerouslySetInnerHTML={{ __html: writtenAtLevel(inlineMarkdown(trap), enemy, level, locale) }} />
         </div>
       )}
     </div>

@@ -6,7 +6,7 @@ npcId: 134388
 
 spells:
   - id: 263958
-    note: "La victime ne peut plus rien faire du tout pendant qu'elle s'étouffe pour 29k par seconde. 0,5 M de points de vie — détruire ou incapaciter le nœud est ce qui la libère."
+    note: "La victime ne peut plus rien faire du tout pendant qu'elle s'étouffe pour 29k par seconde. 0,5 million de points de vie — détruire ou incapaciter le nœud est ce qui la libère."
 
 trap: "Un demi-million de points de vie contre vingt secondes d'un joueur qui ne fait rien. Le casser tout de suite — il ne se libère pas tout seul."
 ---

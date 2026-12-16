@@ -13,7 +13,7 @@ spells:
     # Channeled · Unlimited range
     tag: dodge
     prio: 1
-    note: "Prevents all external healing on the Avatar. Not a threat to the group — it is why the boss cannot be damaged down conventionally. 4.3M health each."
+    note: "Prevents all external healing on the Avatar. Not a threat to the group — it is why the boss cannot be damaged down conventionally. 4.3 million health each."
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "It channels into the Avatar, not at the group. Nothing it does hurts anyone — killing it is about the boss's health bar, not the party's."

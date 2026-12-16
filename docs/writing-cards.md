@@ -86,6 +86,19 @@ hold.** Three failures to recognise, all of which happened here:
 | **An unscaled tooltip** (`10 Physical`, `55`, a damage value in a radius field) | Describe the behaviour and the duration. **Quote no figure.** Record it in the dungeon's note. |
 | **Method and MDT disagree** | Follow MDT, because the badges come from MDT — and name the disagreement in the prose. Record it in the dungeon's note. |
 
+### How a figure is written
+
+**Write the Mythic 0 figure, as Wowhead gives it, with `k` or `M`**: `387k`, `2.7M`. The page scales
+it to the key level the reader picked, in a trap, a note and the prose alike. So in a card, those two
+letters mean damage and nothing else:
+
+- **Health goes in words**, `0.6 million health`, which nothing scales.
+- **An absorb is recognised**, and stays as it is, because the mob's own spells hold that figure. Quote it
+  on that mob's card, not on another's.
+- **A total you worked out is fine**, `roughly 580k if it runs`: it grows as its parts do. So is another
+  mob's figure, a boss's included, to about 4%.
+- **A dungeon's `summary:` and plan quote none**: nothing scales them.
+
 ## What a tip is for
 
 **Tips are for what a card cannot say.** A `tips:` entry carries a sentence, a YouTube video or

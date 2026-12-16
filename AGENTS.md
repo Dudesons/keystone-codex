@@ -226,8 +226,9 @@ exports Mythic Dungeon Tools (MDT) strings — collaboratively, over Y.js throug
   card read it there, never `enemy.isBoss`. MDT's own numbers keep MDT's flag whatever a card
   ranks the mob, so they match what MDT shows: `typicalScore` (`src/lib/contribution.ts`) leaves
   MDT's bosses out of a dungeon's median, and `enemyHealth` (`src/lib/health.ts`) applies
-  Tyrannical to them. The mobs that differ are `isBoss` in MDT and `rank: miniboss` on their card:
-  they are shown as minibosses, and their health matches MDT's.
+  Tyrannical to them. `damageMultiplier` (`src/lib/damage.ts`) reads that flag too: MDT shows no
+  damage, but a mob's has to follow the same Tyrannical as its health. The mobs that differ are
+  `isBoss` in MDT and `rank: miniboss` on their card: they are shown as minibosses, and their health matches MDT's.
 - **Nothing is hardcoded for one expansion.** Changing season means appending it to `SEASONS`
   in `scripts/config.mjs`, pointing `CURRENT_SEASON` at it, then running `npm run data`. The next
   season is published early by pointing `PREVIEW_SEASON` at it.

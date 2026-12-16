@@ -209,7 +209,7 @@ moved between the two is what the cards written during the preview have to catch
   argued *from* its 21.6M health that a spell-less NPC could not be scenery, and MDT corrected
   the figure to 235,746, so the card's conclusion had to go with the number. **Sweep it
   mechanically rather than by eye** — cards write health as `0.4 million health` /
-  `0,4 million de points de vie` / `8.4M health`, so grep `health|points de vie` in every card
+  `0,4 million de points de vie`, so grep `health|points de vie` in every card
   whose mob the report names, and compare. Watch for two kinds of false positive: most matches
   are percentage *mechanics* ("5% of maximum health"), and a card often quotes a **different**
   mob's health when it links to one. Also note the same npcId can carry different health in
@@ -317,6 +317,10 @@ moved between the two is what the cards written during the preview have to catch
   expected values are worked out by hand from MDT's formula, starting from a mob's `health`. After
   a health change the first of them fails on a test that says so; re-derive each value by hand
   from the new base, never by copying what the module prints, or the test only agrees with itself.
+
+- **The damage multipliers are not MDT's, so no report names a change to them.** MDT shows no damage:
+  `FORTIFIED` and `TYRANNICAL` in `src/lib/damage.ts` come from the game, and the curve they multiply is
+  `health.ts`'s. When a patch or a season changes an affix, check both there.
 
 ## Commit granularity
 

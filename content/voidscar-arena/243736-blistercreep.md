@@ -12,7 +12,7 @@ spells:
     # Instant · 100 yd range
     tag: dodge
     prio: 1
-    note: "Charges to the target and explodes for 136k within 4 yd. The radius is small and the mob has 0.7M health."
+    note: "Charges to the target and explodes for 136k within 4 yd. The radius is small and the mob has 0.7 million health."
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap:

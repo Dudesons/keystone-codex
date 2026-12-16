@@ -115,6 +115,7 @@ export const en = {
   'mob.ccApplicable': 'APPLICABLE CC',
   'mob.ccImmune': 'Immune to every CC listed by MDT.',
   'mob.ccUnknown': 'MDT has no CC data for this dungeon.',
+  'mob.damageLevel': 'Damage at +{n}, before armour and defensives',
   'mob.unknownSpell': 'Spell {id}',
   'mob.untranslated': 'Not translated yet',
 

@@ -93,6 +93,20 @@ pas.** Trois erreurs à reconnaître, toutes commises ici :
 | **Un tooltip non mis à l'échelle** (`10 Physical`, `55`, une valeur de dégâts dans un champ de rayon) | Décrivez le comportement et la durée. **Ne citez aucun chiffre.** Consignez-le dans la note du donjon. |
 | **Method et MDT se contredisent** | Suivez MDT, parce que les badges viennent de MDT — et nommez la contradiction dans la prose. Consignez-la dans la note du donjon. |
 
+### Comment s'écrit un chiffre
+
+**Écrivez le chiffre du Mythique 0, tel que Wowhead le donne, avec `k` ou `M`** : `387k`, `2,7M`. La page
+le met au niveau de clé que le lecteur a choisi, dans un piège, une note comme dans la prose. Dans une
+fiche, ces deux lettres veulent donc dire « dégâts », et rien d'autre :
+
+- **Les points de vie s'écrivent en toutes lettres**, `0,6 million de points de vie`, et rien ne les
+  change.
+- **Une absorption est reconnue**, et reste telle quelle, parce que les sorts du mob portent ce chiffre.
+  Citez-la sur la fiche de ce mob, pas sur celle d'un autre.
+- **Un total que vous avez calculé convient**, `environ 580k si ça court` : il grandit comme ses parties.
+  Le chiffre d'un autre mob aussi, même celui d'un boss, à 4 % près.
+- **Le `summary:` et le plan d'un donjon n'en citent aucun** : rien ne les met au niveau choisi.
+
 ## À quoi sert une astuce
 
 **Les astuces servent à ce qu'une fiche ne peut pas dire.** Une entrée `tips:` porte une phrase,

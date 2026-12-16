@@ -25,4 +25,4 @@ le danger se pose. Ensuite, les **Vents du changement** poussent ces braises un 
 qui veut dire que le sol dégagé au moment où le groupe s'est installé ne le restera pas.
 
 **Souffle de feu rugissant** est le seul vrai test de dégâts ici : un frontal de quatre secondes
-qui coûte 1,2 million à qui reste dedans.
+qui coûte 1,2M à qui reste dedans.

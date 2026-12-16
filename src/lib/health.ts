@@ -17,6 +17,12 @@ const SCALING_NORMAL = 1.07
 const SCALING_EXTRA = 1.1
 const EXTRA_SCALING_LEVEL = 11
 
+/** What a Mythic 0's number grows by at `level`, `affix` being what Fortified or Tyrannical adds to it. */
+export const keyScaling = (level: number, affix: number): number =>
+  affix *
+  SCALING_NORMAL ** Math.min(level - 1, EXTRA_SCALING_LEVEL - 2) *
+  SCALING_EXTRA ** Math.max(0, level - EXTRA_SCALING_LEVEL + 1)
+
 /**
  * `MDT:CalculateEnemyHealth`'s multiplier (`MythicDungeonTools.lua:113-145`), transcribed:
  *
@@ -39,11 +45,7 @@ export function healthMultiplier(level: number, boss: boolean, ignoreFortified =
     if (!boss && !ignoreFortified) mult *= FORTIFIED
     if (boss) mult *= TYRANNICAL
   }
-  const scaling =
-    mult *
-    SCALING_NORMAL ** Math.min(level - 1, EXTRA_SCALING_LEVEL - 2) *
-    SCALING_EXTRA ** Math.max(0, level - EXTRA_SCALING_LEVEL + 1)
-  return Number(scaling.toFixed(2))
+  return Number(keyScaling(level, mult).toFixed(2))
 }
 
 /**

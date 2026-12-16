@@ -8,6 +8,7 @@ import { MemoryRouter } from 'react-router-dom'
 import BossStrip from './BossStrip'
 import { loadDungeon } from '../../lib/codex'
 import { getHighlights } from '../../lib/highlights'
+import { KeyLevelProvider } from '../../lib/keyLevel'
 import { renderEn } from '../../test/render'
 
 afterEach(cleanup)
@@ -58,6 +59,18 @@ describe('BossStrip', () => {
     const { container } = mount('kings-rest')
     const serpent = container.querySelector('[data-boss="135322"]')!
     expect(serpent.textContent).toContain('Control where the gold lands')
+  })
+
+  it('gives a trap’s damage at the level of the page, as a boss’s', () => {
+    const [ravi] = getHighlights(SLUG).bosses
+    const { container } = renderEn(
+      <KeyLevelProvider level={12}>
+        <BossStrip slug={SLUG} bosses={[{ ...ravi, trapHtml: 'Hits for 387k.' }]} />
+      </KeyLevelProvider>,
+      { wrapper: MemoryRouter },
+    )
+    // 387,000 × 1.15 × 1.07^9 × 1.1^2 = 990,030
+    expect(container.querySelector('[data-boss] p')!.textContent).toBe('Hits for 990k.')
   })
 
   // Kula the Butcher's Whirling Axe and Severing Axe are both prio: 1, tagged `dispel`, and

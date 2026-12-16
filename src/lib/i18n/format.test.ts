@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import { en } from './en'
 import { fr } from './fr'
-import { formatHealth, formatNumber, formatPercent, interpolate, pluralize, translate } from './format'
+import { formatDamage, formatHealth, formatNumber, formatPercent, interpolate, pluralize, translate } from './format'
 
 describe('interpolate', () => {
   it('substitutes named placeholders', () => {
@@ -98,6 +98,26 @@ describe('formatHealth', () => {
   it('names the unit in each language', () => {
     expect(translate(en, 'common.health', { n: '17.20M' })).toBe('17.20M HP')
     expect(translate(fr, 'common.health', { n: '17,20 M' })).toBe('17,20 M PV')
+  })
+})
+
+describe('formatDamage', () => {
+  it('keeps three digits, in thousands and then in millions', () => {
+    expect(formatDamage('en', 4_849)).toBe('4.85k')
+    expect(formatDamage('en', 52_948)).toBe('52.9k')
+    expect(formatDamage('en', 820_172)).toBe('820k')
+    expect(formatDamage('en', 1_283_748)).toBe('1.28M')
+    expect(formatDamage('en', 12_345_678)).toBe('12.3M')
+  })
+
+  it('moves to millions where the rounding does', () => {
+    expect(formatDamage('en', 999_499)).toBe('999k')
+    expect(formatDamage('en', 999_500)).toBe('1M')
+  })
+
+  it('writes the decimal comma in French, and the suffix our cards use', () => {
+    expect(formatDamage('fr', 1_283_748)).toBe('1,28M')
+    expect(formatDamage('fr', 820_172)).toBe('820k')
   })
 })
 

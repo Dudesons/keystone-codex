@@ -27,7 +27,7 @@ trap: "Killing it is not the end of it — Blaze of Glory runs for 15 seconds af
 Nine units at 7 forces each. Both of its abilities are unusual in the same way: **neither
 stops on its own, and neither is interrupted.**
 
-**Flaming Barrage** is a ten-second channel worth roughly 3.4 million on one target. MDT does
+**Flaming Barrage** is a ten-second channel worth roughly 3.4M on one target. MDT does
 not flag it interruptible, but the Flamelasher takes stuns, roots and every other CC in the
 list — so the answer is CC, not a kick. Method flags the same ability as one to *stop*, which
 is the same conclusion by another route.

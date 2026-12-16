@@ -13,7 +13,7 @@ spells:
     # Channeled (20 sec cast) · 100 yd range
     tag: dodge
     prio: 1
-    note: "The victim can take no action at all while suffocating for 29k a second. 0.5M health — destroying or incapacitating the knot is what frees them."
+    note: "The victim can take no action at all while suffocating for 29k a second. 0.5 million health — destroying or incapacitating the knot is what frees them."
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "Half a million health against twenty seconds of a player doing nothing. Break it immediately — it does not release on its own."

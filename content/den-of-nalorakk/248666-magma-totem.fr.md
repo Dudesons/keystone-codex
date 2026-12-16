@@ -6,7 +6,7 @@ npcId: 248666
 
 spells:
   - id: 1246825
-    note: "36k de Feu à tous les joueurs toutes les 0,3 s — environ 120k par seconde, sur tout le groupe, jusqu'à la mort du totem. Il a 0,6 M de points de vie. Tuez-le."
+    note: "36k de Feu à tous les joueurs toutes les 0,3 s — environ 120k par seconde, sur tout le groupe, jusqu'à la mort du totem. Il a 0,6 million de points de vie. Tuez-le."
 
 trap: "0,6 million de points de vie, et environ 120k par seconde à tout le groupe tant qu'il est debout. Rien dans le donjon ne rentabilise un global plus vite."
 ---

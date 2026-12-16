@@ -8,6 +8,7 @@ import { MemoryRouter } from 'react-router-dom'
 import TrapList from './TrapList'
 import { loadDungeon } from '../../lib/codex'
 import { getHighlights } from '../../lib/highlights'
+import { KeyLevelProvider } from '../../lib/keyLevel'
 import { renderEn } from '../../test/render'
 
 afterEach(cleanup)
@@ -47,6 +48,18 @@ describe('TrapList', () => {
   it('renders nothing at all when nothing is written', () => {
     const { container } = renderEn(<TrapList slug={SLUG} traps={[]} />, { wrapper: MemoryRouter })
     expect(container.querySelector('[data-trap]')).toBeNull()
+  })
+
+  it('gives a trap’s damage at the level of the page', () => {
+    const imp = traps.find((t) => t.npcId === UNLEASHED_IMP)!
+    const { container } = renderEn(
+      <KeyLevelProvider level={12}>
+        <TrapList slug={SLUG} traps={[{ ...imp, html: 'Hits for 387k.' }]} />
+      </KeyLevelProvider>,
+      { wrapper: MemoryRouter },
+    )
+    // 387,000 × 1.2 × 1.07^9 × 1.1^2 = 1,033,074
+    expect(container.querySelector('[data-trap] p')!.textContent).toBe('Hits for 1.03M.')
   })
 
   it('collapses every row by default', () => {

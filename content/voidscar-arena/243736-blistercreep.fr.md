@@ -6,7 +6,7 @@ npcId: 243736
 
 spells:
   - id: 1233264
-    note: "Charge sur la cible et explose pour 136k dans les 4 mètres. Le rayon est petit et le mob a 0,7 M de points de vie."
+    note: "Charge sur la cible et explose pour 136k dans les 4 mètres. Le rayon est petit et le mob a 0,7 million de points de vie."
 ---
 
 Douze unités à une force chacune, avec 0,7 million de points de vie et une charge suicide.

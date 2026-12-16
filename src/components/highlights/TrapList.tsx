@@ -4,6 +4,7 @@
 import { Link } from 'react-router-dom'
 import type { HighlightTrap } from '../../lib/highlights'
 import { ThreatBadge } from '../codex/Badges'
+import TrapText from './TrapText'
 
 export default function TrapList({ slug, traps }: { slug: string; traps: HighlightTrap[] }) {
   if (!traps.length) return null
@@ -26,10 +27,11 @@ export default function TrapList({ slug, traps }: { slug: string; traps: Highlig
             </Link>
             <ThreatBadge threat={trap.threat} />
           </summary>
-          {/* Authored markdown, already inline-rendered by the derivation. */}
-          <p
+          <TrapText
+            slug={slug}
+            npcId={trap.npcId}
+            html={trap.html}
             className="mt-0.5 pl-5 text-xs leading-relaxed text-ink-400"
-            dangerouslySetInnerHTML={{ __html: trap.html }}
           />
         </details>
       ))}

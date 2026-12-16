@@ -7,6 +7,7 @@ import { portraitUrl } from '../../lib/data'
 import { useI18n } from '../../lib/i18n/context'
 import { ThreatBadge } from '../codex/Badges'
 import SpellChip from './SpellChip'
+import TrapText from './TrapText'
 
 export default function MobTable({ slug, mobs }: { slug: string; mobs: HighlightMob[] }) {
   if (!mobs.length) return null
@@ -60,10 +61,11 @@ function MobRow({ slug, mob }: { slug: string; mob: HighlightMob }) {
               <span className="text-ink-500 transition-transform group-open:rotate-90">▸</span>
               <span className="text-xs font-semibold text-ink-100">{t('highlights.trap')}</span>
             </summary>
-            {/* Authored markdown, already inline-rendered by the derivation. */}
-            <p
+            <TrapText
+              slug={slug}
+              npcId={mob.npcId}
+              html={mob.trapHtml}
               className="mt-0.5 pl-5 text-xs leading-relaxed text-ink-400"
-              dangerouslySetInnerHTML={{ __html: mob.trapHtml }}
             />
           </details>
         )}
