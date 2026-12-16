@@ -1320,6 +1320,18 @@ describe('Traps in the briefing', () => {
     expect(traps.length, 'the opened briefing lists no trap').toBeGreaterThan(0)
     expect(traps.some((html) => html.includes('<strong>'))).toBe(true)
   })
+
+  it('gives their damage at the level of the page', () => {
+    const chieftain = lookup.enemyById.get(270_306)!
+    const clones = [{ enemyIdx: chieftain.mdtIdx, cloneIdx: chieftain.clones[0].mdtIdx }]
+    const { container } = mount(
+      { route: { ...emptyRoute(SLUG, MDT_INDEX), pulls: [{ color: nextColor(0), clones }] } },
+      (ui) => renderEn(<KeyLevelProvider level={12}>{ui}</KeyLevelProvider>),
+    )
+    fireEvent.click(screen.getAllByText('▸ Briefing')[0])
+    // Its trap quotes Dismember at 581k: 581,000 × 1.2 × 1.07^9 × 1.1^2 = 1,550,946
+    expect(container.querySelector('.text-threat-lethal')!.textContent).toContain('1.55M')
+  })
 })
 
 describe('sessionLink', () => {

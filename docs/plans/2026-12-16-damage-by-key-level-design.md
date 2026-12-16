@@ -66,6 +66,12 @@ preview, 17 rows show one.
 7. **Tyrannical follows MDT's `isBoss`**, as it does for health. The game gives 1.15 to a boss's adds too, which
    MDT does not flag: theirs read 4 % high. Telling them apart would take data MDT does not have.
 
+8. **The briefing page reads at +10 and says so.** It has no route, hence no level to pick, and +10 is already
+   what a health reads where no route gives one. Its traps then agree with the cards they link to, until the
+   reader picks another level there.
+9. **A dungeon's summary quotes no figure.** The home page and the briefing page both show it, and nothing can
+   scale it. One did, The Blinding Vale's "explodes for 291k", and loses its figure.
+
 ## Where
 
 - `src/lib/damage.ts`, pure: `damageMultiplier(level, boss)`; `writtenAtLevel(html, enemy, level, locale)` for
@@ -73,11 +79,10 @@ preview, 17 rows show one.
   `quotesDamage(text)` for the caption.
 - `formatDamage` in `src/lib/i18n/format.ts`.
 - `MobCard`: trap, notes, descriptions, prose, caption. `RoutePanel`: the traps of a pull's briefing. `BossStrip`,
-  `MobTable`, `TrapList`: the traps of the dungeon's briefing. All of them sit under the header's level.
+  `MobTable`, `TrapList`: the traps of the dungeon's briefing page, through one `TrapText`.
 
 ## Left out
 
-- **The home page's sentence** about The Blinding Vale, "explodes for 291k": no level is picked there.
 - **Tips**: none quotes a figure, and their words are about somebody's video.
 - **Health written in our prose**: it stays a Mythic 0's, as before, under a header that scales it.
 - **A point of the map**, such as an Iron Star: the damage is the players' to deal.
@@ -89,5 +94,5 @@ preview, 17 rows show one.
 - **Sweeps over the real data:** no figure a description or a card words as an absorb is scaled, and no card
   writes health with `M`.
 - **Component:** each place follows the level, and the caption appears only where a figure does.
-- **End to end:** pick another level in the header, and an ability's damage follows on the card and in the
-  briefing.
+- **End to end:** pick another level in the header, and an ability's damage follows on the card; the briefing page
+  gives it at +10.

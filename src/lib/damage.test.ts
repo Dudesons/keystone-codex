@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { loadEverything } from '../test/load'
-import { getMobContent, inlineMarkdown } from './content'
+import { getDungeonContent, getMobContent, inlineMarkdown } from './content'
 import { damageMultiplier, quotesDamage, tooltipAtLevel, writtenAtLevel } from './damage'
 import { dungeonList, getDungeon, getLookup, getSpell } from './data'
 import { LOCALES } from './i18n/locales'
@@ -190,6 +190,16 @@ describe('the real descriptions and cards', () => {
       }),
     )
     expect(scaled).toEqual([])
+  })
+
+  it('finds no figure in a dungeon’s own words, which no mob’s level scales', () => {
+    const quoting = dungeonList.flatMap(({ slug }) =>
+      LOCALES.filter((locale) => {
+        const plan = getDungeonContent(slug, locale)
+        return quotesDamage(plan?.summary) || quotesDamage(plan?.html)
+      }).map((locale) => `${slug} (${locale})`),
+    )
+    expect(quoting).toEqual([])
   })
 
   it('finds health written in words on every card, since `M` means damage', () => {

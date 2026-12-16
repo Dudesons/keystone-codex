@@ -12,7 +12,8 @@ import type { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import type { Enemy } from '../../lib/types'
 import { getMobContent, inlineMarkdown } from '../../lib/content'
-import { dungeonList, getDungeon, getLookup } from '../../lib/data'
+import { tooltipAtLevel } from '../../lib/damage'
+import { dungeonList, getDungeon, getLookup, getSpell } from '../../lib/data'
 import { en } from '../../lib/i18n/en'
 import { DEFAULT_LOCALE } from '../../lib/i18n/locales'
 import { KeyLevelProvider } from '../../lib/keyLevel'
@@ -31,6 +32,8 @@ const renderEn = (ui: ReactElement, options?: RenderOptions) =>
   renderEnBare(ui, { ...options, wrapper: MemoryRouter })
 const renderFr = (ui: ReactElement, options?: RenderOptions) =>
   renderFrBare(ui, { ...options, wrapper: MemoryRouter })
+
+const atLevel = (level: number, ui: ReactElement) => <KeyLevelProvider level={level}>{ui}</KeyLevelProvider>
 
 const SLUG = 'altar-of-fangs'
 const lookup = getLookup(SLUG)!
@@ -160,9 +163,10 @@ const asRendered = (markdown: string) => {
 
 describe('The trap', () => {
   // The trap sentence is judgement and gets rewritten as entries are revised, so these read
-  // the expected text out of the entry rather than hardcoding it.
+  // the expected text out of the entry rather than hardcoding it. They are read at +1, where a
+  // damage figure is the one written.
   it('puts the written trap up front', () => {
-    const { container } = renderEn(<MobCard slug={SLUG} enemy={chieftain} />)
+    const { container } = renderEn(atLevel(1, <MobCard slug={SLUG} enemy={chieftain} />))
     expect(screen.getByText('THE TRAP')).toBeDefined()
     const trap = getMobContent(SLUG, chieftain.id, 'en')!.trap!
     expect(trapText(container)).toBe(asRendered(trap))
@@ -172,7 +176,7 @@ describe('The trap', () => {
     cleanup()
     const french = getMobContent(SLUG, chieftain.id, 'fr')!.trap!
     expect(french).not.toBe(getMobContent(SLUG, chieftain.id, 'en')!.trap)
-    const { container } = renderFr(<MobCard slug={SLUG} enemy={chieftain} />)
+    const { container } = renderFr(atLevel(1, <MobCard slug={SLUG} enemy={chieftain} />))
     expect(screen.getByText('LE PIÈGE')).toBeDefined()
     expect(trapText(container)).toBe(asRendered(french))
   })
@@ -608,5 +612,72 @@ describe('Health', () => {
   it('writes it in the reader’s language', () => {
     renderFr(<MobCard slug={SLUG} enemy={chieftain} />)
     expect(screen.getByTestId('mob-health').textContent).toMatch(/^11,47\sM PV$/)
+  })
+})
+
+/*
+ * Ritual Chieftain is no boss, so ×2.206151 at +10 and ×2.669443 at +12 (damage.test.ts works both out).
+ * Its card quotes Dismember at 581k, and the 143k of healing that Blood Sacrifice absorbs.
+ */
+describe('Damage', () => {
+  const noteOf = (container: HTMLElement, id: number) => container.querySelector(`[data-spell="${id}"] p`)!.textContent
+  const DISMEMBER = 1_306_911
+
+  /** A spell no card annotates, so its row shows Wowhead's description, whose figure is a real one. */
+  const bare = pool.flatMap(({ slug, enemy }) =>
+    enemy.spells
+      .filter(({ id }) => !getMobContent(slug, enemy.id, 'en')?.spells?.find((s) => Number(s.id) === id)?.note)
+      .filter(({ id }) => /inflicting \d{5,} /.test(getSpell(id, 'en')?.description ?? ''))
+      .map(({ id }) => ({ slug, enemy, id })),
+  )[0]
+
+  it('gives a note’s damage at +10 when the page provides no level', () => {
+    const { container } = renderEn(<MobCard slug={SLUG} enemy={chieftain} />)
+    // 581,000 × 2.206151 = 1,281,774
+    expect(noteOf(container, DISMEMBER)).toContain('1.28M physical')
+  })
+
+  it('follows the level in the note, the trap and the prose, and leaves the absorb alone', () => {
+    const { container } = renderEn(atLevel(12, <MobCard slug={SLUG} enemy={chieftain} />))
+    // 581,000 × 2.669443 = 1,550,946
+    expect(noteOf(container, DISMEMBER)).toContain('1.55M physical')
+    for (const text of [trapText(container), container.querySelector('.prose-codex')!.innerHTML]) {
+      expect(text).toContain('1.55M')
+      expect(text).toContain('143k')
+      expect(text).not.toContain('581k')
+    }
+  })
+
+  it('follows it in a description no note replaces, in either language', () => {
+    expect(bare, 'every spell of the pool has a note').toBeDefined()
+    for (const [locale, render] of [['en', renderEn], ['fr', renderFr]] as const) {
+      const { container } = render(atLevel(12, <MobCard slug={bare.slug} enemy={bare.enemy} />))
+      const description = getSpell(bare.id, locale)!.description!
+      const shown = container.querySelector(`[data-spell="${bare.id}"] p`)!.textContent
+      expect(shown).toBe(tooltipAtLevel(description, bare.enemy, 12, locale))
+      expect(shown).not.toBe(description)
+      cleanup()
+    }
+  })
+
+  it('says what its figures are, in the reader’s language', () => {
+    renderEn(atLevel(12, <MobCard slug={SLUG} enemy={chieftain} />))
+    expect(screen.getByText('Damage at +12, before armour and defensives')).toBeTruthy()
+    cleanup()
+    renderFr(atLevel(12, <MobCard slug={SLUG} enemy={chieftain} />))
+    expect(screen.getByText('Dégâts en +12, avant armure et défensifs')).toBeTruthy()
+  })
+
+  it('says it for a figure only Wowhead’s description gives', () => {
+    renderEn(<MobCard slug="__fixtures__" enemy={{ ...unknown, spells: [{ id: bare.id }] }} />)
+    expect(screen.getByText(/^Damage at \+10/)).toBeTruthy()
+  })
+
+  it('says nothing on a card without a figure, nor on a compact one', () => {
+    renderEn(<MobCard slug="dungeon-without-content" enemy={unknown} />)
+    expect(screen.queryByText(/^Damage at/)).toBeNull()
+    cleanup()
+    renderEn(<MobCard slug={SLUG} enemy={chieftain} compact />)
+    expect(screen.queryByText(/^Damage at/)).toBeNull()
   })
 })

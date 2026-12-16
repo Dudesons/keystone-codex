@@ -116,6 +116,7 @@ export const fr: Dictionary = {
   'mob.ccApplicable': 'CC APPLICABLES',
   'mob.ccImmune': 'Immunisé à tous les CC listés par MDT.',
   'mob.ccUnknown': 'MDT n’a pas de données de CC pour ce donjon.',
+  'mob.damageLevel': 'Dégâts en +{n}, avant armure et défensifs',
   'mob.unknownSpell': 'Sort {id}',
   'mob.untranslated': 'Pas encore traduit',
 

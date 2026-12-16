@@ -8,6 +8,7 @@ import { MemoryRouter } from 'react-router-dom'
 import MobTable from './MobTable'
 import { loadDungeon } from '../../lib/codex'
 import { getHighlights } from '../../lib/highlights'
+import { KeyLevelProvider } from '../../lib/keyLevel'
 import { renderEn, renderFr } from '../../test/render'
 
 afterEach(cleanup)
@@ -113,6 +114,17 @@ describe('MobTable', () => {
     const chieftain = container.querySelector('[data-mob="270306"]')!
     const disclosure = chieftain.querySelector('details[data-trap]')!
     expect(disclosure.querySelector('strong')).not.toBeNull()
+  })
+
+  it('gives a trap’s damage at the level of the page', () => {
+    const { container } = renderEn(
+      <KeyLevelProvider level={12}>
+        <MobTable slug={SLUG} mobs={mobs} />
+      </KeyLevelProvider>,
+      { wrapper: MemoryRouter },
+    )
+    // Ritual Chieftain's trap quotes 581k: 581,000 × 1.2 × 1.07^9 × 1.1^2 = 1,550,946
+    expect(container.querySelector('[data-trap="270306"] p')!.textContent).toContain('1.55M')
   })
 
   it('shows no trap disclosure for a row whose mob has none written', () => {

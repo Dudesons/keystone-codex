@@ -14,18 +14,24 @@ import SiteFooter from '../components/SiteFooter'
 import { loadDungeon } from '../lib/codex'
 import { getLookup, isDungeon } from '../lib/data'
 import { getDungeonContent } from '../lib/content'
+import { quotesDamage } from '../lib/damage'
 import { getHighlights } from '../lib/highlights'
 import { useI18n } from '../lib/i18n/context'
+import { useKeyLevel } from '../lib/keyLevel'
 
 export default function HighlightsPage() {
   const { slug = '' } = useParams()
   const { t, locale } = useI18n()
+  const level = useKeyLevel()
   if (!isDungeon(slug)) return <UnknownDungeon />
   use(loadDungeon(slug, locale))
   const lookup = getLookup(slug)!
 
   const content = getDungeonContent(slug, locale)
   const highlights = getHighlights(slug, locale)
+  const givesDamage =
+    [...highlights.mobs, ...highlights.bosses].some((mob) => quotesDamage(mob.trapHtml)) ||
+    highlights.traps.some((trap) => quotesDamage(trap.html))
 
   return (
     <div className="flex h-full flex-col">
@@ -39,6 +45,9 @@ export default function HighlightsPage() {
             </p>
           )}
           <NoMobsYet dungeon={lookup.dungeon} />
+          {givesDamage && (
+            <p className="mb-3 text-[11px] text-ink-400">{t('mob.damageLevel', { n: level })}</p>
+          )}
           {highlights.mobs.length > 0 && (
             <section className="mb-10">
               <h2 className="mb-2 text-xs font-semibold tracking-[0.2em] text-gold-500">

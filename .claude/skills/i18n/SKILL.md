@@ -399,7 +399,8 @@ again, and the table's names in the new language come from it. Commit `text-icon
 that already worked — the switcher is in the header of the home and dungeon pages. Look at a
 health too (`formatHealth` in `format.ts`): it relies on `Intl` compact notation abbreviating the
 thousands, the millions and the billions, and a language that does not (German prints `972.977,0`,
-Korean and Chinese count in 만 and 억) needs its own handling.
+Korean and Chinese count in 만 and 억) needs its own handling. And give `UNSCALED`
+(`src/lib/damage.ts`) the language's words for "damage": a figure Wowhead does not have is found by them.
 
 What you do **not** touch: mob names, spell names, spell descriptions. Those arrive localized
 from the pipeline in step 4.

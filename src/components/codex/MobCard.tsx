@@ -5,6 +5,7 @@ import { useState } from 'react'
 import type { Enemy } from '../../lib/types'
 import { getLookup, getNpcLabel, getSpell, iconUrl, portraitUrl, wowheadUrl } from '../../lib/data'
 import { getMobContent, inlineMarkdown, isRole, type SpellNote, type SpellTag } from '../../lib/content'
+import { quotesDamage, tooltipAtLevel, writtenAtLevel } from '../../lib/damage'
 import { enemyHealth } from '../../lib/health'
 import { getIndicators } from '../../lib/indicators'
 import { useI18n } from '../../lib/i18n/context'
@@ -62,6 +63,11 @@ export default function MobCard({
     if (ta !== tb) return ta - tb
     return (na?.prio ?? 99) - (nb?.prio ?? 99)
   })
+
+  const givesDamage =
+    quotesDamage(content?.trap) ||
+    quotesDamage(content?.html) ||
+    spells.some(({ id }) => quotesDamage(notes.get(id)?.note || getSpell(id, locale)?.description))
 
   return (
     <article
@@ -146,7 +152,7 @@ export default function MobCard({
           </div>
           <p
             className="mt-0.5 text-sm text-ink-100"
-            dangerouslySetInnerHTML={{ __html: inlineMarkdown(content.trap) }}
+            dangerouslySetInnerHTML={{ __html: writtenAtLevel(inlineMarkdown(content.trap), enemy, level, locale) }}
           />
         </div>
       )}
@@ -168,9 +174,14 @@ export default function MobCard({
 
       {spells.length > 0 && (
         <div className="border-t border-ink-700">
+          {/* It speaks for the trap above and the prose below as well: their figures follow the same level. */}
+          {!compact && givesDamage && (
+            <p className="px-3 pt-2 text-[11px] text-ink-400">{t('mob.damageLevel', { n: level })}</p>
+          )}
           {spells.map((s) => (
             <SpellRow
               key={s.id}
+              enemy={enemy}
               spellId={s.id}
               dispel={s.dispel}
               interruptible={s.interruptible}
@@ -189,7 +200,7 @@ export default function MobCard({
               <BaseLanguageMark />
             </div>
           )}
-          <div className="prose-codex" dangerouslySetInnerHTML={{ __html: content.html }} />
+          <div className="prose-codex" dangerouslySetInnerHTML={{ __html: writtenAtLevel(content.html, enemy, level, locale) }} />
         </div>
       )}
 
@@ -218,6 +229,7 @@ function Pill({ color, children }: { color: string; children: React.ReactNode })
 }
 
 function SpellRow({
+  enemy,
   spellId,
   dispel,
   interruptible,
@@ -225,6 +237,7 @@ function SpellRow({
   noteInBaseLanguage,
   compact,
 }: {
+  enemy: Enemy
   spellId: number
   dispel?: string[]
   interruptible?: boolean
@@ -234,11 +247,12 @@ function SpellRow({
   compact: boolean
 }) {
   const { t, locale } = useI18n()
+  const level = useKeyLevel()
   const spell = getSpell(spellId, locale)
   const name = spell?.name ?? t('mob.unknownSpell', { id: spellId })
-  // Our note is authored markdown; Wowhead's description is data and is shown as it came.
-  const written = inlineMarkdown(note?.note)
-  const text = written || (compact ? undefined : spell?.description)
+  // Our note is authored markdown; Wowhead's description is data, shown as plain text.
+  const written = writtenAtLevel(inlineMarkdown(note?.note), enemy, level, locale)
+  const text = written || (compact ? undefined : tooltipAtLevel(spell?.description ?? '', enemy, level, locale))
 
   return (
     // `data-spell` rather than an `id`: the panel's list view renders every mob at once, and

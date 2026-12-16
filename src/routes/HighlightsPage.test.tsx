@@ -163,3 +163,19 @@ describe('Credits', () => {
     expect(screen.getByText(/neither affiliated with nor endorsed by/i)).toBeDefined()
   })
 })
+
+describe('Damage', () => {
+  it('gives its traps’ damage at +10, the level of a page with no route, and says so', async () => {
+    const { container } = await openEn(at(`/d/${SLUG}`))
+    // Ritual Chieftain's trap quotes 581k: 581,000 × 1.2 × 1.07^9 = 1,281,774
+    expect(container.querySelector('[data-trap="270306"] p')!.textContent).toContain('1.28M')
+    expect(screen.getByText('Damage at +10, before armour and defensives')).toBeDefined()
+  })
+
+  it('says nothing of it where no trap gives a figure', async () => {
+    // A preview dungeon whose cards are still the scaffold's.
+    await loadDungeon('iron-docks', 'en')
+    await openEn(at('/d/iron-docks'))
+    expect(screen.queryByText(/^Damage at/)).toBeNull()
+  })
+})
