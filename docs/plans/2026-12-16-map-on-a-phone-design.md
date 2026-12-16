@@ -19,7 +19,7 @@ and painted over the buttons at the bottom right.
 | 320 × 568 | 320 × 395 | 185 to 655, cut off | 524 to 556, **hidden** |
 | 812 × 375 | 812 × 276 | 111 to 581, cut off | 331 to 363, **hidden** |
 
-A phone's browser bars take some 150 px of its 844, so the second row is what a reader gets. The buttons
+A phone's own bars take part of its height, so a reader gets a window shorter than the first row's. The buttons
 still answer, since the legend lets the pointer through, but nobody can see them. A tap on the legend's
 text also reaches the mob beneath, and brings the codex over the map.
 

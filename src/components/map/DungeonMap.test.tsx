@@ -663,6 +663,24 @@ describe('Two fingers', () => {
     expect(view()).toBe('translate(50px, 0px) scale(1)')
   })
 
+  it('stop at the next first finger when the map saw neither lift', () => {
+    const { view, down, move } = mountMap()
+    down(first, 400, 300)
+    down(second, 600, 300)
+    down({ ...first, pointerId: 9 }, 600, 300)
+    move({ ...first, pointerId: 9 }, 650, 300)
+    expect(view()).toBe('translate(50px, 0px) scale(1)')
+  })
+
+  it('go on zooming when a mouse presses beside them', () => {
+    const { view, down, move } = mountMap()
+    down(first, 400, 300)
+    down(second, 600, 300)
+    down({ ...first, pointerId: 1, pointerType: 'mouse' }, 900, 900)
+    move(second, 800, 300)
+    expect(view()).toContain('scale(2)')
+  })
+
   it('zoom under a drawing tool too, and draw nothing', () => {
     const progress: Point[][] = []
     const commits: Point[][] = []
@@ -677,6 +695,8 @@ describe('Two fingers', () => {
     down(second, 620, 300, sheet)
     expect(progress.slice(said), 'the stroke goes at once, and the second finger starts none').toEqual([[]])
     expect(captured).toEqual([5, 5, 6])
+    down(third, 900, 900, sheet)
+    expect(progress.slice(said), 'nor does a third').toEqual([[]])
     move(first, 320, 300)
     move(second, 720, 300)
     expect(view()).toBe('translate(-520px, -300px) scale(2)')

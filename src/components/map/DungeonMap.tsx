@@ -345,7 +345,6 @@ export default function DungeonMap({
     const { tx, ty } = latest.current
     // Already a drag: the finger has been moving the map all along, so it has no threshold to cross.
     drag.current = { ...left, tx, ty, moved: true }
-    e.stopPropagation()
   }
 
   const onPointerDown = (e: React.PointerEvent<HTMLElement>) => {
