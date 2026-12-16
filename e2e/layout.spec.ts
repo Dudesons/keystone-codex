@@ -10,6 +10,9 @@ const PHONE = { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch:
 /** A phone held sideways: wider than a portrait tablet, and too short for the map's legend. */
 const PHONE_SIDEWAYS = { viewport: { width: 812, height: 375 }, isMobile: true, hasTouch: true }
 
+/** What an upright phone's own bars leave of its screen. */
+const PHONE_WITH_BARS = { viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true }
+
 /** `legend`: whether the map's legend is open on arrival, which needs a window of 640 × 500 px. */
 const SIZES = [
   { name: 'a phone', use: PHONE, map: { codex: 375, route: 375 }, legend: false },
@@ -117,6 +120,56 @@ test.describe('reading on a phone', () => {
     await expect(legend(page)).toBeInViewport()
   })
 })
+
+for (const [name, use] of [
+  ['upright', PHONE_WITH_BARS],
+  ['held sideways', PHONE_SIDEWAYS],
+] as const) {
+  test.describe(`the legend on a phone ${name}`, () => {
+    test.use(use)
+
+    test('leaves the map’s buttons in sight, scrolls to its end, and closes', async ({ page }) => {
+      const slug = await firstDungeonSlug(page)
+      await page.goto(`./#/d/${slug}/codex`)
+      await showMap(page)
+      await legendButton(page).tap()
+      const panel = page.locator('[data-map-legend]')
+      await expect(panel).toBeInViewport({ ratio: 1 })
+
+      // Their places, since a tap proves nothing: a legend that lets the pointer through hides a button that answers.
+      const { x, y, height } = (await panel.boundingBox())!
+      for (const button of [legendButton(page), page.getByTitle('Zoom out'), page.getByTitle('Zoom in'), page.getByTitle('Fit')]) {
+        const box = (await button.boundingBox())!
+        expect(box.y, `${button} is below the legend`).toBeGreaterThanOrEqual(y + height)
+        expect(box.y + box.height, `${button} is on screen`).toBeLessThanOrEqual(use.viewport.height)
+      }
+
+      // A finger scrolls it to its last line, and leaves the map where it is.
+      const map = page.locator('[data-map-canvas]')
+      const before = await map.boundingBox()
+      const last = panel.getByText(/Mythic Dungeon Tools/)
+      await expect(last).not.toBeInViewport({ ratio: 1 })
+      const cdp = await page.context().newCDPSession(page)
+      const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', at?: number) =>
+        cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at === undefined ? [] : [{ x: x + 100, y: at }] })
+      for (let swipe = 0; swipe < 4; swipe++) {
+        await touch('touchStart', y + height - 20)
+        for (let at = y + height - 30; at > y + 20; at -= 10) await touch('touchMove', at)
+        await page.waitForTimeout(200)
+        await touch('touchEnd')
+      }
+      await expect(last).toBeInViewport({ ratio: 1 })
+      expect(await map.boundingBox()).toEqual(before)
+
+      await panel.getByRole('button', { name: 'Close' }).tap()
+      await expect(panel).toHaveCount(0)
+      await legendButton(page).tap()
+      await expect(panel).toBeVisible()
+      await legendButton(page).tap()
+      await expect(panel).toHaveCount(0)
+    })
+  })
+}
 
 test.describe('reading on a phone held sideways', () => {
   test.use(PHONE_SIDEWAYS)

@@ -194,7 +194,12 @@ codex back at its entry, and a link to a pull brings the map. On the route page,
 long-pressing a mob brings "Mob & tools" forward; near a pull's number, where a held finger picks up
 the number, it does so once the finger lifts without having moved. The map's *Legend* opens by itself
 only in a window at least 640 px wide and 500 px tall, so on a phone, upright or sideways, it waits for
-its button.
+its button. It stops above the map's buttons, scrolls when the map is too short for it, and closes with
+its × or with *Legend* again.
+
+The wheel, the **−** and **+** buttons and, on a touch screen, two fingers zoom the map. Two fingers also
+carry it, whatever tool is picked: with a drawing tool, one finger draws. Zooming out stops at the whole
+map.
 
 ## Routes
 

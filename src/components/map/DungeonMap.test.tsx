@@ -492,6 +492,210 @@ describe('Panning', () => {
   })
 })
 
+describe('Two fingers', () => {
+  const first = { pointerId: 5, isPrimary: true, pointerType: 'touch', button: 0, buttons: 1 }
+  const second = { ...first, pointerId: 6, isPrimary: false }
+  const third = { ...second, pointerId: 7 }
+  type Finger = typeof first
+
+  /** The map laid out at its own size, where a pixel on screen is a pixel of the map, and fingers on it. */
+  function mountMap(over: Partial<React.ComponentProps<typeof DungeonMap>> = {}) {
+    const { container } = mount(over)
+    const surface = container.querySelector<HTMLElement>('.map-surface')!
+    Object.defineProperty(surface, 'clientWidth', { configurable: true, value: 1920 })
+    Object.defineProperty(surface, 'clientHeight', { configurable: true, value: 1280 })
+    fireEvent.click(screen.getByTitle('Fit'))
+    const canvas = container.querySelector<HTMLElement>('[data-map-canvas]')!
+    const at = (x: number, y: number) => ({ clientX: x, clientY: y })
+    return {
+      container,
+      surface,
+      view: () => canvas.style.transform,
+      down: (finger: Finger, x: number, y: number, on: Element = canvas) =>
+        fireEvent.pointerDown(on, { ...finger, ...at(x, y) }),
+      move: (finger: Finger, x: number, y: number, on: Element = surface) =>
+        fireEvent.pointerMove(on, { ...finger, ...at(x, y) }),
+      up: (finger: Finger, x: number, y: number, on: Element = surface) =>
+        fireEvent.pointerUp(on, { ...finger, buttons: 0, ...at(x, y) }),
+    }
+  }
+
+  it('zoom the map by as much as they move apart, around the middle of both', () => {
+    const { view, down, move } = mountMap()
+    down(first, 400, 300)
+    down(second, 600, 300)
+    expect(view(), 'the second one landing moves nothing').toBe('translate(0px, 0px) scale(1)')
+    move(first, 300, 300)
+    move(second, 700, 300)
+    expect(view()).toBe('translate(-500px, -300px) scale(2)')
+    expect(captured, 'both are the map’s from then on, wherever they go').toEqual([5, 6])
+  })
+
+  it('start from where one finger had panned the map', () => {
+    const { view, down, move } = mountMap()
+    down(first, 400, 300)
+    move(first, 430, 320)
+    expect(view()).toBe('translate(30px, 20px) scale(1)')
+    down(second, 630, 320)
+    move(second, 630, 320)
+    expect(view()).toBe('translate(30px, 20px) scale(1)')
+    move(first, 330, 320)
+    move(second, 730, 320)
+    expect(view()).toBe('translate(-470px, -280px) scale(2)')
+  })
+
+  it.each([
+    ['first', first, second, 700],
+    ['second', second, first, 300],
+  ])('leave the other one panning once the %s lifts, and zoom again when it lands', (_, lifted, left, x) => {
+    const { view, down, move, up } = mountMap()
+    down(first, 400, 300)
+    down(second, 600, 300)
+    move(first, 300, 300)
+    move(second, 700, 300)
+    up(lifted, 1000 - x, 300)
+    move(left, x, 300)
+    expect(view(), 'nothing jumps').toBe('translate(-500px, -300px) scale(2)')
+    move(left, x + 40, 310)
+    expect(view()).toBe('translate(-460px, -290px) scale(2)')
+
+    down({ ...lifted, pointerId: 8, isPrimary: false }, x + 140, 310)
+    move({ ...lifted, pointerId: 8, isPrimary: false }, x + 90, 310)
+    expect(view()).toContain('scale(1)')
+    up({ ...lifted, pointerId: 8 }, x + 90, 310)
+    up(left, x + 40, 310)
+    const before = view()
+    move(left, 0, 0)
+    expect(view(), 'once both are up, nothing follows').toBe(before)
+  })
+
+  it('take no notice of a third', () => {
+    const { view, down, move, up } = mountMap()
+    down(first, 400, 300)
+    down(second, 600, 300)
+    down(third, 900, 900)
+    move(third, 100, 100)
+    up(third, 100, 100)
+    expect(view()).toBe('translate(0px, 0px) scale(1)')
+    move(second, 800, 300)
+    expect(view()).toContain('scale(2)')
+  })
+
+  it('leave the pan to the one left down, whatever a third does meanwhile', () => {
+    const { view, down, move, up } = mountMap()
+    down(first, 400, 300)
+    down(second, 600, 300)
+    down(third, 900, 900)
+    up(first, 400, 300)
+    move(third, 100, 100)
+    expect(view()).toBe('translate(0px, 0px) scale(1)')
+    up(third, 100, 100)
+    move(second, 640, 310)
+    expect(view()).toBe('translate(40px, 10px) scale(1)')
+  })
+
+  it('are not made of one whose lift the map never saw', () => {
+    const { view, down, move } = mountMap()
+    down(first, 400, 300)
+    // A first finger is only ever that when no other is down.
+    down({ ...first, pointerId: 9 }, 600, 300)
+    move({ ...first, pointerId: 9 }, 650, 300)
+    expect(view()).toBe('translate(50px, 0px) scale(1)')
+  })
+
+  it('zoom under a drawing tool too, and draw nothing', () => {
+    const progress: Point[][] = []
+    const commits: Point[][] = []
+    const { view, down, move, up } = mountMap({
+      drawing: { mode: 'freehand', onProgress: (p) => progress.push(p), onCommit: (p) => commits.push(p) },
+    })
+    const sheet = screen.getByTestId('draw-surface')
+    down(first, 400, 300, sheet)
+    move(first, 420, 300, sheet)
+    expect(progress.at(-1)).toHaveLength(2)
+    const said = progress.length
+    down(second, 620, 300, sheet)
+    expect(progress.slice(said), 'the stroke goes at once, and the second finger starts none').toEqual([[]])
+    expect(captured).toEqual([5, 5, 6])
+    move(first, 320, 300)
+    move(second, 720, 300)
+    expect(view()).toBe('translate(-520px, -300px) scale(2)')
+    up(first, 320, 300)
+    up(second, 720, 300)
+    expect(commits).toEqual([])
+    expect(progress.at(-1)).toEqual([])
+  })
+
+  it('end the wait on a pull’s number, and leave one being carried to its own rules', () => {
+    vi.useFakeTimers()
+    try {
+      const center = { x: 900, y: 600 }
+      const HULL = [{ x: 800, y: 500 }, { x: 1000, y: 500 }, { x: 900, y: 700 }]
+      const pull: PullShape = { id: 'pull-0', index: 0, color: '#ff3eff', center, count: 3, hull: HULL }
+      const { view, down, move, up } = mountMap({ pullShapes: [pull], onMergePull: () => {} })
+      down(first, 900, 600)
+      down(second, 1100, 600)
+      act(() => void vi.advanceTimersByTime(HOLD_MS))
+      expect(screen.queryByTestId('carried-pull')).toBeNull()
+      move(second, 1300, 600)
+      expect(view()).toContain('scale(2)')
+      up(first, 900, 600)
+      up(second, 1300, 600)
+      fireEvent.click(screen.getByTitle('Fit'))
+
+      down(first, 900, 600)
+      act(() => void vi.advanceTimersByTime(HOLD_MS))
+      expect(screen.getByTestId('carried-pull')).toBeDefined()
+      down(second, 1100, 600)
+      move(second, 1300, 600)
+      expect(view()).toBe('translate(0px, 0px) scale(1)')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('move nothing while the first carries a drawing', () => {
+    const stroke = {
+      kind: 'stroke' as const,
+      id: 'a',
+      points: [{ x: 100, y: 100 }, { x: 300, y: 300 }],
+      sublevel: 1,
+      color: 'ff365c',
+      size: 5,
+      smooth: true,
+      layer: -8,
+      isArrow: false,
+    }
+    const { container, view, down, move } = mountMap({
+      objects: [stroke],
+      onSelectObject: () => {},
+      onMoveObject: () => {},
+    })
+    down(first, 200, 200, container.querySelector('[data-hit="a"]')!)
+    down(second, 400, 200)
+    move(first, 100, 200)
+    move(second, 500, 200)
+    expect(view()).toBe('translate(0px, 0px) scale(1)')
+  })
+})
+
+describe('Zooming out', () => {
+  it('never comes closer, from the whole map on a small screen', () => {
+    const { container } = mount()
+    const surface = container.querySelector<HTMLElement>('.map-surface')!
+    const view = () => container.querySelector<HTMLElement>('[data-map-canvas]')!.style.transform
+    Object.defineProperty(surface, 'clientWidth', { configurable: true, value: 375 })
+    Object.defineProperty(surface, 'clientHeight', { configurable: true, value: 494 })
+    fireEvent.click(screen.getByTitle('Fit'))
+    const whole = view()
+    expect(whole).toContain('scale(0.1953125)')
+    fireEvent.click(screen.getByTitle('Zoom out'))
+    expect(view()).toBe(whole)
+    fireEvent.wheel(surface, { deltaY: 100, clientX: 200, clientY: 200 })
+    expect(view()).toBe(whole)
+  })
+})
+
 describe('Dragging a pull’s number', () => {
   const square = (index: number, { x, y }: Point, half: number): PullShape => ({
     id: `pull-${index}`,
@@ -1502,6 +1706,66 @@ describe('The legend and the window', () => {
     act(() => layOutAt(1280))
     expect(legendShown(container)).toBe(false)
     expect(legendButton().getAttribute('aria-pressed')).toBe('false')
+  })
+
+  const closeButton = () => screen.queryByRole('button', { name: en['common.close'] })
+  const view = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-map-canvas]')!.style.transform
+
+  it('has a button of its own to close it in a small window, where it covers most of the map', () => {
+    layOutAt(375, 812)
+    const { container } = mount()
+    fireEvent.click(legendButton())
+    fireEvent.click(closeButton()!)
+    expect(legendShown(container)).toBe(false)
+    expect(legendButton().getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('keeps what lands on it from the map in a small window', () => {
+    layOutAt(375, 812)
+    const { container } = mount()
+    fireEvent.click(legendButton())
+    const panel = legendPanel(container)
+    expect(panel.className).not.toContain('pointer-events-none')
+
+    const before = view(container)
+    const finger = { pointerId: 5, isPrimary: true, pointerType: 'touch', button: 0, buttons: 1 }
+    fireEvent.pointerDown(panel, { ...finger, clientX: 200, clientY: 200 })
+    fireEvent.pointerMove(panel, { ...finger, clientX: 200, clientY: 120 })
+    expect(view(container), 'a finger scrolling it pans nothing').toBe(before)
+    // `fireEvent` answers false when a handler called `preventDefault`, which would stop the scroll.
+    expect(fireEvent.wheel(panel, { deltaY: 100 })).toBe(true)
+    expect(view(container), 'a wheel over it zooms nothing').toBe(before)
+  })
+
+  it('takes the pointer and can be closed wherever it has to scroll, a large window included', () => {
+    // jsdom lays nothing out: every element is 0 px tall, so any content overflows once it has a height.
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(470)
+    try {
+      const { container } = mount()
+      expect(legendPanel(container).className).not.toContain('pointer-events-none')
+      fireEvent.click(closeButton()!)
+      expect(legendShown(container)).toBe(false)
+    } finally {
+      vi.restoreAllMocks()
+    }
+  })
+
+  it('has no button to close it where it is open for good and lets the pointer through', () => {
+    const { container } = mount()
+    expect(legendPanel(container).className).toContain('pointer-events-none')
+    expect(closeButton()).toBeNull()
+  })
+
+  it('lets a wheel zoom the map from a pip’s row there, the one part of it that hears the pointer', () => {
+    const { container } = mount()
+    const surface = container.querySelector('.map-surface')!
+    Object.defineProperty(surface, 'clientWidth', { configurable: true, value: 1920 })
+    Object.defineProperty(surface, 'clientHeight', { configurable: true, value: 1280 })
+    fireEvent.click(screen.getByTitle('Fit'))
+    const before = view(container)
+    const row = within(legendPanel(container)).getAllByRole('button')[0]
+    expect(fireEvent.wheel(row, { deltaY: -100 })).toBe(false)
+    expect(view(container)).not.toBe(before)
   })
 })
 
