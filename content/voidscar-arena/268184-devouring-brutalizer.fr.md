@@ -6,7 +6,7 @@ npcId: 268184
 
 spells:
   - id: 1300243
-    note: "679k toutes les 1,5 s pendant 6 s — environ 2,7 millions sur une cible sur toute l'incantation. Un cooldown ou la mort."
+    note: "679k toutes les 1,5 s pendant 6 s — environ 2,7M sur une cible sur toute l'incantation. Un cooldown ou la mort."
   - id: 1310324
     note: "3 % des points de vie maximum toutes les 2 s pendant vingt secondes — 30 % d'une barre de vie si elle va au bout. Interruptible."
   - id: 1300249
@@ -25,7 +25,7 @@ Trois unités à 30 forces chacune, et **Garde-porte** dit tout haut ce qui est 
 tiennent entre le groupe et Charonus, donc aucun itinéraire ne les contourne.
 
 Les dégâts sur le tank sont extrêmes : **Brutalisation** place 679k toutes les 1,5 seconde pendant
-six secondes, soit environ 2,7 millions sur une cible en une seule incantation. Rien d'autre dans
+six secondes, soit environ 2,7M sur une cible en une seule incantation. Rien d'autre dans
 Voidscar Arena ne demande autant à un cooldown.
 
 Et il se soigne de deux façons différentes. **Vide curatif** est une canalisation de vingt secondes

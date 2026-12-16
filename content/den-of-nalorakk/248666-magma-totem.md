@@ -13,7 +13,7 @@ spells:
     # Instant · 50 yd range
     tag: dodge
     prio: 1
-    note: "36k Fire to all players every 0.3 sec — around 120k a second, party-wide, until the totem dies. It has 0.6M health. Kill it."
+    note: "36k Fire to all players every 0.3 sec — around 120k a second, party-wide, until the totem dies. It has 0.6 million health. Kill it."
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap: "0.6 million health, and about 120k a second to the whole group while it stands. Nothing in the dungeon repays a global faster."

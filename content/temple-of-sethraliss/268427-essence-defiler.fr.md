@@ -6,7 +6,7 @@ npcId: 268427
 
 spells:
   - id: 1301199
-    note: "Empêche tous les soins extérieurs sur l'Avatar. Pas une menace pour le groupe — c'est la raison pour laquelle le boss ne peut pas être descendu de façon classique. 4,3 M de points de vie chacune."
+    note: "Empêche tous les soins extérieurs sur l'Avatar. Pas une menace pour le groupe — c'est la raison pour laquelle le boss ne peut pas être descendu de façon classique. 4,3 millions de points de vie chacune."
 
 trap: "Elle canalise sur l'Avatar, pas sur le groupe. Rien de ce qu'elle fait ne blesse personne — la tuer concerne la barre de vie du boss, pas celle du groupe."
 ---

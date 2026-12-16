@@ -42,4 +42,4 @@ Then **Winds of Change** pushes those embers around, which means the ground that
 when the group settled will not stay that way.
 
 **Roaring Firebreath** is the only pure damage check here: a four-second frontal that costs
-1.2 million to anyone who stands in it.
+1.2M to anyone who stands in it.

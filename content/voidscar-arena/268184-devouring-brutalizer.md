@@ -13,7 +13,7 @@ spells:
     # 2 sec cast · 100 yd range
     tag: tank
     prio: 1
-    note: "679k every 1.5 sec for 6 sec — around 2.7 million on one target across the cast. Cooldown or die."
+    note: "679k every 1.5 sec for 6 sec — around 2.7M on one target across the cast. Cooldown or die."
   - id: 1310324
     name: "Mending Void"   # auto
     # Channeled (20 sec cast) · 100 yd range
@@ -51,7 +51,7 @@ Three units at 30 forces each, and **Gatekeeper** says the quiet part out loud �
 between the group and Charonus, so there is no route around them.
 
 The tank damage is extreme: **Brutalize** lands 679k every 1.5 seconds for six seconds, roughly
-2.7 million on one target from a single cast. Nothing else in Voidscar Arena asks that much of
+2.7M on one target from a single cast. Nothing else in Voidscar Arena asks that much of
 a cooldown.
 
 And it heals itself two different ways. **Mending Void** is a twenty-second channel worth 30%

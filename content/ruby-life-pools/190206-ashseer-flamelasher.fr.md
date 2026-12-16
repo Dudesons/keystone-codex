@@ -16,7 +16,7 @@ trap: "Le tuer ne règle rien — **Brasier de gloire** continue 15 secondes apr
 Neuf unités à 7 forces chacune. Ses deux capacités sont inhabituelles de la même manière :
 **aucune ne s'arrête d'elle-même, et aucune ne s'interrompt.**
 
-**Tir de barrage incendiaire** est une canalisation de dix secondes qui vaut environ 3,4 millions
+**Tir de barrage incendiaire** est une canalisation de dix secondes qui vaut environ 3,4M
 sur une seule cible. MDT ne la marque pas interruptible, mais le Prophète des cendres prend les
 étourdissements, les racines et tous les autres contrôles de la liste — la réponse est donc le
 contrôle, pas un kick. Method classe la même capacité parmi celles à *arrêter*, ce qui est la
