@@ -1,7 +1,7 @@
 // ABOUTME: Two fingers on the map: they zoom it and carry it, and the one left down goes on panning.
 // ABOUTME: Follows every finger that lands; DungeonMap offers it each touch before anything else on the map.
 
-import { useRef, type PointerEvent as ReactPointerEvent } from 'react'
+import { useRef, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
 import type { Point } from '../../lib/geometry'
 import { pinchTransform, type Size, type Transform } from './viewport'
 
@@ -15,9 +15,11 @@ export interface Pinch {
   move(e: ReactPointerEvent<HTMLElement>): boolean
   /**
    * A finger lifts, or the browser takes it back. One that ends a pinch leaves the other down: the answer is
-   * which one that is and where, with the map as the pinch left it, for a pan to go on from. Otherwise `null`.
+   * which one that is and where on screen, for a pan to go on from. Otherwise `null`.
    */
-  lift(e: ReactPointerEvent<HTMLElement>): { pointerId: number; finger: Point; transform: Transform } | null
+  lift(e: ReactPointerEvent<HTMLElement>): (Point & { pointerId: number }) | null
+  /** Whether several fingers are on the map. One resting elsewhere on the page is none of its business. */
+  crowded(): boolean
 }
 
 interface Gesture {
@@ -28,18 +30,19 @@ interface Gesture {
   /** The map and both fingers as the second one landed, which every move is worked out from. */
   start: Transform
   from: [Point, Point]
-  /** The map as the last move left it. A release can come before React has drawn it. */
-  transform: Transform
 }
 
 /**
- * Zooms the map under two fingers, and calls `onTransform` at each of their moves.
+ * Zooms the map, which `latest` holds, under two fingers: `moveMap` hears each of their moves.
  *
  * The map calls these in the capture phase: a drawing surface, a note or a stroke keeps its press to itself, and
  * the second finger may land on any of them. Once there are two, both pointers are captured by the map: whatever
  * held the first hears no more of it, and the fingers stay the map's when they leave it.
  */
-export function usePinch(transform: Transform, onTransform: (transform: Transform) => void): Pinch {
+export function usePinch(
+  latest: RefObject<Transform>,
+  moveMap: (next: (current: Transform) => Transform) => void,
+): Pinch {
   /** Every finger down on the map, where it is on screen. */
   const fingers = useRef(new Map<number, Point>())
   const gesture = useRef<Gesture | null>(null)
@@ -59,7 +62,7 @@ export function usePinch(transform: Transform, onTransform: (transform: Transfor
     press: (e, free) => {
       if (e.pointerType !== 'touch') return false
       if (e.isPrimary) {
-        // The first finger down, so no other is, whatever this remembers: a lift can go unseen.
+        // The first finger down on the page, so no other is, whatever this remembers: a lift can go unseen.
         fingers.current.clear()
         gesture.current = null
       }
@@ -74,15 +77,14 @@ export function usePinch(transform: Transform, onTransform: (transform: Transfor
       const { left, top } = container.getBoundingClientRect()
       const origin = { x: left, y: top }
       const size = { width: container.clientWidth, height: container.clientHeight }
-      gesture.current = { ids, origin, size, start: transform, from: both(ids, origin), transform }
+      gesture.current = { ids, origin, size, start: latest.current, from: both(ids, origin) }
       return true
     },
     move: (e) => {
       if (fingers.current.has(e.pointerId)) fingers.current.set(e.pointerId, onScreen(e))
       const g = gesture.current
       if (!g) return false
-      g.transform = pinchTransform(g.start, g.from, both(g.ids, g.origin), g.size)
-      onTransform(g.transform)
+      moveMap(() => pinchTransform(g.start, g.from, both(g.ids, g.origin), g.size))
       return true
     },
     lift: (e) => {
@@ -90,8 +92,9 @@ export function usePinch(transform: Transform, onTransform: (transform: Transfor
       const g = gesture.current
       if (!g?.ids.includes(e.pointerId)) return null
       gesture.current = null
-      const [[pointerId, finger]] = fingers.current
-      return { pointerId, finger, transform: g.transform }
+      const [[pointerId, at]] = fingers.current
+      return { pointerId, ...at }
     },
+    crowded: () => fingers.current.size > 1,
   }
 }

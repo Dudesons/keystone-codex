@@ -556,6 +556,8 @@ describe('Two fingers', () => {
     up(lifted, 1000 - x, 300)
     move(left, x, 300)
     expect(view(), 'nothing jumps').toBe('translate(-500px, -300px) scale(2)')
+    move(left, x + 2, 300)
+    expect(view(), 'it has nothing to cross first').toBe('translate(-498px, -300px) scale(2)')
     move(left, x + 40, 310)
     expect(view()).toBe('translate(-460px, -290px) scale(2)')
 
@@ -592,6 +594,64 @@ describe('Two fingers', () => {
     up(third, 100, 100)
     move(second, 640, 310)
     expect(view()).toBe('translate(40px, 10px) scale(1)')
+  })
+
+  it('leave the other one panning once the browser takes one back', () => {
+    const { surface, view, down, move } = mountMap()
+    down(first, 400, 300)
+    down(second, 600, 300)
+    fireEvent.pointerCancel(surface, { pointerId: first.pointerId, pointerType: 'touch' })
+    move(second, 640, 310)
+    expect(view()).toBe('translate(40px, 10px) scale(1)')
+  })
+
+  it('start from the last move of the first, drawn or not', () => {
+    const { view, down, move } = mountMap()
+    down(first, 400, 300)
+    // In one task, as a browser may deliver them: React draws nothing in between.
+    act(() => {
+      move(first, 430, 320)
+      down(second, 630, 320)
+    })
+    move(second, 630, 320)
+    expect(view()).toBe('translate(30px, 20px) scale(1)')
+  })
+
+  it('pan and zoom the map beside a finger resting off it, which the browser counts first', () => {
+    const { view, down, move } = mountMap()
+    down(second, 400, 300)
+    move(second, 440, 310)
+    expect(view()).toBe('translate(40px, 10px) scale(1)')
+    down(third, 640, 310)
+    move(third, 840, 310)
+    expect(view()).toContain('scale(2)')
+  })
+
+  it('pan and zoom the map beside a finger on its legend, and zoom nothing from there', () => {
+    layOutAt(375, 812)
+    const { container, view, down, move } = mountMap({ drawing: { mode: 'freehand', onCommit: () => {} } })
+    fireEvent.click(screen.getByRole('button', { name: en['map.legend'] }))
+    const panel = container.querySelector('[data-map-legend]')!
+    down(first, 100, 100, panel)
+    down(second, 100, 200, panel)
+    move(second, 100, 300, panel)
+    expect(view()).toBe('translate(0px, 0px) scale(1)')
+    down({ ...second, pointerId: 8 }, 400, 300)
+    down({ ...second, pointerId: 9 }, 600, 300)
+    move({ ...second, pointerId: 9 }, 800, 300)
+    expect(view()).toContain('scale(2)')
+  })
+
+  it('tell peers of no cursor jumping from one to the other', () => {
+    const seen: unknown[] = []
+    const { down, move } = mountMap({ onCursorMove: (at) => void seen.push(at) })
+    down(first, 400, 300)
+    move(first, 410, 300)
+    expect(seen).toHaveLength(1)
+    down(second, 600, 300)
+    move(first, 300, 300)
+    move(second, 700, 300)
+    expect(seen).toHaveLength(1)
   })
 
   it('are not made of one whose lift the map never saw', () => {
@@ -652,6 +712,16 @@ describe('Two fingers', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  const note = { kind: 'note' as const, id: 'a', at: { x: 200, y: 200 }, sublevel: 1, text: 'Skip' }
+
+  it('zoom from a note under the eraser, which holds nothing', () => {
+    const { view, down, move } = mountMap({ objects: [note], onSelectObject: () => {} })
+    down(first, 200, 200, screen.getByTestId('note-pin-0'))
+    down(second, 400, 200)
+    move(second, 600, 200)
+    expect(view()).toContain('scale(2)')
   })
 
   it('move nothing while the first carries a drawing', () => {
@@ -1718,6 +1788,7 @@ describe('The legend and the window', () => {
     fireEvent.click(closeButton()!)
     expect(legendShown(container)).toBe(false)
     expect(legendButton().getAttribute('aria-pressed')).toBe('false')
+    expect(document.activeElement, 'a keyboard goes on from the button that opens it again').toBe(legendButton())
   })
 
   it('keeps what lands on it from the map in a small window', () => {

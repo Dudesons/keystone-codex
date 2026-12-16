@@ -68,7 +68,8 @@ export default function DrawSurface({
         if (e.button !== 0) return
         // The container above owns panning and takes pointer capture past 4px of movement. Stopping
         // here is what keeps a stroke from becoming a pan — and it is why drag-to-pan is gone while
-        // a tool is active. Escape drops the tool, which is the way back.
+        // a tool is active. Escape drops the tool, which is the way back. Two fingers still carry the
+        // map: the container takes the second one before this surface hears it.
         e.stopPropagation()
         // Unlike the container, this surface captures from the first press rather than after some
         // travel: it exists only while a tool is active, so there is no click it would otherwise

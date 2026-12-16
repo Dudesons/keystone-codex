@@ -1,7 +1,7 @@
 // ABOUTME: The interactive map: pan and zoom, mob blips, pack and pull outlines, legend.
 // ABOUTME: Rendering only; the pan, zoom and layout arithmetic lives in viewport.ts.
 
-import type { ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CloneRef, Enemy, Pack } from '../../lib/types'
 import {
@@ -225,8 +225,18 @@ export default function DungeonMap({
   }
 
   const drag = useRef<{ pointerId: number; x: number; y: number; tx: number; ty: number; moved: boolean } | null>(null)
-  const pinch = usePinch(transform, setTransform)
+  /**
+   * The map as the last event left it, which React may not have drawn yet: a finger can land between a move and
+   * its render, and what it starts from must count that move.
+   */
+  const latest = useRef(transform)
+  const moveMap = useCallback((next: (current: Transform) => Transform) => {
+    latest.current = next(latest.current)
+    setTransform(latest.current)
+  }, [])
+  const pinch = usePinch(latest, moveMap)
   const drawSurface = useRef<DrawSurfaceHandle>(null)
+  const legendButton = useRef<HTMLButtonElement>(null)
   const pullDrag = usePullDrag(
     pullShapes ?? NO_PULLS,
     transform,
@@ -258,8 +268,8 @@ export default function DungeonMap({
     const el = containerRef.current
     if (!el) return
     const size = { width: el.clientWidth, height: el.clientHeight }
-    setTransform(focusTransform(focusRef.current?.points ?? [], size))
-  }, [])
+    moveMap(() => focusTransform(focusRef.current?.points ?? [], size))
+  }, [moveMap])
 
   /**
    * Two effects rather than one, because they answer different questions. The first is "does the
@@ -295,53 +305,56 @@ export default function DungeonMap({
     const el = containerRef.current
     if (!el) return
     const onWheel = (e: WheelEvent) => {
-      // A solid legend keeps its wheel, which scrolls it where the map is too low for all of it.
-      if ((e.target as Element).closest('[data-map-legend="solid"]')) return
+      // Its wheel scrolls it, where the map is too low for all of it.
+      if (onSolidLegend(e)) return
       e.preventDefault()
       const rect = el.getBoundingClientRect()
       const pivot = { x: e.clientX - rect.left, y: e.clientY - rect.top }
       const factor = e.deltaY < 0 ? WHEEL_STEP : 1 / WHEEL_STEP
       const size = { width: el.clientWidth, height: el.clientHeight }
-      setTransform((t) => zoomAt(t, factor, pivot, size))
+      moveMap((t) => zoomAt(t, factor, pivot, size))
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
-  }, [])
+  }, [moveMap])
 
   const onPointerDownCapture = (e: React.PointerEvent<HTMLElement>) => {
     pullDrag.begin(e)
+    // A finger on the legend scrolls it, and makes no pair with one on the map.
+    if (onSolidLegend(e)) return
     const isPinch = pinch.press(e, () => {
-      // The first finger is the map's own when it pans it, and when a tool draws with it: no one-finger pan is
-      // left then. Anywhere else it is on an object it may be carrying. A pull's number answers for itself: a
-      // second finger ends the wait on one, and calls off one in hand, which then takes both fingers.
-      if (!drag.current && !drawing) return false
+      // Under *Select*, a first finger that does not pan the map is on an object, which it may be carrying. A
+      // pull's number answers for itself: a second finger ends the wait on one, and calls off one in hand, which
+      // then takes both fingers.
+      if (!drag.current && onMoveObject) return false
       return !pullDrag.press(e)
     })
     if (!isPinch) return
-    drag.current = null
     drawSurface.current?.abandon()
     e.stopPropagation()
   }
 
   const onPointerMoveCapture = (e: React.PointerEvent<HTMLElement>) => {
+    // Nothing else hears them, the peers' cursor included: it would jump from one finger to the other.
     if (pinch.move(e)) e.stopPropagation()
   }
 
   const onPointerLiftCapture = (e: React.PointerEvent<HTMLElement>) => {
     const left = pinch.lift(e)
     if (!left) return
-    const { pointerId, finger, transform: at } = left
+    const { tx, ty } = latest.current
     // Already a drag: the finger has been moving the map all along, so it has no threshold to cross.
-    drag.current = { pointerId, x: finger.x, y: finger.y, tx: at.tx, ty: at.ty, moved: true }
+    drag.current = { ...left, tx, ty, moved: true }
     e.stopPropagation()
   }
 
   const onPointerDown = (e: React.PointerEvent<HTMLElement>) => {
     if (pullDrag.press(e)) return
     if (e.button !== 0) return
-    // A second finger zooms or does nothing: a pan of its own would fight whatever the first is doing.
-    if (e.pointerType === 'touch' && !e.isPrimary) return
-    drag.current = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, tx: transform.tx, ty: transform.ty, moved: false }
+    // Beside another finger on the map that holds something, a pan would move what it holds from under it.
+    if (pinch.crowded()) return
+    const { tx, ty } = latest.current
+    drag.current = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, tx, ty, moved: false }
     setPanning(true)
   }
 
@@ -366,7 +379,7 @@ export default function DungeonMap({
       // it keeps the pan alive outside the map, and stops it from landing as a click.
       ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
     }
-    if (d.moved) setTransform((t) => ({ ...t, tx: d.tx + dx, ty: d.ty + dy }))
+    if (d.moved) moveMap((t) => ({ ...t, tx: d.tx + dx, ty: d.ty + dy }))
   }
 
   const endDrag = (e: React.PointerEvent) => {
@@ -423,7 +436,7 @@ export default function DungeonMap({
   return (
     <div
       ref={containerRef}
-      className="map-surface relative h-full w-full overflow-hidden bg-ink-950"
+      className="map-surface relative isolate h-full w-full overflow-hidden bg-ink-950"
       data-panning={panning}
       data-carrying={carried !== null}
       data-map-viewport
@@ -674,9 +687,10 @@ export default function DungeonMap({
         transform={transform}
         onFit={fit}
         legendOpen={showLegend}
+        legendButton={legendButton}
         onToggleLegend={() => setLegendChoice(!showLegend)}
         onZoom={(dir) =>
-          setTransform((t) => {
+          moveMap((t) => {
             const el = containerRef.current
             if (!el) return t
             // The buttons zoom on the middle of the view, where the wheel zooms on the cursor.
@@ -693,7 +707,11 @@ export default function DungeonMap({
           onToggle={togglePip}
           version={lookup.dungeon.mdtVersion}
           askedFor={!legendOpensItself}
-          onClose={() => setLegendChoice(false)}
+          onClose={() => {
+            setLegendChoice(false)
+            // The button that had the focus goes with the legend.
+            legendButton.current?.focus()
+          }}
         />
       )}
       {hoverClone && !suppressCloneTooltip && (
@@ -896,17 +914,23 @@ function Blip({
   )
 }
 
+/** Whether an event is for the legend where it takes the pointer: see `Legend`. */
+const onSolidLegend = (e: { target: EventTarget | null }) =>
+  (e.target as Element).closest('[data-map-legend="solid"]') !== null
+
 function MapHud({
   transform,
   onFit,
   onZoom,
   legendOpen,
+  legendButton,
   onToggleLegend,
 }: {
   transform: Transform
   onFit: () => void
   onZoom: (dir: number) => void
   legendOpen: boolean
+  legendButton: Ref<HTMLButtonElement>
   onToggleLegend: () => void
 }) {
   const { t, formatPercent } = useI18n()
@@ -918,6 +942,7 @@ function MapHud({
         {formatPercent(transform.scale * 100)}
       </span>
       <button
+        ref={legendButton}
         className={`${btn} w-auto px-2 text-xs ${legendOpen ? 'border-gold-500 text-gold-400' : ''}`}
         // Said as well as coloured: whether the legend is open depends on the window too.
         aria-pressed={legendOpen}
@@ -997,11 +1022,12 @@ function Legend({
     // why the credit below is text and not a link, and why nothing else in here is clickable.
     //
     // Solid, it keeps its presses instead: a finger has to scroll it without panning the map, and a tap
-    // on its words must not open the card of a mob hidden beneath.
+    // on its words must not open the card of a mob hidden beneath. The notes' pins come later in the page and
+    // would lie over it, hence the `z-10`, which the map's `isolate` keeps from the panels around it.
     //
     // It stops short of the zoom cluster: 12 px above it and below the cluster, the cluster's 32, and 8 between.
     <div
-      className={`${solid ? '' : 'pointer-events-none '}absolute top-3 right-3 flex max-h-[calc(100%-4rem)] w-60 flex-col rounded border border-ink-700 bg-ink-900/95 text-xs shadow-lg`}
+      className={`${solid ? 'z-10' : 'pointer-events-none'} absolute top-3 right-3 flex max-h-[calc(100%-4rem)] w-60 flex-col rounded border border-ink-700 bg-ink-900/95 text-xs shadow-lg`}
       data-map-legend={solid ? 'solid' : 'open'}
       onPointerDown={solid ? (e) => e.stopPropagation() : undefined}
     >

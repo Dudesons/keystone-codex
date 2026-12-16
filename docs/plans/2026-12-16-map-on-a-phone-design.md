@@ -43,9 +43,11 @@ whole map fits a phone at 0.195, and the route page of a 1280 × 720 window at 0
    middle of both stays there. With one finger lifted, the other goes on panning.
 4. **A pinch takes over a pan, a tap, a wait on a pull's number, and a stroke being drawn**, which is
    dropped. A drawing tool takes the one-finger pan away, so two fingers are the only way left to move the
-   map. A pinch does not take over an object or a pull's number being carried: there a second finger does
-   what it does today.
-5. **The map zooms out to the whole of it**: the lowest scale is `MIN_SCALE`, or the fitted scale when
+   map. It does not take over an object or a pull's number being carried: a second finger does nothing beside
+   an object, where it used to pan the map from under it, and still calls off a number in hand.
+5. **Only fingers on the map count.** One resting on a side panel, the header or a solid legend neither
+   makes a pair with a finger on the map nor keeps it from panning.
+6. **The map zooms out to the whole of it**: the lowest scale is `MIN_SCALE`, or the fitted scale when
    that is lower.
 
 ## Where the code goes
@@ -63,6 +65,8 @@ whole map fits a phone at 0.195, and the route page of a 1280 × 720 window at 0
 ## Out of scope
 
 - A pinch under *Select* whose first finger lands on an object, which is a drag of that object.
+- The notes' pins drawn over the legend of a large window, which lets the pointer through. A solid one is
+  over them.
 - Opening the legend by itself anywhere it does not today.
 
 ## Testing

@@ -171,6 +171,50 @@ for (const [name, use] of [
   })
 }
 
+test.describe('the legend over a note', () => {
+  test.use(PHONE)
+
+  test('takes the tap that closes it, where a note lies beneath its ×', async ({ page }) => {
+    const slug = await firstDungeonSlug(page)
+    await page.goto(`./#/d/${slug}/route`)
+    const panel = page.locator('[data-map-legend]')
+    await showMap(page)
+    await legendButton(page).tap()
+    const close = (await panel.getByRole('button', { name: 'Close' }).boundingBox())!
+    await legendButton(page).tap()
+
+    await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'Mob & tools' }).tap()
+    await page.getByRole('button', { name: 'Note', exact: true }).tap()
+    await showMap(page)
+    await page.touchscreen.tap(close.x + close.width / 2, close.y + close.height / 2)
+    await expect(page.locator('[data-testid^="note-pin-"]')).toHaveCount(1)
+
+    await showMap(page)
+    await legendButton(page).tap()
+    await panel.getByRole('button', { name: 'Close' }).tap()
+    await expect(panel).toHaveCount(0)
+  })
+})
+
+test.describe('the legend in a large window', () => {
+  test.use({ viewport: { width: 1280, height: 720 } })
+
+  test('lets the pointer through, until the window is too low for all of it', async ({ page }) => {
+    const slug = await firstDungeonSlug(page)
+    await page.goto(`./#/d/${slug}/codex`)
+    const panel = page.locator('[data-map-legend]')
+    const close = panel.getByRole('button', { name: 'Close' })
+    await expect(legend(page)).toBeVisible()
+    await expect(panel).toHaveCSS('pointer-events', 'none')
+    await expect(close).toHaveCount(0)
+
+    await page.setViewportSize({ width: 1280, height: 510 })
+    await expect(close).toBeVisible()
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await expect(close).toHaveCount(0)
+  })
+})
+
 test.describe('reading on a phone held sideways', () => {
   test.use(PHONE_SIDEWAYS)
 
