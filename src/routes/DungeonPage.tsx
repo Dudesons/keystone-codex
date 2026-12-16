@@ -36,8 +36,8 @@ import { usePullSelection } from './usePullSelection'
  * A side panel folded into a drawer over the map: on its own side, at its docked width, and across
  * the whole map under 640 px, where it is a tab. No `transform`, and nothing else that would make
  * it the containing block of a fixed descendant: `ArrivalDialog`, inside the route panel, is
- * positioned on the viewport and must stay so. `z-10` lifts it over the map's own overlays, which
- * carry no z-index. It also makes the drawer a stacking context, so the dialog's `z-50` counts
+ * positioned on the viewport and must stay so. `z-10` lifts it over the map, whose own overlays'
+ * z-indexes count only inside it. It also makes the drawer a stacking context, so the dialog's `z-50` counts
  * only inside it while the route panel is a drawer: an overlay added between `z-10` and `z-50`
  * would cover the invitation on a narrow screen.
  */

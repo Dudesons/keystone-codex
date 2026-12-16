@@ -2,10 +2,11 @@
 // ABOUTME: jsdom lays everything out at zero, so these assert what was reported, never where.
 
 // @vitest-environment jsdom
+import { createRef } from 'react'
 import { cleanup, fireEvent } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { renderEn } from '../../test/render'
-import DrawSurface from './DrawSurface'
+import DrawSurface, { type DrawSurfaceHandle } from './DrawSurface'
 import type { Point } from '../../lib/geometry'
 
 afterEach(cleanup)
@@ -89,6 +90,19 @@ describe('DrawSurface', () => {
     fireEvent.pointerMove(surface, { clientX: 40, clientY: 0, pointerId: 1 })
     fireEvent.pointerCancel(surface, { pointerId: 1 })
     expect(commits).toHaveLength(0)
+  })
+
+  it('drops its stroke when the map asks, and says nothing when there is none', () => {
+    const ref = createRef<DrawSurfaceHandle>()
+    const { surface, commits, progress } = mount({ mode: 'freehand', ref })
+    ref.current!.abandon()
+    expect(progress).toEqual([])
+    fireEvent.pointerDown(surface, { clientX: 0, clientY: 0, pointerId: 1 })
+    fireEvent.pointerMove(surface, { clientX: 40, clientY: 0, pointerId: 1 })
+    ref.current!.abandon()
+    expect(progress.at(-1)).toEqual([])
+    fireEvent.pointerUp(surface, { clientX: 80, clientY: 0, pointerId: 1 })
+    expect(commits).toEqual([])
   })
 
   it('keeps the gesture away from whatever owns panning above it', () => {
