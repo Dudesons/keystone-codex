@@ -4,7 +4,7 @@
 import { writtenAtLevel } from '../../lib/damage'
 import { getLookup } from '../../lib/data'
 import { useI18n } from '../../lib/i18n/context'
-import { useKeyLevel } from '../../lib/keyLevel'
+import { useKeystone } from '../../lib/keyLevel'
 
 export default function TrapText({
   slug,
@@ -19,9 +19,9 @@ export default function TrapText({
   className: string
 }) {
   const { locale } = useI18n()
-  const level = useKeyLevel()
+  const keystone = useKeystone()
   // The derivation takes its mobs from this very lookup.
   const enemy = getLookup(slug)!.enemyById.get(npcId)!
 
-  return <p className={className} dangerouslySetInnerHTML={{ __html: writtenAtLevel(html, enemy, level, locale) }} />
+  return <p className={className} dangerouslySetInnerHTML={{ __html: writtenAtLevel(html, enemy, keystone, locale) }} />
 }

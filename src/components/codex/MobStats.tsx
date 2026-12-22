@@ -4,7 +4,7 @@
 import { contribution, scoreColor, typicalScore } from '../../lib/contribution'
 import { enemyHealth } from '../../lib/health'
 import { useI18n } from '../../lib/i18n/context'
-import { useKeyLevel } from '../../lib/keyLevel'
+import { useKeystone } from '../../lib/keyLevel'
 import type { Dungeon, Enemy } from '../../lib/types'
 
 export default function MobStats({
@@ -23,7 +23,7 @@ export default function MobStats({
   cardBelow?: boolean
 }) {
   const { t, plural, formatPercent, formatHealth } = useI18n()
-  const level = useKeyLevel()
+  const keystone = useKeystone()
   const { count, share, score } = contribution(enemy, dungeon)
 
   // `MobCard`'s header says `common.noForce` and the health whenever it is mounted right below:
@@ -46,7 +46,7 @@ export default function MobStats({
       )}
       {!cardBelow && (
         <span data-testid="mob-health" className="whitespace-nowrap text-ink-400 tabular-nums">
-          {t('common.health', { n: formatHealth(enemyHealth(enemy, level)) })}
+          {t('common.health', { n: formatHealth(enemyHealth(enemy, keystone)) })}
         </span>
       )}
       {score != null && (

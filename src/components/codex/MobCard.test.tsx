@@ -18,6 +18,7 @@ import { en } from '../../lib/i18n/en'
 import { DEFAULT_LOCALE } from '../../lib/i18n/locales'
 import { KeyLevelProvider } from '../../lib/keyLevel'
 import { tipsSectionId } from '../../lib/tips'
+import { keyAt } from '../../test/keystone'
 import { loadEverything } from '../../test/load'
 import { renderEn as renderEnBare, renderFr as renderFrBare } from '../../test/render'
 import MobCard from './MobCard'
@@ -654,7 +655,7 @@ describe('Damage', () => {
       const { container } = render(atLevel(12, <MobCard slug={bare.slug} enemy={bare.enemy} />))
       const description = getSpell(bare.id, locale)!.description!
       const shown = container.querySelector(`[data-spell="${bare.id}"] p`)!.textContent
-      expect(shown).toBe(tooltipAtLevel(description, bare.enemy, 12, locale))
+      expect(shown).toBe(tooltipAtLevel(description, bare.enemy, keyAt(12), locale))
       expect(shown).not.toBe(description)
       cleanup()
     }

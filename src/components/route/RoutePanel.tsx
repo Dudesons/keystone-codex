@@ -8,7 +8,7 @@ import { getMobContent, inlineMarkdown } from '../../lib/content'
 import { writtenAtLevel } from '../../lib/damage'
 import { pullHealth } from '../../lib/health'
 import { frontalList, getIndicators, kickList } from '../../lib/indicators'
-import { useKeyLevel } from '../../lib/keyLevel'
+import { useKeystone } from '../../lib/keyLevel'
 import { encodeMdtString } from '../../lib/mdt/string'
 import { MdtUserError } from '../../lib/mdt/errors'
 import { decodeRoutes, encodeRoutes, type IncomingRoutes } from '../../lib/mdt/routeBatch'
@@ -169,7 +169,7 @@ export default function RoutePanel({
   onDeclineRoute,
 }: Props) {
   const { t, plural, formatPercent, formatHealth, locale } = useI18n()
-  const level = useKeyLevel()
+  const keystone = useKeystone()
   const [importText, setImportText] = useState('')
   /** The panel's one channel for what the reader must read: a sentence, or what an import did. */
   const [message, setMessage] = useState<
@@ -753,7 +753,7 @@ export default function RoutePanel({
                       and the forces and is where a long pull truncates. */}
                   {mobs.length > 0 && (
                     <span data-testid="pull-health" className="text-ink-500 tabular-nums">
-                      {t('common.health', { n: formatHealth(pullHealth(pull.clones, lookup, level)) })}
+                      {t('common.health', { n: formatHealth(pullHealth(pull.clones, lookup, keystone)) })}
                     </span>
                   )}
                   <span className="flex-1" />
@@ -872,7 +872,7 @@ function PullMobLine({
   onHover: () => void
 }) {
   const { t, locale } = useI18n()
-  const level = useKeyLevel()
+  const keystone = useKeystone()
   const ind = getIndicators(slug, enemy, locale)
   const kicks = kickList(slug, enemy, locale)
   // Only frontals reach the briefing. `dodge` and `soak` stay in the codex: `dodge` is used
@@ -906,7 +906,7 @@ function PullMobLine({
       )}
       {trap && (
         <div className="text-[11px] text-threat-lethal">
-          ⚠ <span dangerouslySetInnerHTML={{ __html: writtenAtLevel(inlineMarkdown(trap), enemy, level, locale) }} />
+          ⚠ <span dangerouslySetInnerHTML={{ __html: writtenAtLevel(inlineMarkdown(trap), enemy, keystone, locale) }} />
         </div>
       )}
     </div>

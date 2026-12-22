@@ -325,9 +325,10 @@ moved between the two is what the cards written during the preview have to catch
   a health change the first of them fails on a test that says so; re-derive each value by hand
   from the new base, never by copying what the module prints, or the test only agrees with itself.
 
-- **The damage multipliers are not MDT's, so no report names a change to them.** MDT shows no damage:
-  `FORTIFIED` and `TYRANNICAL` in `src/lib/damage.ts` come from the game, and the curve they multiply is
-  `health.ts`'s. When a patch or a season changes an affix, check both there.
+- **The affixes come from the game, so no report names a change to them.** `src/lib/keyRules.ts` holds what
+  Fortified and Tyrannical add to health and to damage, the levels they start at, and MDT's growth per level.
+  At each patch and each season, read again the affix list of the season and the game's two tables per level:
+  `docs/plans/2026-12-22-weekly-affix-design.md` names them and says what they held.
 
 ## Commit granularity
 

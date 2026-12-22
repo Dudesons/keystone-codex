@@ -1,4 +1,4 @@
-// ABOUTME: The key level in real browsers: a link carries it, a session shares it, health and damage follow it.
+// ABOUTME: The key level and the week's affix in real browsers: a link carries the level, health and damage follow both.
 // ABOUTME: The expected numbers are worked out by hand from the formulas, as the unit tests' are.
 
 import { expect, test } from '@playwright/test'
@@ -50,6 +50,29 @@ test('an ability’s damage follows the key level on the card, and the briefing 
   const trap = page.locator('details[data-trap="270306"]')
   await trap.locator('summary').click()
   await expect(trap.locator('p')).toContainText('1.28M')
+})
+
+test('at +8 the week’s affix is picked beside the level, and the next page remembers it', async ({ page }) => {
+  // Ritual Chieftain, no boss: 5,189,208 base health, and its note quotes Dismember at 581k in Mythic 0.
+  await page.goto('./#/d/altar-of-fangs/codex/mob/270306')
+  const card = page.locator('article[data-npc="270306"]').first()
+  const dismember = card.locator('[data-spell="1306911"]')
+  await expect(card).toBeVisible()
+  await expect(page.getByLabel('Weekly affix')).toHaveCount(0)
+
+  await page.getByLabel('Key level').selectOption('8')
+  // Fortified: 1.2 × 1.07^7 = 1.926938 → 1.93; 5,189,208 × 1.93 = 10,015,171, and 581,000 × 1.926938 = 1,119,551
+  await expect(card.getByTestId('mob-health')).toHaveText('10.02M HP')
+  await expect(dismember).toContainText('1.12M')
+
+  await page.getByLabel('Weekly affix').selectOption('Tyrannical')
+  // Tyrannical leaves a mob alone: 1.07^7 = 1.605781 → 1.61; 5,189,208 × 1.61 = 8,354,625, and 581,000 × 1.605781 = 932,959
+  await expect(card.getByTestId('mob-health')).toHaveText('8.35M HP')
+  await expect(dismember).toContainText('933k')
+
+  await page.getByRole('link', { name: 'Overview' }).click()
+  await page.getByRole('link', { name: 'Codex' }).click()
+  await expect(page.getByLabel('Weekly affix')).toHaveValue('tyrannical')
 })
 
 test('a session shares the key level', async ({ page, browser }) => {
