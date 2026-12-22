@@ -11,15 +11,9 @@ role:
 rank:
 
 spells:
-  - id: 1270079
-    name: "Grim Ward"   # auto
-    # Instant · dispel: magic
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-  - id: 1270085
-    name: "Grim Ward"   # auto
-    # Instant
+  - id: 1257920
+    name: "Dread Slash"   # auto
+    # 25 yd range
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

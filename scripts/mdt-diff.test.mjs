@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { diffDungeon, diffSpells, labelTableFindings } from './mdt-diff.mjs'
 import { parseDungeon } from './mdt-dungeon.mjs'
+import { listedTwice } from '../src/test/listedTwice.ts'
 import realSpells from '../src/data/generated/spells.json'
 
 const read = (name) =>
@@ -97,6 +98,35 @@ describe('diffDungeon', () => {
     const clones = findings.find((f) => f.what.includes('clone'))
     expect(clones.detail).toContain(`${first.clones.length}`)
     expect(clones.detail).toContain(`${first.clones.length - 1}`)
+  })
+
+  it('compares each entry MDT lists under one npc id with itself', () => {
+    const { dungeon: twice, first, second } = listedTwice(withoutAffix)
+    const richer = (entry) => ({
+      ...twice,
+      enemies: twice.enemies.map((e) => (e === entry ? { ...e, count: e.count + 1 } : e)),
+    })
+    for (const entry of [first, second]) {
+      expect(diffDungeon(twice, richer(entry))).toEqual([
+        expect.objectContaining({
+          subject: `${entry.id} ${entry.name}`,
+          what: 'count changed',
+          detail: `${entry.count} -> ${entry.count + 1}`,
+        }),
+      ])
+    }
+  })
+
+  it('tells a mob listed once more, or once less, from one that arrived or left', () => {
+    const { dungeon: twice, second } = listedTwice(withoutAffix)
+    const subject = `${second.id} ${second.name}`
+    // The mob's card stands for both entries, so there is none to scaffold or to delete.
+    expect(diffDungeon(withoutAffix, twice)).toEqual([
+      { severity: 6, dungeon: twice.slug, subject, what: 'is listed once more under its npc id' },
+    ])
+    expect(diffDungeon(twice, withoutAffix)).toEqual([
+      { severity: 6, dungeon: twice.slug, subject, what: 'is listed once less under its npc id' },
+    ])
   })
 
   it('treats a missing base as a brand-new dungeon, in one finding', () => {

@@ -12,12 +12,6 @@ rank:
 # Applicable CC (auto, from MDT): Stun, Incapacitate, Silence, Fear, Root, Slow, Polymorph, Sap, Imprison, Taunt
 
 spells:
-  - id: 265533
-    name: "Blood Maw"   # auto
-    # Instant · 8 yd range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
   - id: 278637
     name: "Blood Burst"   # auto
     # Instant

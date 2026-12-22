@@ -12,9 +12,9 @@ rank:
 # Applicable CC (auto, from MDT): Stun, Incapacitate, Silence, Fear, Root, Slow, Disorient, Polymorph, Sap, Imprison, Repentance, Mind Control, Taunt
 
 spells:
-  - id: 324609
-    name: "Animate Weapon"   # auto
-    # 2 sec cast · 10 yd range
+  - id: 1331767
+    name: "Animated Weapon"   # auto
+    # 1.5 sec cast · Unlimited range
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

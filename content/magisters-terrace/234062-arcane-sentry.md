@@ -23,12 +23,6 @@ spells:
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
-  - id: 1282051
-    name: "Arcane Beam"   # auto
-    # Instant · 60 yd range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
   - id: 1282053
     name: "Arcane Residue"   # auto
     # Instant · 60 yd range

@@ -225,6 +225,21 @@ Wowhead does not publish that table.
 **Probe before adding a language. Do not guess it.** A probe is one `curl` and a look at the
 `name` field.
 
+### What only the test realm has is read from it, in English
+
+A preview season lists spells and creatures the live game does not have yet, and Wowhead's live
+pages answer 404 for them. `fetchLabel` ([wowhead-fetch.mjs](../../../scripts/wowhead-fetch.mjs))
+then reads `nether.wowhead.com/ptr-2/tooltip/<kind>/<id>?locale=0`, an address found by probing too.
+It answers in English whatever the `locale`, so the entry holds English alone, and carries
+`"ptr": true`. That mark does two things:
+
+- `idsToFetch` asks for the id again on every pass, so the live game's label and its translations
+  replace the entry on the first plain `npm run fetch:assets` after Wowhead has them.
+- `wowheadUrl` links the spell to `wowhead.com/ptr-2/`, which has no page per language.
+
+A spell or creature the live game does have keeps its live label, even where the test realm renamed
+it: one label serves every season.
+
 ### `parseTooltip` classifies by position, not by multilingual regex
 
 The tooltip renders `name / [range] / [cast time]`. The patterns recognizing those lines
@@ -270,17 +285,16 @@ artwork is its `displayId` portrait and does not depend on language.
 **MDT stays the authority on the English name.** It is the identity every `content/` file,
 spell note and test is keyed on, so Wowhead's English is spent *checking* it: a disagreement
 means a wrong id, and renaming the mob on that basis would be invisible — it would simply
-start displaying another creature. No disagreement is reported today: the two that used to be
-here — `135761` and `263181` — were MDT's own older names, `Disruption Totem` and `Egg Marker`,
-which MDT has since changed to Wowhead's `Thundering Totem` and `Egg`.
+start displaying another creature. In a preview it can also mean MDT is ahead: seven of Thraegar's
+Stand's mobs have another name on Wowhead's test realm.
 
-**Those two names outlived MDT by several versions, and that is the lesson.** `npcs.json` is a
-cache, and a plain `npm run fetch:assets` never revisits an entry it already holds — so when MDT
-renamed both mobs, the dungeon files said one thing and the label the site actually printed said
-another. Nothing failed: the app rendered a name MDT had stopped using, `mdt-diff` does not read
-`npcs.json`, and the stale value was pinned by a passing test whose comment had it backwards.
-Only `FORCE=1 npm run fetch:assets` corrected it. **A renamed mob is invisible without that
-run** — one more reason `mdt-update` puts it behind a patch rather than behind an MDT bump alone.
+**The app reads that name from the dungeon's own file, never from `npcs.json`.** The table is a
+cache with one name per npc id, and it is wrong twice over: a plain `npm run fetch:assets` never
+revisits an entry it already holds, so a mob MDT renames keeps its old name there; and MDT can list
+one npc id several times under different names, as it does The Stonecore's Millhouse Manastorm
+(Frost), (Fire) and (Arcane). **The translations do come from the table**, so a renamed mob keeps
+the French of its old name until `FORCE=1 npm run fetch:assets` — one reason `mdt-update` puts that
+run behind a patch rather than behind an MDT bump alone.
 
 **The classification line is found by index, not by "the line under the name".** A creature's
 header runs to four further rows — a title above, then `[Level n ]Type (Classification)`, then
@@ -295,7 +309,7 @@ read out of the markup rather than out of the whitespace. `README.md` in the fix
 says which capture pins which of these.
 
 `getNpcLabel(enemy, locale)` in [data.ts](../../../src/lib/data.ts) is what the UI calls, and
-its two fields fall back to different places: the **name** to MDT's, the **type** to Wowhead's
+its two fields fall back to different places: a translated **name** to MDT's, the **type** to Wowhead's
 English and then MDT's `creatureType` — Wowhead files some creatures under no type at all, and
 an English "Totem" in a French card beats an empty space.
 
@@ -347,7 +361,7 @@ differs. The home grid, the search rows and `/tips` show the reader's language a
 
 `wowheadUrl(spellId, locale)` in [data.ts](../../../src/lib/data.ts). English is served at the
 domain **root** and takes no prefix, other languages do — hence the special case rather than a
-uniform interpolation.
+uniform interpolation. A spell marked `ptr` leads to the test realm's site instead.
 
 ---
 

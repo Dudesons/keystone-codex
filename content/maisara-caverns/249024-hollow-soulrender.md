@@ -11,6 +11,18 @@ role:
 rank:
 
 spells:
+  - id: 1257666
+    name: "Decrepify"   # auto
+    # 1.5 sec cast · dispel: curse
+    # tag: kick | dodge | dispel | tank | soak | ignore
+    tag: todo
+    note:
+  - id: 1257707
+    name: "Decrepify"   # auto
+    # Instant · Unlimited range
+    # tag: kick | dodge | dispel | tank | soak | ignore
+    tag: todo
+    note:
   - id: 1259677
     name: "Rend Souls"   # auto
     # Channeled (6 sec cast) · 100 yd range

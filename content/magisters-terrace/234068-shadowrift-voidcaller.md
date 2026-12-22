@@ -11,12 +11,6 @@ role:
 rank:
 
 spells:
-  - id: 1217087
-    name: "Consuming Shadows"   # auto
-    # Instant · 200 yd range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
   - id: 1255462
     name: "Call of the Void"   # auto
     # Channeled (3 sec cast)

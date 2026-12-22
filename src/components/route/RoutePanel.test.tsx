@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { cleanup, createEvent, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadDungeon } from '../../lib/codex'
-import { dungeonList, getLookup, getNpcLabel } from '../../lib/data'
+import { dungeonList, getLookup, getNpcLabel, registerDungeon } from '../../lib/data'
 import { emptyRoute, luaToRoute, nextColor, routeToLua, type Route } from '../../lib/mdt/route'
 import { decodeMdtString, encodeMdtString } from '../../lib/mdt/string'
 import { MdtUserError } from '../../lib/mdt/errors'
@@ -15,6 +15,7 @@ import { decodeRoutes } from '../../lib/mdt/routeBatch'
 import type { LuaValue } from '../../lib/mdt/cbor'
 import type { Peer } from '../../lib/collab/presence'
 import type { CollabState, ImportResult, RouteActions, RouteList, RouteListActions } from '../../lib/mdt/useRouteDoc'
+import { listedTwice } from '../../test/listedTwice'
 import { renderEn, renderFr } from '../../test/render'
 import { DEFAULT_KEY_LEVEL, pullHealth } from '../../lib/health'
 import { formatHealth } from '../../lib/i18n/format'
@@ -764,7 +765,25 @@ describe('Pull briefing', () => {
     fireEvent.click(screen.getAllByText('▸ Briefing')[0])
     const line = container.querySelector('[data-mob]')!
     fireEvent.mouseEnter(line)
-    expect(hovered).toEqual([Number(line.getAttribute('data-mob'))])
+    expect(hovered.map((idx) => lookup.enemyByIdx.get(idx)!.id)).toEqual([Number(line.getAttribute('data-mob'))])
+  })
+
+  it('gives each entry of a mob MDT lists twice a line of its own', () => {
+    const { dungeon, first, second } = listedTwice(lookup.dungeon)
+    registerDungeon({ ...dungeon, slug: 'listed-twice' })
+    const clones = [first, second].map((e) => ({ enemyIdx: e.mdtIdx, cloneIdx: e.clones[0].mdtIdx }))
+    const hovered: number[] = []
+    const { container } = mount({
+      lookup: getLookup('listed-twice')!,
+      route: { ...emptyRoute(SLUG, MDT_INDEX), pulls: [{ color: nextColor(0), clones }] },
+      onHoverMob: (idx: number) => hovered.push(idx),
+    })
+    fireEvent.click(screen.getByText('▸ Briefing'))
+    const lines = [...container.querySelectorAll('[data-mob]')]
+    // The heavier entry first, as in any pull.
+    expect(lines.map((l) => l.querySelector('span')!.textContent)).toEqual([`1× ${second.name}`, `1× ${first.name}`])
+    lines.forEach((line) => fireEvent.mouseEnter(line))
+    expect(hovered).toEqual([second.mdtIdx, first.mdtIdx])
   })
 
   it('focuses the mob when a briefing line is clicked', () => {

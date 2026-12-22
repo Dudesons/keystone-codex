@@ -23,7 +23,7 @@ import path from 'node:path'
 import { GENERATED_DIR, PUBLIC_DIR, WOWHEAD_LOCALES } from './config.mjs'
 import { collectSpellIds } from './spell-ids.mjs'
 import { idsToFetch, languageRefusal, mergeLabels, partitionResults } from './label-cache.mjs'
-import { downloadTo, fetchLocales, iconImage, pool } from './wowhead-fetch.mjs'
+import { downloadTo, fetchLabel, iconImage, pool } from './wowhead-fetch.mjs'
 import { buildNpcText, buildSpellText, parseNpcTooltip, parseTooltip } from './wowhead-tooltip.mjs'
 
 const FORCE = process.env.FORCE === '1'
@@ -33,15 +33,16 @@ const NPC_CACHE = path.join(GENERATED_DIR, 'npcs.json')
 const ICON_DIR = path.join(PUBLIC_DIR, 'icons')
 const PORTRAIT_DIR = path.join(PUBLIC_DIR, 'portraits')
 
-async function fetchSpell(id) {
-  const entries = await fetchLocales('spell', id, parseTooltip)
-  return entries ? { id, ...buildSpellText(id, entries) } : { id, missing: true }
-}
+const fetchSpell = (id) => fetchLabel('spell', id, parseTooltip, (entries) => buildSpellText(id, entries))
 
 /** `mdtName` is what the English entry keeps; Wowhead's English only checks it. */
-async function fetchNpc({ id, mdtName }) {
-  const entries = await fetchLocales('npc', id, parseNpcTooltip)
-  return entries ? { id, ...buildNpcText(id, mdtName, entries) } : { id, missing: true }
+const fetchNpc = ({ id, mdtName }) =>
+  fetchLabel('npc', id, parseNpcTooltip, (entries) => buildNpcText(id, mdtName, entries))
+
+/** Says which labels came from the test realm: English alone, and asked for again on the next pass. */
+function reportPtr(resolved) {
+  const count = resolved.filter((entry) => entry.ptr).length
+  if (count) console.log(`  ${count} read from the test realm, in English alone: the live game lacks them`)
 }
 
 /**
@@ -123,11 +124,12 @@ async function main() {
   const spellWarnings = spellResults.flatMap((s) => s.warnings ?? [])
   const cache = mergeLabels(
     previousSpells,
-    spells.resolved.map((s) => ({ id: s.id, icon: s.icon, text: s.text })),
+    spells.resolved.map((s) => ({ id: s.id, ...(s.ptr && { ptr: true }), icon: s.icon, text: s.text })),
   )
   fs.writeFileSync(SPELL_CACHE, JSON.stringify(cache, null, 1), 'utf8')
   const unresolvedSpells = spells.missing.length + spells.failed.length
   console.log(`  ${Object.keys(cache).length} spells cached${unresolvedSpells ? `, ${unresolvedSpells} unresolved` : ''}`)
+  reportPtr(spells.resolved)
   if (spellWarnings.length) {
     console.log(`  ${spellWarnings.length} partial tooltips:`)
     for (const w of spellWarnings) console.log(`    ${w}`)
@@ -151,11 +153,12 @@ async function main() {
   const npcWarnings = npcResults.flatMap((n) => n.warnings ?? [])
   const npcCache = mergeLabels(
     previousNpcs,
-    npcs.resolved.map((n) => ({ id: n.id, text: n.text })),
+    npcs.resolved.map((n) => ({ id: n.id, ...(n.ptr && { ptr: true }), text: n.text })),
   )
   fs.writeFileSync(NPC_CACHE, JSON.stringify(npcCache, null, 1), 'utf8')
   const unresolvedNpcs = npcs.missing.length + npcs.failed.length
   console.log(`  ${Object.keys(npcCache).length} creatures cached${unresolvedNpcs ? `, ${unresolvedNpcs} unresolved` : ''}`)
+  reportPtr(npcs.resolved)
   if (npcWarnings.length) {
     // A name disagreement is the one worth stopping over: it means a wrong id, not a wording.
     console.log(`  ${npcWarnings.length} to look at:`)

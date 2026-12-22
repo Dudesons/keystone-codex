@@ -33,7 +33,18 @@ spells:
     note:
   - id: 331415
     name: "Wicked Gash"   # auto
-    # Instant · Melee Range
+    # Instant · Melee Range · dispel: bleed
+    # tag: kick | dodge | dispel | tank | soak | ignore
+    tag: todo
+    note:
+  - id: 334877
+    name: "Drop Strongbox"   # auto
+    # tag: kick | dodge | dispel | tank | soak | ignore
+    tag: todo
+    note:
+  - id: 1321581
+    name: "Wicked Rush"   # auto
+    # 4 sec cast
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

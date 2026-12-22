@@ -1,7 +1,7 @@
 ---
 npcId: 133870
 name: "Diseased Lasher"   # auto
-count: 4   # auto — forces per unit
+count: 20   # auto — forces per unit
 
 # TO FILL IN: low | medium | high | lethal
 threat:
@@ -12,9 +12,15 @@ rank:
 # Applicable CC (auto, from MDT): Stun, Incapacitate, Silence, Fear, Root, Slow, Disorient, Banish, Taunt
 
 spells:
-  - id: 278961
-    name: "Decaying Mind"   # auto
-    # 2.5 sec cast · 40 yd range
+  - id: 1327927
+    name: "Putrefying Pollen"   # auto
+    # 3 sec cast · 100 yd range · dispel: disease
+    # tag: kick | dodge | dispel | tank | soak | ignore
+    tag: todo
+    note:
+  - id: 1327968
+    name: "Rotting Bite"   # auto
+    # 2 sec cast · 100 yd range · dispel: disease
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

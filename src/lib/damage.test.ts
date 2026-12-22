@@ -141,6 +141,13 @@ describe('tooltipAtLevel — Wowhead’s descriptions', () => {
     expect(tooltipAtLevel('Inflicts 12 damage, reduced by 15%.', chieftain, 10, 'en')).toBe('Inflicts ? damage, reduced by 15%.')
   })
 
+  it('puts one too where Wowhead left a reference to another spell, whose digits are no damage', () => {
+    expect(tooltipAtLevel('to enemies within $13313221 yards every 1 sec.', chieftain, 10, 'en')).toBe(
+      'to enemies within ? yards every 1 sec.',
+    )
+    expect(tooltipAtLevel('$Spelldesc1226031', chieftain, 10, 'en')).toBe('?')
+  })
+
   it('leaves durations, radii and percentages alone', () => {
     const text = 'Increases damage done by 20% for 1.5 sec, within 60 yards, up to 12 times.'
     expect(tooltipAtLevel(text, chieftain, 20, 'en')).toBe(text)
@@ -152,6 +159,8 @@ describe('quotesDamage', () => {
     expect(quotesDamage('Frontal cone, 387k.')).toBe(true)
     expect(quotesDamage('inflicting 387930 Physical damage')).toBe(true)
     expect(quotesDamage('Stuns for 2 sec within 10 yards. 0.6 million health.')).toBe(false)
+    expect(quotesDamage('within $13313221 yards')).toBe(false)
+    expect(quotesDamage('$Spelldesc1226031')).toBe(false)
     expect(quotesDamage(undefined)).toBe(false)
   })
 })

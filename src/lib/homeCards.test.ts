@@ -43,10 +43,15 @@ describe('homeCard', () => {
     expect(homeCard('den-of-nalorakk', 'en').bossCount).toBe(3)
   })
 
-  // Skipped once MDT populates every preview dungeon, like the end-to-end scenario on the same case.
-  const empty = dungeonList.find((d) => d.mobCount === 0)
-  it.skipIf(!empty)('says a dungeon MDT has not populated has no mobs', () => {
-    expect(homeCard(empty!.slug, 'en')).toMatchObject({ hasMobs: false, written: 0, total: 0, bossCount: 0 })
+  it('says a dungeon MDT has not populated has no mobs', () => {
+    // A real dungeon with its enemies emptied: MDT may have mobs for every dungeon of the preview.
+    const base = readBaseBundle(process.cwd(), 'altar-of-fangs')
+    try {
+      registerBundle({ ...base, dungeon: { ...base.dungeon!, enemies: [] } })
+      expect(homeCard('altar-of-fangs', 'en')).toMatchObject({ hasMobs: false, written: 0, total: 0, bossCount: 0 })
+    } finally {
+      registerBundle(base)
+    }
   })
 })
 

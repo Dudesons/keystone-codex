@@ -1,7 +1,7 @@
 ---
 npcId: 162057
 name: "Chamber Sentinel"   # auto
-count: 7   # auto — forces per unit
+count: 25   # auto — forces per unit
 
 # TO FILL IN: low | medium | high | lethal
 threat:
@@ -14,7 +14,7 @@ rank:
 spells:
   - id: 322429
     name: "Severing Slice"   # auto
-    # 1.5 sec cast · 12 yd range
+    # 1.5 sec cast · 12 yd range · dispel: bleed
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

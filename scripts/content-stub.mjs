@@ -10,6 +10,7 @@
  * thing in this repository that cannot be regenerated.
  */
 
+import { mobsByNpc } from '../src/lib/npcs.ts'
 import { WOWHEAD_LOCALES } from './config.mjs'
 
 const BASE_LANG = WOWHEAD_LOCALES[0].lang
@@ -112,29 +113,29 @@ export function buildDungeonStub(dungeon) {
 /**
  * What the scaffold would write for one dungeon.
  *
- * `exists(name)` answers for a filename inside that dungeon's folder. Nothing is written
- * here: a name that already exists is counted and skipped, never rebuilt.
+ * `existing` is the file names of that dungeon's folder. Nothing is written here: a card that
+ * already exists is counted and skipped, never rebuilt. A mob's card is known by the npc id its
+ * name starts with, since MDT can rename a mob: a second card for one npc id would hide the first.
  */
-export function scaffoldPlan(dungeon, spells, exists) {
+export function scaffoldPlan(dungeon, spells, existing) {
   const create = []
   let kept = 0
 
-  if (exists('_dungeon.md')) kept++
+  // A translation (`<id>-<slug>.<locale>.md`) is not a card: it only translates one.
+  const withCard = new Set(existing.map((name) => /^(\d+)-[^.]*\.md$/.exec(name)?.[1]))
+
+  if (existing.includes('_dungeon.md')) kept++
   else create.push({ name: '_dungeon.md', content: buildDungeonStub(dungeon) })
 
-  // The same NPC can appear several times in dungeonEnemies (variants): one card is enough.
-  const seen = new Set()
-  for (const enemy of dungeon.enemies) {
-    if (seen.has(enemy.id)) continue
-    seen.add(enemy.id)
-
-    const name = mobFileName(enemy)
-    if (exists(name)) {
+  // MDT can list an NPC several times: its one card holds the spells of every entry.
+  const mobs = mobsByNpc(dungeon.enemies)
+  for (const enemy of mobs.values()) {
+    if (withCard.has(String(enemy.id))) {
       kept++
       continue
     }
-    create.push({ name, content: buildMobStub(enemy, spells) })
+    create.push({ name: mobFileName(enemy), content: buildMobStub(enemy, spells) })
   }
 
-  return { create, kept, mobs: seen.size }
+  return { create, kept, mobs: mobs.size }
 }

@@ -1,7 +1,7 @@
 ---
 npcId: 83697
 name: "Grom'kar Deckhand"   # auto
-count: 3   # auto — forces per unit
+count: 0   # auto — forces per unit
 
 # TO FILL IN: low | medium | high | lethal
 threat:
@@ -15,12 +15,6 @@ spells:
   - id: 173112
     name: "Hatchet Toss"   # auto
     # 1.5 sec cast · 40 yd range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-  - id: 173113
-    name: "Hatchet Toss"   # auto
-    # Instant · 50 yd range
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

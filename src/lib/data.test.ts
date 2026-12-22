@@ -16,11 +16,14 @@ import {
   mapUrl,
   parseCloneKey,
   portraitUrl,
+  registerDungeon,
+  registerSpells,
   wowheadUrl,
 } from './data'
 import { MAP_HEIGHT, MAP_WIDTH } from './geometry'
 import { DEFAULT_LOCALE } from './i18n/locales'
 import { currentSeason, seasonList, seasonOf } from './seasons'
+import { SECOND_ENTRY_SPELL, listedTwice } from '../test/listedTwice'
 import { loadEverything } from '../test/load'
 
 // Awaited here rather than in a beforeAll: the describe blocks below read the stores while the
@@ -158,6 +161,14 @@ describe('Creature labels', () => {
   it('takes the default language when none is given', () => {
     expect(getNpcLabel(chieftain)).toEqual(getNpcLabel(chieftain, DEFAULT_LOCALE))
   })
+
+  it("reads the English name from the dungeon's own data, not from the label table", () => {
+    // The table is a cache keyed by npc id: it keeps the name MDT had when the label was fetched,
+    // and holds one name for an id MDT lists several times.
+    const renamed = { ...chieftain, name: 'Ritual Warlord' }
+    expect(getNpcLabel(renamed, 'en').name).toBe('Ritual Warlord')
+    expect(getNpcLabel(renamed, 'fr').name).toBe('Chef du rituel')
+  })
 })
 
 describe('wowheadUrl', () => {
@@ -171,6 +182,12 @@ describe('wowheadUrl', () => {
 
   it('falls back to the default language with no argument', () => {
     expect(wowheadUrl(1_306_911)).toBe(wowheadUrl(1_306_911, DEFAULT_LOCALE))
+  })
+
+  it("leads to the test realm's page, which has no translation, for a spell only it has", () => {
+    registerSpells({ 999000002: { id: 999_000_002, icon: '', ptr: true, text: { en: { name: 'Frost Bolt' } } } })
+    expect(wowheadUrl(999_000_002, 'en')).toBe('https://www.wowhead.com/ptr-2/spell=999000002')
+    expect(wowheadUrl(999_000_002, 'fr')).toBe('https://www.wowhead.com/ptr-2/spell=999000002')
   })
 })
 
@@ -204,6 +221,17 @@ describe('getLookup', () => {
     const lookup = getLookup(SLUG)!
     const first = lookup.dungeon.enemies[0]
     expect(lookup.enemyById.get(first.id)).toBeDefined()
+  })
+
+  it('indexes a mob MDT lists twice once by npcId, with the spells of both entries', () => {
+    const { dungeon, first, second } = listedTwice(getDungeon(SLUG)!)
+    registerDungeon({ ...dungeon, slug: 'listed-twice' })
+    const lookup = getLookup('listed-twice')!
+    expect(lookup.enemyById.get(first.id)!.spells.map((s) => s.id)).toEqual([
+      ...first.spells.map((s) => s.id),
+      SECOND_ENTRY_SPELL,
+    ])
+    expect(lookup.enemyByIdx.get(second.mdtIdx)).toBe(second)
   })
 })
 

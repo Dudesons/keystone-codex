@@ -1,7 +1,7 @@
 ---
 npcId: 184019
 name: "Burly Rock-Thrower"   # auto
-count: 5   # auto — forces per unit
+count: 4   # auto — forces per unit
 
 # TO FILL IN: low | medium | high | lethal
 threat:
@@ -15,12 +15,6 @@ spells:
   - id: 369853
     name: "Throw Rock"   # auto
     # 2 sec cast · 100 yd range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-  - id: 369854
-    name: "Throw Rock"   # auto
-    # Instant · 100 yd range
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

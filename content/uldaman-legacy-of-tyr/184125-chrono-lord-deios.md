@@ -57,7 +57,7 @@ spells:
     note:
   - id: 377405
     name: "Time Sink"   # auto
-    # Instant · 100 yd range
+    # Instant · 100 yd range · dispel: magic
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

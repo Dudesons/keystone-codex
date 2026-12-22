@@ -10,20 +10,6 @@ role:
 # OPTIONAL — overrides MDT: boss | miniboss
 rank:
 
-spells:
-  - id: 1248229
-    name: "Void Infusion"   # auto
-    # Instant · 200 yd range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-  - id: 1255434
-    name: "Void Gash"   # auto
-    # Instant · 10 yd range · dispel: magic
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap:
 

@@ -26,13 +26,25 @@ spells:
     note:
   - id: 163740
     name: "Tainted Blood"   # auto
-    # 2 sec cast · 100 yd range
+    # 2 sec cast · 100 yd range · dispel: disease
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
   - id: 165122
     name: "Blood Bolt"   # auto
     # 3 sec cast · 45 yd range
+    # tag: kick | dodge | dispel | tank | soak | ignore
+    tag: todo
+    note:
+  - id: 1322053
+    name: "Sanguine Sphere"   # auto
+    # 3 sec cast
+    # tag: kick | dodge | dispel | tank | soak | ignore
+    tag: todo
+    note:
+  - id: 1327301
+    name: "Blood Teleport"   # auto
+    # 4 sec cast · 100 yd range
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

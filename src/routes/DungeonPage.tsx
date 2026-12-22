@@ -29,7 +29,7 @@ import { PULL_OUTLINE_PADDING, convexHull, expandPolygon, toPixels, type Point }
 import { useI18n } from '../lib/i18n/context'
 import { parseFocus } from '../lib/tips'
 import { currentOf, pullAfterMerge } from '../lib/pullSelection'
-import type { CloneRef, Enemy } from '../lib/types'
+import type { CloneRef } from '../lib/types'
 import { usePullSelection } from './usePullSelection'
 
 /**
@@ -126,15 +126,15 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
   const [focusNpc, setFocusNpc] = useState<number | null>(null)
   const [hoveredPull, setHoveredPull] = useState<number | null>(null)
 
-  /** The mob the route tab's left column shows. Kept when the cursor leaves the map, so the
-      entry stays readable. */
-  const [panelNpc, setPanelNpc] = useState<number | null>(null)
+  /** The mob the route tab's left column shows, by its MDT index. Kept when the cursor leaves the
+      map, so the entry stays readable. */
+  const [panelIdx, setPanelIdx] = useState<number | null>(null)
   /** Set by a right-click: the column stops following the hover until it is released. */
-  const [frozenNpc, setFrozenNpc] = useState<number | null>(null)
+  const [frozenIdx, setFrozenIdx] = useState<number | null>(null)
   /** The mob under the cursor right now, null once it leaves — not the same thing as the one
       the column shows. Needed only to tell whether the map tooltip would repeat the column: see
       `suppressCloneTooltip` below. */
-  const [cursorNpc, setCursorNpc] = useState<number | null>(null)
+  const [cursorIdx, setCursorIdx] = useState<number | null>(null)
 
   /** The active drawing tool, or null when the map is just a map. */
   const [tool, setTool] = useState<Tool | null>(null)
@@ -494,13 +494,13 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
   }
 
   /** Which pull each mob belongs to: this is what ties the codex to the route. */
-  const pullByNpc = useMemo(() => {
+  const pullByEnemy = useMemo(() => {
     const map = new Map<number, PullRef>()
     route.pulls.forEach((pull, index) => {
       for (const ref of pull.clones) {
         const entry = lookup.cloneByKey.get(cloneKey(ref.enemyIdx, ref.cloneIdx))
-        if (entry && !map.has(entry.enemy.id)) {
-          map.set(entry.enemy.id, { index, color: toCssColor(pull.color) })
+        if (entry && !map.has(entry.enemy.mdtIdx)) {
+          map.set(entry.enemy.mdtIdx, { index, color: toCssColor(pull.color) })
         }
       }
     })
@@ -559,47 +559,37 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
     [lookup, mode, currentPull, actions, navigate, slug, selectedMob, tool, chosenMarker, route.markers],
   )
 
-  // A plain helper, redefined every render — it must not appear in a `useCallback` dependency
-  // array below. `lookup` is what those depend on instead.
-  const enemyOf = (ref: CloneRef | null): Enemy | null =>
-    ref ? (lookup.cloneByKey.get(cloneKey(ref.enemyIdx, ref.cloneIdx))?.enemy ?? null) : null
-
   const handleHoverClone = useCallback(
     (ref: CloneRef | null) => {
-      const id = enemyOf(ref)?.id ?? null
-      setCursorNpc(id)
+      const idx = ref?.enemyIdx ?? null
+      setCursorIdx(idx)
       // A null means the cursor left a blip: the column keeps what it had.
-      if (id != null && frozenNpc == null) setPanelNpc(id)
+      if (idx != null && frozenIdx == null) setPanelIdx(idx)
     },
-    [lookup, frozenNpc],
+    [frozenIdx],
   )
 
   /**
    * A pull's briefing names its mobs; hovering one puts its entry in the column, so the pack
-   * can be read without hunting for its blips. `cursorNpc` stays untouched on purpose — it
+   * can be read without hunting for its blips. `cursorIdx` stays untouched on purpose — it
    * exists only to tell whether the map's tooltip would repeat the column, and a cursor in the
    * right-hand panel is over no blip at all.
    */
   const handleHoverMob = useCallback(
-    (id: number) => {
-      if (frozenNpc == null) setPanelNpc(id)
+    (enemyIdx: number) => {
+      if (frozenIdx == null) setPanelIdx(enemyIdx)
     },
-    [frozenNpc],
+    [frozenIdx],
   )
 
-  const handleCloneContextMenu = useCallback(
-    (ref: CloneRef) => {
-      const id = enemyOf(ref)?.id
-      if (id == null) return
-      setFrozenNpc(id)
-      setPanelNpc(id)
-      // The card is frozen in the left column, which a narrow screen may have folded away.
-      setChosen('tools')
-    },
-    [lookup],
-  )
+  const handleCloneContextMenu = useCallback((ref: CloneRef) => {
+    setFrozenIdx(ref.enemyIdx)
+    setPanelIdx(ref.enemyIdx)
+    // The card is frozen in the left column, which a narrow screen may have folded away.
+    setChosen('tools')
+  }, [])
 
-  const panelEnemy = panelNpc != null ? (lookup.enemyById.get(panelNpc) ?? null) : null
+  const panelEnemy = panelIdx != null ? (lookup.enemyByIdx.get(panelIdx) ?? null) : null
 
   return (
     <KeyLevelProvider level={level}>
@@ -661,8 +651,8 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
                   slug={slug}
                   dungeon={lookup.dungeon}
                   enemy={panelEnemy}
-                  frozen={frozenNpc != null}
-                  onUnfreeze={() => setFrozenNpc(null)}
+                  frozen={frozenIdx != null}
+                  onUnfreeze={() => setFrozenIdx(null)}
                 />
               ) : (
                 <ObjectEditor
@@ -688,7 +678,7 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
               hoveredPull={hoveredPull}
               selectedPack={mode === 'codex' ? selectedPack : null}
               onCloneClick={handleCloneClick}
-              // Route mode only: in the codex tab nothing reads `cursorNpc`/`panelNpc`, so
+              // Route mode only: in the codex tab nothing reads `cursorIdx`/`panelIdx`, so
               // wiring this unconditionally would re-render `DungeonView` — and with it an
               // unmemoised `CodexPanel` full of `MobCard`s — on every blip enter and leave for no
               // reader at all.
@@ -697,11 +687,11 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
               // Hidden whenever nothing is frozen (the column already follows the hover), and
               // also while the cursor sits on the very mob just frozen by a right-click — that
               // gesture leaves the map's own `hoverClone` pointed at that mob, and a tooltip
-              // would repeat exactly what the column now pins. Compared by enemy id, not clone
+              // would repeat exactly what the column now pins. Compared by enemy, not clone
               // key: hovering a *different clone of the same frozen enemy* hides the tooltip too,
               // on purpose — the column already shows that enemy's numbers, so repeating them in
               // a tooltip would be the same redundancy this suppression exists to prevent.
-              suppressCloneTooltip={mode === 'route' && (frozenNpc == null || cursorNpc === frozenNpc)}
+              suppressCloneTooltip={mode === 'route' && (frozenIdx == null || cursorIdx === frozenIdx)}
               selectedObjectId={tool === 'select' ? selectedObject : null}
               onSelectObject={tool === 'select' || tool === 'erase' ? handleObjectClick : undefined}
               onMoveObject={tool === 'select' ? actions.moveObject : undefined}
@@ -753,7 +743,7 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
                 selectedMob={selectedMob}
                 focusNpc={focusNpc}
                 focusSpell={focusSpell}
-                pullByNpc={pullByNpc}
+                pullByEnemy={pullByEnemy}
                 onSelectMob={(id) => {
                   setFocusNpc(id)
                   navigate(id == null ? `/d/${slug}/codex` : `/d/${slug}/codex/mob/${id}`)

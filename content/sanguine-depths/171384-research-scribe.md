@@ -1,7 +1,7 @@
 ---
 npcId: 171384
 name: "Research Scribe"   # auto
-count: 4   # auto — forces per unit
+count: 7   # auto — forces per unit
 
 # TO FILL IN: low | medium | high | lethal
 threat:
@@ -12,15 +12,9 @@ rank:
 # Applicable CC (auto, from MDT): Stun, Incapacitate, Silence, Fear, Root, Slow, Disorient, Polymorph, Sap, Imprison, Repentance, Mind Control, Taunt
 
 spells:
-  - id: 334377
-    name: "Explosive Vellum"   # auto
-    # 1.5 sec cast · 40 yd range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-  - id: 334534
-    name: "Throw Research"   # auto
-    # 1.5 sec cast · 40 yd range
+  - id: 1322553
+    name: "Paper Cuts"   # auto
+    # Channeled (8 sec cast)
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

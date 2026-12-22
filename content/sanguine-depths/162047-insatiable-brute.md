@@ -1,7 +1,7 @@
 ---
 npcId: 162047
 name: "Insatiable Brute"   # auto
-count: 7   # auto — forces per unit
+count: 25   # auto — forces per unit
 
 # TO FILL IN: low | medium | high | lethal
 threat:
@@ -12,21 +12,15 @@ rank:
 # Applicable CC (auto, from MDT): Taunt
 
 spells:
-  - id: 321178
-    name: "Slam"   # auto
-    # 2 sec cast · Melee Range
+  - id: 1322051
+    name: "Consuming Slam"   # auto
+    # 2.5 sec cast · Unlimited range
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
-  - id: 334246
-    name: "Consuming Strikes"   # auto
-    # Instant
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-  - id: 334918
-    name: "Umbral Crash"   # auto
-    # 2.7 sec cast · 50 yd range
+  - id: 1322096
+    name: "Umbral Eruption"   # auto
+    # 3.5 sec cast
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

@@ -38,8 +38,8 @@ interface Props {
   focusNpc: number | null
   /** Spell to scroll the panel to, named by the address a briefing chip links to. */
   focusSpell?: number | null
-  /** Which pull each mob belongs to in the current route. */
-  pullByNpc: ReadonlyMap<number, PullRef>
+  /** Which pull each mob belongs to in the current route, by MDT index. */
+  pullByEnemy: ReadonlyMap<number, PullRef>
   onSelectMob: (npcId: number | null) => void
   onHoverMob: (npcId: number | null) => void
   onClearSelection: () => void
@@ -52,7 +52,7 @@ export default function CodexPanel({
   selectedMob,
   focusNpc,
   focusSpell,
-  pullByNpc,
+  pullByEnemy,
   onSelectMob,
   onHoverMob,
   onClearSelection,
@@ -80,28 +80,31 @@ export default function CodexPanel({
     if (selectedPack == null) return []
     const pack = lookup.packs.get(selectedPack)
     if (!pack) return []
-    const ids = new Map<number, number>()
+    const counts = new Map<Enemy, number>()
     for (const ref of pack.members) {
       const enemy = lookup.enemyByIdx.get(ref.enemyIdx)
-      if (enemy) ids.set(enemy.id, (ids.get(enemy.id) ?? 0) + 1)
+      if (enemy) counts.set(enemy, (counts.get(enemy) ?? 0) + 1)
     }
-    return [...ids.entries()].map(([id, n]) => ({ enemy: lookup.enemyById.get(id)!, n }))
+    return [...counts].map(([enemy, n]) => ({ enemy, n }))
   }, [selectedPack, lookup])
 
-  const cardProps = (npcId: number) => {
-    const pull = pullByNpc.get(npcId)
+  const cardProps = (enemy: Enemy) => {
+    const pull = pullByEnemy.get(enemy.mdtIdx)
     return { pullIndex: pull?.index, pullColor: pull?.color }
   }
 
   if (selectedMob != null) {
-    const enemy = lookup.enemyById.get(selectedMob)
-    if (enemy) {
+    // Several when MDT lists the npc id more than once: each entry has its own spells and forces.
+    const entries = lookup.dungeon.enemies.filter((e) => e.id === selectedMob)
+    if (entries.length > 0) {
       return (
         <div ref={rootRef} className="space-y-3">
           <button className="text-xs text-ink-400 hover:text-gold-400" onClick={() => onSelectMob(null)}>
             {t('common.back')}
           </button>
-          <MobCard slug={slug} enemy={enemy} onHover={onHoverMob} {...cardProps(enemy.id)} />
+          {entries.map((enemy) => (
+            <MobCard key={enemy.mdtIdx} slug={slug} enemy={enemy} onHover={onHoverMob} {...cardProps(enemy)} />
+          ))}
         </div>
       )
     }
@@ -124,14 +127,14 @@ export default function CodexPanel({
           </button>
         </div>
         {packMobs.map(({ enemy, n }) => (
-          <div key={enemy.id}>
+          <div key={enemy.mdtIdx}>
             {n > 1 && <div className="mb-1 text-[11px] text-ink-600">{t('codex.inThisPack', { n })}</div>}
             <MobCard
               slug={slug}
               enemy={enemy}
               onHover={onHoverMob}
               onSelect={onSelectMob}
-              {...cardProps(enemy.id)}
+              {...cardProps(enemy)}
             />
           </div>
         ))}
@@ -143,10 +146,7 @@ export default function CodexPanel({
   // in place, rather than in the boss group under a heading that would make it a boss again.
   const isBossRank = (e: Enemy) => getIndicators(slug, e, locale).rank === 'boss'
   const bosses = lookup.dungeon.enemies.filter(isBossRank)
-  const seen = new Set<number>()
-  const uniqueTrash = lookup.dungeon.enemies.filter(
-    (e) => !isBossRank(e) && (seen.has(e.id) ? false : (seen.add(e.id), true)),
-  )
+  const trash = lookup.dungeon.enemies.filter((e) => !isBossRank(e))
 
   return (
     <div ref={rootRef} className="space-y-5">
@@ -171,7 +171,7 @@ export default function CodexPanel({
                 compact
                 onHover={onHoverMob}
                 onSelect={onSelectMob}
-                {...cardProps(enemy.id)}
+                {...cardProps(enemy)}
               />
             ))}
           </div>
@@ -181,18 +181,18 @@ export default function CodexPanel({
       {lookup.dungeon.enemies.length > 0 && (
         <section>
           <h2 className="mb-2 text-[10px] font-bold tracking-widest text-ink-400">
-            {t('codex.trash', { n: uniqueTrash.length })}
+            {t('codex.trash', { n: trash.length })}
           </h2>
           <div className="space-y-2">
-            {uniqueTrash.map((enemy) => (
+            {trash.map((enemy) => (
               <MobCard
-                key={enemy.id}
+                key={enemy.mdtIdx}
                 slug={slug}
                 enemy={enemy}
                 compact
                 onHover={onHoverMob}
                 onSelect={onSelectMob}
-                {...cardProps(enemy.id)}
+                {...cardProps(enemy)}
               />
             ))}
           </div>

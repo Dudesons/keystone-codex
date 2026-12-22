@@ -19,9 +19,20 @@ spells:
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
+  - id: 168927
+    name: "Cannon Barrage"   # auto
+    # tag: kick | dodge | dispel | tank | soak | ignore
+    tag: todo
+    note:
   - id: 168929
     name: "Cannon Barrage"   # auto
     # 5 sec cast · Unlimited range
+    # tag: kick | dodge | dispel | tank | soak | ignore
+    tag: todo
+    note:
+  - id: 1322584
+    name: "Frenzy"   # auto
+    # 2 sec cast
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

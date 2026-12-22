@@ -1,7 +1,7 @@
 ---
 npcId: 133685
 name: "Befouled Spirit"   # auto
-count: 10   # auto — forces per unit
+count: 40   # auto — forces per unit
 
 # TO FILL IN: low | medium | high | lethal
 threat:
@@ -18,15 +18,15 @@ spells:
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
-  - id: 265625
-    name: "Dark Omen"   # auto
-    # Instant · 500 yd range
+  - id: 1327641
+    name: "Orb of Despair"   # auto
+    # 1 sec cast
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
-  - id: 278755
-    name: "Harrowing Despair"   # auto
-    # 3.5 sec cast
+  - id: 1327669
+    name: "Corrupted Blood"   # auto
+    # Instant · 100 yd range
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

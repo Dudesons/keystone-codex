@@ -27,11 +27,22 @@ export function listSlugs(root: string): string[] {
   return [...new Set([...dungeons, ...folders])].sort()
 }
 
-/** The dungeon's generated file, or nothing for a folder under `content/` that has none. */
+/**
+ * The dungeon's generated file, or nothing for a folder under `content/` that has none.
+ *
+ * A mob loses its `displayId` when the site has no portrait for it, which is common in a preview:
+ * Wowhead has none for a creature only the test realm has. Every view knows how to draw a mob with
+ * no portrait, and none could hide a missing one on the map: the browser reports the failed image
+ * before React has mounted it.
+ */
 function readDungeon(root: string, slug: string): Dungeon | undefined {
-  return existsSync(join(root, GENERATED, `${slug}.json`))
-    ? readJson<Dungeon>(root, GENERATED, `${slug}.json`)
-    : undefined
+  if (!existsSync(join(root, GENERATED, `${slug}.json`))) return undefined
+  const dungeon = readJson<Dungeon>(root, GENERATED, `${slug}.json`)
+  const portraits = new Set(readdirSync(join(root, 'public', 'portraits')))
+  const enemies = dungeon.enemies.map(({ displayId, ...enemy }) =>
+    portraits.has(`${displayId}.webp`) ? { ...enemy, displayId } : enemy,
+  )
+  return { ...dungeon, enemies }
 }
 
 /** The dungeon's cards in one language, by file name, so a bundle reads the same on every machine. */

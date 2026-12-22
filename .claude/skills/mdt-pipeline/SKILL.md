@@ -26,7 +26,7 @@ they run at different times and are held to different constraints.
 | --- | --- |
 | `extract` — [extract-mdt.mjs](../../../scripts/extract-mdt.mjs) | `Midnight/*.lua` → `src/data/generated/*.json` (mobs, clones, packs, forces, spells) |
 | `build:maps` — [build-maps.mjs](../../../scripts/build-maps.mjs) | 150 PNG tiles (15×10 of 128 px) → one 1920×1280 WebP per dungeon. The home cards' 640 px images are not its output: the site build derives them from the committed maps (`src/build/mapCards.ts`) |
-| `fetch:assets` — [fetch-assets.mjs](../../../scripts/fetch-assets.mjs) | Spell IDs from the extraction → names, icons, descriptions (Wowhead), per locale; mob portraits |
+| `fetch:assets` — [fetch-assets.mjs](../../../scripts/fetch-assets.mjs) | Spell IDs from the extraction → names, icons, descriptions (Wowhead), per locale, from its test realm pages for what the live game lacks; mob portraits. Where Wowhead has no portrait, `readBaseBundle` (`src/build/bundles.ts`) drops the mob's `displayId`, and every view draws a mob without one |
 | `fetch:text-icons` — [fetch-text-icons.mjs](../../../scripts/fetch-text-icons.mjs) | MDT's text-tag lists (`Modules/PresetTextSpells.lua`, the class names of `Modules/PresetTextIcons.lua`) → `text-icons.json`, the icon and the name per language of each spell, class and specialization, and the images they lack in `public/icons/` (Wowhead) |
 | `scaffold` — [scaffold-content.mjs](../../../scripts/scaffold-content.mjs) | The mob list → missing `content/<dungeon>/*.md` entries |
 
@@ -44,6 +44,13 @@ The pure parts live in [text-icons.mjs](../../../scripts/text-icons.mjs), tested
 the class page lines captured in `scripts/__fixtures__/wowhead/`.
 
 The app never ships `spells.json` or `npcs.json` whole. The `codexData` plugin (`src/build/`) hands each dungeon the labels of its own spells (the `collectSpellIds` rule) and creatures; a label no dungeon lists stays in the file, as `mergeLabels` intends, and ships nowhere.
+
+**One npc id can stand behind several of a dungeon's `enemies`.** MDT lists a mob again when its units
+differ: The Stonecore's Millhouse Manastorm is there three times, each entry with its name, forces,
+spells and pack. `src/lib/npcs.ts` groups them, for the app and the scripts alike. What a unit on the
+map is worth or casts is its own entry's (`enemyByIdx`); what stands for the creature — its one card,
+a search hit, a briefing row — is `mobsByNpc`, which holds the spells of every entry
+(`enemyById`). Never key a mob by its npc id where its spells or its forces matter.
 
 ### Configuration: [scripts/config.mjs](../../../scripts/config.mjs)
 

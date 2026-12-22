@@ -17,18 +17,6 @@ spells:
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
-  - id: 1248219
-    name: "Void Bomb"   # auto
-    # Instant · 200 yd range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-  - id: 1248229
-    name: "Void Infusion"   # auto
-    # Instant · 200 yd range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
   - id: 1264687
     name: "Devouring Strike"   # auto
     # 2.5 sec cast · 40 yd range

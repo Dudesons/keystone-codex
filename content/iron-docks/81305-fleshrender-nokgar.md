@@ -15,19 +15,36 @@ rank:
 spells:
   - id: 164426
     name: "Reckless Provocation"   # auto
-    # 2 sec cast · 100 yd range
+    # 2 sec cast · 100 yd range · dispel: magic
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
   - id: 164504
     name: "Intimidated"   # auto
-    # Instant · 50 yd range
+    # Instant · 50 yd range · dispel: magic/poison
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
   - id: 166923
     name: "Barbed Arrow Barrage"   # auto
     # 2 sec cast · 200 yd range
+    # tag: kick | dodge | dispel | tank | soak | ignore
+    tag: todo
+    note:
+  - id: 175755
+    name: "Dismount"   # auto
+    # tag: kick | dodge | dispel | tank | soak | ignore
+    tag: todo
+    note:
+  - id: 1321878
+    name: "Massive Cleave"   # auto
+    # 5 sec cast · 100 yd range
+    # tag: kick | dodge | dispel | tank | soak | ignore
+    tag: todo
+    note:
+  - id: 1321891
+    name: "Vicious Swing"   # auto
+    # 3 sec cast · 100 yd range
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

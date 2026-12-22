@@ -1,7 +1,7 @@
 ---
 npcId: 134284
 name: "Fallen Deathspeaker"   # auto
-count: 4   # auto — forces per unit
+count: 7   # auto — forces per unit
 
 # TO FILL IN: low | medium | high | lethal
 threat:
@@ -12,15 +12,15 @@ rank:
 # Applicable CC (auto, from MDT): Stun, Incapacitate, Silence, Root, Slow, Disorient, Shackle Undead, Control Undead, Taunt
 
 spells:
-  - id: 266209
-    name: "Wicked Frenzy"   # auto
-    # 2.5 sec cast · 30 yd range
+  - id: 266265
+    name: "Wicked Embrace"   # auto
+    # Instant · 45 yd range · dispel: magic
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
-  - id: 266265
-    name: "Wicked Embrace"   # auto
-    # Instant · 45 yd range
+  - id: 1328030
+    name: "Shadow Barrier"   # auto
+    # 4 sec cast · dispel: magic
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

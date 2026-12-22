@@ -1,7 +1,7 @@
 ---
 npcId: 184319
 name: "Refti Custodian"   # auto
-count: 15   # auto — forces per unit
+count: 25   # auto — forces per unit
 
 # TO FILL IN: low | medium | high | lethal
 threat:
@@ -12,27 +12,15 @@ rank:
 # Applicable CC (auto, from MDT): Stun, Incapacitate, Silence, Fear, Root, Slow, Knock, Grip, Disorient, Banish, Mind Control, Sleep Walk, Taunt
 
 spells:
-  - id: 377723
-    name: "Antique Constitution"   # auto
-    # Instant
+  - id: 1328156
+    name: "Unstable Power"   # auto
+    # 4 sec cast
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
-  - id: 377724
-    name: "Systemic Vulnerability"   # auto
-    # Instant
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-  - id: 377732
-    name: "Jagged Bite"   # auto
-    # 1.5 sec cast · 8 yd range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-  - id: 377738
-    name: "Ancient Power"   # auto
-    # Instant
+  - id: 1328192
+    name: "Purging Ejection"   # auto
+    # 3.5 sec cast · Unlimited range
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

@@ -11,6 +11,12 @@ role:
 rank:
 
 spells:
+  - id: 427473
+    name: "Flamestrike"   # auto
+    # Instant · 40 yd range
+    # tag: kick | dodge | dispel | tank | soak | ignore
+    tag: todo
+    note:
   - id: 1254294
     name: "Pyroblast"   # auto
     # 4 sec cast · 50 yd range

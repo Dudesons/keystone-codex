@@ -11,12 +11,6 @@ role:
 rank:
 
 spells:
-  - id: 467068
-    name: "Energy Infusion"   # auto
-    # Instant · Unlimited range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
   - id: 1254595
     name: "Energy Release"   # auto
     # Instant · 50 yd range

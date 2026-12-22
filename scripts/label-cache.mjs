@@ -36,10 +36,16 @@ export function languageRefusal(cache, langs, { force, name = 'The label table' 
  * decision until a failed fetch under `force` was found to drop a label: the table was emptied
  * to make every id look stale, which also threw away the value that should have been the
  * fallback. Selecting here, and merging in `mergeLabels`, keeps them apart.
+ *
+ * A label marked `ptr` came from the test realm, for want of a live one. It is asked for on every
+ * pass, so the live game's label and its translations replace it as soon as they exist.
  */
 export function idsToFetch(ids, cache, { force, baseLang }) {
   if (force) return [...ids]
-  return ids.filter((id) => !cache[String(id)]?.text?.[baseLang])
+  return ids.filter((id) => {
+    const entry = cache[String(id)]
+    return !entry?.text?.[baseLang] || entry.ptr
+  })
 }
 
 /**

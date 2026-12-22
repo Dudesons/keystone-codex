@@ -1,7 +1,7 @@
 ---
 npcId: 133835
 name: "Feral Bloodswarmer"   # auto
-count: 5   # auto — forces per unit
+count: 7   # auto — forces per unit
 
 # TO FILL IN: low | medium | high | lethal
 threat:
@@ -15,12 +15,6 @@ spells:
   - id: 266106
     name: "Sonic Screech"   # auto
     # 2.5 sec cast
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-  - id: 266107
-    name: "Thirst For Blood"   # auto
-    # Instant
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

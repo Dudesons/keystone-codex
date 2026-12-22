@@ -12,10 +12,1749 @@
    "name": "Le Cœur-de-Pierre"
   }
  },
+ "teleportId": 1326101,
  "textureFolder": null,
- "totalCount": 0,
+ "totalCount": 776,
  "sublevelCount": 1,
- "enemies": [],
+ "enemies": [
+  {
+   "mdtIdx": 1,
+   "id": 42188,
+   "name": "Ozruk",
+   "count": 0,
+   "health": 46637078,
+   "level": 92,
+   "scale": 1,
+   "displayId": 36475,
+   "creatureType": "Giant",
+   "isBoss": true,
+   "encounterID": 112,
+   "instanceID": 67,
+   "cc": [],
+   "spells": [
+    {
+     "id": 1230566
+    },
+    {
+     "id": 1323840
+    },
+    {
+     "id": 1323957
+    },
+    {
+     "id": 1324942
+    }
+   ],
+   "clones": [
+    {
+     "mdtIdx": 1,
+     "x": 401.125219,
+     "y": -106.742137,
+     "g": 62,
+     "sublevel": 1
+    }
+   ]
+  },
+  {
+   "mdtIdx": 2,
+   "id": 42333,
+   "name": "High Priestess Azil",
+   "count": 0,
+   "health": 33312198,
+   "level": 92,
+   "scale": 1,
+   "displayId": 26448,
+   "creatureType": "Humanoid",
+   "isBoss": true,
+   "encounterID": 113,
+   "instanceID": 67,
+   "cc": [],
+   "spells": [
+    {
+     "id": 1323323
+    },
+    {
+     "id": 1323494
+    },
+    {
+     "id": 1323532
+    },
+    {
+     "id": 1323573,
+     "dispel": [
+      "curse"
+     ]
+    },
+    {
+     "id": 1323704
+    },
+    {
+     "id": 1323707
+    },
+    {
+     "id": 1326283
+    }
+   ],
+   "clones": [
+    {
+     "mdtIdx": 1,
+     "x": 470.465837,
+     "y": -216.122955,
+     "g": 71,
+     "sublevel": 1
+    }
+   ]
+  },
+  {
+   "mdtIdx": 3,
+   "id": 43214,
+   "name": "Slabhide",
+   "count": 0,
+   "health": 39974638,
+   "level": 92,
+   "scale": 1,
+   "displayId": 36476,
+   "creatureType": "Dragonkin",
+   "isBoss": true,
+   "encounterID": 111,
+   "instanceID": 67,
+   "cc": [],
+   "spells": [
+    {
+     "id": 1324988
+    },
+    {
+     "id": 1324993
+    },
+    {
+     "id": 1326268
+    },
+    {
+     "id": 1326269
+    },
+    {
+     "id": 1329823
+    }
+   ],
+   "clones": [
+    {
+     "mdtIdx": 1,
+     "x": 306.61165,
+     "y": -256.942701,
+     "g": 46,
+     "sublevel": 1
+    }
+   ]
+  },
+  {
+   "mdtIdx": 4,
+   "id": 43438,
+   "name": "Corborus",
+   "count": 0,
+   "health": 37268023,
+   "level": 92,
+   "scale": 1,
+   "displayId": 148831,
+   "creatureType": "Beast",
+   "isBoss": true,
+   "encounterID": 110,
+   "instanceID": 67,
+   "cc": [],
+   "spells": [
+    {
+     "id": 1228462
+    },
+    {
+     "id": 1229319
+    },
+    {
+     "id": 1229342
+    },
+    {
+     "id": 1326174
+    }
+   ],
+   "clones": [
+    {
+     "mdtIdx": 1,
+     "x": 527.884443,
+     "y": -325.842394,
+     "g": 25,
+     "sublevel": 1
+    }
+   ]
+  },
+  {
+   "mdtIdx": 5,
+   "id": 42428,
+   "name": "Devout Follower",
+   "count": 2,
+   "health": 3999509,
+   "level": 90,
+   "scale": 1,
+   "displayId": 37235,
+   "creatureType": "Humanoid",
+   "cc": [],
+   "spells": [
+    {
+     "id": 1325645
+    },
+    {
+     "id": 1325656
+    },
+    {
+     "id": 1326100
+    }
+   ],
+   "clones": [
+    {
+     "mdtIdx": 1,
+     "x": 425.499893,
+     "y": -171.401874,
+     "g": 63,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 2,
+     "x": 425.499893,
+     "y": -164.261874,
+     "g": 63,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 3,
+     "x": 418.359893,
+     "y": -171.401874,
+     "g": 63,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 4,
+     "x": 411.219893,
+     "y": -171.401874,
+     "g": 63,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 5,
+     "x": 418.359893,
+     "y": -164.261874,
+     "g": 63,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 6,
+     "x": 411.219893,
+     "y": -157.121874,
+     "g": 63,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 7,
+     "x": 404.079893,
+     "y": -164.261874,
+     "g": 63,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 8,
+     "x": 404.079893,
+     "y": -171.401874,
+     "g": 63,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 9,
+     "x": 411.219893,
+     "y": -164.261874,
+     "g": 63,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 10,
+     "x": 418.359893,
+     "y": -157.121874,
+     "g": 63,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 11,
+     "x": 360.499503,
+     "y": -183.612338,
+     "g": 66,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 12,
+     "x": 381.919503,
+     "y": -183.612338,
+     "g": 66,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 13,
+     "x": 374.779503,
+     "y": -183.612338,
+     "g": 66,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 14,
+     "x": 374.779503,
+     "y": -197.892338,
+     "g": 66,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 15,
+     "x": 367.639503,
+     "y": -183.612338,
+     "g": 66,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 16,
+     "x": 367.639503,
+     "y": -190.752338,
+     "g": 66,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 17,
+     "x": 360.499503,
+     "y": -190.752338,
+     "g": 66,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 18,
+     "x": 374.779503,
+     "y": -190.752338,
+     "g": 66,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 19,
+     "x": 381.919503,
+     "y": -190.752338,
+     "g": 66,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 20,
+     "x": 367.639503,
+     "y": -197.892338,
+     "g": 66,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 21,
+     "x": 396.728044,
+     "y": -233.646914,
+     "g": 68,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 22,
+     "x": 382.448044,
+     "y": -240.786914,
+     "g": 68,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 23,
+     "x": 396.728044,
+     "y": -240.786914,
+     "g": 68,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 24,
+     "x": 403.868044,
+     "y": -240.786914,
+     "g": 68,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 25,
+     "x": 382.448044,
+     "y": -247.926914,
+     "g": 68,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 26,
+     "x": 389.588044,
+     "y": -240.786914,
+     "g": 68,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 27,
+     "x": 396.728044,
+     "y": -247.926914,
+     "g": 68,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 28,
+     "x": 403.868044,
+     "y": -247.926914,
+     "g": 68,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 29,
+     "x": 389.588044,
+     "y": -233.646914,
+     "g": 68,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 30,
+     "x": 389.588044,
+     "y": -247.926914,
+     "g": 68,
+     "sublevel": 1
+    }
+   ]
+  },
+  {
+   "mdtIdx": 6,
+   "id": 42691,
+   "name": "Twilight Rift Conjurer",
+   "count": 10,
+   "health": 5599312,
+   "level": 90,
+   "scale": 1,
+   "displayId": 34037,
+   "creatureType": "Humanoid",
+   "cc": [],
+   "spells": [
+    {
+     "id": 1325597,
+     "interruptible": true
+    },
+    {
+     "id": 1328094,
+     "interruptible": true
+    }
+   ],
+   "clones": [
+    {
+     "mdtIdx": 1,
+     "x": 306.420861,
+     "y": -88.984416,
+     "g": 52,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 2,
+     "x": 343.658695,
+     "y": -87.932859,
+     "g": 54,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 3,
+     "x": 355.332443,
+     "y": -70.930074,
+     "g": 56,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 4,
+     "x": 336.242077,
+     "y": -49.518817,
+     "g": 57,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 5,
+     "x": 326.582077,
+     "y": -49.518817,
+     "g": 57,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 6,
+     "x": 381.755007,
+     "y": -42.852555,
+     "g": 59,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 7,
+     "x": 414.750278,
+     "y": -72.231613,
+     "g": 60,
+     "sublevel": 1
+    }
+   ]
+  },
+  {
+   "mdtIdx": 7,
+   "id": 42692,
+   "name": "Savage Bruiser",
+   "count": 25,
+   "health": 11998526,
+   "level": 91,
+   "scale": 1,
+   "displayId": 149870,
+   "creatureType": "Humanoid",
+   "cc": [],
+   "spells": [
+    {
+     "id": 1325568
+    },
+    {
+     "id": 1326910
+    }
+   ],
+   "clones": [
+    {
+     "mdtIdx": 1,
+     "x": 322.635447,
+     "y": -128.318014,
+     "g": 51,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 2,
+     "x": 378.524328,
+     "y": -75.76278,
+     "g": 58,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 3,
+     "x": 389.994505,
+     "y": -206.510914,
+     "g": 65,
+     "sublevel": 1
+    }
+   ]
+  },
+  {
+   "mdtIdx": 8,
+   "id": 42808,
+   "name": "Rabid Flayer",
+   "count": 5,
+   "health": 6661045,
+   "level": 90,
+   "scale": 1,
+   "displayId": 144345,
+   "creatureType": "Humanoid",
+   "cc": [],
+   "spells": [
+    {
+     "id": 1325397
+    }
+   ],
+   "clones": [
+    {
+     "mdtIdx": 1,
+     "x": 436.160132,
+     "y": -473.730907,
+     "g": 2,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 2,
+     "x": 426.500132,
+     "y": -473.730907,
+     "g": 2,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 3,
+     "x": 426.500132,
+     "y": -483.390907,
+     "g": 2,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 4,
+     "x": 514.566616,
+     "y": -328.705241,
+     "g": 26,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 5,
+     "x": 504.927753,
+     "y": -345.400241,
+     "g": 26,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 6,
+     "x": 495.28889,
+     "y": -328.705241,
+     "g": 26,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 7,
+     "x": 474.316162,
+     "y": -340.547714,
+     "g": 27,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 8,
+     "x": 445.318572,
+     "y": -336.836426,
+     "g": 32,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 9,
+     "x": 440.488303,
+     "y": -348.204127,
+     "g": 33,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 10,
+     "x": 467.720903,
+     "y": -376.964096,
+     "g": 35,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 11,
+     "x": 479.166371,
+     "y": -386.457133,
+     "g": 36,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 12,
+     "x": 431.694322,
+     "y": -395.499974,
+     "g": 37,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 13,
+     "x": 437.989754,
+     "y": -378.51411,
+     "g": 38,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 14,
+     "x": 406.543154,
+     "y": -368.412744,
+     "g": 39,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 15,
+     "x": 399.438504,
+     "y": -343.782893,
+     "g": 41,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 16,
+     "x": 409.74408,
+     "y": -311.326435,
+     "g": 44,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 17,
+     "x": 414.315602,
+     "y": -298.490801,
+     "g": 45,
+     "sublevel": 1
+    }
+   ]
+  },
+  {
+   "mdtIdx": 9,
+   "id": 42810,
+   "name": "Crystalspawn Giant",
+   "count": 25,
+   "health": 13331696,
+   "level": 91,
+   "scale": 1,
+   "displayId": 148455,
+   "creatureType": "Elemental",
+   "cc": [],
+   "spells": [
+    {
+     "id": 1325439
+    },
+    {
+     "id": 1326361
+    }
+   ],
+   "clones": [
+    {
+     "mdtIdx": 1,
+     "x": 504.927753,
+     "y": -334.270241,
+     "g": 26,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 2,
+     "x": 447.104425,
+     "y": -325.851496,
+     "g": 29,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 3,
+     "x": 452.199475,
+     "y": -371.850062,
+     "g": 34,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 4,
+     "x": 398.071242,
+     "y": -314.048177,
+     "g": 43,
+     "sublevel": 1
+    }
+   ]
+  },
+  {
+   "mdtIdx": 10,
+   "id": 43391,
+   "name": "Millhouse Manastorm (Frost)",
+   "count": 0,
+   "health": 9584994,
+   "level": 91,
+   "scale": 1,
+   "displayId": 37234,
+   "creatureType": "Humanoid",
+   "cc": [],
+   "spells": [
+    {
+     "id": 1325286,
+     "interruptible": true
+    },
+    {
+     "id": 1326028
+    },
+    {
+     "id": 1326032
+    },
+    {
+     "id": 1326040
+    },
+    {
+     "id": 1326049
+    }
+   ],
+   "clones": [
+    {
+     "mdtIdx": 1,
+     "x": 485.561695,
+     "y": -464.082573,
+     "g": 6,
+     "sublevel": 1
+    }
+   ]
+  },
+  {
+   "mdtIdx": 11,
+   "id": 43391,
+   "name": "Millhouse Manastorm (Fire)",
+   "count": 0,
+   "health": 9584994,
+   "level": 91,
+   "scale": 1,
+   "displayId": 37234,
+   "creatureType": "Humanoid",
+   "cc": [],
+   "spells": [
+    {
+     "id": 1326035,
+     "interruptible": true
+    },
+    {
+     "id": 1326037
+    },
+    {
+     "id": 1326038
+    },
+    {
+     "id": 1326040
+    }
+   ],
+   "clones": [
+    {
+     "mdtIdx": 1,
+     "x": 525.486908,
+     "y": -410.648142,
+     "g": 13,
+     "sublevel": 1
+    }
+   ]
+  },
+  {
+   "mdtIdx": 12,
+   "id": 43391,
+   "name": "Millhouse Manastorm (Arcane)",
+   "count": 40,
+   "health": 9584994,
+   "level": 91,
+   "scale": 1,
+   "displayId": 37234,
+   "creatureType": "Humanoid",
+   "cc": [],
+   "spells": [
+    {
+     "id": 1325304
+    },
+    {
+     "id": 1326020,
+     "interruptible": true
+    },
+    {
+     "id": 1326058
+    },
+    {
+     "id": 1326606
+    },
+    {
+     "id": 1326637
+    }
+   ],
+   "clones": [
+    {
+     "mdtIdx": 1,
+     "x": 534.796629,
+     "y": -327.207774,
+     "g": 24,
+     "sublevel": 1
+    }
+   ]
+  },
+  {
+   "mdtIdx": 13,
+   "id": 43430,
+   "name": "Raging Berserker",
+   "count": 5,
+   "health": 7321867,
+   "level": 90,
+   "scale": 1,
+   "displayId": 129799,
+   "creatureType": "Humanoid",
+   "cc": [],
+   "spells": [],
+   "clones": [
+    {
+     "mdtIdx": 1,
+     "x": 445.820132,
+     "y": -473.730907,
+     "g": 2,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 2,
+     "x": 445.820132,
+     "y": -483.390907,
+     "g": 2,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 3,
+     "x": 436.160132,
+     "y": -483.390907,
+     "g": 2,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 4,
+     "x": 479.322477,
+     "y": -473.603228,
+     "g": 7,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 5,
+     "x": 474.492477,
+     "y": -465.237422,
+     "g": 7,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 6,
+     "x": 534.251878,
+     "y": -379.424551,
+     "g": 19,
+     "sublevel": 1,
+     "patrol": [
+      {
+       "x": 532.010188,
+       "y": -379.312492
+      },
+      {
+       "x": 528.772525,
+       "y": -369.987649
+      },
+      {
+       "x": 527.489918,
+       "y": -358.268504
+      },
+      {
+       "x": 528.772525,
+       "y": -369.987649
+      }
+     ]
+    },
+    {
+     "mdtIdx": 7,
+     "x": 524.591878,
+     "y": -379.424551,
+     "g": 19,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 8,
+     "x": 523.666629,
+     "y": -338.240271,
+     "g": 24,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 9,
+     "x": 533.326629,
+     "y": -347.900271,
+     "g": 24,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 10,
+     "x": 339.040319,
+     "y": -180.520553,
+     "g": 47,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 11,
+     "x": 308.48764,
+     "y": -147.869361,
+     "g": 50,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 12,
+     "x": 308.48764,
+     "y": -138.209361,
+     "g": 50,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 13,
+     "x": 316.080861,
+     "y": -79.324416,
+     "g": 52,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 14,
+     "x": 316.080861,
+     "y": -88.984416,
+     "g": 52,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 15,
+     "x": 333.803198,
+     "y": -94.304324,
+     "g": 53,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 16,
+     "x": 324.143198,
+     "y": -94.304324,
+     "g": 53,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 17,
+     "x": 336.242077,
+     "y": -59.178817,
+     "g": 57,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 18,
+     "x": 345.902077,
+     "y": -59.178817,
+     "g": 57,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 19,
+     "x": 370.625007,
+     "y": -53.982555,
+     "g": 59,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 20,
+     "x": 386.128075,
+     "y": -89.315859,
+     "g": 61,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 21,
+     "x": 376.468075,
+     "y": -89.315859,
+     "g": 61,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 22,
+     "x": 397.500246,
+     "y": -198.293689,
+     "g": 64,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 23,
+     "x": 407.160246,
+     "y": -198.293689,
+     "g": 64,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 24,
+     "x": 365.888244,
+     "y": -216.154788,
+     "g": 67,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 25,
+     "x": 375.548244,
+     "y": -216.154788,
+     "g": 67,
+     "sublevel": 1
+    }
+   ]
+  },
+  {
+   "mdtIdx": 14,
+   "id": 43537,
+   "name": "Zealous Terrabreaker",
+   "count": 25,
+   "health": 11315612,
+   "level": 91,
+   "scale": 1,
+   "displayId": 130622,
+   "creatureType": "Humanoid",
+   "cc": [],
+   "spells": [
+    {
+     "id": 1330552,
+     "interruptible": true
+    },
+    {
+     "id": 1330575
+    }
+   ],
+   "clones": [
+    {
+     "mdtIdx": 1,
+     "x": 499.561679,
+     "y": -459.802345,
+     "g": 9,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 2,
+     "x": 538.086908,
+     "y": -410.648142,
+     "g": 13,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 3,
+     "x": 522.196629,
+     "y": -327.207774,
+     "g": 24,
+     "sublevel": 1
+    }
+   ]
+  },
+  {
+   "mdtIdx": 15,
+   "id": 43662,
+   "name": "Unbound Earth Rager",
+   "count": 5,
+   "health": 5990618,
+   "level": 90,
+   "scale": 1,
+   "displayId": 2075,
+   "creatureType": "Elemental",
+   "cc": [],
+   "spells": [
+    {
+     "id": 1325424
+    }
+   ],
+   "clones": [
+    {
+     "mdtIdx": 1,
+     "x": 432.035558,
+     "y": -496.091849,
+     "g": 1,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 2,
+     "x": 446.78154,
+     "y": -462.153128,
+     "g": 3,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 3,
+     "x": 453.211785,
+     "y": -469.742093,
+     "g": 4,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 4,
+     "x": 481.269761,
+     "y": -493.287049,
+     "g": 5,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 5,
+     "x": 484.611246,
+     "y": -450.889204,
+     "g": 8,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 6,
+     "x": 502.788161,
+     "y": -437.408273,
+     "g": 10,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 7,
+     "x": 524.887968,
+     "y": -455.450997,
+     "g": 11,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 8,
+     "x": 545.000213,
+     "y": -422.196017,
+     "g": 14,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 9,
+     "x": 506.608828,
+     "y": -403.341771,
+     "g": 16,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 10,
+     "x": 504.308761,
+     "y": -389.45194,
+     "g": 17,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 11,
+     "x": 508.80028,
+     "y": -382.794533,
+     "g": 18,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 12,
+     "x": 548.795882,
+     "y": -395.943232,
+     "g": 20,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 13,
+     "x": 543.473783,
+     "y": -363.595388,
+     "g": 22,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 14,
+     "x": 548.910885,
+     "y": -348.644973,
+     "g": 23,
+     "sublevel": 1
+    }
+   ]
+  },
+  {
+   "mdtIdx": 16,
+   "id": 276004,
+   "name": "Sadistic Mindbender",
+   "count": 7,
+   "health": 5665971,
+   "level": 90,
+   "scale": 1,
+   "displayId": 148449,
+   "creatureType": "Humanoid",
+   "cc": [],
+   "spells": [
+    {
+     "id": 76711,
+     "interruptible": true
+    },
+    {
+     "id": 451224,
+     "dispel": [
+      "curse"
+     ]
+    }
+   ],
+   "clones": [
+    {
+     "mdtIdx": 1,
+     "x": 329.380319,
+     "y": -180.520553,
+     "g": 47,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 2,
+     "x": 357.160796,
+     "y": -89.795908,
+     "g": 55,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 3,
+     "x": 366.820796,
+     "y": -89.795908,
+     "g": 55,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 4,
+     "x": 336.242077,
+     "y": -68.838817,
+     "g": 57,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 5,
+     "x": 381.755007,
+     "y": -65.112555,
+     "g": 59,
+     "sublevel": 1
+    }
+   ]
+  },
+  {
+   "mdtIdx": 17,
+   "id": 278100,
+   "name": "Crystalized Earth",
+   "count": 6,
+   "health": 5665971,
+   "level": 90,
+   "scale": 1,
+   "displayId": 35201,
+   "creatureType": "Humanoid",
+   "cc": [],
+   "spells": [
+    {
+     "id": 1328087,
+     "interruptible": true
+    },
+    {
+     "id": 1330820
+    }
+   ],
+   "clones": [
+    {
+     "mdtIdx": 1,
+     "x": 469.59282,
+     "y": -348.973126,
+     "g": 28,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 2,
+     "x": 439.981734,
+     "y": -317.300166,
+     "g": 30,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 3,
+     "x": 432.781352,
+     "y": -323.739277,
+     "g": 31,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 4,
+     "x": 474.336371,
+     "y": -394.822938,
+     "g": 36,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 5,
+     "x": 469.506371,
+     "y": -386.457133,
+     "g": 36,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 6,
+     "x": 431.694322,
+     "y": -385.839974,
+     "g": 37,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 7,
+     "x": 390.76853,
+     "y": -348.089124,
+     "g": 40,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 8,
+     "x": 407.846525,
+     "y": -326.289629,
+     "g": 42,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 9,
+     "x": 423.975602,
+     "y": -298.490801,
+     "g": 45,
+     "sublevel": 1
+    }
+   ]
+  },
+  {
+   "mdtIdx": 18,
+   "id": 278162,
+   "name": "Living Shadowflame",
+   "count": 0,
+   "health": 1999754,
+   "level": 90,
+   "scale": 1,
+   "displayId": 149205,
+   "creatureType": "Elemental",
+   "cc": [],
+   "spells": [
+    {
+     "id": 1325606
+    }
+   ],
+   "clones": [
+    {
+     "mdtIdx": 1,
+     "x": 306.420861,
+     "y": -79.324416,
+     "g": 52,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 2,
+     "x": 343.658695,
+     "y": -97.592859,
+     "g": 54,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 3,
+     "x": 350.502443,
+     "y": -79.29588,
+     "g": 56,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 4,
+     "x": 345.672443,
+     "y": -70.930074,
+     "g": 56,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 5,
+     "x": 364.992443,
+     "y": -70.930074,
+     "g": 56,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 6,
+     "x": 360.162443,
+     "y": -79.29588,
+     "g": 56,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 7,
+     "x": 326.582077,
+     "y": -59.178817,
+     "g": 57,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 8,
+     "x": 345.902077,
+     "y": -49.518817,
+     "g": 57,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 9,
+     "x": 392.885007,
+     "y": -53.982555,
+     "g": 59,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 10,
+     "x": 405.090278,
+     "y": -72.231613,
+     "g": 60,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 11,
+     "x": 409.920278,
+     "y": -80.597419,
+     "g": 60,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 12,
+     "x": 395.430278,
+     "y": -72.231613,
+     "g": 60,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 13,
+     "x": 400.260278,
+     "y": -80.597419,
+     "g": 60,
+     "sublevel": 1
+    }
+   ]
+  },
+  {
+   "mdtIdx": 19,
+   "id": 278183,
+   "name": "Avatar of Shadowflame",
+   "count": 25,
+   "health": 7465754,
+   "level": 91,
+   "scale": 1,
+   "displayId": 119972,
+   "creatureType": "Humanoid",
+   "cc": [],
+   "spells": [
+    {
+     "id": 1325645
+    },
+    {
+     "id": 1325656
+    }
+   ],
+   "clones": [
+    {
+     "mdtIdx": 1,
+     "x": 414.789893,
+     "y": -190.135498,
+     "g": 63,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 2,
+     "x": 371.209503,
+     "y": -174.410599,
+     "g": 66,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 3,
+     "x": 393.158044,
+     "y": -257.128653,
+     "g": 68,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 4,
+     "x": 416.511645,
+     "y": -247.961745,
+     "g": 69,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 5,
+     "x": 419.14726,
+     "y": -260.282112,
+     "g": 70,
+     "sublevel": 1
+    }
+   ]
+  },
+  {
+   "mdtIdx": 20,
+   "id": 278215,
+   "name": "Altar of Shadowflame",
+   "count": 0,
+   "health": 1999754,
+   "level": 90,
+   "scale": 1,
+   "displayId": 149205,
+   "creatureType": "Elemental",
+   "cc": [],
+   "spells": [
+    {
+     "id": 1325721
+    }
+   ],
+   "clones": [
+    {
+     "mdtIdx": 1,
+     "x": 414.789893,
+     "y": -179.005498,
+     "g": 63,
+     "sublevel": 1
+    }
+   ]
+  },
+  {
+   "mdtIdx": 21,
+   "id": 278316,
+   "name": "Scorching Flamerender",
+   "count": 15,
+   "health": 9998772,
+   "level": 91,
+   "scale": 1,
+   "displayId": 34353,
+   "creatureType": "Humanoid",
+   "cc": [],
+   "spells": [
+    {
+     "id": 1330610
+    },
+    {
+     "id": 1330611
+    }
+   ],
+   "clones": [
+    {
+     "mdtIdx": 1,
+     "x": 334.210319,
+     "y": -190.547916,
+     "g": 47,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 2,
+     "x": 328.973198,
+     "y": -84.276961,
+     "g": 53,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 3,
+     "x": 381.755007,
+     "y": -53.982555,
+     "g": 59,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 4,
+     "x": 381.298075,
+     "y": -99.343222,
+     "g": 61,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 5,
+     "x": 402.330246,
+     "y": -188.266326,
+     "g": 64,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 6,
+     "x": 370.718244,
+     "y": -206.127426,
+     "g": 67,
+     "sublevel": 1,
+     "patrol": [
+      {
+       "x": 374.591235,
+       "y": -224.328121
+      },
+      {
+       "x": 369.438437,
+       "y": -199.030952
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "mdtIdx": 22,
+   "id": 279702,
+   "name": "Corrupted Earthshaper",
+   "count": 5,
+   "health": 6989054,
+   "level": 90,
+   "scale": 1,
+   "displayId": 130599,
+   "creatureType": "Humanoid",
+   "cc": [],
+   "spells": [
+    {
+     "id": 1325341
+    },
+    {
+     "id": 1330563
+    }
+   ],
+   "clones": [
+    {
+     "mdtIdx": 1,
+     "x": 469.662477,
+     "y": -473.603228,
+     "g": 7,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 2,
+     "x": 504.391679,
+     "y": -449.774983,
+     "g": 9,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 3,
+     "x": 494.731679,
+     "y": -449.774983,
+     "g": 9,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 4,
+     "x": 532.280126,
+     "y": -442.219241,
+     "g": 12,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 5,
+     "x": 536.616908,
+     "y": -421.680639,
+     "g": 13,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 6,
+     "x": 526.956908,
+     "y": -421.680639,
+     "g": 13,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 7,
+     "x": 515.146449,
+     "y": -406.533235,
+     "g": 15,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 8,
+     "x": 534.251878,
+     "y": -369.764551,
+     "g": 19,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 9,
+     "x": 524.591878,
+     "y": -369.764551,
+     "g": 19,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 10,
+     "x": 542.666301,
+     "y": -374.681631,
+     "g": 21,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 11,
+     "x": 533.326629,
+     "y": -338.240271,
+     "g": 24,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 12,
+     "x": 523.666629,
+     "y": -347.900271,
+     "g": 24,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 13,
+     "x": 342.978113,
+     "y": -163.634076,
+     "g": 48,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 14,
+     "x": 336.940729,
+     "y": -156.093985,
+     "g": 49,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 15,
+     "x": 298.82764,
+     "y": -138.209361,
+     "g": 50,
+     "sublevel": 1
+    },
+    {
+     "mdtIdx": 16,
+     "x": 298.82764,
+     "y": -147.869361,
+     "g": 50,
+     "sublevel": 1
+    }
+   ]
+  }
+ ],
  "pois": [
   {
    "type": "dungeonEntrance",

@@ -1,7 +1,7 @@
 ---
 npcId: 184301
 name: "Cavern Seeker"   # auto
-count: 4   # auto — forces per unit
+count: 7   # auto — forces per unit
 
 # TO FILL IN: low | medium | high | lethal
 threat:

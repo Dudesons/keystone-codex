@@ -13,9 +13,8 @@ import { loadEverything } from '../test/load'
 await loadEverything()
 
 /**
- * `getIndicators` memoizes under the key `<locale>/<slug>/<enemy.id>`, and only registering a
- * bundle (`clearIndicators`, called by `register.ts`) invalidates that cache. Every case here
- * uses an `id` of its own, otherwise the tests contaminate each other.
+ * `getIndicators` memoizes per mob object, dungeon and language, and only registering a bundle
+ * (`clearIndicators`, called by `register.ts`) invalidates that cache.
  */
 const SLUG = 'test-dungeon' // no file under content/: only the MDT path is exercised
 
@@ -96,6 +95,13 @@ describe('getIndicators — memoization', () => {
   it('keeps dungeons apart: the cache key carries the slug', () => {
     const e = enemy({ id: 900_011, spells: [{ id: 111, interruptible: true }] })
     expect(getIndicators(SLUG, e)).not.toBe(getIndicators('other-test-dungeon', e))
+  })
+
+  it('keeps apart two entries MDT lists under one npc id, whose spells differ', () => {
+    const frost = enemy({ id: 900_012, spells: [{ id: 121, interruptible: true }] })
+    const arcane = enemy({ id: 900_012, mdtIdx: 2, spells: [{ id: 122, interruptible: true }] })
+    expect(getIndicators(SLUG, frost).kickSpells).toEqual([121])
+    expect(getIndicators(SLUG, arcane).kickSpells).toEqual([122])
   })
 })
 

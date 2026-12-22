@@ -42,6 +42,12 @@ spells:
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
+  - id: 1249793
+    name: "Revive Pet"   # auto
+    # Instant
+    # tag: kick | dodge | dispel | tank | soak | ignore
+    tag: todo
+    note:
   - id: 1249947
     name: "Bestial Wrath"   # auto
     # Instant

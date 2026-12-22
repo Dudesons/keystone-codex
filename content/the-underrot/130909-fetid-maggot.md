@@ -11,20 +11,6 @@ role:
 rank:
 # Applicable CC (auto, from MDT): Stun, Incapacitate, Silence, Fear, Root, Slow, Disorient, Polymorph, Sap, Imprison, Taunt
 
-spells:
-  - id: 265540
-    name: "Rotten Bile"   # auto
-    # 2.5 sec cast
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-  - id: 265542
-    name: "Rotten Bile"   # auto
-    # Instant
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap:
 

@@ -7,9 +7,10 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import type { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { loadDungeon } from '../../lib/codex'
-import { getLookup } from '../../lib/data'
+import { getLookup, registerDungeon } from '../../lib/data'
 import { getIndicators } from '../../lib/indicators'
 import { emptyHeadings } from '../../test/headings'
+import { listedTwice } from '../../test/listedTwice'
 import { renderEn as renderEnBare, renderFr as renderFrBare } from '../../test/render'
 import CodexPanel, { type PullRef } from './CodexPanel'
 
@@ -39,7 +40,7 @@ const props = (over: Partial<React.ComponentProps<typeof CodexPanel>> = {}) => (
   selectedPack: null,
   selectedMob: null,
   focusNpc: null,
-  pullByNpc: new Map<number, PullRef>(),
+  pullByEnemy: new Map<number, PullRef>(),
   onSelectMob: () => {},
   onHoverMob: () => {},
   onClearSelection: () => {},
@@ -67,9 +68,9 @@ describe('Default view', () => {
     expect(screen.getByRole('heading', { name: /^TRASH ·/ })).toBeDefined()
   })
 
-  it('deduplicates trash by npcId: a mob in ten packs appears once', () => {
+  it('lists a mob once, however many packs it stands in', () => {
     renderEn(<CodexPanel {...props()} />)
-    const expected = new Set(lookup.dungeon.enemies.filter((e) => !e.isBoss).map((e) => e.id)).size
+    const expected = lookup.dungeon.enemies.filter((e) => !e.isBoss).length
     expect(screen.getByText(`TRASH · ${expected} mobs`)).toBeDefined()
   })
 
@@ -154,14 +155,48 @@ describe('Selected mob', () => {
 describe('Current route', () => {
   it('marks every mob with the number of the pull holding it', () => {
     const enemy = lookup.dungeon.enemies.find((e) => !e.isBoss)!
-    const pullByNpc = new Map<number, PullRef>([[enemy.id, { index: 2, color: 'ff3eff' }]])
-    renderEn(<CodexPanel {...props({ pullByNpc })} />)
-    expect(screen.getAllByTitle('Pull 3').length).toBeGreaterThan(0)
+    const pullByEnemy = new Map<number, PullRef>([[enemy.mdtIdx, { index: 2, color: 'ff3eff' }]])
+    renderEn(<CodexPanel {...props({ pullByEnemy })} />)
+    expect(screen.getAllByTitle('Pull 3')).toHaveLength(1)
   })
 
   it('shows no number without a route', () => {
     renderEn(<CodexPanel {...props()} />)
     expect(screen.queryByTitle(/^Pull /)).toBeNull()
+  })
+})
+
+describe('A mob MDT lists twice under one npc id', () => {
+  const { dungeon, first, second } = listedTwice(lookup.dungeon)
+  registerDungeon({ ...dungeon, slug: 'listed-twice' })
+  const twice = getLookup('listed-twice')!
+  /** The forces of each card on screen that stands for the mob, in order. */
+  const forces = (container: HTMLElement) =>
+    [...container.querySelectorAll(`[data-npc="${first.id}"]`)].map((card) => /\d+ forces?/.exec(card.textContent!)![0])
+  const both = [first, second].map((e) => `${e.count} ${e.count === 1 ? 'force' : 'forces'}`)
+
+  it('lists both, each under its name and with its forces', () => {
+    const { container } = renderEn(<CodexPanel {...props({ lookup: twice })} />)
+    expect(forces(container)).toEqual(both)
+    expect(screen.getByRole('heading', { name: first.name })).toBeDefined()
+    expect(screen.getByRole('heading', { name: second.name })).toBeDefined()
+  })
+
+  it('shows in a pack the one that stands there', () => {
+    const { container } = renderEn(<CodexPanel {...props({ lookup: twice, selectedPack: second.clones[0].g })} />)
+    expect(forces(container)).toEqual([both[1]])
+  })
+
+  it('shows both at the address of the npc id', () => {
+    const { container } = renderEn(<CodexPanel {...props({ lookup: twice, selectedMob: first.id })} />)
+    expect(forces(container)).toEqual(both)
+  })
+
+  it('marks only the one the route pulls', () => {
+    const pullByEnemy = new Map<number, PullRef>([[second.mdtIdx, { index: 2, color: 'ff3eff' }]])
+    renderEn(<CodexPanel {...props({ lookup: twice, pullByEnemy })} />)
+    expect(screen.getAllByTitle('Pull 3')).toHaveLength(1)
+    expect(screen.getByTitle('Pull 3').closest('article')!.textContent).toContain(second.name)
   })
 })
 

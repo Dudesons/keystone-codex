@@ -33,7 +33,7 @@ spells:
     note:
   - id: 372718
     name: "Earthen Shards"   # auto
-    # Instant · 60 yd range
+    # Instant · 60 yd range · dispel: bleed
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
@@ -52,6 +52,24 @@ spells:
   - id: 386332
     name: "Unrelenting"   # auto
     # Instant
+    # tag: kick | dodge | dispel | tank | soak | ignore
+    tag: todo
+    note:
+  - id: 1329758
+    name: "Unstable Power"   # auto
+    # 4 sec cast
+    # tag: kick | dodge | dispel | tank | soak | ignore
+    tag: todo
+    note:
+  - id: 1329831
+    name: "Radiant Ejection"   # auto
+    # Instant
+    # tag: kick | dodge | dispel | tank | soak | ignore
+    tag: todo
+    note:
+  - id: 1329833
+    name: "Radiant Ejection"   # auto
+    # 4 sec cast
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

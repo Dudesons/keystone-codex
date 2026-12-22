@@ -2,7 +2,7 @@
 
 Twenty-six responses captured verbatim from
 `nether.wowhead.com/tooltip/<kind>/<id>?dataEnv=1&locale=<n>` — seven spells and six
-creatures, each in two languages.
+creatures, each in two languages — and two from the test realm's address, below.
 
 ## Why they are committed rather than fetched
 
@@ -71,6 +71,13 @@ parser may look for: French renders `Niveau 82 - 90 Humanoïde (Standard)`.
 Both `npc-ritual-chieftain` responses are also the pair behind the "Wowhead agrees with MDT"
 check: `270306` is the reference entry of `content/altar-of-fangs/`, and its English name here
 is what proves the two sources share an id space.
+
+## The test realm's fixtures
+
+`frost-bolt.ptr` (spell 1325286) and `npc-sadistic-mindbender.ptr` (npc 276004) come from
+`nether.wowhead.com/ptr-2/tooltip/<kind>/<id>?locale=0`. The live address answered 404 for both when
+they were captured, and this one answers in English whatever the `locale`. They feed `fetchLabel`
+(`scripts/wowhead-fetch.mjs`), which turns to it for what the live game lacks.
 
 ## The class page
 

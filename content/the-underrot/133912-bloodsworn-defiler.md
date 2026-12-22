@@ -1,7 +1,7 @@
 ---
 npcId: 133912
 name: "Bloodsworn Defiler"   # auto
-count: 8   # auto — forces per unit
+count: 25   # auto — forces per unit
 
 # TO FILL IN: low | medium | high | lethal
 threat:
@@ -12,27 +12,15 @@ rank:
 # Applicable CC (auto, from MDT): Taunt
 
 spells:
-  - id: 265433
+  - id: 1328049
     name: "Withering Curse"   # auto
-    # 1.5 sec cast
+    # 3 sec cast · 100 yd range · dispel: curse
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
-  - id: 265468
-    name: "Withering Curse"   # auto
-    # Instant
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-  - id: 265487
-    name: "Shadow Bolt Volley"   # auto
-    # 3.5 sec cast · 40 yd range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-  - id: 265523
-    name: "Summon Spirit Drain Totem"   # auto
-    # 1 sec cast
+  - id: 1331524
+    name: "Defiled Blood Bomb"   # auto
+    # 3 sec cast
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

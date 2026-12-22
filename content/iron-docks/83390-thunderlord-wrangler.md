@@ -1,7 +1,7 @@
 ---
 npcId: 83390
 name: "Thunderlord Wrangler"   # auto
-count: 7   # auto — forces per unit
+count: 25   # auto — forces per unit
 
 # TO FILL IN: low | medium | high | lethal
 threat:
@@ -12,33 +12,21 @@ rank:
 # Applicable CC (auto, from MDT): Stun, Slow, Sap, Taunt
 
 spells:
-  - id: 167095
-    name: "Throw"   # auto
-    # 1.5 sec cast · 25 yd range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-  - id: 167815
-    name: "Rending Cleave"   # auto
-    # 1 sec cast · Melee Range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-  - id: 173307
-    name: "Serrated Spear"   # auto
-    # 1.5 sec cast · 25 yd range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
   - id: 173311
     name: "Disengage"   # auto
     # 1 sec cast · 10 yd range
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
-  - id: 173324
-    name: "Jagged Caltrops"   # auto
-    # Instant · 100 yd range
+  - id: 1322855
+    name: "Numbing Spear"   # auto
+    # 2 sec cast · 100 yd range · dispel: poison
+    # tag: kick | dodge | dispel | tank | soak | ignore
+    tag: todo
+    note:
+  - id: 1324135
+    name: "Bestial Roar"   # auto
+    # 3 sec cast · 100 yd range
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

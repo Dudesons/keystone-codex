@@ -23,12 +23,6 @@ spells:
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
-  - id: 1259274
-    name: "Spectral Strikes"   # auto
-    # Instant · 100 yd range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
   - id: 1259631
     name: "Staggering Blow"   # auto
     # 3 sec cast · 100 yd range

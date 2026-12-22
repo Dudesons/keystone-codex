@@ -1,7 +1,7 @@
 ---
 npcId: 184335
 name: "Infinite Agent"   # auto
-count: 5   # auto — forces per unit
+count: 4   # auto — forces per unit
 
 # TO FILL IN: low | medium | high | lethal
 threat:
@@ -12,15 +12,9 @@ rank:
 # Applicable CC (auto, from MDT): Stun, Incapacitate, Silence, Fear, Root, Slow, Knock, Grip, Disorient, Sap, Hibernate, Repentance, Mind Control, Sleep Walk, Mind Soothe, Taunt
 
 spells:
-  - id: 377486
-    name: "Time Blade"   # auto
-    # 1 sec cast · 8 yd range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
   - id: 377500
     name: "Hasten"   # auto
-    # 2 sec cast
+    # 2 sec cast · dispel: magic
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

@@ -10,6 +10,14 @@ role:
 # OPTIONAL — overrides MDT: boss | miniboss
 rank:
 
+spells:
+  - id: 1244985
+    name: "Arcane Volley"   # auto
+    # Instant · 40 yd range
+    # tag: kick | dodge | dispel | tank | soak | ignore
+    tag: todo
+    note:
+
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap:
 

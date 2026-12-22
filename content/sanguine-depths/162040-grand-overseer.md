@@ -1,7 +1,7 @@
 ---
 npcId: 162040
 name: "Grand Overseer"   # auto
-count: 7   # auto — forces per unit
+count: 25   # auto — forces per unit
 
 # TO FILL IN: low | medium | high | lethal
 threat:
@@ -12,21 +12,15 @@ rank:
 # Applicable CC (auto, from MDT): Taunt
 
 spells:
-  - id: 326825
-    name: "Overbearing Presence"   # auto
-    # Instant
+  - id: 1322185
+    name: "Wave of Suppression"   # auto
+    # 6 sec cast · dispel: curse
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
-  - id: 326827
-    name: "Dread Bindings"   # auto
-    # 2 sec cast
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-  - id: 326837
-    name: "Gloom Burst"   # auto
-    # 1 sec cast · 40 yd range
+  - id: 1322285
+    name: "Overseer's Chains"   # auto
+    # 3.5 sec cast
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

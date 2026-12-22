@@ -1,7 +1,7 @@
 ---
 npcId: 83392
 name: "Rampaging Clefthoof"   # auto
-count: 8   # auto — forces per unit
+count: 15   # auto — forces per unit
 
 # TO FILL IN: low | medium | high | lethal
 threat:
@@ -12,39 +12,15 @@ rank:
 # Applicable CC (auto, from MDT): Taunt
 
 spells:
-  - id: 158337
-    name: "Frenzy"   # auto
-    # Instant
+  - id: 1327304
+    name: "Raging Stomp"   # auto
+    # 3 sec cast · 100 yd range
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
-  - id: 158341
-    name: "Gushing Wounds"   # auto
-    # Instant · 20 yd range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-  - id: 158349
-    name: "Spiny Horns"   # auto
-    # Instant
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-  - id: 173349
-    name: "Trampled"   # auto
-    # Instant · 25 yd range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-  - id: 173351
-    name: "Trampling Stampede"   # auto
-    # Instant · 25 yd range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-  - id: 173384
-    name: "Trampling Stampede"   # auto
-    # 2 sec cast · 45 yd range
+  - id: 1327305
+    name: "Gushing Wound"   # auto
+    # 3 sec cast · 100 yd range
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

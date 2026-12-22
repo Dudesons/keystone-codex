@@ -1,7 +1,7 @@
 ---
 npcId: 171376
 name: "Head Custodian Javlin"   # auto
-count: 10   # auto — forces per unit
+count: 30   # auto — forces per unit
 
 # TO FILL IN: low | medium | high | lethal
 threat:
@@ -18,15 +18,15 @@ spells:
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
-  - id: 334326
-    name: "Bludgeoning Bash"   # auto
-    # 2 sec cast · Melee Range
+  - id: 1322506
+    name: "Dust Sweep"   # auto
+    # 4.5 sec cast
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
-  - id: 334329
-    name: "Sweeping Slash"   # auto
-    # 2 sec cast · 70 yd range
+  - id: 1322961
+    name: "Bludgeoning Bashes"   # auto
+    # Channeled (6 sec cast) · Unlimited range
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
