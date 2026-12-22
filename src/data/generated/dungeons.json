@@ -159,15 +159,16 @@
         "name": "Thraegar's Stand"
       },
       "fr": {
-        "name": "Thraegar's Stand"
+        "name": "Ferté des Thraegars"
       }
     },
     "mdtIndex": 170,
-    "totalCount": 0,
-    "bosses": 0,
-    "mobCount": 0,
-    "packCount": 0,
-    "textureFolder": null
+    "mapID": 593,
+    "totalCount": 717,
+    "bosses": 4,
+    "mobCount": 20,
+    "packCount": 71,
+    "textureFolder": "ThraegarsStand"
   },
   {
     "slug": "magisters-terrace",
@@ -183,9 +184,9 @@
     "mdtIndex": 153,
     "mapID": 558,
     "totalCount": 585,
-    "bosses": 6,
-    "mobCount": 25,
-    "packCount": 58,
+    "bosses": 5,
+    "mobCount": 24,
+    "packCount": 68,
     "textureFolder": "MagistersTerrace"
   },
   {
@@ -220,10 +221,10 @@
     },
     "mdtIndex": 22,
     "mapID": 251,
-    "totalCount": 320,
+    "totalCount": 550,
     "bosses": 4,
     "mobCount": 18,
-    "packCount": 19,
+    "packCount": 67,
     "textureFolder": null
   },
   {
@@ -239,10 +240,10 @@
     },
     "mdtIndex": 41,
     "mapID": 169,
-    "totalCount": 400,
-    "bosses": 9,
-    "mobCount": 34,
-    "packCount": 31,
+    "totalCount": 908,
+    "bosses": 6,
+    "mobCount": 23,
+    "packCount": 77,
     "textureFolder": null
   },
   {
@@ -258,10 +259,10 @@
     },
     "mdtIndex": 33,
     "mapID": 380,
-    "totalCount": 364,
-    "bosses": 4,
-    "mobCount": 27,
-    "packCount": 41,
+    "totalCount": 725,
+    "bosses": 5,
+    "mobCount": 22,
+    "packCount": 53,
     "textureFolder": "SanguineDepths"
   },
   {
@@ -276,10 +277,10 @@
       }
     },
     "mdtIndex": 171,
-    "totalCount": 0,
-    "bosses": 0,
-    "mobCount": 0,
-    "packCount": 0,
+    "totalCount": 776,
+    "bosses": 4,
+    "mobCount": 22,
+    "packCount": 71,
     "textureFolder": null
   },
   {
@@ -295,10 +296,10 @@
     },
     "mdtIndex": 51,
     "mapID": 403,
-    "totalCount": 575,
-    "bosses": 7,
-    "mobCount": 24,
-    "packCount": 37,
+    "totalCount": 712,
+    "bosses": 5,
+    "mobCount": 21,
+    "packCount": 58,
     "textureFolder": "Uldaman"
   }
 ]

@@ -17,21 +17,9 @@ spells:
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
-  - id: 1259274
-    name: "Spectral Strikes"   # auto
-    # Instant · 100 yd range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
   - id: 1259651
     name: "Soulstorms"   # auto
     # 3 sec cast · 100 yd range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-  - id: 1259664
-    name: "Soulstorms"   # auto
-    # Instant · Unlimited range
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

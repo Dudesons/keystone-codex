@@ -1,7 +1,7 @@
 ---
 npcId: 131492
 name: "Devout Blood Priest"   # auto
-count: 5   # auto — forces per unit
+count: 7   # auto — forces per unit
 
 # TO FILL IN: low | medium | high | lethal
 threat:
@@ -12,20 +12,15 @@ rank:
 # Applicable CC (auto, from MDT): Stun, Incapacitate, Silence, Fear, Root, Slow, Disorient, Polymorph, Sap, Taunt
 
 spells:
-  - id: 265084
+  - id: 1327681
     name: "Blood Bolt"   # auto
     # 2.5 sec cast · 60 yd range
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
-  - id: 265089
-    name: "Dark Reconstitution"   # auto
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-  - id: 265091
-    name: "Gift of G'huun"   # auto
-    # 2 sec cast · 40 yd range
+  - id: 1327711
+    name: "Blessing of G'huun"   # auto
+    # 4 sec cast · 100 yd range · dispel: magic
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

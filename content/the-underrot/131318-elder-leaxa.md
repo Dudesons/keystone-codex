@@ -43,6 +43,24 @@ spells:
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
+  - id: 1328533
+    name: "Taint of G'huun"   # auto
+    # 3 sec cast · 100 yd range
+    # tag: kick | dodge | dispel | tank | soak | ignore
+    tag: todo
+    note:
+  - id: 1328535
+    name: "Sanguine Rupture"   # auto
+    # Instant · 100 yd range
+    # tag: kick | dodge | dispel | tank | soak | ignore
+    tag: todo
+    note:
+  - id: 1328539
+    name: "Corrupted Blood"   # auto
+    # Instant · 100 yd range
+    # tag: kick | dodge | dispel | tank | soak | ignore
+    tag: todo
+    note:
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap:

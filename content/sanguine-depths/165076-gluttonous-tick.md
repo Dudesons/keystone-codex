@@ -12,27 +12,9 @@ rank:
 # Applicable CC (auto, from MDT): Stun, Incapacitate, Silence, Fear, Root, Slow, Disorient, Polymorph, Banish, Mind Control, Taunt
 
 spells:
-  - id: 320843
-    name: "Thrash"   # auto
-    # Instant · Melee Range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-  - id: 321401
-    name: "Gluttonous Burst"   # auto
-    # Instant
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-  - id: 321402
+  - id: 1322120
     name: "Engorge"   # auto
-    # Instant
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-  - id: 334653
-    name: "Engorge"   # auto
-    # 1.5 sec cast · 40 yd range
+    # Channeled (10 sec cast) · Unlimited range
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

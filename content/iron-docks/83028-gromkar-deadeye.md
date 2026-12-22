@@ -1,7 +1,7 @@
 ---
 npcId: 83028
 name: "Grom'kar Deadeye"   # auto
-count: 3   # auto — forces per unit
+count: 0   # auto — forces per unit
 
 # TO FILL IN: low | medium | high | lethal
 threat:

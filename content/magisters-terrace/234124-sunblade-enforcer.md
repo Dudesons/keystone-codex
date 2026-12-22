@@ -11,12 +11,6 @@ role:
 rank:
 
 spells:
-  - id: 1252910
-    name: "Arcane Blade"   # auto
-    # Instant · 100 yd range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
   - id: 1253224
     name: "Charge"   # auto
     # Instant · 30 yd range

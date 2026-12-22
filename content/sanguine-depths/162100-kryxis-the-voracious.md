@@ -55,6 +55,18 @@ spells:
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
+  - id: 1320562
+    name: "Juggernaut Shockwave"   # auto
+    # 4.5 sec cast
+    # tag: kick | dodge | dispel | tank | soak | ignore
+    tag: todo
+    note:
+  - id: 1320573
+    name: "Devour Essence"   # auto
+    # 3 sec cast
+    # tag: kick | dodge | dispel | tank | soak | ignore
+    tag: todo
+    note:
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap:

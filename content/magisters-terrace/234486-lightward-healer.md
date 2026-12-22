@@ -11,12 +11,6 @@ role:
 rank:
 
 spells:
-  - id: 1254306
-    name: "Power Word: Shield"   # auto
-    # Instant · 40 yd range · dispel: magic
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
   - id: 1255187
     name: "Holy Fire"   # auto
     # Instant · 40 yd range · dispel: magic

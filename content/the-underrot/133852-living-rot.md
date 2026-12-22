@@ -1,7 +1,7 @@
 ---
 npcId: 133852
 name: "Living Rot"   # auto
-count: 4   # auto — forces per unit
+count: 5   # auto — forces per unit
 
 # TO FILL IN: low | medium | high | lethal
 threat:
@@ -12,12 +12,6 @@ rank:
 # Applicable CC (auto, from MDT): Stun, Incapacitate, Silence, Fear, Root, Slow, Disorient, Banish, Taunt
 
 spells:
-  - id: 265665
-    name: "Foul Sludge"   # auto
-    # Instant · 50 yd range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
   - id: 265668
     name: "Wave of Decay"   # auto
     # Instant

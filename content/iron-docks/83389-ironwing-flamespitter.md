@@ -1,7 +1,7 @@
 ---
 npcId: 83389
 name: "Ironwing Flamespitter"   # auto
-count: 8   # auto — forces per unit
+count: 15   # auto — forces per unit
 
 # TO FILL IN: low | medium | high | lethal
 threat:
@@ -11,27 +11,32 @@ role:
 rank:
 
 spells:
-  - id: 173480
-    name: "Lava Barrage"   # auto
-    # 2 sec cast · 35 yd range
+  - id: 1322859
+    name: "Lava Spit"   # auto
+    # Instant · 100 yd range
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
-  - id: 173489
-    name: "Lava Barrage"   # auto
-    # Instant · 35 yd range
+  - id: 1322860
+    name: "Lava Spit"   # auto
+    # 4 sec cast
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
-  - id: 173514
-    name: "Lava Blast"   # auto
-    # 3 sec cast · 35 yd range
+  - id: 1324612
+    name: "Searing Lava"   # auto
+    # Instant · 100 yd range
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
-  - id: 173517
-    name: "Lava Blast"   # auto
-    # Instant · 45 yd range
+  - id: 1324627
+    name: "Flame Breath"   # auto
+    # tag: kick | dodge | dispel | tank | soak | ignore
+    tag: todo
+    note:
+  - id: 1324645
+    name: "Flame Breath"   # auto
+    # Instant · 100 yd range
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

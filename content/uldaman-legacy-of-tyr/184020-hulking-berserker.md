@@ -1,7 +1,7 @@
 ---
 npcId: 184020
 name: "Hulking Berserker"   # auto
-count: 15   # auto — forces per unit
+count: 25   # auto — forces per unit
 
 # TO FILL IN: low | medium | high | lethal
 threat:
@@ -12,21 +12,15 @@ rank:
 # Applicable CC (auto, from MDT): Mind Soothe, Taunt
 
 spells:
-  - id: 369806
-    name: "Reckless Rage"   # auto
-    # 1 sec cast
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
   - id: 369811
     name: "Brutal Slam"   # auto
     # 2 sec cast
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
-  - id: 369818
-    name: "Diseased Bite"   # auto
-    # 1 sec cast · 25 yd range
+  - id: 1328025
+    name: "Brutal Clubbing"   # auto
+    # Channeled (6 sec cast) · Unlimited range
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

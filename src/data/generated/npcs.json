@@ -1,4 +1,173 @@
 {
+ "42188": {
+  "id": 42188,
+  "text": {
+   "en": {
+    "name": "Ozruk",
+    "type": "Giant"
+   },
+   "fr": {
+    "name": "Ozruk",
+    "type": "Géant"
+   }
+  }
+ },
+ "42333": {
+  "id": 42333,
+  "text": {
+   "en": {
+    "name": "High Priestess Azil",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Grande prêtresse Azil",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "42428": {
+  "id": 42428,
+  "text": {
+   "en": {
+    "name": "Devout Follower",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Suivant dévot",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "42691": {
+  "id": 42691,
+  "text": {
+   "en": {
+    "name": "Twilight Rift Conjurer",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Adjurateur de faille du Cœur-de-Pierre",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "42692": {
+  "id": 42692,
+  "text": {
+   "en": {
+    "name": "Savage Bruiser",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Cogneur du Cœur-de-Pierre",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "42808": {
+  "id": 42808,
+  "text": {
+   "en": {
+    "name": "Rabid Flayer",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Ecorcheur du Cœur-de-Pierre",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "42810": {
+  "id": 42810,
+  "text": {
+   "en": {
+    "name": "Crystalspawn Giant",
+    "type": "Elemental"
+   },
+   "fr": {
+    "name": "Géant cristallide",
+    "type": "Élémentaire"
+   }
+  }
+ },
+ "43214": {
+  "id": 43214,
+  "text": {
+   "en": {
+    "name": "Slabhide",
+    "type": "Dragonkin"
+   },
+   "fr": {
+    "name": "Peau-de-Pierre",
+    "type": "Draconien"
+   }
+  }
+ },
+ "43391": {
+  "id": 43391,
+  "text": {
+   "en": {
+    "name": "Millhouse Manastorm (Arcane)",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Milhouse Tempête-de-Mana",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "43430": {
+  "id": 43430,
+  "text": {
+   "en": {
+    "name": "Raging Berserker",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Berserker du Cœur-de-Pierre",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "43438": {
+  "id": 43438,
+  "text": {
+   "en": {
+    "name": "Corborus",
+    "type": "Beast"
+   },
+   "fr": {
+    "name": "Corborus",
+    "type": "Bête"
+   }
+  }
+ },
+ "43537": {
+  "id": 43537,
+  "text": {
+   "en": {
+    "name": "Zealous Terrabreaker",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Sculpte-terre du Cœur-de-Pierre",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "43662": {
+  "id": 43662,
+  "text": {
+   "en": {
+    "name": "Unbound Earth Rager",
+    "type": "Elemental"
+   },
+   "fr": {
+    "name": "Enrageterre délié",
+    "type": "Élémentaire"
+   }
+  }
+ },
  "79852": {
   "id": 79852,
   "text": {
@@ -1653,6 +1822,19 @@
    }
   }
  },
+ "162133": {
+  "id": 162133,
+  "text": {
+   "en": {
+    "name": "General Kaal",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Général Kaal",
+    "type": "Humanoïde"
+   }
+  }
+ },
  "165076": {
   "id": 165076,
   "text": {
@@ -1715,6 +1897,19 @@
    "fr": {
     "name": "Plume imprégnée",
     "type": "Élémentaire"
+   }
+  }
+ },
+ "168457": {
+  "id": 168457,
+  "text": {
+   "en": {
+    "name": "Gargon Preyseeker",
+    "type": "Beast"
+   },
+   "fr": {
+    "name": "Gargon de la Muraille",
+    "type": "Bête"
    }
   }
  },
@@ -2351,6 +2546,19 @@
    },
    "fr": {
     "name": "Erkhart Foudreveine",
+    "type": "Humanoïde"
+   }
+  }
+ },
+ "191220": {
+  "id": 191220,
+  "text": {
+   "en": {
+    "name": "Chrono-Lord Deios",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Chronoseigneur Déios",
     "type": "Humanoïde"
    }
   }
@@ -4714,6 +4922,19 @@
    }
   }
  },
+ "257644": {
+  "id": 257644,
+  "text": {
+   "en": {
+    "name": "Arcane Magister [257644]",
+    "type": "Humanoid"
+   },
+   "fr": {
+    "name": "Magistère des arcanes",
+    "type": "Humanoïde"
+   }
+  }
+ },
  "259387": {
   "id": 259387,
   "text": {
@@ -5050,6 +5271,165 @@
    }
   }
  },
+ "265550": {
+  "id": 265550,
+  "ptr": true,
+  "text": {
+   "en": {
+    "name": "Quarry Stonewarden",
+    "type": "Humanoid"
+   }
+  }
+ },
+ "265552": {
+  "id": 265552,
+  "ptr": true,
+  "text": {
+   "en": {
+    "name": "Pulverizing Gorgebreaker",
+    "type": "Humanoid"
+   }
+  }
+ },
+ "265554": {
+  "id": 265554,
+  "ptr": true,
+  "text": {
+   "en": {
+    "name": "Diseased Scavenger",
+    "type": "Humanoid"
+   }
+  }
+ },
+ "265555": {
+  "id": 265555,
+  "ptr": true,
+  "text": {
+   "en": {
+    "name": "Cowardly Prospector"
+   }
+  }
+ },
+ "265556": {
+  "id": 265556,
+  "ptr": true,
+  "text": {
+   "en": {
+    "name": "Petrifying Mystic",
+    "type": "Humanoid"
+   }
+  }
+ },
+ "265557": {
+  "id": 265557,
+  "ptr": true,
+  "text": {
+   "en": {
+    "name": "Flingin' Mole",
+    "type": "Beast"
+   }
+  }
+ },
+ "266916": {
+  "id": 266916,
+  "ptr": true,
+  "text": {
+   "en": {
+    "name": "Scorching Elemental",
+    "type": "Elemental"
+   }
+  }
+ },
+ "266922": {
+  "id": 266922,
+  "ptr": true,
+  "text": {
+   "en": {
+    "name": "Crystal Gorger",
+    "type": "Elemental"
+   }
+  }
+ },
+ "266924": {
+  "id": 266924,
+  "ptr": true,
+  "text": {
+   "en": {
+    "name": "Azerite Hulk",
+    "type": "Elemental"
+   }
+  }
+ },
+ "266927": {
+  "id": 266927,
+  "ptr": true,
+  "text": {
+   "en": {
+    "name": "Glittering Chitterer",
+    "type": "Elemental"
+   }
+  }
+ },
+ "266978": {
+  "id": 266978,
+  "ptr": true,
+  "text": {
+   "en": {
+    "name": "Shredding Flayer",
+    "type": "Beast"
+   }
+  }
+ },
+ "267015": {
+  "id": 267015,
+  "ptr": true,
+  "text": {
+   "en": {
+    "name": "Suppressor Orb",
+    "type": "Mechanical"
+   }
+  }
+ },
+ "267033": {
+  "id": 267033,
+  "ptr": true,
+  "text": {
+   "en": {
+    "name": "Siege Goliath",
+    "type": "Mechanical"
+   }
+  }
+ },
+ "267110": {
+  "id": 267110,
+  "ptr": true,
+  "text": {
+   "en": {
+    "name": "Foreman Sullk",
+    "type": "Humanoid"
+   }
+  }
+ },
+ "267111": {
+  "id": 267111,
+  "ptr": true,
+  "text": {
+   "en": {
+    "name": "Monokk",
+    "type": "Elemental"
+   }
+  }
+ },
+ "267112": {
+  "id": 267112,
+  "ptr": true,
+  "text": {
+   "en": {
+    "name": "Stenvarg",
+    "type": "Humanoid"
+   }
+  }
+ },
  "267545": {
   "id": 267545,
   "text": {
@@ -5086,6 +5466,16 @@
    "fr": {
     "name": "Brutaliseur dévorant",
     "type": "Humanoïde"
+   }
+  }
+ },
+ "268224": {
+  "id": 268224,
+  "ptr": true,
+  "text": {
+   "en": {
+    "name": "Cragcleaver",
+    "type": "Humanoid"
    }
   }
  },
@@ -5327,6 +5717,145 @@
    "fr": {
     "name": "Chasseur corrompu dressé",
     "type": "Démon"
+   }
+  }
+ },
+ "274606": {
+  "id": 274606,
+  "ptr": true,
+  "text": {
+   "en": {
+    "name": "Crumbling Watcher",
+    "type": "Humanoid"
+   }
+  }
+ },
+ "274610": {
+  "id": 274610,
+  "ptr": true,
+  "text": {
+   "en": {
+    "name": "Flameforged Incinerator",
+    "type": "Mechanical"
+   }
+  }
+ },
+ "276004": {
+  "id": 276004,
+  "ptr": true,
+  "text": {
+   "en": {
+    "name": "Sadistic Mindbender",
+    "type": "Humanoid"
+   }
+  }
+ },
+ "277089": {
+  "id": 277089,
+  "ptr": true,
+  "text": {
+   "en": {
+    "name": "Fervent Shaman",
+    "type": "Humanoid"
+   }
+  }
+ },
+ "277092": {
+  "id": 277092,
+  "ptr": true,
+  "text": {
+   "en": {
+    "name": "Draenor Direwolf",
+    "type": "Beast"
+   }
+  }
+ },
+ "277117": {
+  "id": 277117,
+  "ptr": true,
+  "text": {
+   "en": {
+    "name": "Depths Guard",
+    "type": "Humanoid"
+   }
+  }
+ },
+ "278100": {
+  "id": 278100,
+  "ptr": true,
+  "text": {
+   "en": {
+    "name": "Crystalized Earth",
+    "type": "Humanoid"
+   }
+  }
+ },
+ "278162": {
+  "id": 278162,
+  "ptr": true,
+  "text": {
+   "en": {
+    "name": "Living Shadowflame",
+    "type": "Elemental"
+   }
+  }
+ },
+ "278183": {
+  "id": 278183,
+  "ptr": true,
+  "text": {
+   "en": {
+    "name": "Avatar of Shadowflame",
+    "type": "Humanoid"
+   }
+  }
+ },
+ "278215": {
+  "id": 278215,
+  "ptr": true,
+  "text": {
+   "en": {
+    "name": "Altar of Shadowflame",
+    "type": "Elemental"
+   }
+  }
+ },
+ "278316": {
+  "id": 278316,
+  "ptr": true,
+  "text": {
+   "en": {
+    "name": "Scorching Flamerender",
+    "type": "Humanoid"
+   }
+  }
+ },
+ "278338": {
+  "id": 278338,
+  "ptr": true,
+  "text": {
+   "en": {
+    "name": "Protective Taskmaster",
+    "type": "Humanoid"
+   }
+  }
+ },
+ "279702": {
+  "id": 279702,
+  "ptr": true,
+  "text": {
+   "en": {
+    "name": "Corrupted Earthshaper",
+    "type": "Humanoid"
+   }
+  }
+ },
+ "280049": {
+  "id": 280049,
+  "ptr": true,
+  "text": {
+   "en": {
+    "name": "Anima Cage"
    }
   }
  }

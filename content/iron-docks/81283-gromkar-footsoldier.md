@@ -1,7 +1,7 @@
 ---
 npcId: 81283
 name: "Grom'kar Footsoldier"   # auto
-count: 4   # auto — forces per unit
+count: 5   # auto — forces per unit
 
 # TO FILL IN: low | medium | high | lethal
 threat:
@@ -12,15 +12,15 @@ rank:
 # Applicable CC (auto, from MDT): Stun, Fear, Root, Slow, Disorient, Taunt
 
 spells:
-  - id: 169413
-    name: "Tactical Kick"   # auto
-    # Instant · Melee Range
+  - id: 1331316
+    name: "Reckless Charge"   # auto
+    # Instant · 100 yd range
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
-  - id: 172889
-    name: "Charging Slash"   # auto
-    # Instant · Unlimited range
+  - id: 1331317
+    name: "Reckless Charge"   # auto
+    # Instant · 100 yd range
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

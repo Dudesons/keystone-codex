@@ -17,12 +17,6 @@ spells:
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
-  - id: 1255966
-    name: "Regeneratin'"   # auto
-    # Instant
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
   - id: 1266381
     name: "Hooked Snare"   # auto
     # 2.5 sec cast · 60 yd range

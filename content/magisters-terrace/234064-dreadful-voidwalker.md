@@ -11,12 +11,6 @@ role:
 rank:
 
 spells:
-  - id: 1248229
-    name: "Void Infusion"   # auto
-    # Instant · 200 yd range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
   - id: 1248327
     name: "Shadow Bolt"   # auto
     # 2.5 sec cast · 40 yd range

@@ -1,7 +1,7 @@
 ---
 npcId: 138281
 name: "Faceless Corruptor"   # auto
-count: 10   # auto — forces per unit
+count: 30   # auto — forces per unit
 
 # TO FILL IN: low | medium | high | lethal
 threat:
@@ -12,15 +12,15 @@ rank:
 # Applicable CC (auto, from MDT): Taunt
 
 spells:
-  - id: 272592
-    name: "Abyssal Reach"   # auto
-    # 1 sec cast
+  - id: 1328159
+    name: "Corrupt"   # auto
+    # 1.75 sec cast · 100 yd range
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
-  - id: 272609
-    name: "Maddening Gaze"   # auto
-    # 3 sec cast · 200 yd range
+  - id: 1328166
+    name: "Abyssal Reach"   # auto
+    # 2.2 sec cast
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

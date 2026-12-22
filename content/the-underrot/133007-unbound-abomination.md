@@ -21,13 +21,24 @@ spells:
     note:
   - id: 269301
     name: "Putrid Blood"   # auto
-    # Instant
+    # Instant · dispel: disease
+    # tag: kick | dodge | dispel | tank | soak | ignore
+    tag: todo
+    note:
+  - id: 269303
+    name: "Putrid Blood"   # auto
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
   - id: 269843
     name: "Vile Expulsion"   # auto
     # 3.2 sec cast · 200 yd range
+    # tag: kick | dodge | dispel | tank | soak | ignore
+    tag: todo
+    note:
+  - id: 1331889
+    name: "Wave of Decay"   # auto
+    # 4 sec cast · 100 yd range
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

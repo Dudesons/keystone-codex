@@ -18,9 +18,9 @@ spells:
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
-  - id: 265377
-    name: "Hooked Snare"   # auto
-    # 1.5 sec cast · 60 yd range
+  - id: 1327764
+    name: "Fanatical Rage"   # auto
+    # Instant · dispel: enrage
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

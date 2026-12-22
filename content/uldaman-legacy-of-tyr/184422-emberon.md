@@ -84,6 +84,12 @@ spells:
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
+  - id: 1330252
+    name: "Scorching Embers"   # auto
+    # 2 sec cast
+    # tag: kick | dodge | dispel | tank | soak | ignore
+    tag: todo
+    note:
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap:

@@ -11,20 +11,6 @@ role:
 rank:
 # Applicable CC (auto, from MDT): Stun, Incapacitate, Silence, Fear, Root, Slow, Disorient, Polymorph, Sap, Imprison, Repentance, Mind Control, Taunt
 
-spells:
-  - id: 326718
-    name: "Pierce"   # auto
-    # Instant · Melee Range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-  - id: 334753
-    name: "Unified Front"   # auto
-    # Instant
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap:
 

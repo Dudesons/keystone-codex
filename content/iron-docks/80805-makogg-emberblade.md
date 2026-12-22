@@ -37,6 +37,23 @@ spells:
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
+  - id: 1321947
+    name: "Burning Blade"   # auto
+    # 3 sec cast
+    # tag: kick | dodge | dispel | tank | soak | ignore
+    tag: todo
+    note:
+  - id: 1321959
+    name: "Flaming Slash"   # auto
+    # tag: kick | dodge | dispel | tank | soak | ignore
+    tag: todo
+    note:
+  - id: 1321966
+    name: "Flaming Slash"   # auto
+    # Instant · 100 yd range
+    # tag: kick | dodge | dispel | tank | soak | ignore
+    tag: todo
+    note:
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap:

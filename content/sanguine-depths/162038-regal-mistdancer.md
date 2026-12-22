@@ -1,7 +1,7 @@
 ---
 npcId: 162038
 name: "Regal Mistdancer"   # auto
-count: 7   # auto — forces per unit
+count: 25   # auto — forces per unit
 
 # TO FILL IN: low | medium | high | lethal
 threat:
@@ -15,6 +15,12 @@ spells:
   - id: 320991
     name: "Echoing Thrust"   # auto
     # 2 sec cast
+    # tag: kick | dodge | dispel | tank | soak | ignore
+    tag: todo
+    note:
+  - id: 1321974
+    name: "Sanctified Eruption"   # auto
+    # 3.5 sec cast
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

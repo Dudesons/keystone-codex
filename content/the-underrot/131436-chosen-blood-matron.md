@@ -1,7 +1,7 @@
 ---
 npcId: 131436
 name: "Chosen Blood Matron"   # auto
-count: 10   # auto — forces per unit
+count: 25   # auto — forces per unit
 
 # TO FILL IN: low | medium | high | lethal
 threat:
@@ -12,20 +12,26 @@ rank:
 # Applicable CC (auto, from MDT): Taunt
 
 spells:
+  - id: 265015
+    name: "Blood Harvest"   # auto
+    # tag: kick | dodge | dispel | tank | soak | ignore
+    tag: todo
+    note:
   - id: 265016
     name: "Blood Harvest"   # auto
     # 1.5 sec cast · 100 yd range
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
-  - id: 265019
-    name: "Savage Cleave"   # auto
-    # 2.5 sec cast
+  - id: 1327591
+    name: "Blood Harvest"   # auto
+    # Instant · 100 yd range
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
-  - id: 265081
+  - id: 1332576
     name: "Warcry"   # auto
+    # 3 sec cast · 100 yd range
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

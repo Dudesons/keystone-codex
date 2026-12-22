@@ -1,7 +1,7 @@
 ---
 npcId: 162046
 name: "Famished Tick"   # auto
-count: 1   # auto — forces per unit
+count: 0   # auto — forces per unit
 
 # TO FILL IN: low | medium | high | lethal
 threat:
@@ -12,21 +12,8 @@ rank:
 # Applicable CC (auto, from MDT): Stun, Incapacitate, Silence, Fear, Root, Slow, Disorient, Polymorph, Banish, Mind Control, Taunt
 
 spells:
-  - id: 320843
-    name: "Thrash"   # auto
-    # Instant · Melee Range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-  - id: 320861
-    name: "Drain Essence"   # auto
-    # 2 sec cast · 40 yd range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-  - id: 320862
-    name: "Essence Surge"   # auto
-    # Instant
+  - id: 330528
+    name: "Eat Venthyr"   # auto
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

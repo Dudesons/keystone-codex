@@ -23,12 +23,6 @@ spells:
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
-  - id: 1265832
-    name: "Shadow Burst"   # auto
-    # Instant · Unlimited range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap:

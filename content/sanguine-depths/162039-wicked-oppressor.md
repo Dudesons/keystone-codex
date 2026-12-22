@@ -1,7 +1,7 @@
 ---
 npcId: 162039
 name: "Wicked Oppressor"   # auto
-count: 4   # auto — forces per unit
+count: 7   # auto — forces per unit
 
 # TO FILL IN: low | medium | high | lethal
 threat:
@@ -14,13 +14,13 @@ rank:
 spells:
   - id: 321038
     name: "Wrack Soul"   # auto
-    # 2 sec cast · 40 yd range
+    # 2 sec cast · 40 yd range · dispel: magic
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
   - id: 326836
     name: "Curse of Suppression"   # auto
-    # 3 sec cast · 40 yd range
+    # 3 sec cast · 40 yd range · dispel: curse
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

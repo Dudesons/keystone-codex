@@ -31,6 +31,24 @@
    }
   }
  },
+ "76711": {
+  "id": 76711,
+  "icon": "inv_shadowflame_debuff",
+  "text": {
+   "en": {
+    "name": "Chained Mind",
+    "range": "30 yd range",
+    "castTime": "1.5 sec cast",
+    "description": "The caster channels its power on the target, stunning them and inflicting 38793 Shadowflame damage every 1 sec for 5 sec."
+   },
+   "fr": {
+    "name": "Esprit enchaîné",
+    "range": "30 m de portée",
+    "castTime": "1.5 s d'incantation",
+    "description": "Le lanceur ou la lanceuse canalise son pouvoir sur la cible, l’étourdissant et lui infligeant 38793 points de dégâts d’ombreflamme toutes les 1 s pendant 5 s."
+   }
+  }
+ },
  "110960": {
   "id": 110960,
   "icon": "ability_mage_greaterinvisibility",
@@ -723,6 +741,18 @@
    }
   }
  },
+ "168927": {
+  "id": 168927,
+  "icon": "trade_engineering",
+  "text": {
+   "en": {
+    "name": "Cannon Barrage"
+   },
+   "fr": {
+    "name": "Barrage au canon"
+   }
+  }
+ },
  "168929": {
   "id": 168929,
   "icon": "ability_vehicle_siegeenginecannon",
@@ -1337,6 +1367,18 @@
    }
   }
  },
+ "175755": {
+  "id": 175755,
+  "icon": "trade_engineering",
+  "text": {
+   "en": {
+    "name": "Dismount"
+   },
+   "fr": {
+    "name": "Descente de la monture"
+   }
+  }
+ },
  "178124": {
   "id": 178124,
   "icon": "spell_nature_stoneclawtotem",
@@ -1760,6 +1802,18 @@
     "range": "Portée illimitée",
     "castTime": "Instantanée",
     "description": "La créature se téléporte en un éclair à l’emplacement d’un personnage-joueur, infligeant 58189 points de dégâts de nature aux personnages-joueurs à moins de 5 m de la cible."
+   }
+  }
+ },
+ "265015": {
+  "id": 265015,
+  "icon": "trade_engineering",
+  "text": {
+   "en": {
+    "name": "Blood Harvest"
+   },
+   "fr": {
+    "name": "Récolte sanglante"
    }
   }
  },
@@ -2784,6 +2838,18 @@
     "name": "Sanie",
     "castTime": "Instantanée",
     "description": "La monstruosité déchaînée corrompt tous les personnages-joueurs, ce qui leur inflige 48491 points de dégâts d’Ombre toutes les 4 s pendant 12 s. Cet effet est cumulable."
+   }
+  }
+ },
+ "269303": {
+  "id": 269303,
+  "icon": "trade_engineering",
+  "text": {
+   "en": {
+    "name": "Putrid Blood"
+   },
+   "fr": {
+    "name": "Sanie"
    }
   }
  },
@@ -3955,6 +4021,18 @@
    }
   }
  },
+ "322573": {
+  "id": 322573,
+  "icon": "trade_engineering",
+  "text": {
+   "en": {
+    "name": "Coalesce Manifestation"
+   },
+   "fr": {
+    "name": "Coalescence d’une manifestation"
+   }
+  }
+ },
  "322903": {
   "id": 322903,
   "icon": "ability_ironmaidens_whirlofblood",
@@ -4000,6 +4078,22 @@
     "name": "Ruée funeste",
     "castTime": "Instantanée",
     "description": "Le général Kaal marque plusieurs personnages-joueurs à charger. Au bout de quelques secondes, elle se rue sur chacun d’eux et lance Incision pernicieuse sur les personnages-joueurs à moins de 5 mètres de l’emplacement de la cible chargée."
+   }
+  }
+ },
+ "324103": {
+  "id": 324103,
+  "icon": "ability_ironmaidens_whirlofblood",
+  "text": {
+   "en": {
+    "name": "Gloom Squall",
+    "castTime": "5 sec cast",
+    "description": "At 100 Energy, General Kaal releases a large powerful blast of anima-infused wind, inflicting 484912 Shadow damage and knocking all enemies back."
+   },
+   "fr": {
+    "name": "Rafale lugubre",
+    "castTime": "5 s d'incantation",
+    "description": "À 100 points d’énergie, le général Kaal libère une violente rafale de vent imprégné d’anima, qui inflige 484912 points de dégâts d’Ombre et repousse les ennemis."
    }
   }
  },
@@ -4247,6 +4341,34 @@
    }
   }
  },
+ "330528": {
+  "id": 330528,
+  "icon": "trade_engineering",
+  "text": {
+   "en": {
+    "name": "Eat Venthyr"
+   },
+   "fr": {
+    "name": "Manger Venthyr"
+   }
+  }
+ },
+ "331401": {
+  "id": 331401,
+  "icon": "spell_animarevendreth_buff",
+  "text": {
+   "en": {
+    "name": "Evasive Mantle",
+    "castTime": "Instant",
+    "description": "Wraps the caster in shadowy anima, Making them immune to damage."
+   },
+   "fr": {
+    "name": "Voile d’évasion",
+    "castTime": "Instantanée",
+    "description": "Enveloppe le lanceur d’anima ténébreux, ce qui le rend insensible aux dégâts."
+   }
+  }
+ },
  "331415": {
   "id": 331415,
   "icon": "inv_icon_wingbroken04a",
@@ -4454,6 +4576,18 @@
     "name": "Front uni",
     "castTime": "Instantanée",
     "description": "Le lanceur est galvanisé par ses alliés proches et ses dégâts sont augmentés de 20% pour chaque cadet sanguin à moins de 10 mètres."
+   }
+  }
+ },
+ "334877": {
+  "id": 334877,
+  "icon": "trade_engineering",
+  "text": {
+   "en": {
+    "name": "Drop Strongbox"
+   },
+   "fr": {
+    "name": "Lâcher de coffre renforcé"
    }
   }
  },
@@ -6879,6 +7013,24 @@
    }
   }
  },
+ "382264": {
+  "id": 382264,
+  "icon": "inv_10_enchanting2_magicswirl_bronze",
+  "text": {
+   "en": {
+    "name": "Temporal Theft",
+    "range": "80 yd range",
+    "castTime": "Channeled (9 sec cast)",
+    "description": "Steals the target."
+   },
+   "fr": {
+    "name": "Vol temporel",
+    "range": "80 m de portée",
+    "castTime": "Canalisée (9 s d'incantation)",
+    "description": "Dérobe la cible."
+   }
+  }
+ },
  "382303": {
   "id": 382303,
   "icon": "spell_shaman_totemrecall",
@@ -7568,6 +7720,42 @@
     "name": "Échos sombres",
     "castTime": "Instantanée",
     "description": "Le lanceur ou la lanceuse fait appel au néant, ce qui inflige 155172 points de dégâts d’ombre aux adversaires toutes les 2.5 s pendant 5 s."
+   }
+  }
+ },
+ "427473": {
+  "id": 427473,
+  "icon": "spell_fire_selfdestruct",
+  "text": {
+   "en": {
+    "name": "Flamestrike",
+    "range": "40 yd range",
+    "castTime": "Instant",
+    "description": "Inflicts 339438 Fire damage and creates a patch of flame that inflicts 96982 Fire damage every 1 sec to players in the area."
+   },
+   "fr": {
+    "name": "Choc de flammes",
+    "range": "40 m de portée",
+    "castTime": "Instantanée",
+    "description": "Inflige 339438 points de dégâts de feu et crée une zone de flammes qui inflige 96982 points de dégâts de feu toutes les 1 s aux personnages-joueurs à l’intérieur."
+   }
+  }
+ },
+ "451224": {
+  "id": 451224,
+  "icon": "inv_shadowflame_buff",
+  "text": {
+   "en": {
+    "name": "Enveloping Shadowflame",
+    "range": "100 yd range",
+    "castTime": "1.5 sec cast",
+    "description": "Envelops the target with twilight, absorbing 337561 incoming healing and inflicts 19396 Shadowflame damage every 2 sec for 16 sec."
+   },
+   "fr": {
+    "name": "Ombreflamme enveloppante",
+    "range": "100 m de portée",
+    "castTime": "1.5 s d'incantation",
+    "description": "Enveloppe la cible de crépuscule, ce qui absorbe 337561 points de vie rendus et inflige 19396 points de dégâts d’ombreflamme toutes les 2 s pendant 16 s."
    }
   }
  },
@@ -9883,6 +10071,52 @@
    }
   }
  },
+ "1228462": {
+  "id": 1228462,
+  "icon": "inv_elementalearth2",
+  "text": {
+   "en": {
+    "name": "Rock Blast",
+    "range": "100 yd range",
+    "castTime": "2 sec cast",
+    "description": "Blasts target players with massive boulder, inflicting 18 Nature damage to all players within 8 yards of impact."
+   },
+   "fr": {
+    "name": "Éjection rocailleuse",
+    "range": "100 m de portée",
+    "castTime": "2 s d'incantation",
+    "description": "Lance un énorme rocher sur les personnages-joueurs ciblés, ce qui inflige 18 points de dégâts de nature aux personnages-joueurs à moins de 8 m de l’impact."
+   }
+  }
+ },
+ "1229319": {
+  "id": 1229319,
+  "icon": "inv_misc_volatileearth",
+  "text": {
+   "en": {
+    "name": "Burrow"
+   },
+   "fr": {
+    "name": "Fouir"
+   }
+  }
+ },
+ "1229342": {
+  "id": 1229342,
+  "icon": "ability_earthenfury_giftofearth",
+  "text": {
+   "en": {
+    "name": "Quake",
+    "castTime": "3 sec cast",
+    "description": "Upon reaching 100 energy, Corborus injects massive energy into the earth for 6 sec, causing a massive quake every 1.5 sec, inflicting Nature damage and causing all Sink Hole to grow and causing Rock Borers to emerge."
+   },
+   "fr": {
+    "name": "Secousse",
+    "castTime": "3 s d'incantation",
+    "description": "À 100 points d’énergie, Corborus insuffle énormément d’énergie dans la terre pendant 6 s, ce qui provoque un séisme violent toutes les 1.5 s, infligeant des dégâts de nature et provoquant la croissance de chaque Cavité et l’apparition de perforeuses des roches."
+   }
+  }
+ },
  "1229433": {
   "id": 1229433,
   "icon": "spell_fire_felimmolation",
@@ -9950,6 +10184,18 @@
     "range": "100 m de portée",
     "castTime": "2 s d'incantation",
     "description": "Lorsque Mordicus est drainée de magie gangrenée, elle reprend sa forme de la Lumière. Sous cette forme, elle tente de purger la gangrène de Kystia avec une imprégnation de lumière."
+   }
+  }
+ },
+ "1230566": {
+  "id": 1230566,
+  "icon": "shaman_pvp_rockshield",
+  "text": {
+   "en": {
+    "name": "Shatter"
+   },
+   "fr": {
+    "name": "Fracasser"
    }
   }
  },
@@ -12247,6 +12493,24 @@
    }
   }
  },
+ "1244985": {
+  "id": 1244985,
+  "icon": "ability_socererking_arcanereplication_nightborne",
+  "text": {
+   "en": {
+    "name": "Arcane Volley",
+    "range": "40 yd range",
+    "castTime": "Instant",
+    "description": "Hurls Arcane bolts at 2 players inflicting 38793 Arcane damage."
+   },
+   "fr": {
+    "name": "Salve des arcanes",
+    "range": "40 m de portée",
+    "castTime": "Instantanée",
+    "description": "Projette des éclairs des arcanes sur 2 personnages-joueurs, infligeant 38793 points de dégâts des arcanes."
+   }
+  }
+ },
  "1245046": {
   "id": 1245046,
   "icon": "spell_arcane_blink",
@@ -13179,6 +13443,22 @@
     "name": "Ressusciter le familier",
     "range": "Portée illimitée",
     "castTime": "10 s d'incantation",
+    "description": "Muro’jin ressuscite Nekraxx, la ramenant à la vie avec 35 % de ses points de vie."
+   }
+  }
+ },
+ "1249793": {
+  "id": 1249793,
+  "icon": "ability_hunter_beastsoothe",
+  "text": {
+   "en": {
+    "name": "Revive Pet",
+    "castTime": "Instant",
+    "description": "Muro'jin revives Nekraxx, returning them to life with 35% of their health."
+   },
+   "fr": {
+    "name": "Ressusciter le familier",
+    "castTime": "Instantanée",
     "description": "Muro’jin ressuscite Nekraxx, la ramenant à la vie avec 35 % de ses points de vie."
    }
   }
@@ -14737,6 +15017,40 @@
    }
   }
  },
+ "1257666": {
+  "id": 1257666,
+  "icon": "ability_creature_cursed_03",
+  "text": {
+   "en": {
+    "name": "Decrepify",
+    "castTime": "1.5 sec cast",
+    "description": "The caster curses several players, inflicting 5 Shadow damage every 1 sec to players within 6 yards for 10 sec and reducing their movement speed by 50%."
+   },
+   "fr": {
+    "name": "Esquinter",
+    "castTime": "1.5 s d'incantation",
+    "description": "Le lanceur ou la lanceuse maudit plusieurs personnages-joueurs, ce qui inflige 5 points de dégâts d’ombre toutes les 1 s aux personnages-joueurs à moins de 6 m pendant 10 s et réduit leur vitesse de déplacement de 50 %."
+   }
+  }
+ },
+ "1257707": {
+  "id": 1257707,
+  "icon": "warlock_curse_shadow",
+  "text": {
+   "en": {
+    "name": "Decrepify",
+    "range": "Unlimited range",
+    "castTime": "Instant",
+    "description": "The caster curses several players, inflicting 5 Shadow damage every 1 sec to players within 6 yards for 10 sec and reducing their movement speed by 50%."
+   },
+   "fr": {
+    "name": "Esquinter",
+    "range": "Portée illimitée",
+    "castTime": "Instantanée",
+    "description": "Le lanceur ou la lanceuse maudit plusieurs personnages-joueurs, ce qui inflige 5 points de dégâts d’ombre toutes les 1 s aux personnages-joueurs à moins de 6 m pendant 10 s et réduit leur vitesse de déplacement de 50 %."
+   }
+  }
+ },
  "1257716": {
   "id": 1257716,
   "icon": "inv_misc_bone_02",
@@ -15232,6 +15546,24 @@
     "range": "Portée illimitée",
     "castTime": "Instantanée",
     "description": "Zaib’yan frappe furieusement ses tambours rituels et crée des explosions en ligne droite, ce qui inflige 0 points de dégâts d’ombre aux personnages-joueurs touchés et les repousse.\n\nLes coups de Zaib’yan infligent 96982 points de dégâts sonores aux personnages-joueurs à moins de 70 m."
+   }
+  }
+ },
+ "1260643": {
+  "id": 1260643,
+  "icon": "ability_hunter_rapidregeneration",
+  "text": {
+   "en": {
+    "name": "Barrage",
+    "range": "Unlimited range",
+    "castTime": "Channeled (5 sec cast)",
+    "description": "Muro'jin fixes his aim on a player for 5 sec, firing a spray of venomous arrows in a frontal cone toward them every 0.5 sec. The volley inflicts 38793 Plague damage to players struck and applies Vilebranch Sting."
+   },
+   "fr": {
+    "name": "Tir de barrage",
+    "range": "Portée illimitée",
+    "castTime": "Canalisée (5 s d'incantation)",
+    "description": "Muro’jin cible un personnage-joueur pendant 5 s et tire une salve de flèches venimeuses dans un cône frontal toutes les 0.5 s. Cette salve inflige 38793 points de dégâts de peste aux personnages-joueurs touchés et applique Piqûre vilebranche."
    }
   }
  },
@@ -22831,6 +23163,19 @@
    }
   }
  },
+ "1310989": {
+  "id": 1310989,
+  "ptr": true,
+  "icon": "6bf_rolling_fury",
+  "text": {
+   "en": {
+    "name": "Fracturing Wrecking Ball",
+    "range": "100 yd range",
+    "castTime": "Instant",
+    "description": "Foreman Sullk curls into a ball and launches himself towards players, inflicting 267156 Nature damage, and knocking back players within 6 yards of the target."
+   }
+  }
+ },
  "1311136": {
   "id": 1311136,
   "icon": "ability_hunter_quickshot",
@@ -23306,6 +23651,2327 @@
     "name": "Bond chasseur",
     "castTime": "Instantanée",
     "description": "Reban bondit vers un personnage-joueur ciblé, lui infligeant 67888 points de dégâts physiques, puis 38793 supplémentaires toutes les 1 s pendant 4 s. Reban enchaîne ensuite avec une succession d’attaques dévastatrices, infligeant 145474 points de dégâts physiques aux personnages-joueurs dans un cône à chaque attaque."
+   }
+  }
+ },
+ "1317509": {
+  "id": 1317509,
+  "ptr": true,
+  "icon": "inv_qirajidol_death",
+  "text": {
+   "en": {
+    "name": "Petrifying Curse",
+    "range": "100 yd range",
+    "castTime": "4 sec cast",
+    "description": "Stuns an enemy, rendering it unable to move or attack for 6 sec.\nInflicts 10 Nature damage to an enemy."
+   }
+  }
+ },
+ "1319664": {
+  "id": 1319664,
+  "ptr": true,
+  "icon": "ability_earthen_pillar",
+  "text": {
+   "en": {
+    "name": "Stone Storm",
+    "castTime": "1 sec cast",
+    "description": "Foreman Sullk digs up chunks of earth from the ground, inflicting 463070 Nature damage to players within 5 yards of impact."
+   }
+  }
+ },
+ "1319991": {
+  "id": 1319991,
+  "ptr": true,
+  "icon": "ability_evoker_seismicslam",
+  "text": {
+   "en": {
+    "name": "Excavating Tremor",
+    "range": "100 yd range",
+    "castTime": "Instant",
+    "description": "Cragcleaver leaps up and crashes into the ground inflicting 854899 Nature Damage to players within 27 yards."
+   }
+  }
+ },
+ "1320215": {
+  "id": 1320215,
+  "ptr": true,
+  "icon": "spell_nature_earthquake",
+  "text": {
+   "en": {
+    "name": "Shiny Shakedown",
+    "castTime": "1 sec cast",
+    "description": "Cragcleaver throws a tantrum, inflicting 106862 Nature damage to all players every 1.5 sec for 6 sec."
+   }
+  }
+ },
+ "1320562": {
+  "id": 1320562,
+  "ptr": true,
+  "icon": "ability_evoker_seismicslam",
+  "text": {
+   "en": {
+    "name": "Juggernaut Shockwave",
+    "castTime": "4.5 sec cast",
+    "description": "Kryxis slams down on a location in his chamber, inflicting 1602935 Physical damage to all players, reduced by each player standing within 6 yards of the slam location. This damage ignores armor.\n\nThe violent impact shakes loose a large amount of Shockwave Rubble, reduced by each player standing within 6 yards of Kryxis's slam."
+   }
+  }
+ },
+ "1320573": {
+  "id": 1320573,
+  "ptr": true,
+  "icon": "warlock_spelldrain",
+  "text": {
+   "en": {
+    "name": "Devour Essence",
+    "castTime": "3 sec cast",
+    "description": "Severed Essence coalesces into Coalesced Essence. Kryxis pulls this essence towards himself in an attempt to consume it."
+   }
+  }
+ },
+ "1320578": {
+  "id": 1320578,
+  "ptr": true,
+  "icon": "inv_lessergronnmount_red",
+  "text": {
+   "en": {
+    "name": "Shiny is Miney",
+    "castTime": "5 sec cast",
+    "description": "Cragcleaver fixates on the Lustrous Azerite crystal, attempting to consume it to take its power."
+   }
+  }
+ },
+ "1321325": {
+  "id": 1321325,
+  "ptr": true,
+  "icon": "inv_weapon_halberd_30",
+  "text": {
+   "en": {
+    "name": "Impale",
+    "range": "100 yd range",
+    "castTime": "4 sec cast",
+    "description": "Stenvarg throws a spear at a player, inflicting 284966 Physical damage, and knocking them back. Players who are knocked back into a wall are Impaled."
+   }
+  }
+ },
+ "1321403": {
+  "id": 1321403,
+  "ptr": true,
+  "icon": "8469910",
+  "text": {
+   "en": {
+    "name": "Crushing Leap",
+    "range": "100 yd range",
+    "castTime": "4.5 sec cast",
+    "description": "Stenvarg jumps to the newly isolated target, inflicting 2671558 Physical damage split between all players hit."
+   }
+  }
+ },
+ "1321415": {
+  "id": 1321415,
+  "ptr": true,
+  "icon": "8469910",
+  "text": {
+   "en": {
+    "name": "Crushing Leap",
+    "range": "100 yd range",
+    "castTime": "Instant",
+    "description": "Stenvarg jumps to the newly isolated target, inflicting 2671558 Physical damage split between all players hit."
+   }
+  }
+ },
+ "1321581": {
+  "id": 1321581,
+  "ptr": true,
+  "icon": "spell_warrior_wildstrike",
+  "text": {
+   "en": {
+    "name": "Wicked Rush",
+    "castTime": "4 sec cast",
+    "description": "General Kaal jumps to multiple players, inflicting 213725 Physical damage to players within 8 yards. This damage ignores armor.\n\nAny player hit bleeds for an additional 40073 Physical damage every 1 sec. This effect stacks."
+   }
+  }
+ },
+ "1321868": {
+  "id": 1321868,
+  "ptr": true,
+  "icon": "8469905",
+  "text": {
+   "en": {
+    "name": "Titanic Bola",
+    "range": "100 yd range",
+    "castTime": "2.5 sec cast",
+    "description": "Stenvarg throws a Titan Bola at a target inflicting 106862 Arcane damage every 2 sec and slowing the target by 30%. Additionally, the bola pulls in other players, and tethers them, inflicting 178104 Arcane damage every 2 sec, and slowing them by 30% until the tether is snapped."
+   }
+  }
+ },
+ "1321878": {
+  "id": 1321878,
+  "ptr": true,
+  "icon": "inv_polearm_2h_cleaver_c_01",
+  "text": {
+   "en": {
+    "name": "Massive Cleave",
+    "range": "100 yd range",
+    "castTime": "5 sec cast",
+    "description": "Nok'gar cleaves with his weapon at target player, inflicting Physical to all players hit and pushing them back."
+   }
+  }
+ },
+ "1321891": {
+  "id": 1321891,
+  "ptr": true,
+  "icon": "warrior_talent_icon_mastercleaver",
+  "text": {
+   "en": {
+    "name": "Vicious Swing",
+    "range": "100 yd range",
+    "castTime": "3 sec cast",
+    "description": "Nok'gar swings his weapon, inflicting 320587 Physical damage to all players and knocking them back."
+   }
+  }
+ },
+ "1321905": {
+  "id": 1321905,
+  "ptr": true,
+  "icon": "ability_revendreth_deathknight",
+  "text": {
+   "en": {
+    "name": "Executioner's Pursuit",
+    "castTime": "Instant",
+    "description": "Executor Tarvold teleports to his threat target if they move more than 15 yards away, inflicting 356208 Shadow damage to them. This can occur once every 3 sec."
+   }
+  }
+ },
+ "1321947": {
+  "id": 1321947,
+  "ptr": true,
+  "icon": "inv_sword_1h_giantfire_c_01",
+  "text": {
+   "en": {
+    "name": "Burning Blade",
+    "castTime": "3 sec cast",
+    "description": "Makogg cover his blade with searing flame, causing his melee attacks to inflict additional 106862 Fire damage."
+   }
+  }
+ },
+ "1321959": {
+  "id": 1321959,
+  "ptr": true,
+  "icon": "8243132",
+  "text": {
+   "en": {
+    "name": "Flaming Slash"
+   }
+  }
+ },
+ "1321966": {
+  "id": 1321966,
+  "ptr": true,
+  "icon": "8243132",
+  "text": {
+   "en": {
+    "name": "Flaming Slash",
+    "range": "100 yd range",
+    "castTime": "Instant",
+    "description": "Makogg charges towards target player and unleashes a fiery slash when he reaches them, inflicting 1068623 Fire damage, splits among all players within 5 yards of impact."
+   }
+  }
+ },
+ "1321974": {
+  "id": 1321974,
+  "ptr": true,
+  "icon": "spell_animarevendreth_wave",
+  "text": {
+   "en": {
+    "name": "Sanctified Eruption",
+    "castTime": "3.5 sec cast",
+    "description": "The caster unleashes a nova of harmful anima, inflicting 12 Shadow damage to all players and an additional 3 Shadow damage every 1 sec for 4 sec."
+   }
+  }
+ },
+ "1322002": {
+  "id": 1322002,
+  "ptr": true,
+  "icon": "inv_gizmo_goblingtonkcontroller",
+  "text": {
+   "en": {
+    "name": "Bombsquad",
+    "castTime": "1.9 sec cast",
+    "description": "Neesa causes nearby Bombsquads to emerge!"
+   }
+  }
+ },
+ "1322051": {
+  "id": 1322051,
+  "ptr": true,
+  "icon": "ability_argus_soulburst",
+  "text": {
+   "en": {
+    "name": "Consuming Slam",
+    "range": "Unlimited range",
+    "castTime": "2.5 sec cast",
+    "description": "The creature inflicts 65 Physical damage to its current target and heals for 100% of the unmitigated damage."
+   }
+  }
+ },
+ "1322053": {
+  "id": 1322053,
+  "ptr": true,
+  "icon": "inv_artifact_bloodoftheassassinated",
+  "text": {
+   "en": {
+    "name": "Sanguine Sphere",
+    "castTime": "3 sec cast",
+    "description": "Ahri'ok Dugru shields herself in a blood barrier, absorbing damage equals to 7% of her max health and preventing her from being interrupted."
+   }
+  }
+ },
+ "1322096": {
+  "id": 1322096,
+  "ptr": true,
+  "icon": "ability_argus_soulburst",
+  "text": {
+   "en": {
+    "name": "Umbral Eruption",
+    "castTime": "3.5 sec cast",
+    "description": "The caster slams the ground, inflicting 13 Shadow damage within 8 yards of the locations of marked players and knocking affected players upwards. These players suffer an additional 5 Shadow damage every 1 sec for 8 sec."
+   }
+  }
+ },
+ "1322120": {
+  "id": 1322120,
+  "ptr": true,
+  "icon": "spell_shadow_focusedpower",
+  "text": {
+   "en": {
+    "name": "Engorge",
+    "range": "Unlimited range",
+    "castTime": "Channeled (10 sec cast)",
+    "description": "The caster feeds on a player's life force, inflicting 9 Shadow damage every 1 sec for 10 sec.\n\nThe caster gains 5% increased damage done for 10 sec each time this ability inflicts damage. This effect stacks."
+   }
+  }
+ },
+ "1322185": {
+  "id": 1322185,
+  "ptr": true,
+  "icon": "ability_warlock_baneofhavoc",
+  "text": {
+   "en": {
+    "name": "Wave of Suppression",
+    "castTime": "6 sec cast",
+    "description": "The caster binds the minds of all players within 60 yards with a suppressing curse, silencing them."
+   }
+  }
+ },
+ "1322285": {
+  "id": 1322285,
+  "ptr": true,
+  "icon": "ability_deathknight_deathchain",
+  "text": {
+   "en": {
+    "name": "Overseer's Chains",
+    "castTime": "3.5 sec cast",
+    "description": "The caster ejects anima chains at players that latch on for 6 sec, inflicting 13 Shadow damage to players within 5 yards of the chain's impact.\n\nThese chains inflict 4 Shadow damage every 1 sec and slow their victim's movement speed by 40%."
+   }
+  }
+ },
+ "1322330": {
+  "id": 1322330,
+  "ptr": true,
+  "icon": "inv_sonic_missile",
+  "text": {
+   "en": {
+    "name": "Deafening Roar",
+    "range": "100 yd range",
+    "castTime": "4 sec cast",
+    "description": "Oshir lets out a deafening roar, inflicting 267156 Physical damage to players and interrupt casts for 10 sec. This damage ignores armor."
+   }
+  }
+ },
+ "1322446": {
+  "id": 1322446,
+  "ptr": true,
+  "icon": "ability_gouge",
+  "text": {
+   "en": {
+    "name": "Impale"
+   }
+  }
+ },
+ "1322447": {
+  "id": 1322447,
+  "ptr": true,
+  "icon": "trade_engineering",
+  "text": {
+   "en": {
+    "name": "Impale"
+   }
+  }
+ },
+ "1322506": {
+  "id": 1322506,
+  "ptr": true,
+  "icon": "inv_pet_broom",
+  "text": {
+   "en": {
+    "name": "Dust Sweep",
+    "castTime": "4.5 sec cast",
+    "description": "The caster sweeps dust towards a player, inflicting 5 Nature damage to players in a frontal cone and disorienting them for 8 sec."
+   }
+  }
+ },
+ "1322553": {
+  "id": 1322553,
+  "ptr": true,
+  "icon": "ability_skyreach_four_wind",
+  "text": {
+   "en": {
+    "name": "Paper Cuts",
+    "castTime": "Channeled (8 sec cast)",
+    "description": "The caster unleashes a whirlwind of paper around themselves for 8 sec, causing players within 6 yards to bleed for 2 Physical damage every 2 sec. This effect stacks."
+   }
+  }
+ },
+ "1322577": {
+  "id": 1322577,
+  "ptr": true,
+  "icon": "achievement_dungeon_ulduarraid_titan_01",
+  "text": {
+   "en": {
+    "name": "Venerating Reprisal",
+    "castTime": "Channeled (15 sec cast)",
+    "description": "Stenvarg's body begins a purification process after being incapacitated. During this process, his body generates massive amounts of Titanic Radiation."
+   }
+  }
+ },
+ "1322584": {
+  "id": 1322584,
+  "ptr": true,
+  "icon": "spell_nature_shamanrage",
+  "text": {
+   "en": {
+    "name": "Frenzy",
+    "castTime": "2 sec cast",
+    "description": "With his captors defeated, Skulloc enters a raging frenzy, increasing its attack speed by 50% and takes 100% increased damage."
+   }
+  }
+ },
+ "1322669": {
+  "id": 1322669,
+  "ptr": true,
+  "icon": "achievement_raid_revendrethraid_huntsmangargon",
+  "text": {
+   "en": {
+    "name": "Serrated Bite",
+    "range": "60 yd range",
+    "castTime": "Instant",
+    "description": "The creature tears the flesh of its current target, causing them to bleed for 2 Physical damage every 1 sec for 4 sec. This effect stacks."
+   }
+  }
+ },
+ "1322687": {
+  "id": 1322687,
+  "ptr": true,
+  "icon": "ability_dualwield",
+  "text": {
+   "en": {
+    "name": "Brutal Slash",
+    "castTime": "1 sec cast",
+    "description": "Inflicts 20 Physical damage to target enemy every 0.5 sec for 6 sec."
+   }
+  }
+ },
+ "1322751": {
+  "id": 1322751,
+  "ptr": true,
+  "icon": "inv_musket_01",
+  "text": {
+   "en": {
+    "name": "Shoot",
+    "range": "50 yd range",
+    "castTime": "2.5 sec cast",
+    "description": "Inflicts 8 Physical damage to target enemy."
+   }
+  }
+ },
+ "1322758": {
+  "id": 1322758,
+  "ptr": true,
+  "icon": "inv_musket_04",
+  "text": {
+   "en": {
+    "name": "Explosive Shot",
+    "range": "100 yd range",
+    "castTime": "3.5 sec cast",
+    "description": "Inflicts 12 Fire damage to target enemy and causes them to explode after 4 sec, inflicting Fire damage to enemies within 8 yards of impact."
+   }
+  }
+ },
+ "1322794": {
+  "id": 1322794,
+  "ptr": true,
+  "icon": "inv_misc_bomb_02",
+  "text": {
+   "en": {
+    "name": "Bomb Toss",
+    "castTime": "Channeled (6 sec cast)",
+    "description": "Throws bomb at random enemies every 1 sec for 6 sec."
+   }
+  }
+ },
+ "1322844": {
+  "id": 1322844,
+  "ptr": true,
+  "icon": "spell_nature_earthquake",
+  "text": {
+   "en": {
+    "name": "Ground Pound",
+    "range": "100 yd range",
+    "castTime": "4 sec cast",
+    "description": "Inflicts 35 Nature damage to all enemies in front of the caster."
+   }
+  }
+ },
+ "1322845": {
+  "id": 1322845,
+  "ptr": true,
+  "icon": "spell_nature_healingwavegreater",
+  "text": {
+   "en": {
+    "name": "Chain Heal"
+   }
+  }
+ },
+ "1322855": {
+  "id": 1322855,
+  "ptr": true,
+  "icon": "spell_hunter_exoticmunitions_poisoned",
+  "text": {
+   "en": {
+    "name": "Numbing Spear",
+    "range": "100 yd range",
+    "castTime": "2 sec cast",
+    "description": "Inflicts 14 Nature damage to target enemy and afflict them with Numbing Agent."
+   }
+  }
+ },
+ "1322859": {
+  "id": 1322859,
+  "ptr": true,
+  "icon": "spell_shaman_lavasurge",
+  "text": {
+   "en": {
+    "name": "Lava Spit",
+    "range": "100 yd range",
+    "castTime": "Instant",
+    "description": "Blast enemies with lava, inflicting Fire damage to enemies within 6 yards of impact."
+   }
+  }
+ },
+ "1322860": {
+  "id": 1322860,
+  "ptr": true,
+  "icon": "spell_shaman_lavasurge",
+  "text": {
+   "en": {
+    "name": "Lava Spit",
+    "castTime": "4 sec cast",
+    "description": "Blast enemies with lava, inflicting Fire damage to enemies within 6 yards of impact."
+   }
+  }
+ },
+ "1322864": {
+  "id": 1322864,
+  "ptr": true,
+  "icon": "ability_hunter_pet_wolf",
+  "text": {
+   "en": {
+    "name": "Vengeful Frenzy"
+   }
+  }
+ },
+ "1322953": {
+  "id": 1322953,
+  "ptr": true,
+  "icon": "ability_deathknight_sanguinfortitude",
+  "text": {
+   "en": {
+    "name": "Sanguine Aegis",
+    "castTime": "Instant",
+    "description": "The caster imbues themselves with anima, absorbing damage equal to 15% of their maximum health and increasing their damage done by 100% for 20 sec."
+   }
+  }
+ },
+ "1322961": {
+  "id": 1322961,
+  "ptr": true,
+  "icon": "inv_mace_1h_pvppandarias1_d_01",
+  "text": {
+   "en": {
+    "name": "Bludgeoning Bashes",
+    "range": "Unlimited range",
+    "castTime": "Channeled (6 sec cast)",
+    "description": "Head Custodian Javlin bashes his current target every 1 sec for 6 sec, inflicting 20 Physical damage to his current target and 4 Shadow damage to players within 60 yards."
+   }
+  }
+ },
+ "1323323": {
+  "id": 1323323,
+  "ptr": true,
+  "icon": "spell_mage_meteor",
+  "text": {
+   "en": {
+    "name": "Molten Meteor",
+    "range": "100 yd range",
+    "castTime": "5 sec cast",
+    "description": "High Priestess Azil summons two massive meteors and slams them down at target players, inflicting 2137246 Fire damage, split among all players and Twilight Fanatics within 12 yards of impact.\n\nAlso removes Twilight Barrier on Twilight Fanatics."
+   }
+  }
+ },
+ "1323494": {
+  "id": 1323494,
+  "ptr": true,
+  "icon": "inv_shadowflame_nova",
+  "text": {
+   "en": {
+    "name": "Scorch",
+    "range": "60 yd range",
+    "castTime": "Instant",
+    "description": "High Priestess Azil scorches target player, inflicting 124673 Shadowflame damage."
+   }
+  }
+ },
+ "1323499": {
+  "id": 1323499,
+  "ptr": true,
+  "icon": "inv_glowingazeritegeode",
+  "text": {
+   "en": {
+    "name": "Reverberating Smash",
+    "range": "100 yd range",
+    "castTime": "3 sec cast",
+    "description": "Monokk pulverizes his primary target, inflicting 979571 Fire damage to them. This resonates with all spires."
+   }
+  }
+ },
+ "1323532": {
+  "id": 1323532,
+  "ptr": true,
+  "icon": "inv_shadowflame_groundstate",
+  "text": {
+   "en": {
+    "name": "Shadowflame Conflagration",
+    "range": "100 yd range",
+    "castTime": "2 sec cast",
+    "description": "High Priestess Azil bombards target players with concentrated Shadowflame, inflicting 534312 Shadowflame damage within 15 yards of impact."
+   }
+  }
+ },
+ "1323573": {
+  "id": 1323573,
+  "ptr": true,
+  "icon": "inv_shadowflame_debuff",
+  "text": {
+   "en": {
+    "name": "Searing Curse",
+    "range": "100 yd range",
+    "castTime": "2 sec cast",
+    "description": "Curses target players with erupting Shadowflame, inflicting 53431 Shadowflame damage every 1.5 sec and absorbing 233324 incoming healing for 24 sec."
+   }
+  }
+ },
+ "1323664": {
+  "id": 1323664,
+  "ptr": true,
+  "icon": "8469902",
+  "text": {
+   "en": {
+    "name": "Charged Quake",
+    "range": "100 yd range",
+    "castTime": "2 sec cast",
+    "description": "Monokk surges Azerite energy into players, and Spires inflicting 106862 Fire damage every 1.5 sec for 6 sec to players. When removed, the energy erupts, inflicting 356208 damage to players within 10 yards around players, and causes a Charged Echo around spires."
+   }
+  }
+ },
+ "1323704": {
+  "id": 1323704,
+  "ptr": true,
+  "icon": "inv_shadowflame_missile",
+  "text": {
+   "en": {
+    "name": "Flames of Ascension",
+    "range": "100 yd range",
+    "castTime": "3 sec cast",
+    "description": "High Priestess Azil unleashes a wave of Shadowflame, inflicting 267156 Shadowflame damage to all players and igniting the Altar of Ascension."
+   }
+  }
+ },
+ "1323707": {
+  "id": 1323707,
+  "ptr": true,
+  "icon": "inv_shadowflame_buff",
+  "text": {
+   "en": {
+    "name": "Flames of Ascension",
+    "range": "Unlimited range",
+    "castTime": "Instant",
+    "description": "Flames of Ascension burns the player, inflicting 15 Shadowflame damage every t1 sec."
+   }
+  }
+ },
+ "1323708": {
+  "id": 1323708,
+  "ptr": true,
+  "icon": "inv_glowing-azerite-spire",
+  "text": {
+   "en": {
+    "name": "Rupture Spires",
+    "castTime": "3.5 sec cast",
+    "description": "Monokk raises spires of Azerite, inflicting 623364 Fire damage to players hit and knocking them back."
+   }
+  }
+ },
+ "1323840": {
+  "id": 1323840,
+  "ptr": true,
+  "icon": "ability_warrior_shieldreflection",
+  "text": {
+   "en": {
+    "name": "Elementium Bulwark",
+    "castTime": "2 sec cast",
+    "description": "Ozruk focuses its defense to the front, creating a Elementium Bulwark for 15 sec that reflects any damage done to the bulwark back to the player and afflicts them with Broken.\n\nWhile the bulwark is active, Ozruk takes 100% increased damage and causes Quaking Earth and Falling Boulder every 3 sec."
+   }
+  }
+ },
+ "1323957": {
+  "id": 1323957,
+  "ptr": true,
+  "icon": "spell_nature_earthquake",
+  "text": {
+   "en": {
+    "name": "Tectonic Stomp",
+    "range": "100 yd range",
+    "castTime": "5 sec cast",
+    "description": "Ozruk stomps the ground, inflicting 623364 Nature damage to players in front."
+   }
+  }
+ },
+ "1324135": {
+  "id": 1324135,
+  "ptr": true,
+  "icon": "ability_druid_challangingroar",
+  "text": {
+   "en": {
+    "name": "Bestial Roar",
+    "range": "100 yd range",
+    "castTime": "3 sec cast",
+    "description": "Inflicts 6 Physical damage to enemies within 100 yards."
+   }
+  }
+ },
+ "1324574": {
+  "id": 1324574,
+  "ptr": true,
+  "icon": "spell_nature_earthshock",
+  "text": {
+   "en": {
+    "name": "Earth Shock",
+    "range": "100 yd range",
+    "castTime": "Instant",
+    "description": "Reduces the movement speed of the target by 30% for 12 sec.\nInflicts 7 Nature damage to an enemy."
+   }
+  }
+ },
+ "1324612": {
+  "id": 1324612,
+  "ptr": true,
+  "icon": "spell_shaman_lavaburst",
+  "text": {
+   "en": {
+    "name": "Searing Lava",
+    "range": "100 yd range",
+    "castTime": "Instant",
+    "description": "10 Fire damage inflicted every 1 sec."
+   }
+  }
+ },
+ "1324627": {
+  "id": 1324627,
+  "ptr": true,
+  "icon": "ability_rhyolith_magmaflow_wave",
+  "text": {
+   "en": {
+    "name": "Flame Breath"
+   }
+  }
+ },
+ "1324645": {
+  "id": 1324645,
+  "ptr": true,
+  "icon": "ability_rhyolith_magmaflow_wave",
+  "text": {
+   "en": {
+    "name": "Flame Breath",
+    "range": "100 yd range",
+    "castTime": "Instant",
+    "description": "15 Fire damage inflicted every 1 sec."
+   }
+  }
+ },
+ "1324934": {
+  "id": 1324934,
+  "ptr": true,
+  "icon": "inv_pet_mole",
+  "text": {
+   "en": {
+    "name": "Digging for Treasure",
+    "range": "100 yd range",
+    "castTime": "Instant",
+    "description": "Foreman Sullk tactically tunnels across the floor, digging up Lustrous Azerite."
+   }
+  }
+ },
+ "1324939": {
+  "id": 1324939,
+  "ptr": true,
+  "icon": "inv_pet_mole",
+  "text": {
+   "en": {
+    "name": "Digging for Treasure",
+    "range": "100 yd range",
+    "castTime": "4 sec cast",
+    "description": "Foreman Sullk tactically tunnels across the floor, digging up Lustrous Azerite."
+   }
+  }
+ },
+ "1324942": {
+  "id": 1324942,
+  "ptr": true,
+  "icon": "ability_evoker_seismicslam",
+  "text": {
+   "en": {
+    "name": "Shattering Slam",
+    "range": "100 yd range",
+    "castTime": "3 sec cast",
+    "description": "Ozruk unleashes a powerful slam that removes Petrification and inflicts 213725 Nature damage to all players within 15 yards and knocking them back."
+   }
+  }
+ },
+ "1324988": {
+  "id": 1324988,
+  "ptr": true,
+  "icon": "inv_azeritecrystaldragonmount_green",
+  "text": {
+   "en": {
+    "name": "Erupting Roar",
+    "range": "100 yd range",
+    "castTime": "3 sec cast",
+    "description": "Slabhide lets out a powerful roar that inflicts 267156 Physical damage to all players, ignoring armor. The roar causes stalagmites to surge at nearby locations, inflicting 356208 Physical damage to players within 10 yards of impact and knocking them back."
+   }
+  }
+ },
+ "1324993": {
+  "id": 1324993,
+  "ptr": true,
+  "icon": "inv_elemental_crystal_life",
+  "text": {
+   "en": {
+    "name": "Crystalline Fracture",
+    "castTime": "2 sec cast",
+    "description": "Slabhide hits target players with Crystalline Fracture that inflicts 106862 Physical damage and additional 71242 Physical damage every 2 sec. The shard ruptures after 10 sec."
+   }
+  }
+ },
+ "1325286": {
+  "id": 1325286,
+  "ptr": true,
+  "icon": "spell_frost_frostbolt02",
+  "text": {
+   "en": {
+    "name": "Frost Bolt",
+    "range": "40 yd range",
+    "castTime": "2.5 sec cast",
+    "description": "Inflicts 12 Frost damage to an enemy."
+   }
+  }
+ },
+ "1325292": {
+  "id": 1325292,
+  "ptr": true,
+  "icon": "inv_azeritefireball",
+  "text": {
+   "en": {
+    "name": "Volatile Jump",
+    "range": "100 yd range",
+    "castTime": "Instant",
+    "description": "Caster jumps at a target, inflicting 4 Fire damage in a 4 yard area."
+   }
+  }
+ },
+ "1325304": {
+  "id": 1325304,
+  "ptr": true,
+  "icon": "spell_mage_arcaneorb",
+  "text": {
+   "en": {
+    "name": "Arcane Orb"
+   }
+  }
+ },
+ "1325341": {
+  "id": 1325341,
+  "ptr": true,
+  "icon": "ability_gift_of_earth",
+  "text": {
+   "en": {
+    "name": "Earthen Ward",
+    "range": "50 yd range",
+    "castTime": "Instant",
+    "description": "Absorb damage equals to 10% of the target's max health.\n\nIncreased Nature damage done by 10%."
+   }
+  }
+ },
+ "1325393": {
+  "id": 1325393,
+  "ptr": true,
+  "icon": "inv_azerite-explosion",
+  "text": {
+   "en": {
+    "name": "Azerite Bolt",
+    "range": "60 yd range",
+    "castTime": "2.5 sec cast",
+    "description": "Inflicts 12 Fire damage to an enemy."
+   }
+  }
+ },
+ "1325397": {
+  "id": 1325397,
+  "ptr": true,
+  "icon": "inv_12_profession_enchanting_spellboundshatterer",
+  "text": {
+   "en": {
+    "name": "Expose Armor",
+    "range": "50 yd range",
+    "castTime": "Instant",
+    "description": "Causes an enemy to take 10% increased Physical damage for 15 sec.\nInflicts 6 Physical damage to an enemy."
+   }
+  }
+ },
+ "1325421": {
+  "id": 1325421,
+  "ptr": true,
+  "icon": "8469899",
+  "text": {
+   "en": {
+    "name": "Scorching Azerite",
+    "range": "60 yd range",
+    "castTime": "Instant",
+    "description": "Inflicts 5 Fire damage to an enemy every 1 sec for 14 sec."
+   }
+  }
+ },
+ "1325424": {
+  "id": 1325424,
+  "ptr": true,
+  "icon": "spell_nature_earthelemental_totem",
+  "text": {
+   "en": {
+    "name": "Raging Slam",
+    "range": "100 yd range",
+    "castTime": "Instant",
+    "description": "Inflicts 4 Nature damage to enemies within 100 yards."
+   }
+  }
+ },
+ "1325439": {
+  "id": 1325439,
+  "ptr": true,
+  "icon": "ability_earthen_pillar",
+  "text": {
+   "en": {
+    "name": "Quaking Stomp",
+    "range": "100 yd range",
+    "castTime": "3 sec cast",
+    "description": "Knocks all enemies within 100 yards of the caster back.\nInflicts 10 Nature damage to enemies within 100 yards."
+   }
+  }
+ },
+ "1325559": {
+  "id": 1325559,
+  "ptr": true,
+  "icon": "8469905",
+  "text": {
+   "en": {
+    "name": "Titanic Current",
+    "castTime": "2 sec cast",
+    "description": "The caster's fractured body releases arcs or titan energy, inflicting 6 Arcane damage to a random player, and bouncing between nearby players."
+   }
+  }
+ },
+ "1325568": {
+  "id": 1325568,
+  "ptr": true,
+  "icon": "spell_shaman_earthquake",
+  "text": {
+   "en": {
+    "name": "Ruptured Earth",
+    "range": "100 yd range",
+    "castTime": "Instant",
+    "description": "15 Nature damage inflicted every 1 sec."
+   }
+  }
+ },
+ "1325597": {
+  "id": 1325597,
+  "ptr": true,
+  "icon": "inv_shadowflame_groundstate",
+  "text": {
+   "en": {
+    "name": "Invoke Shadowflame",
+    "range": "100 yd range",
+    "castTime": "Channeled (20 sec cast)",
+    "description": "Tears open rifts of Shadowflame, summoning Living Shadowflame into combat."
+   }
+  }
+ },
+ "1325606": {
+  "id": 1325606,
+  "ptr": true,
+  "icon": "inv_shadowflame_buff",
+  "text": {
+   "en": {
+    "name": "Final Flame",
+    "range": "100 yd range",
+    "castTime": "Instant",
+    "description": "Inflicts 7 Shadowflame damage to enemies within 100 yards."
+   }
+  }
+ },
+ "1325645": {
+  "id": 1325645,
+  "ptr": true,
+  "icon": "inv_shadowflame_groundstate",
+  "text": {
+   "en": {
+    "name": "Shadowflame Conflagration",
+    "range": "100 yd range",
+    "castTime": "2 sec cast",
+    "description": "Caster bombards target player with concentrated Shadowflame, inflicting 30 Shadowflame damage within 15 yards of impact."
+   }
+  }
+ },
+ "1325656": {
+  "id": 1325656,
+  "ptr": true,
+  "icon": "spell_priest_mindspike",
+  "text": {
+   "en": {
+    "name": "Scorch",
+    "range": "60 yd range",
+    "castTime": "Instant",
+    "description": "Caster blasts target player with raw Shadowflame energy, inflicting 7 Shadowflame damage."
+   }
+  }
+ },
+ "1325721": {
+  "id": 1325721,
+  "ptr": true,
+  "icon": "inv_shadowflame_debuff",
+  "text": {
+   "en": {
+    "name": "Flames of Ascension",
+    "range": "100 yd range",
+    "castTime": "Instant",
+    "description": "15 Shadowflame damage inflicted every 1 sec."
+   }
+  }
+ },
+ "1326020": {
+  "id": 1326020,
+  "ptr": true,
+  "icon": "spell_nature_starfall",
+  "text": {
+   "en": {
+    "name": "Arcane Missiles",
+    "range": "100 yd range",
+    "castTime": "Channeled (2.5 sec cast)",
+    "description": "Blasts the target with arcane missiles every 0.5 sec for 2.5 sec, inflicting Arcane damage for each missile hit."
+   }
+  }
+ },
+ "1326028": {
+  "id": 1326028,
+  "ptr": true,
+  "icon": "spell_frost_freezingbreath",
+  "text": {
+   "en": {
+    "name": "Frost Nova",
+    "range": "100 yd range",
+    "castTime": "4 sec cast",
+    "description": "Roots all enemies and inflict 2 Frost damage every 1 sec for 30 sec."
+   }
+  }
+ },
+ "1326032": {
+  "id": 1326032,
+  "ptr": true,
+  "icon": "spell_frost_glacier",
+  "text": {
+   "en": {
+    "name": "Cone of Cold",
+    "range": "100 yd range",
+    "castTime": "4 sec cast",
+    "description": "Inflicts 25 Frost damage to all enemies in front of the caster."
+   }
+  }
+ },
+ "1326035": {
+  "id": 1326035,
+  "ptr": true,
+  "icon": "spell_fire_fireball02",
+  "text": {
+   "en": {
+    "name": "Fireball",
+    "range": "40 yd range",
+    "castTime": "2.5 sec cast",
+    "description": "Inflicts 12 Fire damage to an enemy."
+   }
+  }
+ },
+ "1326037": {
+  "id": 1326037,
+  "ptr": true,
+  "icon": "spell_fire_selfdestruct",
+  "text": {
+   "en": {
+    "name": "Flamestrike",
+    "range": "100 yd range",
+    "castTime": "4 sec cast",
+    "description": "Inflicts 25 Fire damage to enemies within 10 yards of the impact."
+   }
+  }
+ },
+ "1326038": {
+  "id": 1326038,
+  "ptr": true,
+  "icon": "spell_mage_meteor",
+  "text": {
+   "en": {
+    "name": "Meteor",
+    "range": "100 yd range",
+    "castTime": "2 sec cast",
+    "description": "Inflicts 60 Fire damage to players within 4 yards of impact, spread among all players hit."
+   }
+  }
+ },
+ "1326040": {
+  "id": 1326040,
+  "ptr": true,
+  "icon": "spell_magic_lesserinvisibilty",
+  "text": {
+   "en": {
+    "name": "Mirror Images",
+    "range": "100 yd range",
+    "castTime": "1.5 sec cast",
+    "description": "Caster summons mirror images of himself."
+   }
+  }
+ },
+ "1326049": {
+  "id": 1326049,
+  "ptr": true,
+  "icon": "spell_frost_icestorm",
+  "text": {
+   "en": {
+    "name": "Blizzard",
+    "castTime": "Channeled (7 days cast)",
+    "description": "Creates a blizzard around the caster, damaging enemies inside."
+   }
+  }
+ },
+ "1326058": {
+  "id": 1326058,
+  "ptr": true,
+  "icon": "spell_shadow_charm",
+  "text": {
+   "en": {
+    "name": "Impending Doooooom!",
+    "castTime": "30 sec cast",
+    "description": "Delivers a strike so diabolical, it is unable to be described accurately in text. Affected targets will similarily be unlikely to have understood the full effect of this spell as its blinding brilliance washes over them like a tidal wave of devastation."
+   }
+  }
+ },
+ "1326100": {
+  "id": 1326100,
+  "ptr": true,
+  "icon": "achievement_dungeon_bastion-of-twilight_twilightascendantcouncil",
+  "text": {
+   "en": {
+    "name": "Ascension",
+    "range": "100 yd range",
+    "castTime": "2 sec cast",
+    "description": "Caster becomes a Shadowflame Ascendant, inflicting 356208 Shadowflame damage to all players within 8 yards on ascension. \n\nShadowflame Ascendant emits Scorching Heat, inflicting 106862 Shadowflame damage to all players every 2.5  sec."
+   }
+  }
+ },
+ "1326174": {
+  "id": 1326174,
+  "ptr": true,
+  "icon": "8147685",
+  "text": {
+   "en": {
+    "name": "Tail Swipe",
+    "range": "50 yd range",
+    "castTime": "3 sec cast",
+    "description": "Corborus swipes its target with its tail, inflicting 1335779 Physical damage and knocking them back."
+   }
+  }
+ },
+ "1326209": {
+  "id": 1326209,
+  "ptr": true,
+  "icon": "ability_earthen_pillar",
+  "text": {
+   "en": {
+    "name": "Lobbin' Stones",
+    "castTime": "Channeled (6 sec cast)",
+    "description": "The caster rapidly digs up the ground and flings stones wildly. Each stone inflicts 30 Physical damage to players in a 4.5 yard range."
+   }
+  }
+ },
+ "1326268": {
+  "id": 1326268,
+  "ptr": true,
+  "icon": "ability_racial_wingbuffet",
+  "text": {
+   "en": {
+    "name": "Wings of Ruin",
+    "castTime": "3 sec cast",
+    "description": "Slabhide flaps its wings and unleashes a powerful gale, shattering all stalagmites and inflicting 106862 Nature damage to all players every 1 sec for 5 sec and pushes them back"
+   }
+  }
+ },
+ "1326269": {
+  "id": 1326269,
+  "ptr": true,
+  "icon": "ability_racial_wingbuffet",
+  "text": {
+   "en": {
+    "name": "Wings of Ruin",
+    "range": "100 yd range",
+    "castTime": "Instant",
+    "description": "Slabhide flaps its wings and unleashes a powerful gale, shattering all stalagmites and inflicting 106862 Nature damage to all players every 1 sec for 5 sec and pushes them back"
+   }
+  }
+ },
+ "1326283": {
+  "id": 1326283,
+  "ptr": true,
+  "icon": "inv_10_elementalcombinedfoozles_shadowflame",
+  "text": {
+   "en": {
+    "name": "Shadowflame Blast",
+    "range": "100 yd range",
+    "castTime": "3 sec cast",
+    "description": "High Priestess Azil blasts her target with concentrated Shadowflame, inflicting 587743 Shadowflame damage."
+   }
+  }
+ },
+ "1326361": {
+  "id": 1326361,
+  "ptr": true,
+  "icon": "spell_nature_earthquake",
+  "text": {
+   "en": {
+    "name": "Ground Pound",
+    "range": "100 yd range",
+    "castTime": "4 sec cast",
+    "description": "Inflicts 35 Nature damage to all enemies in front of the caster."
+   }
+  }
+ },
+ "1326532": {
+  "id": 1326532,
+  "ptr": true,
+  "icon": "ability_warrior_shockwave",
+  "text": {
+   "en": {
+    "name": "Massacre",
+    "castTime": "1.5 sec cast",
+    "description": "Stenvarg assails his target, unleashing a flurry of attacks that inflict 1335779 Physical damage to his target. The final hit of the combo inflicts 445260 Physical to all players and grants him the Thrill of Battle."
+   }
+  }
+ },
+ "1326606": {
+  "id": 1326606,
+  "ptr": true,
+  "icon": "inv_misc_shadowegg",
+  "text": {
+   "en": {
+    "name": "Shadow Barrier",
+    "castTime": "Instant",
+    "description": "Immune to damage."
+   }
+  }
+ },
+ "1326637": {
+  "id": 1326637,
+  "ptr": true,
+  "icon": "spell_magic_lesserinvisibilty",
+  "text": {
+   "en": {
+    "name": "Mirror Images",
+    "range": "100 yd range",
+    "castTime": "1.5 sec cast",
+    "description": "Caster summons mirror images of himself."
+   }
+  }
+ },
+ "1326910": {
+  "id": 1326910,
+  "ptr": true,
+  "icon": "ability_smash",
+  "text": {
+   "en": {
+    "name": "Surging Smash",
+    "range": "100 yd range",
+    "castTime": "4 sec cast",
+    "description": "Smashes the ground and causes the earth to erupt beneath target enemy, inflicting 22 Nature damage to enemies within 12 yards of impact and knocking them up."
+   }
+  }
+ },
+ "1327301": {
+  "id": 1327301,
+  "ptr": true,
+  "icon": "ability_ironmaidens_corruptedblood",
+  "text": {
+   "en": {
+    "name": "Blood Teleport",
+    "range": "100 yd range",
+    "castTime": "4 sec cast",
+    "description": "Ahri'ok Dugru teleports to a nearby locations."
+   }
+  }
+ },
+ "1327304": {
+  "id": 1327304,
+  "ptr": true,
+  "icon": "ability_warstomp",
+  "text": {
+   "en": {
+    "name": "Raging Stomp",
+    "range": "100 yd range",
+    "castTime": "3 sec cast",
+    "description": "Knocks all enemies within 100 yards of the caster back.\nInflicts 14 Nature damage to enemies within 100 yards."
+   }
+  }
+ },
+ "1327305": {
+  "id": 1327305,
+  "ptr": true,
+  "icon": "spell_druid_bloodythrash",
+  "text": {
+   "en": {
+    "name": "Gushing Wound",
+    "range": "100 yd range",
+    "castTime": "3 sec cast",
+    "description": "Inflicts 25 Physical damage to an enemy.\nInflicts 9 Physical damage to an enemy every 1.5 sec for 6 sec."
+   }
+  }
+ },
+ "1327309": {
+  "id": 1327309,
+  "ptr": true,
+  "icon": "spell_nature_earthquake",
+  "text": {
+   "en": {
+    "name": "Erupting Stomp",
+    "range": "100 yd range",
+    "castTime": "1.5 sec cast",
+    "description": "Oshir unleashes a powerful stomp towards target player, inflicting 284966 Nature damage to any players hit and additional 53431 Nature damage for 5 sec. This effect stacks."
+   }
+  }
+ },
+ "1327313": {
+  "id": 1327313,
+  "ptr": true,
+  "icon": "trade_engineering",
+  "text": {
+   "en": {
+    "name": "Erupting Stomp",
+    "range": "100 yd range",
+    "castTime": "Channeled (2 sec cast)",
+    "description": "Oshir unleashes a powerful stomp towards target player, inflicting 284966 Nature damage to any players hit and additional 53431 Nature damage for 5 sec. This effect stacks."
+   }
+  }
+ },
+ "1327317": {
+  "id": 1327317,
+  "ptr": true,
+  "icon": "ability_druid_supriseattack",
+  "text": {
+   "en": {
+    "name": "Rupturing Pounce",
+    "castTime": "3 sec cast",
+    "description": "Oshir leaps at a players' locations, inflicting 213725 Physical damage to all players within 12 yards of impact and causes them to bleed for 106862 Physical damage every 1.5 sec for 6 sec."
+   }
+  }
+ },
+ "1327320": {
+  "id": 1327320,
+  "ptr": true,
+  "icon": "ability_druid_supriseattack",
+  "text": {
+   "en": {
+    "name": "Rupturing Pounce",
+    "range": "100 yd range",
+    "castTime": "Instant",
+    "description": "Oshir leaps at a players' locations, inflicting 213725 Physical damage to all players within 12 yards of impact and causes them to bleed for 106862 Physical damage every 1.5 sec for 6 sec."
+   }
+  }
+ },
+ "1327459": {
+  "id": 1327459,
+  "ptr": true,
+  "icon": "8469911",
+  "text": {
+   "en": {
+    "name": "Purging Crash",
+    "range": "100 yd range",
+    "castTime": "3.5 sec cast",
+    "description": "Caster smashes the ground in front of them, inflcting 30 Arcane damage to players within 20 yards of the impact. This leaves behind Purging Zone"
+   }
+  }
+ },
+ "1327591": {
+  "id": 1327591,
+  "ptr": true,
+  "icon": "ability_rogue_bloodsplatter",
+  "text": {
+   "en": {
+    "name": "Blood Harvest",
+    "range": "100 yd range",
+    "castTime": "Instant",
+    "description": "Inflicts 267156 Physical damage to an enemy.\n\nInflicts 106862 Physical damage to an enemy every 1.5 sec for 6 sec."
+   }
+  }
+ },
+ "1327641": {
+  "id": 1327641,
+  "ptr": true,
+  "icon": "ability_deathwing_bloodcorruption_earth",
+  "text": {
+   "en": {
+    "name": "Orb of Despair",
+    "castTime": "1 sec cast",
+    "description": "Caster manifests two orbs of despair at nearby locations that revolve around them, inflicting Shadow damage to players hit."
+   }
+  }
+ },
+ "1327669": {
+  "id": 1327669,
+  "ptr": true,
+  "icon": "ability_warlock_soulswap",
+  "text": {
+   "en": {
+    "name": "Corrupted Blood",
+    "range": "100 yd range",
+    "castTime": "Instant",
+    "description": "Damage done reduced by 99%.\n\nHealing done reduced by 99%."
+   }
+  }
+ },
+ "1327681": {
+  "id": 1327681,
+  "ptr": true,
+  "icon": "spell_shadow_lifedrain",
+  "text": {
+   "en": {
+    "name": "Blood Bolt",
+    "range": "60 yd range",
+    "castTime": "2.5 sec cast",
+    "description": "Inflicts 12 Shadow damage to an enemy."
+   }
+  }
+ },
+ "1327711": {
+  "id": 1327711,
+  "ptr": true,
+  "icon": "achievement_nazmir_boss_ghuun",
+  "text": {
+   "en": {
+    "name": "Blessing of G'huun",
+    "range": "100 yd range",
+    "castTime": "4 sec cast",
+    "description": "Heals the caster and all allies within 100 yards for 5% of maximum health every 2 sec for 10 sec. This effect stacks.\n\nUnkillable."
+   }
+  }
+ },
+ "1327764": {
+  "id": 1327764,
+  "ptr": true,
+  "icon": "ability_racial_bloodrage",
+  "text": {
+   "en": {
+    "name": "Fanatical Rage",
+    "castTime": "Instant",
+    "description": "Removed ability cooldown."
+   }
+  }
+ },
+ "1327861": {
+  "id": 1327861,
+  "ptr": true,
+  "icon": "6bf_blackrock_nova",
+  "text": {
+   "en": {
+    "name": "Geovolley",
+    "castTime": "5 sec cast",
+    "description": "The caster sends out a volley of stones that inflicts 445260 Nature damage to all players."
+   }
+  }
+ },
+ "1327881": {
+  "id": 1327881,
+  "ptr": true,
+  "icon": "8243146",
+  "text": {
+   "en": {
+    "name": "Grounding Brand",
+    "castTime": "Instant",
+    "description": "The caster causes static electricity to strike a player every 1 sec for 15 sec. Each strike inflicts 5 Nature damage."
+   }
+  }
+ },
+ "1327920": {
+  "id": 1327920,
+  "ptr": true,
+  "icon": "sha_ability_rogue_bloodyeye_nightmare",
+  "text": {
+   "en": {
+    "name": "Calcifying Gaze",
+    "castTime": "Channeled (10 sec cast)",
+    "description": "The creature attempts to calcify a player, slowing their movement speed by 9% every 0.5 sec for 10 sec. Upon expiration, the player becomes Calcified."
+   }
+  }
+ },
+ "1327927": {
+  "id": 1327927,
+  "ptr": true,
+  "icon": "spell_nature_elementalshields",
+  "text": {
+   "en": {
+    "name": "Putrefying Pollen",
+    "range": "100 yd range",
+    "castTime": "3 sec cast",
+    "description": "Absorb 28 incoming heal.\n\nInflicts 7 Nature damage to all enemies within 100 yards of the caster every 2 sec for 20 sec.\n\nThese effects stack."
+   }
+  }
+ },
+ "1327968": {
+  "id": 1327968,
+  "ptr": true,
+  "icon": "ability_creature_poison_05",
+  "text": {
+   "en": {
+    "name": "Rotting Bite",
+    "range": "100 yd range",
+    "castTime": "2 sec cast",
+    "description": "Reduces an enemy's armor by 15% for 10 sec.\nInflicts 30 Physical damage to an enemy."
+   }
+  }
+ },
+ "1328025": {
+  "id": 1328025,
+  "ptr": true,
+  "icon": "inv_hammer_20",
+  "text": {
+   "en": {
+    "name": "Brutal Clubbing",
+    "range": "Unlimited range",
+    "castTime": "Channeled (6 sec cast)",
+    "description": "The caster clubs their current target, inflicting 20 Physical damage every 0.8 sec for 6 sec."
+   }
+  }
+ },
+ "1328030": {
+  "id": 1328030,
+  "ptr": true,
+  "icon": "inv_misc_shadowegg",
+  "text": {
+   "en": {
+    "name": "Shadow Barrier",
+    "castTime": "4 sec cast",
+    "description": "Absorb 30 incoming damage.\n\nIncreases Shadow damage done by 20%."
+   }
+  }
+ },
+ "1328049": {
+  "id": 1328049,
+  "ptr": true,
+  "icon": "warlock_curse_shadow",
+  "text": {
+   "en": {
+    "name": "Withering Curse",
+    "range": "100 yd range",
+    "castTime": "3 sec cast",
+    "description": "Afflicts target with Wither every 2 sec."
+   }
+  }
+ },
+ "1328073": {
+  "id": 1328073,
+  "ptr": true,
+  "icon": "ability_creature_poison_02",
+  "text": {
+   "en": {
+    "name": "Venom Spit",
+    "castTime": "Instant",
+    "description": "The caster sprays poison at players, inflicting 4 Nature damage every 1 sec for 12 sec."
+   }
+  }
+ },
+ "1328085": {
+  "id": 1328085,
+  "ptr": true,
+  "icon": "item_earthenmight",
+  "text": {
+   "en": {
+    "name": "Stonebreaking Blows",
+    "castTime": "Instant",
+    "description": "The creature increases its damage done by 35% and its haste by 35%."
+   }
+  }
+ },
+ "1328087": {
+  "id": 1328087,
+  "ptr": true,
+  "icon": "inv_10_elementalcombinedfoozles_earth",
+  "text": {
+   "en": {
+    "name": "Earth Bolt",
+    "range": "60 yd range",
+    "castTime": "2.5 sec cast",
+    "description": "The caster inflicts 12 Shadow damage to a player."
+   }
+  }
+ },
+ "1328094": {
+  "id": 1328094,
+  "ptr": true,
+  "icon": "inv_shadowflame_missile",
+  "text": {
+   "en": {
+    "name": "Shadowflame Bolt",
+    "range": "60 yd range",
+    "castTime": "2.5 sec cast",
+    "description": "Inflicts 12 Shadowflame damage to an enemy."
+   }
+  }
+ },
+ "1328156": {
+  "id": 1328156,
+  "ptr": true,
+  "icon": "achievement_bg_killingblow_berserker",
+  "text": {
+   "en": {
+    "name": "Unstable Power",
+    "castTime": "4 sec cast",
+    "description": "The caster empowers itself, causing each of its Sanitizing Pulses to apply Rising Instability.\n\nAbilities with loss-of-control effects reduce applications of this empowered state.\n\nUpon removal of all applications, the creature becomes afflicted with Shattered Defense."
+   }
+  }
+ },
+ "1328159": {
+  "id": 1328159,
+  "ptr": true,
+  "icon": "spell_priest_void-flay",
+  "text": {
+   "en": {
+    "name": "Corrupt",
+    "range": "100 yd range",
+    "castTime": "1.75 sec cast",
+    "description": "Caster corrupts the target, inflicting 128235 Shadow damage every 1 sec for 6 sec."
+   }
+  }
+ },
+ "1328166": {
+  "id": 1328166,
+  "ptr": true,
+  "icon": "spell_priest_voidtendrils",
+  "text": {
+   "en": {
+    "name": "Abyssal Reach",
+    "castTime": "2.2 sec cast",
+    "description": "Summons void tentacles from the abyss that slams at players."
+   }
+  }
+ },
+ "1328192": {
+  "id": 1328192,
+  "ptr": true,
+  "icon": "ability_priest_flashoflight",
+  "text": {
+   "en": {
+    "name": "Purging Ejection",
+    "range": "Unlimited range",
+    "castTime": "3.5 sec cast",
+    "description": "The creature unleashes radiant energy towards a player, inflicting 40 Holy damage to any player hit."
+   }
+  }
+ },
+ "1328345": {
+  "id": 1328345,
+  "ptr": true,
+  "icon": "8469899",
+  "text": {
+   "en": {
+    "name": "Withering Stone",
+    "castTime": "Instant",
+    "description": "The caster curses a player, inflicting 3 Nature damage every 1 sec for 10 sec. Upon removal, the player becomes afflicted with Stone Seal."
+   }
+  }
+ },
+ "1328533": {
+  "id": 1328533,
+  "ptr": true,
+  "icon": "inv_artifact_corruptedbloodofzakajz",
+  "text": {
+   "en": {
+    "name": "Taint of G'huun",
+    "range": "100 yd range",
+    "castTime": "3 sec cast",
+    "description": "Elder Leaxa spreads the tainted blood of G'huun onto players, inflicting 142483 Shadow damage and afflicting players with Taint of G'huun for 1 min, causing Sanguine Rupture at their locations every 2 sec.\n\nWalking into the Corrupted Blood Pool with Taint of G'huun triggers Tainted Explosion."
+   }
+  }
+ },
+ "1328535": {
+  "id": 1328535,
+  "ptr": true,
+  "icon": "ability_ironmaidens_corruptedblood",
+  "text": {
+   "en": {
+    "name": "Sanguine Rupture",
+    "range": "100 yd range",
+    "castTime": "Instant",
+    "description": "G'huun's tainted essence bursts from player, inflicting 44526 Shadow damage to players within 4 yards and reduces their max health for 1 min. This effect stacks."
+   }
+  }
+ },
+ "1328539": {
+  "id": 1328539,
+  "ptr": true,
+  "icon": "ability_deathwing_bloodcorruption_death",
+  "text": {
+   "en": {
+    "name": "Corrupted Blood",
+    "range": "100 yd range",
+    "castTime": "Instant",
+    "description": "G'huun's corrupted blood weakens the player, reducing their damage done by 99% and their healing done by 99%."
+   }
+  }
+ },
+ "1328720": {
+  "id": 1328720,
+  "ptr": true,
+  "icon": "ability_titankeeper_cleansingorb",
+  "text": {
+   "en": {
+    "name": "Blessing of Tyr",
+    "castTime": "3 sec cast",
+    "description": "The caster creates a zone of energy that reduces the damage done to allies within it by 99% and inflicts 10 Holy damage to players within it."
+   }
+  }
+ },
+ "1328785": {
+  "id": 1328785,
+  "ptr": true,
+  "icon": "inv_ability_holyfire_nova",
+  "text": {
+   "en": {
+    "name": "Epoch Stomps",
+    "castTime": "3 sec cast",
+    "description": "The creature stomps every 3 sec for 6 sec, inflicting 9 Arcane damage to all players and slowing their movement speed by 10% for 15 sec. This effect stacks.\n\nEach stomp releases Epoch Fragments."
+   }
+  }
+ },
+ "1329758": {
+  "id": 1329758,
+  "ptr": true,
+  "icon": "achievement_bg_killingblow_berserker",
+  "text": {
+   "en": {
+    "name": "Unstable Power",
+    "castTime": "4 sec cast",
+    "description": "Sentinel Talondras empowers herself, causing each of her Sanitizing Pulses to apply Rising Instability.\n\nAbilities with loss-of-control effects reduce applications of this empowered state.\n\nUpon removal of all applications, Talondras becomes afflicted with Shattered Defense."
+   }
+  }
+ },
+ "1329823": {
+  "id": 1329823,
+  "ptr": true,
+  "icon": "ability_earthen_pillar",
+  "text": {
+   "en": {
+    "name": "Stone Breath",
+    "range": "100 yd range",
+    "castTime": "3 sec cast",
+    "description": "Slabhide breathes a blast of elemental energy at its current target, inflicting 534312 Nature damage and absorbing 233324 incoming healing on players hit."
+   }
+  }
+ },
+ "1329831": {
+  "id": 1329831,
+  "ptr": true,
+  "icon": "ability_priest_flashoflight",
+  "text": {
+   "en": {
+    "name": "Radiant Ejection",
+    "castTime": "Instant",
+    "description": "Sentinel Talondras sends out a radiant surge towards a player that inflicts 142483 Holy damage to players it strikes and an additional 22263 Holy damage every 1 sec for 12 sec."
+   }
+  }
+ },
+ "1329833": {
+  "id": 1329833,
+  "ptr": true,
+  "icon": "ability_priest_flashoflight",
+  "text": {
+   "en": {
+    "name": "Radiant Ejection",
+    "castTime": "4 sec cast",
+    "description": "Sentinel Talondras sends out a radiant surge towards a player that inflicts 142483 Holy damage to players it strikes and an additional 22263 Holy damage every 1 sec for 12 sec."
+   }
+  }
+ },
+ "1330194": {
+  "id": 1330194,
+  "ptr": true,
+  "icon": "inv_glowingazeritecrystal",
+  "text": {
+   "en": {
+    "name": "Shape Azerite"
+   }
+  }
+ },
+ "1330206": {
+  "id": 1330206,
+  "ptr": true,
+  "icon": "inv_glowingazeritecrystal",
+  "text": {
+   "en": {
+    "name": "Shape Azerite",
+    "range": "100 yd range",
+    "castTime": "Channeled (4 sec cast)",
+    "description": "Monokk shapes an Azerite crystal into other constructs."
+   }
+  }
+ },
+ "1330252": {
+  "id": 1330252,
+  "ptr": true,
+  "icon": "ability_creature_cursed_01",
+  "text": {
+   "en": {
+    "name": "Scorching Embers",
+    "castTime": "2 sec cast",
+    "description": "Emberon's embers ignite a player, inflicting 89052 Fire damage to players within 6 yards of the victim every 1 sec for 8 sec."
+   }
+  }
+ },
+ "1330552": {
+  "id": 1330552,
+  "ptr": true,
+  "icon": "spell_nature_purge",
+  "text": {
+   "en": {
+    "name": "Mass Purge",
+    "range": "100 yd range",
+    "castTime": "4 sec cast",
+    "description": "Inflicts 4 Nature damage to all enemies and dispel all magic effects on them."
+   }
+  }
+ },
+ "1330563": {
+  "id": 1330563,
+  "ptr": true,
+  "icon": "spell_nature_rockbiter",
+  "text": {
+   "en": {
+    "name": "Rockbiter Weapon",
+    "castTime": "Instant",
+    "description": "Melee attacks inflicts additional Nature damage to target."
+   }
+  }
+ },
+ "1330575": {
+  "id": 1330575,
+  "ptr": true,
+  "icon": "spell_shaman_earthquake",
+  "text": {
+   "en": {
+    "name": "Earthquake",
+    "castTime": "3 sec cast",
+    "description": "Inflicts 7 Nature damage every 2 sec and reduce enemies movement speed by 10%."
+   }
+  }
+ },
+ "1330610": {
+  "id": 1330610,
+  "ptr": true,
+  "icon": "inv_shadowflames_wave",
+  "text": {
+   "en": {
+    "name": "Blazing Shadowflame",
+    "range": "100 yd range",
+    "castTime": "Channeled (3.5 sec cast)"
+   }
+  }
+ },
+ "1330611": {
+  "id": 1330611,
+  "ptr": true,
+  "icon": "inv_shadowflames_wave",
+  "text": {
+   "en": {
+    "name": "Blazing Shadowflame",
+    "range": "100 yd range",
+    "castTime": "3 sec cast",
+    "description": "Inflicts 25 Shadowflame damage to enemies within 45 yards of the impact.\nInflicts 5 Shadowflame damage to all enemies within 45 yards of the impact every 1 sec for 6 sec."
+   }
+  }
+ },
+ "1330736": {
+  "id": 1330736,
+  "ptr": true,
+  "icon": "ability_evoker_seismicslam",
+  "text": {
+   "en": {
+    "name": "Excavating Tremor"
+   }
+  }
+ },
+ "1330738": {
+  "id": 1330738,
+  "ptr": true,
+  "icon": "ability_evoker_seismicslam",
+  "text": {
+   "en": {
+    "name": "Excavating Tremor",
+    "range": "100 yd range",
+    "castTime": "3 sec cast",
+    "description": "Cragcleaver leaps up and crashes into the ground inflicting 854899 Nature Damage to players within 27 yards."
+   }
+  }
+ },
+ "1330820": {
+  "id": 1330820,
+  "ptr": true,
+  "icon": "spell_nature_earthquake",
+  "text": {
+   "en": {
+    "name": "Violent Eruption",
+    "range": "100 yd range",
+    "castTime": "8 sec cast",
+    "description": "Inflicts 30 Nature damage to enemies within 100 yards."
+   }
+  }
+ },
+ "1330879": {
+  "id": 1330879,
+  "ptr": true,
+  "icon": "6bf_rolling_fury",
+  "text": {
+   "en": {
+    "name": "Fracturing Wrecking Ball"
+   }
+  }
+ },
+ "1331316": {
+  "id": 1331316,
+  "ptr": true,
+  "icon": "ability_warrior_charge",
+  "text": {
+   "en": {
+    "name": "Reckless Charge",
+    "range": "100 yd range",
+    "castTime": "Instant",
+    "description": "Charges at a random enemy and inflict 7 Physical damage."
+   }
+  }
+ },
+ "1331317": {
+  "id": 1331317,
+  "ptr": true,
+  "icon": "ability_warrior_charge",
+  "text": {
+   "en": {
+    "name": "Reckless Charge",
+    "range": "100 yd range",
+    "castTime": "Instant",
+    "description": "Charges at a random enemy and inflict 7 Physical damage."
+   }
+  }
+ },
+ "1331320": {
+  "id": 1331320,
+  "ptr": true,
+  "icon": "ability_warrior_bladestorm",
+  "text": {
+   "en": {
+    "name": "Bladestorm",
+    "range": "60 yd range",
+    "castTime": "Instant",
+    "description": "Charges to a random enemy and inflicts 10 Physical damage to enemies within $13313221 yards every 1 sec. for 6 sec."
+   }
+  }
+ },
+ "1331323": {
+  "id": 1331323,
+  "ptr": true,
+  "icon": "ability_warrior_bladestorm",
+  "text": {
+   "en": {
+    "name": "Bladestorm",
+    "range": "100 yd range",
+    "castTime": "Channeled (6 sec cast)",
+    "description": "Charges to a random enemy and inflicts 10 Physical damage to enemies within $13313221 yards every 1 sec. for 6 sec."
+   }
+  }
+ },
+ "1331524": {
+  "id": 1331524,
+  "ptr": true,
+  "icon": "ability_deathwing_bloodcorruption_earth",
+  "text": {
+   "en": {
+    "name": "Defiled Blood Bomb",
+    "castTime": "3 sec cast",
+    "description": "Creates Blood Bombs in nearby areas that explode after 6 sec."
+   }
+  }
+ },
+ "1331567": {
+  "id": 1331567,
+  "ptr": true,
+  "icon": "inv_10_blacksmithing_craftedoptional_armorspikes_color02",
+  "text": {
+   "en": {
+    "name": "Titan Caltrops",
+    "range": "100 yd range",
+    "castTime": "1.5 sec cast",
+    "description": "Stennvarg throws Titan Caltrops at each players location. These caltrops inflict 53431 Arcane damage and slow players standing on them by 70%."
+   }
+  }
+ },
+ "1331767": {
+  "id": 1331767,
+  "ptr": true,
+  "icon": "inv_sword_1h_draenorcrafted_d_02_a_horde",
+  "text": {
+   "en": {
+    "name": "Animated Weapon",
+    "range": "Unlimited range",
+    "castTime": "1.5 sec cast",
+    "description": "The caster summons an anima-infused sword behind a player that slices the victim every 1.5 sec for 6 sec, inflicting 8 Shadow damage with each slice."
+   }
+  }
+ },
+ "1331856": {
+  "id": 1331856,
+  "ptr": true,
+  "icon": "spell_animarevendreth_debuff",
+  "text": {
+   "en": {
+    "name": "Collect Anima",
+    "range": "Unlimited range",
+    "castTime": "Instant",
+    "description": "The sabotaged Anima Cage siphons anima from the 5 highest health enemies of the saboteur within 12 yards and line of sight. This effect drains 3% of the maximum health of victims every 1 sec and increases their damage taken by 100% for 8 sec.\n\nThis cannot affect previously Drained targets."
+   }
+  }
+ },
+ "1331889": {
+  "id": 1331889,
+  "ptr": true,
+  "icon": "ability_creature_poison_02",
+  "text": {
+   "en": {
+    "name": "Wave of Decay",
+    "range": "100 yd range",
+    "castTime": "4 sec cast",
+    "description": "Unleashes a wave of rot, inflicting 178104 Nature damage to all players and spews Lingering Corruption around the room."
+   }
+  }
+ },
+ "1332576": {
+  "id": 1332576,
+  "ptr": true,
+  "icon": "ability_warrior_battleshout",
+  "text": {
+   "en": {
+    "name": "Warcry",
+    "range": "100 yd range",
+    "castTime": "3 sec cast",
+    "description": "Inflicts 7 Physical damage to enemies within 100 yards."
+   }
+  }
+ },
+ "1332768": {
+  "id": 1332768,
+  "ptr": true,
+  "icon": "6bf_rolling_fury",
+  "text": {
+   "en": {
+    "name": "Roll Out!",
+    "range": "100 yd range",
+    "castTime": "2 sec cast"
+   }
+  }
+ },
+ "1332775": {
+  "id": 1332775,
+  "ptr": true,
+  "icon": "spell_nature_earthbindtotem",
+  "text": {
+   "en": {
+    "name": "Pulverizing Fists",
+    "castTime": "2 sec cast",
+    "description": "The caster's melee attacks inflict 6 Nature damage to players within 60 yards."
+   }
+  }
+ },
+ "1332782": {
+  "id": 1332782,
+  "ptr": true,
+  "icon": "ability_shaman_stoneskintotem",
+  "text": {
+   "en": {
+    "name": "Stoneskin Totem",
+    "range": "30 yd range",
+    "castTime": "Instant",
+    "description": "The caster digs up a Stoneskin Totem and places it nearby, reducing damage taken by nearby allies by 85%."
+   }
+  }
+ },
+ "1332819": {
+  "id": 1332819,
+  "ptr": true,
+  "icon": "inv_cosmicvoid_debuff",
+  "text": {
+   "en": {
+    "name": "Devouring Entropy",
+    "castTime": "Instant",
+    "description": "Degentrius radiates void energy, inflicting 53431 Shadow damage to all players every 2 sec."
+   }
+  }
+ },
+ "1334655": {
+  "id": 1334655,
+  "ptr": true,
+  "icon": "8469909",
+  "text": {
+   "en": {
+    "name": "Pulse Shot",
+    "range": "60 yd range",
+    "castTime": "1.5 sec cast",
+    "description": "The creature inflicts 5 Fire damage to a player."
+   }
+  }
+ },
+ "1334979": {
+  "id": 1334979,
+  "ptr": true,
+  "icon": "ability_rhyolith_magmaflow_wave",
+  "text": {
+   "en": {
+    "name": "Fire Clap",
+    "range": "100 yd range",
+    "castTime": "3.5 sec cast",
+    "description": "Inflicts 30 Fire damage to an enemy."
+   }
+  }
+ },
+ "1334988": {
+  "id": 1334988,
+  "ptr": true,
+  "icon": "ability_hisek_aim",
+  "text": {
+   "en": {
+    "name": "Target Designation",
+    "range": "100 yd range",
+    "castTime": "Channeled (10 sec cast)",
+    "description": "Caster optimizing targeting on a player, increasing their damage taken by 0%."
+   }
+  }
+ },
+ "1335056": {
+  "id": 1335056,
+  "ptr": true,
+  "icon": "8469905",
+  "text": {
+   "en": {
+    "name": "Gate Cracker",
+    "range": "100 yd range",
+    "castTime": "4 sec cast",
+    "description": "Caster gathers energy, and hurls it towards its target, inflicting 100 Arcane damage, split between all players hit."
+   }
+  }
+ },
+ "1335079": {
+  "id": 1335079,
+  "ptr": true,
+  "icon": "8469897",
+  "text": {
+   "en": {
+    "name": "Azerite Fissure",
+    "castTime": "3 sec cast",
+    "description": "The caster stomps the ground, inflicting 10 Fire damage to all players and opening Azerite Fissures."
+   }
+  }
+ },
+ "1335086": {
+  "id": 1335086,
+  "ptr": true,
+  "icon": "ability_earthen_azeritesurge",
+  "text": {
+   "en": {
+    "name": "Rupturing Slam",
+    "range": "150 yd range",
+    "castTime": "4 sec cast",
+    "description": "The caster slams the ground, sending a wave of Azerite energy toward the target inflicting 12  Fire damage and an additional 3 Fire damage every 1 sec for 4 sec to players in its path."
+   }
+  }
+ },
+ "1335097": {
+  "id": 1335097,
+  "ptr": true,
+  "icon": "spell_nature_earthquake",
+  "text": {
+   "en": {
+    "name": "Unsupervised Tantrum",
+    "castTime": "1 sec cast",
+    "description": "Witnessing the death of his superior, Cragcleaver melts down, inflicting 106862 Nature damage to all players every 1.5 sec for 10 min."
+   }
+  }
+ },
+ "1335104": {
+  "id": 1335104,
+  "ptr": true,
+  "icon": "ability_earthen_pillar",
+  "text": {
+   "en": {
+    "name": "Stone Quake",
+    "range": "100 yd range",
+    "castTime": "1 sec cast",
+    "description": "Foreman Sullk goes into a digging frenzy after seeing his most trusted subordinate die. Sullk's digging causes quakes, inflicting 106862 Nature damage every 1.5 sec, and flings stones, inflicting 463070 Nature damage to players within 5 yards of impact."
+   }
+  }
+ },
+ "1335161": {
+  "id": 1335161,
+  "ptr": true,
+  "icon": "spell_holy_prayerofhealing02",
+  "text": {
+   "en": {
+    "name": "Crystal Mending",
+    "castTime": "Channeled (30 sec cast)"
+   }
+  }
+ },
+ "1335849": {
+  "id": 1335849,
+  "ptr": true,
+  "icon": "spell_frost_stun",
+  "text": {
+   "en": {
+    "name": "Overpowered",
+    "range": "Unlimited range",
+    "castTime": "Instant",
+    "description": "The victim becomes stunned and takes 200% increased damage for 7 sec."
+   }
+  }
+ },
+ "1335902": {
+  "id": 1335902,
+  "ptr": true,
+  "icon": "inv_stone_09",
+  "text": {
+   "en": {
+    "name": "Boulder Fling",
+    "castTime": "Instant",
+    "description": "The caster digs up and flings a large rock at a player, inflicting 8 Physical damage to players within 8 yards of the impact and causing them to bleed for 6 Physical damage every 1 sec for 8 sec."
+   }
+  }
+ },
+ "1335905": {
+  "id": 1335905,
+  "ptr": true,
+  "icon": "inv_stone_09",
+  "text": {
+   "en": {
+    "name": "Boulder Fling",
+    "range": "Unlimited range",
+    "castTime": "3.5 sec cast",
+    "description": "The caster digs up and flings a large rock at a player, inflicting 8 Physical damage to players within 8 yards of the impact and causing them to bleed for 6 Physical damage every 1 sec for 8 sec."
+   }
+  }
+ },
+ "1335959": {
+  "id": 1335959,
+  "ptr": true,
+  "icon": "ability_druid_cower",
+  "text": {
+   "en": {
+    "name": "Flee!",
+    "castTime": "Instant",
+    "description": "The caster flees at 35% health."
+   }
+  }
+ },
+ "1336033": {
+  "id": 1336033,
+  "ptr": true,
+  "icon": "inv_lessergronnmount_red",
+  "text": {
+   "en": {
+    "name": "Demolishing Headbutt",
+    "range": "Unlimited range",
+    "castTime": "2.5 sec cast",
+    "description": "The creature headbutts its current target, inflicting 70 Physical damage and knocking them back."
+   }
+  }
+ },
+ "1336042": {
+  "id": 1336042,
+  "ptr": true,
+  "icon": "8469910",
+  "text": {
+   "en": {
+    "name": "Orb of Purification"
+   }
+  }
+ },
+ "1336065": {
+  "id": 1336065,
+  "ptr": true,
+  "icon": "8469910",
+  "text": {
+   "en": {
+    "name": "Orb of Purification",
+    "range": "100 yd range",
+    "castTime": "3 sec cast"
+   }
+  }
+ },
+ "1336131": {
+  "id": 1336131,
+  "ptr": true,
+  "icon": "ability_mage_firestarter",
+  "text": {
+   "en": {
+    "name": "Purging Flame",
+    "range": "100 yd range",
+    "castTime": "2 sec cast",
+    "description": "Inflicts 7 Fire damage every 2 sec on target enemy."
    }
   }
  }

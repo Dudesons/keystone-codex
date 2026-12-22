@@ -1,7 +1,7 @@
 ---
 npcId: 168591
 name: "Ravenous Dreadbat"   # auto
-count: 4   # auto — forces per unit
+count: 0   # auto — forces per unit
 
 # TO FILL IN: low | medium | high | lethal
 threat:
@@ -10,14 +10,6 @@ role:
 # OPTIONAL — overrides MDT: boss | miniboss
 rank:
 # Applicable CC (auto, from MDT): Stun, Incapacitate, Silence, Fear, Root, Slow, Disorient, Polymorph, Sap, Imprison, Mind Control, Taunt
-
-spells:
-  - id: 321105
-    name: "Sap Lifeblood"   # auto
-    # 1.5 sec cast · 40 yd range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
 
 # The trap: the sentence that avoids the wipe. Leave empty if the mob is harmless.
 trap:

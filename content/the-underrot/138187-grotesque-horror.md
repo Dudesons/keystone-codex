@@ -1,7 +1,7 @@
 ---
 npcId: 138187
 name: "Grotesque Horror"   # auto
-count: 7   # auto — forces per unit
+count: 5   # auto — forces per unit
 
 # TO FILL IN: low | medium | high | lethal
 threat:
@@ -15,18 +15,6 @@ spells:
   - id: 272180
     name: "Void Spit"   # auto
     # 2.5 sec cast · 100 yd range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-  - id: 413044
-    name: "Dark Echoes"   # auto
-    # 1.5 sec cast
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-  - id: 413047
-    name: "Dark Echoes"   # auto
-    # Instant
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

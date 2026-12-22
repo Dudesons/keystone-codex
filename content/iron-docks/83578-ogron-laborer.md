@@ -1,7 +1,7 @@
 ---
 npcId: 83578
 name: "Ogron Laborer"   # auto
-count: 9   # auto — forces per unit
+count: 25   # auto — forces per unit
 
 # TO FILL IN: low | medium | high | lethal
 threat:
@@ -12,27 +12,15 @@ rank:
 # Applicable CC (auto, from MDT): Taunt
 
 spells:
-  - id: 162281
-    name: "Flurry"   # auto
-    # Instant · Melee Range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
   - id: 173135
     name: "Thundering Stomp"   # auto
     # 0.65 sec cast
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
-  - id: 178411
-    name: "Flurry"   # auto
-    # Instant · Melee Range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-  - id: 178412
-    name: "Flurry"   # auto
-    # 0.5 sec cast · Melee Range
+  - id: 1322844
+    name: "Ground Pound"   # auto
+    # 4 sec cast · 100 yd range
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

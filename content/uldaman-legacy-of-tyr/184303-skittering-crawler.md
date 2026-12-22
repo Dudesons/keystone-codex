@@ -12,27 +12,9 @@ rank:
 # Applicable CC (auto, from MDT): Stun, Incapacitate, Silence, Fear, Root, Slow, Knock, Grip, Disorient, Polymorph, Sap, Imprison, Hibernate, Scare Beast, Mind Control, Sleep Walk, Taunt
 
 spells:
-  - id: 369417
-    name: "Venomous Fangs"   # auto
+  - id: 1328073
+    name: "Venom Spit"   # auto
     # Instant
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-  - id: 369419
-    name: "Venomous Fangs"   # auto
-    # Instant · 100 yd range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-  - id: 369423
-    name: "Pounce"   # auto
-    # 1 sec cast · 100 yd range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-  - id: 369424
-    name: "Pounce"   # auto
-    # Instant · 8 yd range
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:

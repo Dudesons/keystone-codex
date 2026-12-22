@@ -23,7 +23,7 @@
    "id": 248684,
    "name": "Frenzied Berserker",
    "count": 5,
-   "health": 1746672,
+   "health": 6665848,
    "level": 90,
    "scale": 0.8,
    "displayId": 131683,
@@ -258,7 +258,7 @@
    "id": 242964,
    "name": "Keen Headhunter",
    "count": 7,
-   "health": 1518845,
+   "health": 5999263,
    "level": 90,
    "scale": 0.8,
    "displayId": 131701,
@@ -266,11 +266,7 @@
    "cc": [],
    "spells": [
     {
-     "id": 1255964,
-     "interruptible": true
-    },
-    {
-     "id": 1255966
+     "id": 1255964
     },
     {
      "id": 1266381,
@@ -418,7 +414,7 @@
    "id": 248686,
    "name": "Dread Souleater",
    "count": 15,
-   "health": 2278268,
+   "health": 9998772,
    "level": 91,
    "scale": 1,
    "displayId": 130882,
@@ -430,9 +426,6 @@
     },
     {
      "id": 1257155
-    },
-    {
-     "id": 1257160
     }
    ],
    "clones": [
@@ -492,7 +485,7 @@
    "id": 248685,
    "name": "Ritual Hexxer",
    "count": 7,
-   "health": 1366961,
+   "health": 5995423,
    "level": 90,
    "scale": 0.9,
    "displayId": 131690,
@@ -552,7 +545,17 @@
      "x": 367.02420632801,
      "y": -262.13614993508,
      "g": 18,
-     "sublevel": 1
+     "sublevel": 1,
+     "patrol": [
+      {
+       "x": 372.393321,
+       "y": -259.931766
+      },
+      {
+       "x": 356.695957,
+       "y": -270.102198
+      }
+     ]
     },
     {
      "mdtIdx": 7,
@@ -652,7 +655,7 @@
    "id": 249020,
    "name": "Hexbound Eagle",
    "count": 3,
-   "health": 1442903,
+   "health": 6328502,
    "level": 90,
    "scale": 0.8,
    "displayId": 142403,
@@ -660,16 +663,10 @@
    "cc": [],
    "spells": [
     {
-     "id": 1256586
-    },
-    {
      "id": 1257780
     },
     {
      "id": 1257781
-    },
-    {
-     "id": 1257782
     }
    ],
    "clones": [
@@ -750,7 +747,7 @@
    "id": 253302,
    "name": "Hex Guardian",
    "count": 15,
-   "health": 2430152,
+   "health": 10665633,
    "level": 91,
    "scale": 1,
    "displayId": 169,
@@ -759,9 +756,6 @@
    "spells": [
     {
      "id": 1258475
-    },
-    {
-     "id": 1258482
     },
     {
      "id": 1258806,
@@ -813,7 +807,7 @@
    "id": 249002,
    "name": "Warding Mask",
    "count": 2,
-   "health": 455654,
+   "health": 1999754,
    "level": 90,
    "scale": 0.7,
    "displayId": 169,
@@ -1091,7 +1085,7 @@
    "id": 249022,
    "name": "Bramblemaw Bear",
    "count": 5,
-   "health": 1594787,
+   "health": 6999140,
    "level": 90,
    "scale": 0.8,
    "displayId": 71577,
@@ -1250,7 +1244,7 @@
    "id": 248693,
    "name": "Mire Laborer",
    "count": 1,
-   "health": 987249,
+   "health": 4332801,
    "level": 90,
    "scale": 0.6,
    "displayId": 130872,
@@ -1503,7 +1497,7 @@
    "id": 248678,
    "name": "Hulking Juggernaut",
    "count": 15,
-   "health": 2733921,
+   "health": 11990846,
    "level": 91,
    "scale": 1,
    "displayId": 100959,
@@ -1556,7 +1550,7 @@
    "id": 254740,
    "name": "Umbral Shadowbinder",
    "count": 5,
-   "health": 1366961,
+   "health": 5991583,
    "level": 90,
    "scale": 0.9,
    "displayId": 131719,
@@ -1569,9 +1563,6 @@
     },
     {
      "id": 1263336
-    },
-    {
-     "id": 1265832
     }
    ],
    "clones": [
@@ -1694,7 +1685,7 @@
    "id": 249030,
    "name": "Restless Gnarldin",
    "count": 15,
-   "health": 2733921,
+   "health": 11983166,
    "level": 91,
    "scale": 1.6,
    "displayId": 124058,
@@ -1706,9 +1697,6 @@
     },
     {
      "id": 1257898
-    },
-    {
-     "id": 1259274
     },
     {
      "id": 1259631
@@ -1764,7 +1752,7 @@
    "id": 248692,
    "name": "Reanimated Warrior",
    "count": 2,
-   "health": 1594787,
+   "health": 6990180,
    "level": 90,
    "scale": 1,
    "displayId": 125076,
@@ -2056,7 +2044,7 @@
    "id": 248690,
    "name": "Grim Skirmisher",
    "count": 2,
-   "health": 911307,
+   "health": 3994389,
    "level": 90,
    "scale": 1,
    "displayId": 125075,
@@ -2064,13 +2052,7 @@
    "cc": [],
    "spells": [
     {
-     "id": 1270079,
-     "dispel": [
-      "magic"
-     ]
-    },
-    {
-     "id": 1270085
+     "id": 1257920
     }
    ],
    "clones": [
@@ -2389,7 +2371,7 @@
    "id": 249036,
    "name": "Tormented Shade",
    "count": 7,
-   "health": 1366961,
+   "health": 5991583,
    "level": 90,
    "scale": 1,
    "displayId": 131722,
@@ -2587,7 +2569,7 @@
    "id": 253683,
    "name": "Rokh'zal",
    "count": 10,
-   "health": 3797113,
+   "health": 16643286,
    "level": 91,
    "scale": 2,
    "displayId": 138664,
@@ -2616,7 +2598,7 @@
    "id": 249025,
    "name": "Bound Defender",
    "count": 15,
-   "health": 2582037,
+   "health": 11317435,
    "level": 91,
    "scale": 1.5,
    "displayId": 125072,
@@ -2627,13 +2609,7 @@
      "id": 1257546
     },
     {
-     "id": 1259274
-    },
-    {
      "id": 1259651
-    },
-    {
-     "id": 1259664
     }
    ],
    "clones": [
@@ -2686,13 +2662,22 @@
    "id": 249024,
    "name": "Hollow Soulrender",
    "count": 15,
-   "health": 2278268,
+   "health": 9992372,
    "level": 91,
    "scale": 1.6,
    "displayId": 125074,
    "creatureType": "Undead",
    "cc": [],
    "spells": [
+    {
+     "id": 1257666,
+     "dispel": [
+      "curse"
+     ]
+    },
+    {
+     "id": 1257707
+    },
     {
      "id": 1259677
     },
@@ -2736,7 +2721,7 @@
    "id": 247570,
    "name": "Muro'jin",
    "count": 0,
-   "health": 8543503,
+   "health": 35937022,
    "level": 92,
    "scale": 1,
    "displayId": 130699,
@@ -2754,6 +2739,9 @@
     },
     {
      "id": 1249989
+    },
+    {
+     "id": 1260643
     },
     {
      "id": 1260648
@@ -2795,7 +2783,7 @@
    "id": 247572,
    "name": "Nekraxx",
    "count": 0,
-   "health": 8543503,
+   "health": 35937022,
    "level": 92,
    "scale": 1,
    "displayId": 130705,
@@ -2822,6 +2810,9 @@
     },
     {
      "id": 1249638
+    },
+    {
+     "id": 1249793
     },
     {
      "id": 1249947
@@ -2851,7 +2842,7 @@
    "id": 248595,
    "name": "Vordaza",
    "count": 0,
-   "health": 9113070,
+   "health": 38354237,
    "level": 92,
    "scale": 1,
    "displayId": 131548,
@@ -2926,7 +2917,7 @@
    "id": 248605,
    "name": "Rak'tul",
    "count": 0,
-   "health": 13448107,
+   "health": 56630737,
    "level": 92,
    "scale": 1,
    "displayId": 131550,
@@ -2997,7 +2988,7 @@
    "id": 250443,
    "name": "Unstable Phantom",
    "count": 0,
-   "health": 1265704,
+   "health": 5551318,
    "level": 91,
    "scale": 1,
    "displayId": 140143,
@@ -3023,7 +3014,7 @@
    "id": 251047,
    "name": "Soulbind Totem",
    "count": 0,
-   "health": 253141,
+   "health": 1110975,
    "level": 90,
    "scale": 1,
    "displayId": 137911,
@@ -3052,7 +3043,7 @@
    "id": 253458,
    "name": "Zaib'yan",
    "count": 7,
-   "health": 607538,
+   "health": 2664632,
    "level": 91,
    "scale": 1,
    "displayId": 131679,
@@ -3061,12 +3052,6 @@
    "spells": [
     {
      "id": 1259882
-    },
-    {
-     "id": 1259887
-    },
-    {
-     "id": 1262900
     }
    ],
    "clones": [
@@ -3084,7 +3069,7 @@
    "id": 253473,
    "name": "Gloomwing Bat",
    "count": 5,
-   "health": 1366961,
+   "health": 5999263,
    "level": 90,
    "scale": 1,
    "displayId": 114972,
@@ -3094,9 +3079,6 @@
     {
      "id": 1259182,
      "interruptible": true
-    },
-    {
-     "id": 1259183
     }
    ],
    "clones": [
@@ -3233,7 +3215,7 @@
    "id": 253701,
    "name": "Death's Grasp",
    "count": 0,
-   "health": 227827,
+   "health": 998597,
    "level": 90,
    "scale": 1,
    "displayId": 169,
@@ -3259,7 +3241,7 @@
    "id": 254233,
    "name": "Rokh'zal",
    "count": 0,
-   "health": 3948997,
+   "health": 17309018,
    "level": 91,
    "scale": 1,
    "displayId": 138234,
@@ -3268,9 +3250,6 @@
    "spells": [
     {
      "id": 1259772
-    },
-    {
-     "id": 1259777
     }
    ],
    "clones": [

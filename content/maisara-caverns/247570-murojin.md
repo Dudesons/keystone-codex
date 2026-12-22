@@ -30,6 +30,12 @@ spells:
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
+  - id: 1260643
+    name: "Barrage"   # auto
+    # Channeled (5 sec cast) · Unlimited range
+    # tag: kick | dodge | dispel | tank | soak | ignore
+    tag: todo
+    note:
   - id: 1260648
     name: "Barrage"   # auto
     # Instant

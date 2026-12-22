@@ -11,12 +11,6 @@ role:
 rank:
 
 spells:
-  - id: 1256586
-    name: "Diseased Claws"   # auto
-    # Instant · Unlimited range
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
   - id: 1257780
     name: "Shredding Talons"   # auto
     # Instant · 100 yd range
@@ -26,12 +20,6 @@ spells:
   - id: 1257781
     name: "Shredding Talons"   # auto
     # Channeled (5 sec cast)
-    # tag: kick | dodge | dispel | tank | soak | ignore
-    tag: todo
-    note:
-  - id: 1257782
-    name: "Shredding Talons"   # auto
-    # Instant
     # tag: kick | dodge | dispel | tank | soak | ignore
     tag: todo
     note:
