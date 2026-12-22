@@ -15,6 +15,7 @@ import { decodeRoutes } from '../../lib/mdt/routeBatch'
 import type { LuaValue } from '../../lib/mdt/cbor'
 import type { Peer } from '../../lib/collab/presence'
 import type { CollabState, ImportResult, RouteActions, RouteList, RouteListActions } from '../../lib/mdt/useRouteDoc'
+import { keyAt } from '../../test/keystone'
 import { listedTwice } from '../../test/listedTwice'
 import { renderEn, renderFr } from '../../test/render'
 import { DEFAULT_KEY_LEVEL, pullHealth } from '../../lib/health'
@@ -302,7 +303,7 @@ describe('Pull list', () => {
     packs.slice(0, 2).forEach((pack, i) => {
       // `pullHealth` is pinned against MDT's numbers in health.test.ts; this proves the row sums
       // its own pull's clones, at the page's level, and names the unit.
-      const total = pullHealth(pack.members, lookup, DEFAULT_KEY_LEVEL)
+      const total = pullHealth(pack.members, lookup, keyAt(DEFAULT_KEY_LEVEL))
       expect(total).toBeGreaterThan(0)
       expect(within(rows[i] as HTMLElement).getByTestId('pull-health').textContent).toBe(
         `${formatHealth('en', total)} HP`,
@@ -314,7 +315,7 @@ describe('Pull list', () => {
     const { container } = mount({}, (ui) => renderEn(<KeyLevelProvider level={18}>{ui}</KeyLevelProvider>))
     const first = container.querySelector('ol > li') as HTMLElement
     expect(within(first).getByTestId('pull-health').textContent).toBe(
-      `${formatHealth('en', pullHealth(packs[0].members, lookup, 18))} HP`,
+      `${formatHealth('en', pullHealth(packs[0].members, lookup, keyAt(18)))} HP`,
     )
   })
 

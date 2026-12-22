@@ -20,7 +20,7 @@ import { loadDungeon } from '../lib/codex'
 import { cloneKey, getLookup, isDungeon } from '../lib/data'
 import { inFront, switchViews, useDocked, type PageMode, type View } from '../lib/docking'
 import { keyLevel } from '../lib/health'
-import { KeyLevelProvider } from '../lib/keyLevel'
+import { KeyLevelProvider, useWeeklyAffix } from '../lib/keyLevel'
 import type { RaidMarker } from '../lib/mdt/markers'
 import { MDT_ARROW_DEFAULTS, MDT_STROKE_DEFAULTS } from '../lib/mdt/objects'
 import { toCssColor } from '../lib/mdt/route'
@@ -372,6 +372,7 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
   const hasRoute = route.pulls.some((p) => p.clones.length > 0)
   /** The level every health on the page is shown at: the route's, or +10 until one is picked. */
   const level = keyLevel(route.difficulty)
+  const [affix, setAffix] = useWeeklyAffix()
 
   // A briefing chip links to `…/codex/mob/<npc>#spell-<id>`. Reading the fragment here rather
   // than in the panel keeps the panel router-free, the same split as `selectedMob` above.
@@ -592,7 +593,7 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
   const panelEnemy = panelIdx != null ? (lookup.enemyByIdx.get(panelIdx) ?? null) : null
 
   return (
-    <KeyLevelProvider level={level}>
+    <KeyLevelProvider level={level} affix={affix}>
       <div className="flex h-full flex-col">
         <DungeonHeader
           slug={slug}
@@ -600,7 +601,7 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
           view={mode}
           note={hasRoute ? t('dungeon.route', { name: route.name }) : undefined}
         >
-          <KeyLevelField level={level} onChange={actions.setDifficulty} />
+          <KeyLevelField level={level} onLevel={actions.setDifficulty} affix={affix} onAffix={setAffix} />
           {collab.status !== 'off' && (
             <span className="rounded border border-threat-low/40 bg-threat-low/10 px-2 py-1 text-[11px] text-threat-low">
               {collab.room} · {collab.peers.length}

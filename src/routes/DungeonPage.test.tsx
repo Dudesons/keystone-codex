@@ -13,6 +13,8 @@ import { loadDungeon } from '../lib/codex'
 import { cloneKey, dungeonName, getDungeon, getLookup, registerDungeon } from '../lib/data'
 import { MAP_SCALE } from '../lib/geometry'
 import { enemyHealth } from '../lib/health'
+import type { WeeklyAffix } from '../lib/keyRules'
+import { keyAt } from '../test/keystone'
 import { formatHealth } from '../lib/i18n/format'
 import { useRouteDoc, type RouteActions } from '../lib/mdt/useRouteDoc'
 import { emptyRoute, nextColor, routeToLua } from '../lib/mdt/route'
@@ -226,8 +228,33 @@ describe('Key level', () => {
     // `enemyHealth` and `formatHealth` are pinned against MDT in their own tests; this proves the
     // page hands its cards the level picked in its header.
     expect(within(card).getByTestId('mob-health').textContent).toBe(
-      `${formatHealth('en', enemyHealth(enemy, 15))} HP`,
+      `${formatHealth('en', enemyHealth(enemy, keyAt(15)))} HP`,
     )
+  })
+
+  it('asks which affix is active at +8, and works the cards out with it', async () => {
+    const { container } = await openEn(at(`/d/${SLUG}/codex`))
+    await loaded()
+    expect(screen.queryByLabelText('Weekly affix')).toBeNull()
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Key level'), { target: { value: '8' } })
+    })
+
+    const boss = lookup.dungeon.enemies.find((e) => e.isBoss)!
+    const card = container.querySelector<HTMLElement>(`article[data-npc="${boss.id}"]`)!
+    const health = () => within(card).getByTestId('mob-health').textContent
+    const inWeekOf = (affix: WeeklyAffix) => `${formatHealth('en', enemyHealth(boss, keyAt(8, affix)))} HP`
+    expect(health()).toBe(inWeekOf('fortified'))
+
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Weekly affix'), { target: { value: 'tyrannical' } })
+    })
+    expect(health()).toBe(inWeekOf('tyrannical'))
+    expect(inWeekOf('tyrannical')).not.toBe(inWeekOf('fortified'))
+
+    // The other tab reads the same week.
+    fireEvent.click(screen.getByRole('link', { name: 'Route' }))
+    expect((screen.getByLabelText('Weekly affix') as HTMLSelectElement).value).toBe('tyrannical')
   })
 })
 

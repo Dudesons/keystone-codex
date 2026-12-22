@@ -232,8 +232,10 @@ A dungeon's **Route** tab lets you:
   level. The damage its card and its trap quote follows it too, before armour and defensives; MDT
   shows none, and Wowhead gives a Mythic 0's. A shield or a healing absorb stays as Wowhead gives it,
   and `?` stands for a figure Wowhead does not have. The level belongs to the route, as MDT's
-  `difficulty`: a session shares it, and an export carries it. A dungeon's briefing page has no route,
-  and gives its traps' damage at +10;
+  `difficulty`: a session shares it, and an export carries it. At +7, +8 and +9, where the week decides
+  which of **Fortified** and **Tyrannical** is active, pick it beside the level: MDT counts neither
+  there, so a health the affix raises is above MDT's. The pick stays in your browser. A dungeon's
+  briefing page has no route, and gives its traps' damage at +10;
 - unfold a pull's **briefing**: its mobs, what to interrupt there, and their traps. It stays on that
   pull when somebody else in the session edits the list, and closes if they delete it;
 - hover a mob on the map to read its entry and its worth in a column beside the map, without

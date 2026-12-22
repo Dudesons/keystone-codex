@@ -17,12 +17,12 @@ import { getDungeonContent } from '../lib/content'
 import { quotesDamage } from '../lib/damage'
 import { getHighlights } from '../lib/highlights'
 import { useI18n } from '../lib/i18n/context'
-import { useKeyLevel } from '../lib/keyLevel'
+import { useKeystone } from '../lib/keyLevel'
 
 export default function HighlightsPage() {
   const { slug = '' } = useParams()
   const { t, locale } = useI18n()
-  const level = useKeyLevel()
+  const { level } = useKeystone()
   if (!isDungeon(slug)) return <UnknownDungeon />
   use(loadDungeon(slug, locale))
   const lookup = getLookup(slug)!

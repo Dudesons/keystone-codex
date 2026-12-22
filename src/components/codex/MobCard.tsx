@@ -9,7 +9,7 @@ import { quotesDamage, tooltipAtLevel, writtenAtLevel } from '../../lib/damage'
 import { enemyHealth } from '../../lib/health'
 import { getIndicators } from '../../lib/indicators'
 import { useI18n } from '../../lib/i18n/context'
-import { useKeyLevel } from '../../lib/keyLevel'
+import { useKeystone } from '../../lib/keyLevel'
 import { BaseLanguageMark, CcBadges, DispelBadges, TagBadge, ThreatBadge, TipsJumpBadge } from './Badges'
 import MobTips from './MobTips'
 
@@ -43,7 +43,7 @@ export default function MobCard({
   onSelect,
 }: Props) {
   const { t, plural, locale, formatHealth } = useI18n()
-  const level = useKeyLevel()
+  const keystone = useKeystone()
   // The card owns this because it owns both ends of the jump: the badge in the header and the
   // section at the bottom. A counter, not a flag — a second jump has to wash again.
   const [flashToken, setFlashToken] = useState(0)
@@ -132,7 +132,7 @@ export default function MobCard({
             {plural('common.units', enemy.clones.length)}
             {' · '}
             <span data-testid="mob-health" className="whitespace-nowrap tabular-nums">
-              {t('common.health', { n: formatHealth(enemyHealth(enemy, level)) })}
+              {t('common.health', { n: formatHealth(enemyHealth(enemy, keystone)) })}
             </span>
             {label.type ? ` · ${label.type}` : ''}
             {/* A role outside the known vocabulary is shown as written: a hand-typed entry
@@ -152,7 +152,7 @@ export default function MobCard({
           </div>
           <p
             className="mt-0.5 text-sm text-ink-100"
-            dangerouslySetInnerHTML={{ __html: writtenAtLevel(inlineMarkdown(content.trap), enemy, level, locale) }}
+            dangerouslySetInnerHTML={{ __html: writtenAtLevel(inlineMarkdown(content.trap), enemy, keystone, locale) }}
           />
         </div>
       )}
@@ -176,7 +176,7 @@ export default function MobCard({
         <div className="border-t border-ink-700">
           {/* It speaks for the trap above and the prose below as well: their figures follow the same level. */}
           {!compact && givesDamage && (
-            <p className="px-3 pt-2 text-[11px] text-ink-400">{t('mob.damageLevel', { n: level })}</p>
+            <p className="px-3 pt-2 text-[11px] text-ink-400">{t('mob.damageLevel', { n: keystone.level })}</p>
           )}
           {spells.map((s) => (
             <SpellRow
@@ -200,7 +200,7 @@ export default function MobCard({
               <BaseLanguageMark />
             </div>
           )}
-          <div className="prose-codex" dangerouslySetInnerHTML={{ __html: writtenAtLevel(content.html, enemy, level, locale) }} />
+          <div className="prose-codex" dangerouslySetInnerHTML={{ __html: writtenAtLevel(content.html, enemy, keystone, locale) }} />
         </div>
       )}
 
@@ -247,12 +247,12 @@ function SpellRow({
   compact: boolean
 }) {
   const { t, locale } = useI18n()
-  const level = useKeyLevel()
+  const keystone = useKeystone()
   const spell = getSpell(spellId, locale)
   const name = spell?.name ?? t('mob.unknownSpell', { id: spellId })
   // Our note is authored markdown; Wowhead's description is data, shown as plain text.
-  const written = writtenAtLevel(inlineMarkdown(note?.note), enemy, level, locale)
-  const text = written || (compact ? undefined : tooltipAtLevel(spell?.description ?? '', enemy, level, locale))
+  const written = writtenAtLevel(inlineMarkdown(note?.note), enemy, keystone, locale)
+  const text = written || (compact ? undefined : tooltipAtLevel(spell?.description ?? '', enemy, keystone, locale))
 
   return (
     // `data-spell` rather than an `id`: the panel's list view renders every mob at once, and

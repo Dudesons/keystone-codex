@@ -2,23 +2,19 @@
 // ABOUTME: Pure. A text gives a Mythic 0's damage, before armour and defensives; absorbs are left as they are.
 
 import { getSpell } from './data'
-import { keyScaling } from './health'
 import { formatDamage } from './i18n/format'
 import type { Locale } from './i18n/locales'
+import { affixMultiplier, keyScaling, type Keystone } from './keyRules'
 import type { Enemy } from './types'
 
-const FORTIFIED = 1.2
-/** Less than for health, where it is 1.25. */
-const TYRANNICAL = 1.15
-
 /**
- * What a Mythic 0's damage is multiplied by at `level`: the curve MDT gives health, with the game's own
- * Fortified and Tyrannical, both on from +10. MDT shows no damage, so there is no number of its to match, nor
- * any rounding. Checked against combat logs from +19 to +21: see
+ * What a Mythic 0's damage is multiplied by in a key: the curve MDT gives health, with the game's own
+ * Fortified and Tyrannical. MDT shows no damage, so there is no number of its to match, nor any
+ * rounding. Checked against combat logs from +19 to +21: see
  * docs/plans/2026-12-16-damage-by-key-level-design.md.
  */
-export const damageMultiplier = (level: number, boss: boolean): number =>
-  keyScaling(level, level < 10 ? 1 : boss ? TYRANNICAL : FORTIFIED)
+export const damageMultiplier = (key: Keystone, boss: boolean): number =>
+  keyScaling(key.level, affixMultiplier(key, boss, 'damage'))
 
 /** The two ways Wowhead's English words an absorb: "absorbs the next 250045", "the next 142526 healing". */
 const ABSORB = /absorb(?:s|ing)?(?: up to)?(?: the next)? (\d{4,})|next (\d{4,}) healing/gi
@@ -36,14 +32,14 @@ const absorbs = (enemy: Enemy): number[] =>
 const WRITTEN = /<[^>]*>|(?<![\d.,])(\d+(?:[.,](\d+))?)[\s\u00a0\u202f]?([kM])(?![\p{L}\d])/gu
 
 /**
- * Our own text at `level`: a trap, a note or the prose, already rendered to HTML.
+ * Our own text in a key: a trap, a note or the prose, already rendered to HTML.
  *
  * There, `k` and `M` mean damage; health is written in words. A figure that rounds one of the mob's absorbs is
  * that absorb.
  */
-export function writtenAtLevel(html: string, enemy: Enemy, level: number, locale: Locale): string {
+export function writtenAtLevel(html: string, enemy: Enemy, key: Keystone, locale: Locale): string {
   const held = absorbs(enemy)
-  const multiplier = damageMultiplier(level, enemy.isBoss === true)
+  const multiplier = damageMultiplier(key, enemy.isBoss === true)
   return html.replace(WRITTEN, (match, digits?: string, decimals = '', suffix?: string) => {
     if (!digits) return match
     const unit = suffix === 'M' ? 1e6 : 1e3
@@ -66,10 +62,10 @@ const UNSCALED =
 /** A reference to another spell that Wowhead did not resolve, `$13313221` or `$Spelldesc1226031`: its digits are an id. */
 const UNRESOLVED = /\$(?:spelldesc)?\d+/gi
 
-/** Wowhead's description at `level`, in plain text. A figure it does not really have reads `?`. */
-export function tooltipAtLevel(text: string, enemy: Enemy, level: number, locale: Locale): string {
+/** Wowhead's description in a key, in plain text. A figure it does not really have reads `?`. */
+export function tooltipAtLevel(text: string, enemy: Enemy, key: Keystone, locale: Locale): string {
   const held = absorbs(enemy)
-  const multiplier = damageMultiplier(level, enemy.isBoss === true)
+  const multiplier = damageMultiplier(key, enemy.isBoss === true)
   return text
     .replace(UNRESOLVED, '?')
     .replace(UNSCALED, '?')
