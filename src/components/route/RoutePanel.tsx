@@ -75,7 +75,7 @@ interface Props {
   onFocusMob: (npcId: number) => void
   /** Called when a briefing line is entered. There is no matching "left" call: the column
       deliberately holds the last mob it was given, so leaving has nothing to say. */
-  onHoverMob: (npcId: number) => void
+  onHoverMob: (enemyIdx: number) => void
   collab: CollabState
   onJoinRoom: (room: string, mode: 'host' | 'guest') => void
   onLeaveRoom: () => void
@@ -284,13 +284,13 @@ export default function RoutePanel({
   /** Distinct mobs in a pull, with their unit count. */
   const pullMobs = useMemo(() => {
     return route.pulls.map((pull) => {
-      const counts = new Map<number, { enemy: Enemy; n: number }>()
+      const counts = new Map<Enemy, { enemy: Enemy; n: number }>()
       for (const ref of pull.clones) {
         const entry = lookup.cloneByKey.get(cloneKey(ref.enemyIdx, ref.cloneIdx))
         if (!entry) continue
-        const hit = counts.get(entry.enemy.id)
+        const hit = counts.get(entry.enemy)
         if (hit) hit.n++
-        else counts.set(entry.enemy.id, { enemy: entry.enemy, n: 1 })
+        else counts.set(entry.enemy, { enemy: entry.enemy, n: 1 })
       }
       return [...counts.values()].sort((a, b) => b.enemy.count * b.n - a.enemy.count * a.n)
     })
@@ -731,12 +731,12 @@ export default function RoutePanel({
                   <div className="border-t border-ink-700/60 px-2 py-2">
                     {mobs.map(({ enemy, n }) => (
                       <PullMobLine
-                        key={enemy.id}
+                        key={enemy.mdtIdx}
                         slug={slug}
                         enemy={enemy}
                         n={n}
                         onClick={() => onFocusMob(enemy.id)}
-                        onHover={() => onHoverMob(enemy.id)}
+                        onHover={() => onHoverMob(enemy.mdtIdx)}
                       />
                     ))}
                   </div>

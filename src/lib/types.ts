@@ -168,6 +168,8 @@ export interface SpellText {
  */
 export interface SpellEntry {
   id: number
+  /** Read from Wowhead's test realm, in English alone, because the live game lacks the spell. */
+  ptr?: true
   icon: string
   text: Partial<Record<Locale, SpellText>>
 }
@@ -185,6 +187,8 @@ export interface NpcText {
 /** An `npcs.json` entry. The English name is MDT's, not Wowhead's — see `buildNpcText`. */
 export interface NpcEntry {
   id: number
+  /** Read from Wowhead's test realm, in English alone, because the live game lacks the creature. */
+  ptr?: true
   text: Partial<Record<Locale, NpcText>>
 }
 

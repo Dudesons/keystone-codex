@@ -17,6 +17,7 @@
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
+import { mobsByNpc } from '../src/lib/npcs.ts'
 import { CONTENT_DIR, GENERATED_DIR, ROOT, WOWHEAD_LOCALES } from './config.mjs'
 import { showAtRev } from './git-rev.mjs'
 import { diffDungeon, diffSpells, labelTableFindings } from './mdt-diff.mjs'
@@ -146,7 +147,7 @@ function main() {
     findings.push(...diffDungeon(before, after))
     findings.push(...auditDungeon(after, cards, spellLabels))
 
-    const byId = new Map(after.enemies.map((e) => [e.id, e]))
+    const byId = mobsByNpc(after.enemies)
     for (const card of cards) {
       const enemy = byId.get(card.npcId)
       // Only the base-language card carries `# auto` fields; a translation carries text alone.

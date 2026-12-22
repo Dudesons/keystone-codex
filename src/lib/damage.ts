@@ -63,11 +63,15 @@ const SCALED = /(?<![\d.,])\d{4,}(?!\d)/g
 const UNSCALED =
   /(?<![\d.,])\d{1,3}(?=\s+(?:\p{Lu}\p{L}*\s+(?:and\s+\p{Lu}\p{L}*\s+)?)?damage\b|\s+points?\s+de\s+dégâts)/gu
 
+/** A reference to another spell that Wowhead did not resolve, `$13313221` or `$Spelldesc1226031`: its digits are an id. */
+const UNRESOLVED = /\$(?:spelldesc)?\d+/gi
+
 /** Wowhead's description at `level`, in plain text. A figure it does not really have reads `?`. */
 export function tooltipAtLevel(text: string, enemy: Enemy, level: number, locale: Locale): string {
   const held = absorbs(enemy)
   const multiplier = damageMultiplier(level, enemy.isBoss === true)
   return text
+    .replace(UNRESOLVED, '?')
     .replace(UNSCALED, '?')
     .replace(SCALED, (digits) => {
       const value = Number(digits)
@@ -76,4 +80,4 @@ export function tooltipAtLevel(text: string, enemy: Enemy, level: number, locale
 }
 
 /** Whether a text, ours or Wowhead's, holds a figure the functions above rewrite. */
-export const quotesDamage = (text?: string): boolean => /\d[kM](?![\p{L}\d])|\d{4}/u.test(text ?? '')
+export const quotesDamage = (text?: string): boolean => /\d[kM](?![\p{L}\d])|\d{4}/u.test((text ?? '').replace(UNRESOLVED, ''))

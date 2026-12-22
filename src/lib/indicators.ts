@@ -61,10 +61,16 @@ const THREAT_RING: Record<Threat, string> = {
 const NEUTRAL_RING = 'rgba(180,190,210,0.75)'
 const BOSS_RING = '#e0b552'
 
-const cache = new Map<string, MobIndicators>()
+/**
+ * Keyed by the mob itself rather than by its npc id: MDT lists an id several times when its units
+ * cast different spells, and each of those entries has indicators of its own.
+ */
+let cache = new WeakMap<Enemy, Map<string, MobIndicators>>()
 
 /** Forgets every computed entry: the stores they were computed from have changed. */
-export const clearIndicators = (): void => cache.clear()
+export const clearIndicators = (): void => {
+  cache = new WeakMap()
+}
 
 /**
  * `locale` is part of the key because the indicators are derived from the card: a trap or a
@@ -75,8 +81,9 @@ export function getIndicators(
   enemy: Enemy,
   locale: Locale = DEFAULT_LOCALE,
 ): MobIndicators {
-  const key = `${locale}/${slug}/${enemy.id}`
-  const hit = cache.get(key)
+  const key = `${locale}/${slug}`
+  const computed = cache.get(enemy) ?? new Map<string, MobIndicators>()
+  const hit = computed.get(key)
   if (hit) return hit
 
   const content = getMobContent(slug, enemy.id, locale)
@@ -118,7 +125,7 @@ export function getIndicators(
     ring: rank === 'boss' ? BOSS_RING : threat ? THREAT_RING[threat] : NEUTRAL_RING,
   }
 
-  cache.set(key, indicators)
+  cache.set(enemy, computed.set(key, indicators))
   return indicators
 }
 

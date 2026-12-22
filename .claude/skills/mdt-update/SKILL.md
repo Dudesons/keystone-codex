@@ -78,7 +78,8 @@ before you compare, and never conclude a dungeon changed from its size alone.
    `src/data/generated/npcs.json` is cached exactly like the spell table, so an incremental pass
    never revisits a name either. A creature MDT renamed in some *earlier* version therefore keeps
    its old label there indefinitely, while the dungeon file it was extracted into already carries
-   the new one — and only a forced pass reconciles them. The 6.2.9 run moved 135761 from
+   the new one — and only a forced pass reconciles them. The app shows the dungeon file's name in
+   English, so what a reader sees stale is the translation of the old name. The 6.2.9 run moved 135761 from
    "Disruption Totem" to "Thundering Totem" and 2938 from "Egg Marker" to "Egg", neither of which
    the 12.1.0 patch had touched. Expect an `npcs.json` diff the update does not explain, and
    expect it to be right: the English name in that table is MDT's and never Wowhead's
@@ -115,14 +116,20 @@ the installed addon:
    → verify: empty, as in step 2 above.
 3. `MDT_PREVIEW_PATH=<clone> npm run data`
    → verify: as in step 3 above; the line `Preview: MDT <version>, from <clone>` closes the
-   `extract` output, and `fetch:assets`' `Unresolved spells` line names nothing new.
+   `extract` output, and `fetch:assets`' `Unresolved spells` line names nothing new. Its
+   `read from the test realm` lines are expected: they count the labels only Wowhead's PTR pages have
+   (the `i18n` skill says how they are replaced later).
 4. `npm run mdt:report`
    → verify: the report is named `<date>-preview-<from>-to-<to>.md` and titled `MDT <release> →
    <release>, preview <from> → <to>`. **If the branch moved without changing its `## Version:`**,
    the report cannot tell: it warns that nothing was updated, and is named after the release's
    versions. The diff of `src/data/generated/` is then the judge of what moved.
 5. Work the report as above. A preview's severity-4 findings can wait: its mobs may still move
-   before the release, and its cards are written from the release's data.
+   before the release, and its cards are written from the release's data. Two things the report does
+   not say about the preview's blank cards. A blank card keeps the spells of the data it was
+   scaffolded from: delete those whose mob's spells moved, and `npm run scaffold` writes them again.
+   And a mob MDT renamed keeps its card, found by npc id, under the old file name: `git mv` it to
+   the new one.
 6. `npm test && npm run typecheck`, then `npm run test:e2e`: `e2e/seasons.spec.ts` reads the
    preview's season and dungeon files, so it follows the refresh. Its no-mobs test opens the
    first preview dungeon whose file has no enemies, and skips itself once MDT has mobs for

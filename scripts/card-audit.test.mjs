@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest'
 import { annotatedSpellIds, auditDungeon, cardLocale, readCardFacts } from './card-audit.mjs'
 import { parseCardFile } from '../src/lib/cardFile'
 import { getMobContent, registerCards } from '../src/lib/content'
+import { listedTwice } from '../src/test/listedTwice.ts'
 import realDungeon from '../src/data/generated/altar-of-fangs.json'
 
 const CONTENT = fileURLToPath(new URL('../content/', import.meta.url))
@@ -149,6 +150,13 @@ describe('auditDungeon', () => {
     expect(finding.severity).toBe(1)
     expect(finding.what).toContain('999999')
     expect(finding.file).toBe(cards[0].file)
+  })
+
+  it('knows the spells of every entry MDT lists under the npc id', () => {
+    const { dungeon: twice, first, second } = listedTwice(realDungeon)
+    const spells = [...first.spells, ...second.spells].map(({ id }) => ({ id, note: 'x', tag: 'kick' }))
+    const findings = auditDungeon(twice, [cardFor({ npcId: first.id, spells })])
+    expect(findings.filter((f) => f.severity <= 2)).toEqual([])
   })
 
   it('says nothing about an un-annotated orphan id: there is no writing to lose', () => {

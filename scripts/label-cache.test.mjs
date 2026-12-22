@@ -59,6 +59,11 @@ describe('idsToFetch', () => {
   it('does not count a missing secondary language as stale, since Wowhead omits some', () => {
     expect(idsToFetch([1], { 1: entry(1, ['en']) }, { force: false, baseLang: 'en' })).toEqual([])
   })
+
+  it("asks again for a label read from the test realm, until the live game has the id", () => {
+    const table = { 1: entry(1), 2: { ...entry(2, ['en']), ptr: true } }
+    expect(idsToFetch([1, 2], table, { force: false, baseLang: 'en' })).toEqual([2])
+  })
 })
 
 describe('partitionResults', () => {
@@ -106,6 +111,11 @@ describe('mergeLabels', () => {
   it('adds an id the table had never seen', () => {
     const merged = mergeLabels(cache, [{ id: 9, text: { en: { name: 'nine' } } }])
     expect(merged['9']).toEqual({ id: 9, text: { en: { name: 'nine' } } })
+  })
+
+  it("drops the test realm's mark once the live game answers for the id", () => {
+    const table = { 1: { ...entry(1, ['en']), ptr: true } }
+    expect(mergeLabels(table, [entry(1)])['1']).toEqual(entry(1))
   })
 
   it('leaves the table it was given alone', () => {

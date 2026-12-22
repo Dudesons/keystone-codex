@@ -10,7 +10,7 @@ import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Awareness } from 'y-protocols/awareness'
 import { loadDungeon } from '../lib/codex'
-import { cloneKey, dungeonName, getLookup } from '../lib/data'
+import { cloneKey, dungeonName, getDungeon, getLookup, registerDungeon } from '../lib/data'
 import { MAP_SCALE } from '../lib/geometry'
 import { enemyHealth } from '../lib/health'
 import { formatHealth } from '../lib/i18n/format'
@@ -20,6 +20,7 @@ import { readRouteString, writeIndex, writeRouteString } from '../lib/mdt/routeS
 import { decodeMdtString, encodeMdtString } from '../lib/mdt/string'
 import { HOLD_MS } from '../components/map/usePullDrag'
 import { SearchProvider } from '../components/SearchPalette'
+import { listedTwice } from '../test/listedTwice'
 import { openEn, openFr } from '../test/render'
 import { installMatchMedia, layOutAt } from '../test/viewport'
 import DungeonPage from './DungeonPage'
@@ -646,6 +647,25 @@ describe('The mob panel', () => {
     fireEvent.mouseEnter(blips[otherEnemyBlipIndex])
     expect(screen.queryByRole('button', { name: 'Stop holding this mob' })).toBeNull()
     expect(screen.getByTestId('mob-panel').textContent).toContain(otherEnemyName)
+  })
+
+  it('tells apart the two entries of a mob MDT lists twice under one npc id', async () => {
+    const real = getDungeon('murder-row')!
+    const { dungeon, first, second } = listedTwice(real)
+    registerDungeon(dungeon)
+    try {
+      const { container } = await openEn(at('/d/murder-row/codex'))
+      fireEvent.click(await screen.findByRole('link', { name: 'Route' }))
+      const blipOf = (e: typeof first) =>
+        container.querySelector(`[data-clone="${cloneKey(e.mdtIdx, e.clones[0].mdtIdx)}"]`)!
+      fireEvent.contextMenu(blipOf(second))
+      expect(screen.getByTestId('mob-panel').textContent).toContain(second.name)
+      // The held entry is not the one under the cursor, so the tooltip has something to add.
+      fireEvent.mouseEnter(blipOf(first))
+      expect(screen.getByTestId('clone-tooltip').textContent).not.toContain(second.name)
+    } finally {
+      registerDungeon(real)
+    }
   })
 
   it('does not add the right-clicked mob to the current pull', async () => {

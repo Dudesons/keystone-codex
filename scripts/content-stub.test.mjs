@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { readCardFacts } from './card-audit.mjs'
 import { parseDungeon } from './mdt-dungeon.mjs'
+import { listedTwice } from '../src/test/listedTwice.ts'
 import {
   buildDungeonStub,
   buildMobStub,
@@ -35,7 +36,6 @@ const spells = {
 }
 
 const chieftain = dungeon.enemies.find((e) => e.id === 270306)
-const nothingExists = () => false
 
 describe('mobFileName', () => {
   it('pairs the npcId with a slug, so the file sorts and greps by id', () => {
@@ -179,42 +179,59 @@ describe('buildDungeonStub', () => {
 describe('scaffoldPlan', () => {
   it('writes one card per distinct npcId, not per MDT entry', () => {
     // A mob appearing twice in dungeonEnemies as a variant shares its card.
-    const plan = scaffoldPlan(dungeon, spells, nothingExists)
+    const plan = scaffoldPlan(dungeon, spells, [])
     const distinct = new Set(dungeon.enemies.map((e) => e.id)).size
     expect(plan.mobs).toBe(distinct)
     expect(plan.create).toHaveLength(distinct + 1) // + _dungeon.md
   })
 
+  it('lists in one card the spells of every entry MDT has under the npc id', () => {
+    const { dungeon: twice, first, second } = listedTwice(dungeon)
+    const plan = scaffoldPlan(twice, spells, [])
+    const stubs = plan.create.filter((f) => f.name.startsWith(`${first.id}-`))
+    expect(stubs.map((f) => f.name)).toEqual([mobFileName(first)])
+    expect(readCardFacts(stubs[0].content, stubs[0].name).spells.map((s) => s.id)).toEqual(
+      [...first.spells, ...second.spells].map((s) => s.id),
+    )
+  })
+
   it('adds the dungeon card alongside the mobs', () => {
-    const plan = scaffoldPlan(dungeon, spells, nothingExists)
+    const plan = scaffoldPlan(dungeon, spells, [])
     expect(plan.create.map((f) => f.name)).toContain('_dungeon.md')
   })
 
   it('NEVER rebuilds a card that already exists', () => {
     // The one thing in this repository that cannot be regenerated is someone's judgement.
-    const plan = scaffoldPlan(dungeon, spells, () => true)
+    const everyCard = scaffoldPlan(dungeon, spells, []).create.map((f) => f.name)
+    const plan = scaffoldPlan(dungeon, spells, everyCard)
     expect(plan.create).toEqual([])
     expect(plan.kept).toBe(plan.mobs + 1)
   })
 
   it('adds only what is missing when the folder is half filled', () => {
-    const existing = new Set(['_dungeon.md', mobFileName(chieftain)])
-    const plan = scaffoldPlan(dungeon, spells, (name) => existing.has(name))
+    const plan = scaffoldPlan(dungeon, spells, ['_dungeon.md', mobFileName(chieftain)])
     expect(plan.kept).toBe(2)
     expect(plan.create.map((f) => f.name)).not.toContain('_dungeon.md')
     expect(plan.create.map((f) => f.name)).not.toContain(mobFileName(chieftain))
     expect(plan.create).toHaveLength(plan.mobs - 1)
   })
 
-  it('asks about the names it is about to write, and nothing else', () => {
-    const asked = []
-    scaffoldPlan(dungeon, spells, (name) => (asked.push(name), false))
-    const written = scaffoldPlan(dungeon, spells, nothingExists).create.map((f) => f.name)
-    expect(asked).toEqual(written)
+  it("knows a mob's card by its npc id, so a mob MDT renamed keeps the card it had", () => {
+    // Two cards for one npc id would leave the codex showing whichever it reads last.
+    const plan = scaffoldPlan(dungeon, spells, [`${chieftain.id}-its-former-name.md`])
+    expect(plan.kept).toBe(1)
+    expect(plan.create.map((f) => f.name)).not.toContain(mobFileName(chieftain))
+  })
+
+  it('does not take a translation, or another mob whose id starts the same, for its card', () => {
+    const translation = mobFileName(chieftain).replace('.md', '.fr.md')
+    const plan = scaffoldPlan(dungeon, spells, [translation, `${chieftain.id}1-longer-id.md`])
+    expect(plan.kept).toBe(0)
+    expect(plan.create.map((f) => f.name)).toContain(mobFileName(chieftain))
   })
 
   it('gives every planned file content', () => {
-    for (const file of scaffoldPlan(dungeon, spells, nothingExists).create) {
+    for (const file of scaffoldPlan(dungeon, spells, []).create) {
       expect(file.content.length, file.name).toBeGreaterThan(0)
       expect(file.name.endsWith('.md'), file.name).toBe(true)
     }

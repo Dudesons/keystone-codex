@@ -210,8 +210,8 @@ export function getHighlights(slug: string, locale: Locale = DEFAULT_LOCALE): Du
   const tips: HighlightTip[] = []
   const bossOrder: number[] = []
 
-  // `enemyById` is already unique per NPC: the same mob appears several times in
-  // `dungeon.enemies` as variants, and the codex writes it one card, not one per variant.
+  // `enemyById` is already unique per NPC: MDT can list the same mob several times in
+  // `dungeon.enemies`, and the codex writes it one card, not one per entry.
   for (const enemy of lookup.enemyById.values()) {
     const content = getMobContent(slug, enemy.id, locale)
     const spells = chipsOf(slug, enemy, locale)

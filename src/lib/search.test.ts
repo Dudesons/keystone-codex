@@ -3,8 +3,9 @@
 
 import { beforeAll, describe, expect, it } from 'vitest'
 import { loadSearchIndex } from './codex'
-import { dungeonList, dungeonName, getLookup, getNpcLabel } from './data'
+import { dungeonList, dungeonName, getDungeon, getLookup, getNpcLabel, registerDungeon } from './data'
 import { SEARCH_LIMIT, buildIndex, foldForSearch, search } from './search'
+import { SECOND_ENTRY_SPELL, listedTwice } from '../test/listedTwice'
 import { loadEverything } from '../test/load'
 import { withSeasonAs } from '../test/seasons'
 import { currentSeason } from './seasons'
@@ -122,6 +123,20 @@ describe('Searching by spell', () => {
     const hit = search(String(id), 'en').hits[0]
     expect(hit.npcId).toBe(caster.npcId)
     expect(hit.viaSpell).toBeTruthy()
+  })
+
+  it('finds a mob MDT lists twice once, whichever of its entries casts the spell', () => {
+    const { slug } = dungeonList[0]
+    const real = getDungeon(slug)!
+    const { dungeon, first } = listedTwice(real)
+    registerDungeon(dungeon)
+    try {
+      const rows = buildIndex('en').filter((e) => e.slug === slug && e.npcId === first.id)
+      expect(rows).toHaveLength(1)
+      expect(rows[0].spells.map((s) => s.id)).toContain(SECOND_ENTRY_SPELL)
+    } finally {
+      registerDungeon(real)
+    }
   })
 
   it('leaves viaSpell unset when the mob’s own name matched', () => {

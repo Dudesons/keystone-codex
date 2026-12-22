@@ -24,6 +24,7 @@ import type {
 } from './types'
 import { convexHull, expandPolygon, toPixels } from './geometry'
 import { DEFAULT_LOCALE, type Locale } from './i18n/locales'
+import { mobsByNpc } from './npcs'
 import dungeonIndex from '../data/generated/dungeons.json'
 import mdtMeta from '../data/generated/mdt.json'
 
@@ -128,9 +129,10 @@ const MDT_NO_TYPE = 'Not specified'
  * A mob's name and creature type in the requested language.
  *
  * Both fall back rather than leaving a hole, and they fall back to different things because
- * they come from different places. The **name** is MDT's in English by construction, so an id
- * Wowhead never answered for still has one — which is what keeps "a mob with no entry still
- * renders" true here as well. The **type** prefers Wowhead's, since MDT's is a capture that
+ * they come from different places. The **name** is MDT's in English, read from the mob itself: the
+ * label table keeps the name MDT had when the label was fetched, and one name for an npc id MDT
+ * lists several times. An id Wowhead never answered for therefore still has a name — which is what
+ * keeps "a mob with no entry still renders" true here as well. The **type** prefers Wowhead's, since MDT's is a capture that
  * has drifted in places, and drops back to MDT's for the creatures Wowhead files under none:
  * an English "Totem" in a French card beats an empty space.
  */
@@ -138,7 +140,7 @@ export function getNpcLabel(enemy: Enemy, locale: Locale = DEFAULT_LOCALE): NpcT
   const text = npcs.get(String(enemy.id))?.text
   const mdtType = enemy.creatureType === MDT_NO_TYPE ? undefined : enemy.creatureType
   return {
-    name: text?.[locale]?.name ?? enemy.name,
+    name: (locale === DEFAULT_LOCALE ? undefined : text?.[locale]?.name) ?? enemy.name,
     type: text?.[locale]?.type ?? text?.[DEFAULT_LOCALE]?.type ?? mdtType,
   }
 }
@@ -159,6 +161,7 @@ export interface DungeonLookup {
   packs: Map<number, Pack>
   /** Lone clones (`g` null), each pulled on its own. */
   loners: CloneRef[]
+  /** One mob per npc id, with the spells of every entry MDT lists under it: see `mobsByNpc`. */
   enemyById: Map<number, Enemy>
   /**
    * Whether MDT declares any CC at all for this dungeon.
@@ -179,14 +182,12 @@ export function getLookup(slug: string): DungeonLookup | undefined {
   if (!dungeon) return undefined
 
   const enemyByIdx = new Map<number, Enemy>()
-  const enemyById = new Map<number, Enemy>()
   const cloneByKey = new Map<string, { enemy: Enemy; clone: Clone }>()
   const packMembers = new Map<number, CloneRef[]>()
   const loners: CloneRef[] = []
 
   for (const enemy of dungeon.enemies) {
     enemyByIdx.set(enemy.mdtIdx, enemy)
-    if (!enemyById.has(enemy.id)) enemyById.set(enemy.id, enemy)
     for (const clone of enemy.clones) {
       cloneByKey.set(cloneKey(enemy.mdtIdx, clone.mdtIdx), { enemy, clone })
       const ref = { enemyIdx: enemy.mdtIdx, cloneIdx: clone.mdtIdx }
@@ -224,7 +225,7 @@ export function getLookup(slug: string): DungeonLookup | undefined {
   const lookup: DungeonLookup = {
     dungeon,
     enemyByIdx,
-    enemyById,
+    enemyById: mobsByNpc(dungeon.enemies),
     cloneByKey,
     packs,
     loners,
@@ -252,6 +253,10 @@ export const mapUrl = (slug: string) => `${import.meta.env.BASE_URL}maps/${slug}
 /**
  * Wowhead in the reader's language. English lives at the root of the domain and takes no
  * prefix, every other language gets one — hence the special case rather than a plain join.
+ *
+ * A spell only the test realm has is on the test realm's site, which exists in English alone.
  */
-export const wowheadUrl = (spellId: number, locale: Locale = DEFAULT_LOCALE) =>
-  `https://www.wowhead.com/${locale === 'en' ? '' : `${locale}/`}spell=${spellId}`
+export const wowheadUrl = (spellId: number, locale: Locale = DEFAULT_LOCALE) => {
+  const site = spells.get(String(spellId))?.ptr ? 'ptr-2/' : locale === 'en' ? '' : `${locale}/`
+  return `https://www.wowhead.com/${site}spell=${spellId}`
+}

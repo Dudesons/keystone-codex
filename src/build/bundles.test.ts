@@ -1,7 +1,9 @@
 // ABOUTME: Tests reading a dungeon's bundles off the committed files: its spells, creatures and cards, per language.
 // ABOUTME: Real data throughout — Altar of Fangs for a dungeon, content/__fixtures__ for a folder with no MDT file.
 
-import { readFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { collectSpellIds } from '../../scripts/spell-ids.mjs'
 import { dungeonList } from '../lib/data'
@@ -46,6 +48,29 @@ describe('readBaseBundle', () => {
   it('carries the base-language cards only', () => {
     expect(bundle.cards.some((c) => c.path.endsWith('.fr.md'))).toBe(false)
     expect(bundle.cards.find((c) => c.name === '270306-ritual-chieftain')?.data.npcId).toBe(270306)
+  })
+})
+
+describe('a mob whose portrait the site does not have', () => {
+  it('comes without one, so every view draws it as a mob that has none', () => {
+    const file = json<Dungeon>('src/data/generated/altar-of-fangs.json')
+    const [absent, ...present] = [...new Set(file.enemies.map((e) => e.displayId!))]
+    const root = mkdtempSync(join(tmpdir(), 'bundles-'))
+    const copy = (...path: string[]) => {
+      mkdirSync(join(root, ...path.slice(0, -1)), { recursive: true })
+      copyFileSync(join(ROOT, ...path), join(root, ...path))
+    }
+    try {
+      for (const name of ['altar-of-fangs', 'spells', 'npcs']) copy('src', 'data', 'generated', `${name}.json`)
+      for (const id of present) copy('public', 'portraits', `${id}.webp`)
+
+      const { enemies } = readBaseBundle(root, 'altar-of-fangs').dungeon!
+      expect(enemies.map((e) => e.displayId)).toEqual(
+        file.enemies.map((e) => (e.displayId === absent ? undefined : e.displayId)),
+      )
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
   })
 })
 

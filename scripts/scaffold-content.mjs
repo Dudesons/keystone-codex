@@ -48,7 +48,7 @@ function main() {
     const dir = path.join(CONTENT_DIR, dungeon.slug)
     fs.mkdirSync(dir, { recursive: true })
 
-    const plan = scaffoldPlan(dungeon, spells, (name) => fs.existsSync(path.join(dir, name)))
+    const plan = scaffoldPlan(dungeon, spells, fs.readdirSync(dir))
     for (const file of plan.create) {
       fs.writeFileSync(path.join(dir, file.name), file.content, 'utf8')
     }

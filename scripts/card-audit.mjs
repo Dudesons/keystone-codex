@@ -2,6 +2,7 @@
 // ABOUTME: Pure: the caller supplies the file contents, so this is testable without a filesystem.
 
 import { parse as parseYaml } from 'yaml'
+import { mobsByNpc } from '../src/lib/npcs.ts'
 import { parseTips } from '../src/lib/tips.ts'
 import { isAnnotated, isWritten, proseOf } from '../src/lib/written.ts'
 import { WOWHEAD_LOCALES } from './config.mjs'
@@ -158,7 +159,7 @@ function unannotatedAbilities(spells, annotated, labels) {
 export function auditDungeon(dungeon, cards, labels = {}) {
   const out = []
   const slug = dungeon.slug
-  const byId = new Map(dungeon.enemies.map((e) => [e.id, e]))
+  const byId = mobsByNpc(dungeon.enemies)
 
   for (const card of cards) {
     const enemy = byId.get(card.npcId)
@@ -232,10 +233,8 @@ export function auditDungeon(dungeon, cards, labels = {}) {
   }
 
   const covered = new Set(cards.map((c) => c.npcId))
-  const reported = new Set()
-  for (const enemy of dungeon.enemies) {
-    if (covered.has(enemy.id) || reported.has(enemy.id)) continue
-    reported.add(enemy.id)
+  for (const enemy of byId.values()) {
+    if (covered.has(enemy.id)) continue
     out.push({
       severity: 4,
       dungeon: slug,

@@ -329,7 +329,8 @@ describe('Annotated spell ids', () => {
   for (const summary of dungeonList) {
     const lookup = getLookup(summary.slug)
     if (!lookup) continue
-    for (const enemy of lookup.dungeon.enemies) {
+    // By npc id, as a card is: a mob MDT lists several times has the spells of every entry.
+    for (const enemy of lookup.enemyById.values()) {
       const known = new Set(enemy.spells.map((s) => s.id))
       // Both locales: a translation can carry a note the base never had, and merging is by id.
       for (const locale of ['en', 'fr'] as const) {

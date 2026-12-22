@@ -10,6 +10,8 @@
  * distance measured against a threshold. No coordinate is ever reported by value.
  */
 
+import { entriesByNpc } from '../src/lib/npcs.ts'
+
 const META_FIELDS = ['mdtIndex', 'mapID', 'teleportId', 'totalCount', 'sublevelCount', 'englishName']
 
 /** The per-mob scalar fields diffOneMob compares directly, field by field. */
@@ -136,6 +138,19 @@ function diffOneMob(slug, before, after) {
 }
 
 /**
+ * Every mob under a key that identifies it in both snapshots: its npc id, and its rank among the
+ * entries of that id when MDT lists it several times. `mdtIdx` would not do: an MDT update that
+ * inserts a mob renumbers the ones after it.
+ */
+function keyedMobs(dungeon) {
+  return new Map(
+    [...entriesByNpc(dungeon.enemies ?? [])].flatMap(([id, entries]) =>
+      entries.map((enemy, rank) => [`${id}#${rank}`, { enemy, listedAgain: rank > 0 }]),
+    ),
+  )
+}
+
+/**
  * What changed in one dungeon between two snapshots.
  *
  * A null `before` means the dungeon is new at this revision: one finding says so, and comparing
@@ -177,20 +192,25 @@ export function diffDungeon(before, after) {
     }))
   }
 
-  const beforeById = new Map((before.enemies ?? []).map((e) => [e.id, e]))
-  const afterById = new Map((after.enemies ?? []).map((e) => [e.id, e]))
+  const mobsBefore = keyedMobs(before)
+  const mobsAfter = keyedMobs(after)
 
-  for (const [id, enemy] of beforeById) {
-    if (!afterById.has(id)) {
+  for (const [key, { enemy, listedAgain }] of mobsBefore) {
+    if (!mobsAfter.has(key)) {
       out.push(finding({
         dungeon: slug,
         subject: subjectOf(enemy),
-        what: 'left the dungeon',
+        what: listedAgain ? 'is listed once less under its npc id' : 'left the dungeon',
       }))
     }
   }
-  for (const [id, enemy] of afterById) {
-    if (!beforeById.has(id)) {
+  for (const [key, { enemy, listedAgain }] of mobsAfter) {
+    if (!mobsBefore.has(key)) {
+      // Its card already stands for every entry of the id: there is nothing to scaffold.
+      if (listedAgain) {
+        out.push(finding({ dungeon: slug, subject: subjectOf(enemy), what: 'is listed once more under its npc id' }))
+        continue
+      }
       out.push(finding({
         severity: 4,
         dungeon: slug,
@@ -200,7 +220,7 @@ export function diffDungeon(before, after) {
       }))
       continue
     }
-    out.push(...diffOneMob(slug, beforeById.get(id), enemy))
+    out.push(...diffOneMob(slug, mobsBefore.get(key).enemy, enemy))
   }
 
   return out

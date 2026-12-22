@@ -40,11 +40,17 @@ export async function fetchRetry(url, init, attempts = 3) {
   throw lastErr
 }
 
+/** The live game's tooltip of an id. */
+const liveTooltip = (kind, id, wowheadLocale) =>
+  `https://nether.wowhead.com/tooltip/${kind}/${id}?dataEnv=1&locale=${wowheadLocale}`
+
+/** The test realm's. Established by probing: it answers in English whatever the `locale`. */
+const ptrTooltip = (kind, id, wowheadLocale) =>
+  `https://nether.wowhead.com/ptr-2/tooltip/${kind}/${id}?locale=${wowheadLocale}`
+
 /** One tooltip, parsed. `parse` is the whole difference between a spell and a creature. */
-async function fetchTooltip(kind, id, wowheadLocale, parse) {
-  const res = await fetchRetry(
-    `https://nether.wowhead.com/tooltip/${kind}/${id}?dataEnv=1&locale=${wowheadLocale}`,
-  )
+async function fetchTooltip(url, parse, get) {
+  const res = await get(url)
   return res ? parse(await res.json()) : null
 }
 
@@ -56,17 +62,34 @@ async function fetchTooltip(kind, id, wowheadLocale, parse) {
  * The merging itself lives in wowhead-tooltip.mjs, where it is tested against captured
  * responses.
  */
-export async function fetchLocales(kind, id, parse) {
+export async function fetchLocales(kind, id, parse, get = fetchRetry) {
   const [baseLocale, ...others] = WOWHEAD_LOCALES
 
-  const base = await fetchTooltip(kind, id, baseLocale.wowhead, parse)
+  const base = await fetchTooltip(liveTooltip(kind, id, baseLocale.wowhead), parse, get)
   if (!base) return null
 
   const entries = [{ lang: baseLocale.lang, tooltip: base }]
   for (const { lang, wowhead } of others) {
-    entries.push({ lang, tooltip: await fetchTooltip(kind, id, wowhead, parse) })
+    entries.push({ lang, tooltip: await fetchTooltip(liveTooltip(kind, id, wowhead), parse, get) })
   }
   return entries
+}
+
+/**
+ * An id's label, as `build` makes it from the tooltips, or `missing` when Wowhead has none.
+ *
+ * A preview season lists spells and creatures the live game does not have yet. Those are read from
+ * the test realm and marked `ptr`, in the base language alone: storing its English as a
+ * translation would pass for one. The mark is what `idsToFetch` asks again for, and what the app
+ * links to the test realm's page by.
+ */
+export async function fetchLabel(kind, id, parse, build, get = fetchRetry) {
+  const entries = await fetchLocales(kind, id, parse, get)
+  if (entries) return { id, ...build(entries) }
+
+  const [{ lang, wowhead }] = WOWHEAD_LOCALES
+  const tooltip = await fetchTooltip(ptrTooltip(kind, id, wowhead), parse, get)
+  return tooltip ? { id, ptr: true, ...build([{ lang, tooltip }]) } : { id, missing: true }
 }
 
 /** Saves an image to `dest`, unless it is already there and `force` is not set. */
