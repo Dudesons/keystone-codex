@@ -74,6 +74,17 @@ describe('The top of the briefing', () => {
     expect(screen.getByRole('link', { name: 'Back to the map' }).getAttribute('href')).toBe(`/d/${SLUG}/route`)
   })
 
+  it('keeps the room the address carries on the way back to the map', () => {
+    renderEn(briefingOf(route), {
+      wrapper: ({ children }) => (
+        <MemoryRouter initialEntries={[`/d/${SLUG}/route/briefing?room=ABC123`]}>{children}</MemoryRouter>
+      ),
+    })
+    expect(screen.getByRole('link', { name: 'Back to the map' }).getAttribute('href')).toBe(
+      `/d/${SLUG}/route?room=ABC123`,
+    )
+  })
+
   it('says which key level the damage is given at', () => {
     renderEn(<KeyLevelProvider level={12}>{briefingOf(route)}</KeyLevelProvider>, { wrapper: MemoryRouter })
     expect(screen.getByText('Damage at +12, before armour and defensives')).toBeDefined()

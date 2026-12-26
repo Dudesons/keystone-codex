@@ -2,7 +2,7 @@
 // ABOUTME: Takes the map's place on the route page, and reads the route that is open, so it follows every edit.
 
 import { useEffect, useMemo, useRef } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import type { DungeonLookup } from '../../lib/data'
 import { quotesDamage } from '../../lib/damage'
 import { pullHealth } from '../../lib/health'
@@ -10,6 +10,7 @@ import { useI18n } from '../../lib/i18n/context'
 import { useKeystone } from '../../lib/keyLevel'
 import { routeStats, type Route } from '../../lib/mdt/route'
 import { followPull } from '../../lib/pullSelection'
+import { routeViewPath } from '../../lib/routeAddress'
 import { routeBriefing } from '../../lib/routeBriefing'
 import MobTable from '../highlights/MobTable'
 
@@ -27,6 +28,8 @@ export default function RouteBriefing({
 }) {
   const { t, formatPercent, formatHealth, locale } = useI18n()
   const keystone = useKeystone()
+  // Read for the room alone, which the link back to the map keeps.
+  const [searchParams] = useSearchParams()
   const pulls = useMemo(() => routeBriefing(route, slug, lookup, locale), [route, slug, lookup, locale])
   const stats = routeStats(route, lookup)
   const hasMobs = pulls.some((pull) => pull.mobs.length > 0)
@@ -60,7 +63,10 @@ export default function RouteBriefing({
       <div className="mx-auto max-w-5xl px-6 py-6">
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h2 className="text-lg font-semibold text-ink-100">{route.name}</h2>
-          <Link to={`/d/${slug}/route`} className="text-xs text-ink-400 hover:text-gold-400">
+          <Link
+            to={routeViewPath(slug, 'map', searchParams.get('room'))}
+            className="text-xs text-ink-400 hover:text-gold-400"
+          >
             {t('briefing.toMap')}
           </Link>
         </div>

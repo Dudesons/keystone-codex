@@ -2,7 +2,7 @@
 // ABOUTME: Owns no route state — every change goes through the actions of useRouteDoc.
 
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import type { DungeonLookup } from '../../lib/data'
 import { dungeonName, getNpcLabel } from '../../lib/data'
 import type { RouteView } from '../../lib/docking'
@@ -16,6 +16,7 @@ import { MdtUserError } from '../../lib/mdt/errors'
 import { decodeRoutes, encodeRoutes, type IncomingRoutes } from '../../lib/mdt/routeBatch'
 import { findStoredMatch, shareableRoutes, withStoredUid, type ImportOutcome, type ImportPick } from '../../lib/mdt/routeStore'
 import { clickPull, currentOf, openMenuOn, pullAfterDelete, pullAfterMerge } from '../../lib/pullSelection'
+import { routeViewPath } from '../../lib/routeAddress'
 import { pullMobs } from '../../lib/routeBriefing'
 import { seasonOf } from '../../lib/seasons'
 import {
@@ -192,6 +193,8 @@ export default function RoutePanel({
 }: Props) {
   const { t, plural, formatPercent, formatHealth, locale } = useI18n()
   const keystone = useKeystone()
+  // Read for the room alone, which the heading's link keeps.
+  const [searchParams] = useSearchParams()
   const [importText, setImportText] = useState('')
   /** The panel's one channel for what the reader must read: a sentence, or what an import did. */
   const [message, setMessage] = useState<
@@ -632,7 +635,7 @@ export default function RoutePanel({
           <span className="flex-1" />
           {/* A link and not a button: the briefing and the map are addresses, as the tabs are. */}
           <Link
-            to={view === 'briefing' ? `/d/${slug}/route` : `/d/${slug}/route/briefing`}
+            to={routeViewPath(slug, view === 'briefing' ? 'map' : 'briefing', searchParams.get('room'))}
             className="rounded border border-ink-700 px-2 py-1 text-[10px] text-ink-400 transition hover:border-gold-500 hover:text-gold-400"
           >
             {t(view === 'briefing' ? 'view.map' : 'view.briefing')}

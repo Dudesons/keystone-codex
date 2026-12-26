@@ -241,7 +241,8 @@ A dungeon's **Route** tab lets you:
 - unfold a pull's **briefing**: its mobs, what to interrupt there, and their traps. It stays on that
   pull when somebody else in the session edits the list, and closes if they delete it;
 - read the route's **briefing**, at `/d/<slug>/route/briefing`: *Briefing*, above the pull list, puts
-  it in the map's place, and *Map* brings the map back. It lists the pulls in route order, each with
+  it in the map's place, and *Map* brings the map back. Both keep a session's room in the address, so
+  reloading the briefing asks to join again, as reloading the map does. It lists the pulls in route order, each with
   its forces, the share of the dungeon reached with it and its health, and under each pull every mob
   it holds, bosses first and then by threat: how many units, its `prio: 1` spells with their tags
   and dispel types, and its trap sentence, open. A `low` or unrated mob has its row too: the

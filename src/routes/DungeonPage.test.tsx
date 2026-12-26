@@ -2815,6 +2815,24 @@ describe('A route’s briefing', () => {
     expect(screen.queryByText('Copy a link to this route')).toBeNull()
   })
 
+  it('keeps the room in the address on the way to the briefing and back, so a reload still offers it', async () => {
+    await openEn(at(`/d/${SLUG}/route?room=ABC123`))
+    await screen.findByRole('dialog')
+
+    fireEvent.click(screen.getByRole('link', { name: 'Briefing' }))
+    // Each link reads the room from the address it stands on: the next one shows the last one kept it.
+    expect(screen.getByRole('link', { name: 'Map' }).getAttribute('href')).toBe(`/d/${SLUG}/route?room=ABC123`)
+    expect(screen.getByRole('link', { name: 'Back to the map' }).getAttribute('href')).toBe(
+      `/d/${SLUG}/route?room=ABC123`,
+    )
+
+    // Awaited for the reason given in 'drops the drawing tool on the way'.
+    await act(async () => fireEvent.click(screen.getByRole('link', { name: 'Back to the map' })))
+    expect(screen.getByRole('link', { name: 'Briefing' }).getAttribute('href')).toBe(
+      `/d/${SLUG}/route/briefing?room=ABC123`,
+    )
+  })
+
   it('drops the drawing tool on the way', async () => {
     await openEn(at(`/d/${SLUG}/route`))
     await loaded()

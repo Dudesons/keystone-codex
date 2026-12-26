@@ -20,7 +20,8 @@ const toBriefing = (page: Page) => page.getByRole('link', { name: 'Briefing', ex
 /** The same link once on the briefing. Exact: the briefing's own "Back to the map" holds the word too. */
 const toMap = (page: Page) => page.getByRole('link', { name: 'Map', exact: true })
 const onTheBriefing = new RegExp(`#/d/${SLUG}/route/briefing$`)
-const onTheMap = new RegExp(`#/d/${SLUG}/route$`)
+/** One of the route page's two addresses, for a reader in a session: the links between them keep its room. */
+const inRoom = (path: 'route' | 'route/briefing', room: string) => new RegExp(`#/d/${SLUG}/${path}\\?room=${room}$`)
 
 /** The name MDT gave the real export: the briefing's title. */
 const NAME = String(decodeMdtString(EXPORT).table.get('text'))
@@ -175,7 +176,10 @@ test('a briefing link accepted while reading a longer route shows the route it c
   }
 })
 
-test('a guest sees the pulls the host adds, on the briefing and back on the map', async ({ page, browser }) => {
+test('a guest sees the pulls the host adds on the briefing, after a reload there, and back on the map', async ({
+  page,
+  browser,
+}) => {
   await openSession(page, SLUG, 'Host')
   const room = await roomOf(page)
 
@@ -187,9 +191,9 @@ test('a guest sees the pulls the host adds, on the briefing and back on the map'
     await expect(rows(page)).toHaveCount(PULLS)
     await expect(rows(guest)).toHaveCount(PULLS)
 
-    // The link drops `?room=` from the address, and the session goes on.
+    // The link keeps the room in the address, and the session goes on.
     await toBriefing(guest).click()
-    await expect(guest).toHaveURL(onTheBriefing)
+    await expect(guest).toHaveURL(inRoom('route/briefing', room))
     await expect(blocks(guest)).toHaveCount(PULLS)
     await expect(guest.getByText('SHARED SESSION')).toBeVisible()
 
@@ -198,9 +202,19 @@ test('a guest sees the pulls the host adds, on the briefing and back on the map'
     await expect(blocks(guest)).toHaveCount(PULLS + 1)
     await expect(blocks(guest).last()).toContainText(EMPTY)
 
-    // And it goes on back on the map, whose address carries no room either.
+    // A reload on the briefing offers the room again, as one on the map does: with no room in the
+    // address the guest would be left reading a route of their own, and nothing would say so.
+    await guest.reload()
+    const dialog = guest.getByRole('dialog')
+    await dialog.getByLabel('Your name').fill('Guest')
+    await dialog.getByRole('button', { name: `Join room ${room}` }).click()
+    await expect(guest.getByText('SHARED SESSION')).toBeVisible()
+    await expect(guest).toHaveURL(inRoom('route/briefing', room))
+    await expect(blocks(guest)).toHaveCount(PULLS + 1)
+
+    // And it goes on back on the map, whose address keeps the room too.
     await toMap(guest).click()
-    await expect(guest).toHaveURL(onTheMap)
+    await expect(guest).toHaveURL(inRoom('route', room))
     await expect(guest.locator('[data-map-viewport]')).toBeVisible()
     await expect(guest.getByText('SHARED SESSION')).toBeVisible()
 

@@ -32,6 +32,14 @@ const renderEn = (ui: ReactElement, options?: RenderOptions) =>
   renderEnBare(ui, { ...options, wrapper: MemoryRouter })
 const renderFr = (ui: ReactElement, options?: RenderOptions) =>
   renderFrBare(ui, { ...options, wrapper: MemoryRouter })
+/** The panel at an address of the page: the heading's link keeps the room that address carries. */
+const renderAt =
+  (address: string): typeof renderEn =>
+  (ui, options) =>
+    renderEnBare(ui, {
+      ...options,
+      wrapper: ({ children }) => <MemoryRouter initialEntries={[address]}>{children}</MemoryRouter>,
+    })
 
 const SLUG = 'altar-of-fangs'
 // Awaited here rather than in a beforeAll: the lookup below is read while the file is collected.
@@ -1480,6 +1488,26 @@ describe('The way to the briefing', () => {
     mount({ view: 'briefing' })
     expect(screen.getByRole('link', { name: 'Map' }).getAttribute('href')).toBe('/d/altar-of-fangs/route')
     expect(screen.queryByRole('link', { name: 'Briefing' })).toBeNull()
+  })
+
+  it('keeps the room the address carries, on the way to the briefing and back', () => {
+    mount({}, renderAt('/d/altar-of-fangs/route?room=ABC123'))
+    expect(screen.getByRole('link', { name: 'Briefing' }).getAttribute('href')).toBe(
+      '/d/altar-of-fangs/route/briefing?room=ABC123',
+    )
+    cleanup()
+    mount({ view: 'briefing' }, renderAt('/d/altar-of-fangs/route/briefing?room=ABC123'))
+    expect(screen.getByRole('link', { name: 'Map' }).getAttribute('href')).toBe('/d/altar-of-fangs/route?room=ABC123')
+  })
+
+  it('carries nothing else of the query: a route to import and a tip to focus belong to the arrival', () => {
+    mount({}, renderAt('/d/altar-of-fangs/route?room=ABC123&route=!abc&focus=1'))
+    expect(screen.getByRole('link', { name: 'Briefing' }).getAttribute('href')).toBe(
+      '/d/altar-of-fangs/route/briefing?room=ABC123',
+    )
+    cleanup()
+    mount({}, renderAt('/d/altar-of-fangs/route?route=!abc'))
+    expect(screen.getByRole('link', { name: 'Briefing' }).getAttribute('href')).toBe('/d/altar-of-fangs/route/briefing')
   })
 
   it('names both in French', () => {
