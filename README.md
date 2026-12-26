@@ -246,7 +246,9 @@ A dungeon's **Route** tab lets you:
   it holds, bosses first and then by threat: how many units, its `prio: 1` spells with their tags
   and dispel types, and its trap sentence, open. A `low` or unrated mob has its row too: the
   Overview is a shortlist, a pull is a census. Clicking a pull in the list scrolls the briefing to
-  it. The page reads the route that is open, so it follows your edits and a session's as they happen;
+  it. The page reads the route that is open, so it follows your edits and a session's as they happen.
+  There the link button reads *Copy a link to this briefing*: whoever opens that link is offered the
+  route, as with a route's link, and stays on the briefing once it is loaded;
 - hover a mob on the map to read its entry and its worth in a column beside the map, without
   leaving the tab; right-click a mob to hold that entry in place while you compare another;
 - **draw on the map**, and read back what an imported route drew;

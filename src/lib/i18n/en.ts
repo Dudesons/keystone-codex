@@ -288,6 +288,7 @@ export const en = {
   'route.codeCopied': 'Session code copied.',
   'route.linkCopied': 'Session link copied.',
   'route.copyRouteLink': 'Copy a link to this route',
+  'route.copyBriefingLink': 'Copy a link to this briefing',
   'route.routeLinkCopied': 'Link copied.',
   'route.routeLinkLong':
     'Link copied, but it is {n} characters — too long for a Discord message. To share a route this size, open a session instead.',

@@ -1725,6 +1725,41 @@ describe('Arriving with a route link', () => {
     expect(container.querySelector('.map-surface')).toBeNull()
   })
 
+  it('stays on the briefing once the offer is accepted, and shows the route it carried', async () => {
+    const { container } = await openEn(withRoute(`/d/${SLUG}/route/briefing`))
+    const accept = await screen.findByRole('button', { name: 'Load this route' })
+
+    const scrolled: Element[] = []
+    const original = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = function () {
+      scrolled.push(this as Element)
+    }
+    try {
+      fireEvent.click(accept)
+      expect(screen.getByText('PULLS · 3')).toBeDefined()
+      expect(container.querySelectorAll('[data-pull-block]')).toHaveLength(3)
+      expect(screen.getByRole('heading', { level: 2, name: 'Shared route' })).toBeDefined()
+      expect(container.querySelector('.map-surface')).toBeNull()
+      // The parameter went with the import: nothing is offered a second time.
+      expect(container.textContent).not.toContain('This link carries a route')
+    } finally {
+      Element.prototype.scrollIntoView = original
+    }
+    // The route it carried is another one than the page showed until then: it is read from its
+    // top, whichever of its pulls is current.
+    expect(scrolled.filter((element) => element.matches('[data-pull-block]'))).toEqual([])
+  })
+
+  it('brings the briefing to the front on a phone once the offer is accepted', async () => {
+    layOutAt(375)
+    await openEn(withRoute(`/d/${SLUG}/route/briefing`))
+    const group = await viewSwitch()
+    // The offer is read in the route panel, which is what a phone opens on.
+    expect(pressed(group, 'Route')).toBe('true')
+    fireEvent.click(await screen.findByRole('button', { name: 'Load this route' }))
+    expect(pressed(group, 'Briefing')).toBe('true')
+  })
+
   it('shows the briefing of the route that is open when the offer is declined', async () => {
     const { container } = await openEn(withRoute(`/d/${SLUG}/route/briefing`))
     fireEvent.click(await screen.findByRole('button', { name: 'Not now' }))
@@ -2770,6 +2805,14 @@ describe('A route’s briefing', () => {
       Element.prototype.scrollIntoView = original
     }
     expect(scrolled).toEqual([blocks(container)[0]])
+  })
+
+  it('copies a link to itself from the route panel', async () => {
+    await withThreePulls()
+    expect(screen.getByText('Copy a link to this route')).toBeDefined()
+    fireEvent.click(screen.getByRole('link', { name: 'Briefing' }))
+    expect(screen.getByText('Copy a link to this briefing')).toBeDefined()
+    expect(screen.queryByText('Copy a link to this route')).toBeNull()
   })
 
   it('drops the drawing tool on the way', async () => {

@@ -284,6 +284,7 @@ export const fr: Dictionary = {
   'route.codeCopied': 'Code de session copié.',
   'route.linkCopied': 'Lien de session copié.',
   'route.copyRouteLink': 'Copier un lien vers cette route',
+  'route.copyBriefingLink': 'Copier un lien vers ce briefing',
   'route.routeLinkCopied': 'Lien copié.',
   'route.routeLinkLong':
     'Lien copié, mais il fait {n} caractères — trop long pour un message Discord. Pour partager une route de cette taille, ouvrez plutôt une session.',

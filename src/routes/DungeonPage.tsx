@@ -119,10 +119,18 @@ function DungeonView({
    * from `?room=`. A room stays in the URL so a reload offers it again, and rejoining is
    * harmless. A route is not: outside a session, accepting the same import again would add a
    * second copy of it to the list, and in a session it would replace the shared route.
+   *
+   * The view is kept: a briefing link leads to the briefing of the route it carried. On a screen
+   * too narrow to dock the route panel, where the offer was read, the briefing comes to the front.
    */
   const routeLoaded = useCallback(() => {
+    if (view === 'briefing') {
+      navigate(`/d/${slug}/route/briefing`, { replace: true })
+      setChosen('map')
+      return
+    }
     navigate(`/d/${slug}/route`, { replace: true })
-  }, [navigate, slug])
+  }, [navigate, slug, view])
 
   const declineRoute = useCallback(() => setDeclinedRoute(routeParam), [routeParam])
 

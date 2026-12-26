@@ -64,7 +64,7 @@ const FORCES_BAR_CLASS: Record<ForcesStanding, string> = {
 
 interface Props {
   slug: string
-  /** What the page draws beside the panel: the heading's link leads to the other one. */
+  /** What the page draws beside the panel: the heading's link leads to the other one, and the link button copies this one's address. */
   view?: RouteView
   lookup: DungeonLookup
   route: Route
@@ -117,6 +117,14 @@ export function sessionLink(slug: string, room: string): string {
  */
 export function routeLink(slug: string, mdtString: string): string {
   return `${location.origin}${location.pathname}#/d/${slug}/route?route=${encodeURIComponent(mdtString)}`
+}
+
+/**
+ * A link that carries the route and leads to its briefing: `routeLink` but for its path. The route
+ * is offered for import on arrival the same way, and the reader then stays on the briefing.
+ */
+export function briefingLink(slug: string, mdtString: string): string {
+  return `${location.origin}${location.pathname}#/d/${slug}/route/briefing?route=${encodeURIComponent(mdtString)}`
 }
 
 /**
@@ -432,7 +440,7 @@ export default function RoutePanel({
 
   const handleCopyRouteLink = async () => {
     try {
-      const link = routeLink(slug, exported())
+      const link = view === 'briefing' ? briefingLink(slug, exported()) : routeLink(slug, exported())
       await navigator.clipboard.writeText(link)
       // The over-length case is reported as an error, not because copying failed — it did not —
       // but because this panel has one channel for something the reader must actually read, and
@@ -584,7 +592,7 @@ export default function RoutePanel({
             onClick={handleCopyRouteLink}
             className="flex-1 rounded border border-ink-700 px-2 py-1.5 text-xs text-ink-300 hover:border-gold-500 hover:text-gold-400"
           >
-            {t('route.copyRouteLink')}
+            {t(view === 'briefing' ? 'route.copyBriefingLink' : 'route.copyRouteLink')}
           </button>
           <button
             onClick={() => {

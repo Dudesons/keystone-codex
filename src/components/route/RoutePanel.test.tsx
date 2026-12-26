@@ -22,7 +22,7 @@ import { renderEn as renderEnBare, renderFr as renderFrBare } from '../../test/r
 import { DEFAULT_KEY_LEVEL, pullHealth } from '../../lib/health'
 import { formatHealth } from '../../lib/i18n/format'
 import { KeyLevelProvider } from '../../lib/keyLevel'
-import RoutePanel, { LINK_LIMIT, routeLink, sessionLink } from './RoutePanel'
+import RoutePanel, { LINK_LIMIT, briefingLink, routeLink, sessionLink } from './RoutePanel'
 
 afterEach(cleanup)
 
@@ -1453,6 +1453,22 @@ describe('Copying a link to the route', () => {
   })
 })
 
+describe('briefingLink', () => {
+  it('is the route’s link but for its path', () => {
+    const payload = 'a+b/c=d&e?f'
+    expect(briefingLink('altar-of-fangs', payload)).toBe(
+      routeLink('altar-of-fangs', payload).replace('/route?route=', '/route/briefing?route='),
+    )
+  })
+
+  it('round-trips a real MDT export unchanged', () => {
+    const real = encodeMdtString(routeToLua(routeWith(3)))
+    const link = briefingLink('altar-of-fangs', real)
+    expect(link).toContain('#/d/altar-of-fangs/route/briefing?route=')
+    expect(new URLSearchParams(link.split('?')[1]).get('route')).toBe(real)
+  })
+})
+
 describe('The way to the briefing', () => {
   it('links the pull list’s heading to the route’s briefing, beside Select several', () => {
     mount()
@@ -1480,6 +1496,44 @@ describe('The way to the briefing', () => {
     cleanup()
     mount({ view: 'briefing' })
     expect(screen.getAllByText('▸ Briefing')).toHaveLength(2)
+  })
+})
+
+describe('Copying a link to the briefing', () => {
+  it('names the route on the map, and the briefing on the briefing', () => {
+    mount()
+    expect(screen.getByText('Copy a link to this route')).toBeDefined()
+    expect(screen.queryByText('Copy a link to this briefing')).toBeNull()
+    cleanup()
+    mount({ view: 'briefing' })
+    expect(screen.getByText('Copy a link to this briefing')).toBeDefined()
+    expect(screen.queryByText('Copy a link to this route')).toBeNull()
+  })
+
+  it('copies the briefing’s address, carrying the route under the uid the document gives it', async () => {
+    const written = clipboard()
+    mount({ view: 'briefing', route: routeWith(3) })
+    fireEvent.click(screen.getByText('Copy a link to this briefing'))
+    await screen.findByText('Link copied.')
+    expect(written).toHaveLength(1)
+    expect(written[0]).toContain('#/d/altar-of-fangs/route/briefing?route=')
+    const payload = new URLSearchParams(written[0].split('?')[1]).get('route')!
+    expect(uidOf(payload)).toBe(GIVEN_UID)
+    expect(luaToRoute(decodeMdtString(payload).table).pulls).toHaveLength(3)
+  })
+
+  it('still copies an over-long link, and says how long it is', async () => {
+    const written = clipboard()
+    mount({ view: 'briefing', route: drawnRoute(30) })
+    fireEvent.click(screen.getByText('Copy a link to this briefing'))
+    expect(written[0].length).toBeGreaterThan(LINK_LIMIT)
+    expect(await screen.findByText(/too long for a Discord message/)).toBeDefined()
+    expect(screen.getByText(new RegExp(String(written[0].length)))).toBeDefined()
+  })
+
+  it('names the briefing in French', () => {
+    mount({ view: 'briefing' }, renderFr)
+    expect(screen.getByText('Copier un lien vers ce briefing')).toBeDefined()
   })
 })
 
