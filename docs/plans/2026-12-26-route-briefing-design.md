@@ -88,9 +88,10 @@ forces, the cumulative percentage and its health, the three numbers the panel's 
   `prio: 1` spell; here such a mob has a row with its count, name and threat, and no chip. The
   Overview is a shortlist, a pull is a census.
 - **Order inside a pull:** bosses first, then by threat, then by name in the reader's language, the
-  Overview's order.
-- **An empty pull** shows its heading and the panel's "empty" word. **A route with no pull** shows
-  one sentence and the link to the map.
+  Overview's order, then by MDT's index.
+- **An empty pull** shows its heading and the panel's "empty" word. **A route whose pulls hold no
+  mob** shows one sentence and the link to the map. A route always has a pull: the document gives
+  an empty one to a route that holds none (`src/lib/mdt/useRouteDoc.ts:450`).
 
 The page reads the route that is open, so it follows the reader's edits and a session's as they
 happen.
@@ -100,9 +101,15 @@ happen.
 - The pull list's heading in the route panel gains a link, `Briefing`, beside *Select several*. On
   the briefing it reads `Map`. Both are links: a view is an address.
 - Clicking a pull's row in the panel scrolls the briefing to that pull's block. The row's click
-  already makes it the current pull; the briefing scrolls to the current pull when it changes.
+  already makes it the current pull; the briefing scrolls when another pull becomes current. It
+  follows the pull and not its index: arriving on the page scrolls nothing, and neither does a
+  peer's edit that moves the current pull down the list.
 - Below the docking width, the switch bar offers `Briefing` and `Route`, where the map view offers
-  the tools, the map and the route.
+  the tools, the map and the route. Following the panel's link, or accepting the import a briefing
+  link offers, brings the briefing to the front: the panel that holds the link would otherwise
+  stay over the page the reader asked for.
+- The drawing tool is dropped on the briefing, as it is on the codex tab. With it goes the selected
+  object, which Delete would otherwise remove from a map nobody is looking at.
 
 ### The link
 
@@ -127,7 +134,7 @@ carries: nothing of the cards enters it.
 `src/lib/routeBriefing.ts`, pure, no React.
 
 ```ts
-/** Distinct mobs of a pull with their unit count, in the order their clones appear. */
+/** Distinct mobs of a pull with their unit count, heaviest in forces first, as the panel lists them. */
 pullMobs(pull: Pull, lookup: DungeonLookup): { enemy: Enemy; n: number }[]
 
 interface BriefingMob extends HighlightMob { n: number; mdtIdx: number }
@@ -174,8 +181,10 @@ in a pull that holds both. Rank comes from `getIndicators`, never from `enemy.is
 
 - **Unit (`routeBriefing.test.ts`).** On a real export and the real dungeon data: pulls in route
   order; unit counts; a `low` mob and an unrated one both present; the order inside a pull; a mob
-  with no card; a clone the data does not know; an empty pull; French names and their order.
-- **Unit (`highlights.test.ts`, `docking.test.ts`).** `getHighlights` gives what it gave;
+  with no card; a clone the data does not know; an empty pull; French names and their order. Every
+  committed mob has a card, so the mob with none is an enemy of the real type added to a copy of
+  the real dungeon, as `MobCard.test.tsx` does.
+- **Unit (`highlights.test.ts`, `docking.test.tsx`).** `getHighlights` gives what it gave;
   the briefing view has no tools view to offer or bring forward.
 - **Component.**
   - `MobTable.test.tsx`: the count, the `BOSS` mark, traps open; with none of them passed, the
