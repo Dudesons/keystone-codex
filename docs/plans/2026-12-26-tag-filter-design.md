@@ -59,7 +59,8 @@ cards further down, and under the route's name on the briefing.
   button to undo it.
 - `ignore` has no button. A spell tagged `ignore` is nobody's to handle, so it dims as soon as
   anything is picked. `todo` never reaches a chip.
-- A page with no chip and no pick draws no row of buttons.
+- A page with no chip and no pick draws no row of buttons. Nor does a route that holds no mob,
+  whatever is picked: there is nothing there to put forward.
 - A dimmed chip keeps its place, its link to the codex and its text. It is drawn at reduced opacity.
 
 The pick is the reader's. The browser keeps it, so it holds on the next page, the next dungeon and
@@ -130,8 +131,9 @@ their own pick, not the sender's. A route, a session and an MDT string carry not
   after a click, with real cards.
 - **Page:** `HighlightsPage` and `RouteBriefing` each show the row, dim on a pick, and read as before
   with none.
-- **End to end:** a tag picked on a dungeon's Overview is still picked on a route's briefing after a
-  reload, and the route link copied there is the same string with and without a pick.
+- **End to end:** a tag picked on a dungeon's Overview dims the other chips at their real opacity,
+  outlasts a reload and is still picked on a route's briefing; the address and the link a briefing
+  copies are the same with and without a pick.
 
 ## Documentation
 
