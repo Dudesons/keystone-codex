@@ -93,6 +93,7 @@ export const en = {
   // The bar that brings a view to the front on a screen too narrow to dock the side panels.
   'view.label': 'Show',
   'view.map': 'Map',
+  'view.briefing': 'Briefing',
   'view.tools': 'Mob & tools',
 
   // Highlights page

@@ -94,6 +94,7 @@ export const fr: Dictionary = {
   'tab.route': 'Route',
   'view.label': 'Afficher',
   'view.map': 'Carte',
+  'view.briefing': 'Briefing',
   'view.tools': 'Fiche & outils',
 
   // Highlights page

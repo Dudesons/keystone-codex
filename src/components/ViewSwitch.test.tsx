@@ -24,6 +24,21 @@ describe('ViewSwitch', () => {
     expect(labels(screen.getByRole('group', { name: 'Show' }))).toEqual(['Map', 'Codex'])
   })
 
+  it('names the middle view after the briefing on a route’s briefing', () => {
+    renderEn(<ViewSwitch mode="route" view="briefing" views={['map', 'panel']} front="map" onChoose={() => {}} />)
+    expect(labels(screen.getByRole('group', { name: 'Show' }))).toEqual(['Briefing', 'Route'])
+    expect(pressed('Briefing')).toBe('true')
+  })
+
+  it('reports the briefing pressed as the middle view', () => {
+    const chosen: View[] = []
+    renderEn(
+      <ViewSwitch mode="route" view="briefing" views={['map', 'panel']} front="panel" onChoose={(v) => chosen.push(v)} />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Briefing' }))
+    expect(chosen).toEqual(['map'])
+  })
+
   it('marks what is in front as pressed, and nothing else', () => {
     renderEn(<ViewSwitch mode="codex" views={['map', 'panel']} front="map" onChoose={() => {}} />)
     expect(pressed('Map')).toBe('true')
@@ -48,5 +63,10 @@ describe('ViewSwitch', () => {
   it('speaks French', () => {
     renderFr(<ViewSwitch mode="route" views={['tools', 'map', 'panel']} front="map" onChoose={() => {}} />)
     expect(labels(screen.getByRole('group', { name: 'Afficher' }))).toEqual(['Fiche & outils', 'Carte', 'Route'])
+  })
+
+  it('names the briefing in French', () => {
+    renderFr(<ViewSwitch mode="route" view="briefing" views={['map', 'panel']} front="map" onChoose={() => {}} />)
+    expect(labels(screen.getByRole('group', { name: 'Afficher' }))).toEqual(['Briefing', 'Route'])
   })
 })

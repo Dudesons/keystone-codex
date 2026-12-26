@@ -59,6 +59,15 @@ describe('switchViews', () => {
   it('offers nothing on the route page once both dock', () => {
     expect(switchViews('route', BOTH)).toEqual([])
   })
+
+  it('offers the briefing and the route panel, and no left column, on a route’s briefing', () => {
+    expect(switchViews('route', NONE, 'briefing')).toEqual(['map', 'panel'])
+  })
+
+  it('offers nothing on a route’s briefing once the route panel docks', () => {
+    expect(switchViews('route', PANEL, 'briefing')).toEqual([])
+    expect(switchViews('route', BOTH, 'briefing')).toEqual([])
+  })
 })
 
 describe('inFront', () => {
@@ -78,5 +87,15 @@ describe('inFront', () => {
 
   it('shows the map when the map is chosen', () => {
     expect(inFront('map', 'route', NONE)).toBe('map')
+  })
+
+  it('shows the briefing when a route’s briefing is asked for a left column it does not have', () => {
+    expect(inFront('tools', 'route', NONE, 'briefing')).toBe('map')
+    expect(inFront('tools', 'route', PANEL, 'briefing')).toBe('map')
+  })
+
+  it('still shows the route panel folded over a route’s briefing', () => {
+    expect(inFront('panel', 'route', NONE, 'briefing')).toBe('panel')
+    expect(inFront('panel', 'route', PANEL, 'briefing')).toBe('map')
   })
 })

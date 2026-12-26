@@ -6,10 +6,14 @@ import { useMinWidth } from './media'
 /** The page a dungeon is shown on: its codex, or its route editor. */
 export type PageMode = 'codex' | 'route'
 
+/** What the route page draws between its panels: the map, or the briefing of the route that is open. */
+export type RouteView = 'map' | 'briefing'
+
 /**
  * What a reader can bring to the front below a docking width: the route page's left column
  * (`tools` — the drawing tools, then the mob card or the object editor), the map, or the right
- * panel (`panel` — the codex or the route panel).
+ * panel (`panel` — the codex or the route panel). The route's briefing takes the map's place, and
+ * its name here.
  */
 export type View = 'tools' | 'map' | 'panel'
 
@@ -31,12 +35,18 @@ export function useDocked(): Docked {
 }
 
 /**
+ * Whether the page has a left column: the route page alone, and only around its map. A briefing
+ * is read, and there is nothing on it to draw on.
+ */
+const hasTools = (mode: PageMode, view: RouteView): boolean => mode === 'route' && view === 'map'
+
+/**
  * The views the switch offers, in the order they sit on screen: the map, and each panel this page
  * has that is not docked. Empty once every panel docks, since there is nothing to switch between.
  */
-export function switchViews(mode: PageMode, docked: Docked): View[] {
+export function switchViews(mode: PageMode, docked: Docked, view: RouteView = 'map'): View[] {
   const views: View[] = []
-  if (mode === 'route' && !docked.tools) views.push('tools')
+  if (hasTools(mode, view) && !docked.tools) views.push('tools')
   views.push('map')
   if (!docked.panel) views.push('panel')
   return views.length > 1 ? views : []
@@ -44,10 +54,11 @@ export function switchViews(mode: PageMode, docked: Docked): View[] {
 
 /**
  * What is in front, given what the reader chose. A docked panel sits beside the map rather than
- * over it, and the codex page has no left column, so choosing either leaves the map in front.
+ * over it, and neither the codex page nor a route's briefing has a left column, so choosing either
+ * leaves the map in front.
  */
-export function inFront(chosen: View, mode: PageMode, docked: Docked): View {
+export function inFront(chosen: View, mode: PageMode, docked: Docked, view: RouteView = 'map'): View {
   if (chosen === 'map') return 'map'
-  if (chosen === 'tools' && mode !== 'route') return 'map'
+  if (chosen === 'tools' && !hasTools(mode, view)) return 'map'
   return docked[chosen] ? 'map' : chosen
 }
