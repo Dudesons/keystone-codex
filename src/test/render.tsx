@@ -7,11 +7,15 @@
  * Every component that displays text reads the locale from `LocaleProvider`, so a bare
  * `render()` throws. Going through here also forces each test to state which language it is
  * asserting, instead of depending on what the environment happens to detect.
+ *
+ * The reader's pick of tags is provided here too, as `main.tsx` provides it: a test sets a pick by
+ * writing `keystone-tags` to `localStorage` before it renders, and clears the storage after.
  */
 
 import type { ReactElement, ReactNode } from 'react'
 import { act, render, type RenderOptions } from '@testing-library/react'
 import { LocaleProvider } from '../lib/i18n/context'
+import { TagPickProvider } from '../lib/tagPick'
 import type { Locale } from '../lib/i18n/locales'
 
 /**
@@ -24,7 +28,7 @@ export function renderIn(locale: Locale, ui: ReactElement, options?: RenderOptio
     ...options,
     wrapper: ({ children }: { children: ReactNode }) => (
       <LocaleProvider initialLocale={locale}>
-        {Inner ? <Inner>{children}</Inner> : children}
+        <TagPickProvider>{Inner ? <Inner>{children}</Inner> : children}</TagPickProvider>
       </LocaleProvider>
     ),
   })

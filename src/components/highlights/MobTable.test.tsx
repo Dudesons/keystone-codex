@@ -4,7 +4,7 @@
 // @vitest-environment jsdom
 import fs from 'node:fs'
 import path from 'node:path'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import MobTable from './MobTable'
@@ -228,5 +228,48 @@ describe('MobTable, given the mobs of a pull', () => {
     expect(container.querySelectorAll(`[data-mob="${first.id}"]`)).toHaveLength(2)
     expect(complaints).not.toHaveBeenCalled()
     complaints.mockRestore()
+  })
+})
+
+describe('A reader’s pick of tags', () => {
+  beforeEach(() => localStorage.clear())
+  afterEach(() => localStorage.clear())
+
+  /** The chip that holds a spell's name, in a mob's row. */
+  const chipOf = (row: Element, name: string) =>
+    within(row as HTMLElement).getByRole('link', { name }).closest('[data-chip]')!
+
+  it('dims no chip while nothing is picked', () => {
+    const { container } = mount()
+    expect(container.querySelectorAll('[data-chip]').length).toBeGreaterThan(0)
+    expect(container.querySelector('[data-dimmed]')).toBeNull()
+  })
+
+  it('leaves the chips of a picked tag lit, and dims the others in place', () => {
+    localStorage.setItem('keystone-tags', 'tank')
+    const { container } = mount()
+    // Twinfang Harrower: Duostrike is `tag: tank`, Paralyzing Shots `tag: dispel`.
+    const twinfang = container.querySelector('[data-mob="261554"]')!
+    expect(chipOf(twinfang, 'Duostrike').hasAttribute('data-dimmed')).toBe(false)
+    expect(chipOf(twinfang, 'Paralyzing Shots').hasAttribute('data-dimmed')).toBe(true)
+    // Dimmed, not removed: the table keeps every row and every chip.
+    expect(container.querySelectorAll('[data-mob]')).toHaveLength(mobs.length)
+  })
+
+  it('follows the pick to another tag', () => {
+    localStorage.setItem('keystone-tags', 'dispel')
+    const { container } = mount()
+    const twinfang = container.querySelector('[data-mob="261554"]')!
+    expect(chipOf(twinfang, 'Duostrike').hasAttribute('data-dimmed')).toBe(true)
+    expect(chipOf(twinfang, 'Paralyzing Shots').hasAttribute('data-dimmed')).toBe(false)
+  })
+
+  it('keeps a dimmed chip a link into the codex', () => {
+    localStorage.setItem('keystone-tags', 'tank')
+    const { container } = mount()
+    const twinfang = container.querySelector('[data-mob="261554"]')!
+    const shots = chipOf(twinfang, 'Paralyzing Shots')
+    expect(shots.hasAttribute('data-dimmed')).toBe(true)
+    expect(shots.querySelector(`a[href="/d/${SLUG}/codex/mob/261554#spell-1294567"]`)).not.toBeNull()
   })
 })

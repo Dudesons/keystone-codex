@@ -6,7 +6,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { useState } from 'react'
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { loadDungeon } from '../../lib/codex'
 import { getLookup } from '../../lib/data'
@@ -312,5 +312,57 @@ describe('In French', () => {
   it('says a route holds no mob', () => {
     renderFr(briefingOf(emptyRoute(SLUG, lookup.dungeon.mdtIndex)), { wrapper: MemoryRouter })
     expect(screen.getByText(/Cette route ne contient encore aucun mob/)).toBeDefined()
+  })
+})
+
+describe('A reader’s pick of tags', () => {
+  beforeEach(() => localStorage.clear())
+  afterEach(() => localStorage.clear())
+
+  /** Twinfang Harrower's row in pull 1 of the export: Duostrike is `tag: tank`, Paralyzing Shots `tag: dispel`. */
+  const twinfang = (container: HTMLElement) => blocks(container)[0].querySelector<HTMLElement>('[data-mob="261554"]')!
+  const chipOf = (row: HTMLElement, name: string) => within(row).getByRole('link', { name }).closest('[data-chip]')!
+
+  it('offers the tags of the route under its name, and dims nothing until one is picked', () => {
+    const { container } = mount()
+    const group = screen.getByRole('group', { name: 'Put forward' })
+    expect(within(group).getByRole('button', { name: 'TANK' }).getAttribute('aria-pressed')).toBe('false')
+    expect(container.querySelector('[data-dimmed]')).toBeNull()
+    // Under the title, above the first pull.
+    const title = screen.getByRole('heading', { level: 2, name: 'weekly route' })
+    expect(title.compareDocumentPosition(group) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(group.compareDocumentPosition(blocks(container)[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('dims the chips outside a picked tag, and keeps every pull and every mob', () => {
+    const { container } = mount()
+    const rows = container.querySelectorAll('[data-mob]').length
+
+    fireEvent.click(within(screen.getByRole('group', { name: 'Put forward' })).getByRole('button', { name: 'TANK' }))
+
+    expect(chipOf(twinfang(container), 'Duostrike').hasAttribute('data-dimmed')).toBe(false)
+    expect(chipOf(twinfang(container), 'Paralyzing Shots').hasAttribute('data-dimmed')).toBe(true)
+    expect(blocks(container)).toHaveLength(route.pulls.length)
+    expect(container.querySelectorAll('[data-mob]')).toHaveLength(rows)
+  })
+
+  it('opens on the pick the Overview made', () => {
+    localStorage.setItem('keystone-tags', 'dispel')
+    const { container } = mount()
+    const group = screen.getByRole('group', { name: 'Put forward' })
+    expect(within(group).getByRole('button', { name: 'DISPEL' }).getAttribute('aria-pressed')).toBe('true')
+    expect(chipOf(twinfang(container), 'Duostrike').hasAttribute('data-dimmed')).toBe(true)
+    expect(chipOf(twinfang(container), 'Paralyzing Shots').hasAttribute('data-dimmed')).toBe(false)
+  })
+
+  it('draws no button on a route that holds no mob, whatever was picked', () => {
+    localStorage.setItem('keystone-tags', 'tank')
+    mount(emptyRoute(SLUG, lookup.dungeon.mdtIndex, 'Fresh route'))
+    expect(screen.queryByRole('group')).toBeNull()
+  })
+
+  it('names the row in French', () => {
+    renderFr(briefingOf(route), { wrapper: MemoryRouter })
+    expect(screen.getByRole('group', { name: 'Mettre en avant' })).toBeDefined()
   })
 })

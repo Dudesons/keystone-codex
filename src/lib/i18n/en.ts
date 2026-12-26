@@ -155,6 +155,7 @@ export const en = {
   'tag.soak': 'SOAK',
   'tag.ignore': 'IGNORE',
   'tag.todo': '—',
+  'tagFilter.label': 'Put forward',
 
   // Map HUD and legend
   'map.legend': 'Legend',

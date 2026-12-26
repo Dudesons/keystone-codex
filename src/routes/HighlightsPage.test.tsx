@@ -2,7 +2,7 @@
 // ABOUTME: Checks the page exists, names the dungeon, and offers the way to the codex and route.
 
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { Suspense, useLayoutEffect, type ReactNode } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
@@ -177,5 +177,81 @@ describe('Damage', () => {
     await loadDungeon('iron-docks', 'en')
     await openEn(at('/d/iron-docks'))
     expect(screen.queryByText(/^Damage at/)).toBeNull()
+  })
+})
+
+describe('A reader’s pick of tags', () => {
+  beforeEach(() => localStorage.clear())
+  afterEach(() => localStorage.clear())
+
+  const chipOf = (scope: Element, name: string) =>
+    within(scope as HTMLElement).getByRole('link', { name }).closest('[data-chip]')!
+
+  it('offers the tags of the page above the mob table, and dims nothing until one is picked', async () => {
+    const { container } = await openEn(at(`/d/${SLUG}`))
+    const group = await screen.findByRole('group', { name: 'Put forward' })
+    expect(within(group).getByRole('button', { name: 'TANK' }).getAttribute('aria-pressed')).toBe('false')
+    // Zul'jan's Ritual of the Fang, on a boss card: no mob of the table carries `soak`.
+    expect(within(group).getByRole('button', { name: 'SOAK' })).toBeDefined()
+    // No `prio: 1` spell is a frontal, and an ignored spell is nobody's to pick.
+    expect(within(group).queryByRole('button', { name: 'FRONTAL' })).toBeNull()
+    expect(within(group).queryByRole('button', { name: 'IGNORE' })).toBeNull()
+    expect(container.querySelector('[data-dimmed]')).toBeNull()
+    // Above the table it governs.
+    const table = container.querySelector('[data-mob]')!
+    expect(group.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('dims the chips outside a picked tag, in the mob table and on the boss cards, and removes nothing', async () => {
+    const { container } = await openEn(at(`/d/${SLUG}`))
+    const group = await screen.findByRole('group', { name: 'Put forward' })
+    const rows = container.querySelectorAll('[data-mob]').length
+    const bosses = container.querySelectorAll('[data-boss]').length
+
+    fireEvent.click(within(group).getByRole('button', { name: 'TANK' }))
+
+    // Twinfang Harrower: Duostrike is `tag: tank`, Paralyzing Shots `tag: dispel`.
+    const twinfang = container.querySelector('[data-mob="261554"]')!
+    expect(chipOf(twinfang, 'Duostrike').hasAttribute('data-dimmed')).toBe(false)
+    expect(chipOf(twinfang, 'Paralyzing Shots').hasAttribute('data-dimmed')).toBe(true)
+    // Rav'i: Hydrastrike is `tag: tank`, Ssscavenging `tag: dodge`.
+    const ravi = container.querySelector('[data-boss="259445"]')!
+    expect(chipOf(ravi, 'Hydrastrike').hasAttribute('data-dimmed')).toBe(false)
+    expect(chipOf(ravi, 'Ssscavenging').hasAttribute('data-dimmed')).toBe(true)
+
+    expect(container.querySelectorAll('[data-mob]')).toHaveLength(rows)
+    expect(container.querySelectorAll('[data-boss]')).toHaveLength(bosses)
+
+    // Taken back, the page reads as it did.
+    fireEvent.click(within(group).getByRole('button', { name: 'TANK' }))
+    expect(container.querySelector('[data-dimmed]')).toBeNull()
+  })
+
+  it('opens on the pick an earlier page made', async () => {
+    localStorage.setItem('keystone-tags', 'dispel')
+    const { container } = await openEn(at(`/d/${SLUG}`))
+    const group = await screen.findByRole('group', { name: 'Put forward' })
+    expect(within(group).getByRole('button', { name: 'DISPEL' }).getAttribute('aria-pressed')).toBe('true')
+    const twinfang = container.querySelector('[data-mob="261554"]')!
+    expect(chipOf(twinfang, 'Duostrike').hasAttribute('data-dimmed')).toBe(true)
+    expect(chipOf(twinfang, 'Paralyzing Shots').hasAttribute('data-dimmed')).toBe(false)
+  })
+
+  it('names the row in French', async () => {
+    await openFr(at(`/d/${SLUG}`))
+    expect(await screen.findByRole('group', { name: 'Mettre en avant' }, FIRST_LOAD)).toBeDefined()
+  })
+
+  it('draws no button on a dungeon that shows no spell, whatever an earlier page picked', async () => {
+    // Thraegar's Stand, of the season in preview: no card of it holds a `prio: 1` spell yet.
+    const bare = 'thraegars-stand'
+    await loadDungeon(bare, 'en')
+    expect([...getHighlights(bare).mobs, ...getHighlights(bare).bosses].flatMap((mob) => mob.spells)).toEqual([])
+    localStorage.setItem('keystone-tags', 'tank')
+
+    await openEn(at(`/d/${bare}`))
+    expect(await screen.findByRole('heading', { name: dungeonName(bare, 'en') })).toBeDefined()
+    // By name: the header's language switch is a group too.
+    expect(screen.queryByRole('group', { name: 'Put forward' })).toBeNull()
   })
 })

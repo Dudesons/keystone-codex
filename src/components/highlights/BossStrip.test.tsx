@@ -2,8 +2,8 @@
 // ABOUTME: Order is unit-tested on the derivation; this file checks rendering, including dispel.
 
 // @vitest-environment jsdom
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { cleanup } from '@testing-library/react'
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { cleanup, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import BossStrip from './BossStrip'
 import { loadDungeon } from '../../lib/codex'
@@ -81,5 +81,26 @@ describe('BossStrip', () => {
     const kula = container.querySelector('[data-boss="269811"]')!
     expect(kula.textContent).toContain('DISPEL')
     expect(kula.textContent).toContain('bleed')
+  })
+})
+
+describe('A reader’s pick of tags', () => {
+  beforeEach(() => localStorage.clear())
+  afterEach(() => localStorage.clear())
+
+  it('dims the spells of a boss card outside the pick, and leaves the picked ones lit', () => {
+    localStorage.setItem('keystone-tags', 'tank')
+    const { container } = mount(SLUG)
+    // Rav'i: Hydrastrike is `tag: tank`, Ssscavenging `tag: dodge`.
+    const ravi = container.querySelector<HTMLElement>('[data-boss="259445"]')!
+    const chipOf = (name: string) => within(ravi).getByRole('link', { name }).closest('[data-chip]')!
+    expect(chipOf('Hydrastrike').hasAttribute('data-dimmed')).toBe(false)
+    expect(chipOf('Ssscavenging').hasAttribute('data-dimmed')).toBe(true)
+  })
+
+  it('dims no spell of a boss card while nothing is picked', () => {
+    const { container } = mount(SLUG)
+    expect(container.querySelectorAll('[data-chip]').length).toBeGreaterThan(0)
+    expect(container.querySelector('[data-dimmed]')).toBeNull()
   })
 })

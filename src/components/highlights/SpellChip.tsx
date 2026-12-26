@@ -4,6 +4,8 @@
 import { Link } from 'react-router-dom'
 import type { HighlightSpell } from '../../lib/highlights'
 import { iconUrl } from '../../lib/data'
+import { isDimmed } from '../../lib/tagFilter'
+import { useTagPick } from '../../lib/tagPick'
 import { DispelBadges, TagBadge } from '../codex/Badges'
 
 /**
@@ -13,6 +15,9 @@ import { DispelBadges, TagBadge } from '../codex/Badges'
  * cast time, the description and the written note the chip has no room for, and it is the one
  * place that links out. The `#spell-<id>` hash is what makes this link worth having next to
  * the mob's own — it lands on the row, not at the top of a card holding eight spells.
+ *
+ * A chip the reader's pick of tags leaves aside is dimmed where it stands, never removed: its
+ * row keeps its shape, and the name is still a link.
  */
 export default function SpellChip({
   slug,
@@ -25,6 +30,8 @@ export default function SpellChip({
   spell: HighlightSpell
   variant: 'row' | 'card'
 }) {
+  const { pick } = useTagPick()
+  const dimmed = isDimmed(spell, pick)
   const icon = spell.icon ? (
     <img
       src={iconUrl(spell.icon)}
@@ -70,11 +77,25 @@ export default function SpellChip({
 
   if (variant === 'row') {
     return (
-      <span className="flex items-center gap-1.5 rounded border border-ink-700 bg-ink-900 py-0.5 pl-0.5 pr-1.5">
+      <span
+        data-chip
+        data-dimmed={dimmed || undefined}
+        className={`flex items-center gap-1.5 rounded border border-ink-700 bg-ink-900 py-0.5 pl-0.5 pr-1.5 ${
+          dimmed ? 'opacity-40' : ''
+        }`}
+      >
         {content}
       </span>
     )
   }
 
-  return <li className="flex flex-wrap items-center gap-1.5">{content}</li>
+  return (
+    <li
+      data-chip
+      data-dimmed={dimmed || undefined}
+      className={`flex flex-wrap items-center gap-1.5 ${dimmed ? 'opacity-40' : ''}`}
+    >
+      {content}
+    </li>
+  )
 }
