@@ -156,6 +156,7 @@ export const fr: Dictionary = {
   'tag.soak': 'SOAK',
   'tag.ignore': 'IGNORER',
   'tag.todo': '—',
+  'tagFilter.label': 'Mettre en avant',
 
   // Map HUD and legend
   'map.legend': 'Légende',
