@@ -13,6 +13,7 @@ import { followPull } from '../../lib/pullSelection'
 import { routeViewPath } from '../../lib/routeAddress'
 import { routeBriefing } from '../../lib/routeBriefing'
 import MobTable from '../highlights/MobTable'
+import TagFilter from '../highlights/TagFilter'
 
 export default function RouteBriefing({
   slug,
@@ -34,6 +35,7 @@ export default function RouteBriefing({
   const stats = routeStats(route, lookup)
   const hasMobs = pulls.some((pull) => pull.mobs.length > 0)
   const givesDamage = pulls.some((pull) => pull.mobs.some((mob) => quotesDamage(mob.trapHtml)))
+  const chips = useMemo(() => pulls.flatMap((pull) => pull.mobs.flatMap((mob) => mob.spells)), [pulls])
 
   // Which pull is current, and not where it sits: a peer who adds a pull above it moves it down the
   // route without the reader having chosen another, and the page must not jump under their eyes.
@@ -72,6 +74,9 @@ export default function RouteBriefing({
         </div>
 
         {!hasMobs && <p className="text-sm text-ink-400">{t('briefing.noPulls')}</p>}
+
+        {/* With no mob there is no chip to put forward: a pick made elsewhere draws no button here. */}
+        {hasMobs && <TagFilter spells={chips} className="mb-3" />}
 
         {hasMobs && givesDamage && (
           <p className="mb-3 text-[11px] text-ink-400">{t('mob.damageLevel', { n: keystone.level })}</p>
