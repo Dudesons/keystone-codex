@@ -58,9 +58,11 @@ cards further down, and under the route's name on the briefing.
   a tag picked on one dungeon and absent from the next would otherwise dim a whole page with no
   button to undo it.
 - `ignore` has no button. A spell tagged `ignore` is nobody's to handle, so it dims as soon as
-  anything is picked. `todo` never reaches a chip.
-- A page with no chip and no pick draws no row of buttons. Nor does a route that holds no mob,
-  whatever is picked: there is nothing there to put forward.
+  anything is picked — unless MDT gives it a dispel type and `dispel` is picked, by the rule of
+  *What a chip counts as*. `todo` never reaches a chip.
+- A page with no chip draws no row of buttons, whatever is picked: nothing there dims, so nothing
+  there needs taking back, and a pressed button would stand alone above an empty page. A route that
+  holds no mob is such a page.
 - A dimmed chip keeps its place, its link to the codex and its text. It is drawn at reduced opacity.
 
 The pick is the reader's. The browser keeps it, so it holds on the next page, the next dungeon and

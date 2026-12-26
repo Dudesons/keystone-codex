@@ -241,4 +241,17 @@ describe('A reader’s pick of tags', () => {
     await openFr(at(`/d/${SLUG}`))
     expect(await screen.findByRole('group', { name: 'Mettre en avant' }, FIRST_LOAD)).toBeDefined()
   })
+
+  it('draws no button on a dungeon that shows no spell, whatever an earlier page picked', async () => {
+    // Thraegar's Stand, of the season in preview: no card of it holds a `prio: 1` spell yet.
+    const bare = 'thraegars-stand'
+    await loadDungeon(bare, 'en')
+    expect([...getHighlights(bare).mobs, ...getHighlights(bare).bosses].flatMap((mob) => mob.spells)).toEqual([])
+    localStorage.setItem('keystone-tags', 'tank')
+
+    await openEn(at(`/d/${bare}`))
+    expect(await screen.findByRole('heading', { name: dungeonName(bare, 'en') })).toBeDefined()
+    // By name: the header's language switch is a group too.
+    expect(screen.queryByRole('group', { name: 'Put forward' })).toBeNull()
+  })
 })

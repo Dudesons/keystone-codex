@@ -42,8 +42,12 @@ export const isDimmed = (spell: Chip, pick: TagPick): boolean =>
  *
  * The second half is what lets a reader take a pick back: a tag picked on one dungeon and absent
  * from the next dims that whole page, and with no button for it nothing there would undo it.
+ *
+ * A page with no chip draws none, whatever is picked: nothing there dims, so nothing there needs
+ * taking back, and a pressed button would stand alone above an empty page.
  */
 export function tagsToOffer(spells: Chip[], pick: TagPick): PickableTag[] {
+  if (!spells.length) return []
   const onPage = new Set(spells.flatMap(countsAs))
   return PICKABLE.filter((tag) => onPage.has(tag) || pick.has(tag))
 }

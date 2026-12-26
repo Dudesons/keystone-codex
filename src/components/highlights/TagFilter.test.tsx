@@ -71,6 +71,13 @@ describe('TagFilter', () => {
     expect(screen.queryByRole('group')).toBeNull()
   })
 
+  it('draws nothing on a page with no chip, whatever an earlier page picked', () => {
+    localStorage.setItem('keystone-tags', 'tank')
+    const { container } = renderEn(<TagFilter spells={[]} />)
+    expect(container.textContent).toBe('')
+    expect(screen.queryByRole('group')).toBeNull()
+  })
+
   it('names itself and its tags in French', () => {
     renderFr(<TagFilter spells={PAGE} />)
     const fr = screen.getByRole('group', { name: 'Mettre en avant' })

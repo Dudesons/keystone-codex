@@ -75,8 +75,8 @@ export default function RouteBriefing({
 
         {!hasMobs && <p className="text-sm text-ink-400">{t('briefing.noPulls')}</p>}
 
-        {/* With no mob there is no chip to put forward: a pick made elsewhere draws no button here. */}
-        {hasMobs && <TagFilter spells={chips} className="mb-3" />}
+        {/* A route with no mob has no chip, and so no button: a pick made elsewhere draws nothing here. */}
+        <TagFilter spells={chips} className="mb-3" />
 
         {hasMobs && givesDamage && (
           <p className="mb-3 text-[11px] text-ink-400">{t('mob.damageLevel', { n: keystone.level })}</p>

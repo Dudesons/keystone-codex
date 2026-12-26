@@ -81,6 +81,15 @@ describe('tagsToOffer', () => {
     expect(tagsToOffer([], pickOf())).toEqual([])
     expect(tagsToOffer([chip(['ignore'])], pickOf())).toEqual([])
   })
+
+  it('offers nothing for a page with no chip, whatever is picked', () => {
+    // Nothing there dims, so nothing there needs taking back: a button would stand alone above an empty page.
+    expect(tagsToOffer([], pickOf('tank', 'soak'))).toEqual([])
+  })
+
+  it('still offers a picked tag on a page whose only chips count as nothing, where the pick dims them', () => {
+    expect(tagsToOffer([chip(['ignore'])], pickOf('tank'))).toEqual(['tank'])
+  })
 })
 
 describe('the pick in storage', () => {
