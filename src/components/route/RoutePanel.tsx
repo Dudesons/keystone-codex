@@ -108,15 +108,23 @@ export function sessionLink(slug: string, room: string): string {
 }
 
 /**
+ * A link that carries the route to one of the dungeon's pages: `path` is what follows the slug.
+ *
+ * The payload is encoded in this one place, so no caller can forget — an MDT string is base64-ish,
+ * and `+`, `/` and `=` all mean something else inside a query.
+ */
+function linkCarryingRoute(slug: string, path: 'route' | 'route/briefing', mdtString: string): string {
+  return `${location.origin}${location.pathname}#/d/${slug}/${path}?route=${encodeURIComponent(mdtString)}`
+}
+
+/**
  * A link that carries the route itself.
  *
  * Built from `location` for the same reason `sessionLink` is: that is what puts the deployed
- * sub-path in front of the hash, without anything about the deployment being repeated here. The
- * payload is encoded in this one place, so no caller can forget — an MDT string is base64-ish,
- * and `+`, `/` and `=` all mean something else inside a query.
+ * sub-path in front of the hash, without anything about the deployment being repeated here.
  */
 export function routeLink(slug: string, mdtString: string): string {
-  return `${location.origin}${location.pathname}#/d/${slug}/route?route=${encodeURIComponent(mdtString)}`
+  return linkCarryingRoute(slug, 'route', mdtString)
 }
 
 /**
@@ -124,7 +132,7 @@ export function routeLink(slug: string, mdtString: string): string {
  * is offered for import on arrival the same way, and the reader then stays on the briefing.
  */
 export function briefingLink(slug: string, mdtString: string): string {
-  return `${location.origin}${location.pathname}#/d/${slug}/route/briefing?route=${encodeURIComponent(mdtString)}`
+  return linkCarryingRoute(slug, 'route/briefing', mdtString)
 }
 
 /**

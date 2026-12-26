@@ -1,5 +1,5 @@
-// ABOUTME: A route's briefing between real browsers: the pulls of an imported route, the link that brings a second
-// ABOUTME: browser to the same briefing through the import offer, from its title, and a guest reading it in a session.
+// ABOUTME: A route's briefing between real browsers: the pulls of an imported route; a link whose route, once accepted,
+// ABOUTME: shows as the same briefing in a second browser and starts at its title; a guest following a host's edits.
 
 import { expect, test, type Page } from '@playwright/test'
 import { decodeMdtString, encodeMdtString } from '../src/lib/mdt/string'
@@ -59,19 +59,19 @@ async function briefingLinkOf(page: Page) {
 }
 
 /**
- * Where the briefing is scrolled to once it has stopped moving: its position, the same for twenty frames.
+ * Waits until the briefing has stopped moving: its scroll position, the same for twenty frames.
  * A smooth scroll takes its time, and what is asserted during one is a page still on its way.
  */
 const scrollAtRest = (page: Page) =>
   briefing(page).evaluate(
     (scroller) =>
-      new Promise<number>((resolve) => {
+      new Promise<void>((resolve) => {
         let last = scroller.scrollTop
         let still = 0
         const frame = () => {
           still = scroller.scrollTop === last ? still + 1 : 0
           last = scroller.scrollTop
-          if (still >= 20) resolve(last)
+          if (still >= 20) resolve()
           else requestAnimationFrame(frame)
         }
         requestAnimationFrame(frame)
@@ -169,7 +169,7 @@ test('a briefing link accepted while reading a longer route shows the route it c
     await expect(blocks(reader)).toHaveCount(PULLS)
     await expect(title(reader)).toHaveText(NAME)
     await scrollAtRest(reader)
-    await expect(title(reader)).toBeInViewport()
+    await expect(title(reader)).toBeInViewport({ ratio: 1 })
   } finally {
     await context.close()
   }

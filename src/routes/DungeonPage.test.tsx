@@ -2822,8 +2822,11 @@ describe('A route’s briefing', () => {
     expect(screen.getByRole('button', { name: 'Note' }).dataset.active).toBe('true')
 
     fireEvent.click(screen.getByRole('link', { name: 'Briefing' }))
-    // Awaited, unlike the other clicks on this link: left synchronous in this test, React warns that a
-    // component suspended inside an `act` scope, and the warning breaks pristine output.
+    // Awaited, unlike the other clicks on this link, though nothing suspends: `act` takes work left after a
+    // render that called `use()`, as `DungeonPage` does each time, for a suspension, and warns when it was
+    // not awaited. The work left is a second render of the map's layers, for the `setDragging(null)` their
+    // mount effect queues (`useObjectDrag`) and the map's first fit skips; with no tool to drop, the
+    // briefing's `setTool(null)` is still queued on the page, and React takes both in the fit's render.
     await act(async () => fireEvent.click(screen.getByRole('link', { name: 'Map' })))
     expect(screen.getByRole('button', { name: 'Note' }).dataset.active).toBeUndefined()
   })
