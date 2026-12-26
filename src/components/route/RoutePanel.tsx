@@ -2,8 +2,10 @@
 // ABOUTME: Owns no route state — every change goes through the actions of useRouteDoc.
 
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import type { DungeonLookup } from '../../lib/data'
 import { dungeonName, getNpcLabel } from '../../lib/data'
+import type { RouteView } from '../../lib/docking'
 import { getMobContent, inlineMarkdown } from '../../lib/content'
 import { writtenAtLevel } from '../../lib/damage'
 import { pullHealth } from '../../lib/health'
@@ -62,6 +64,8 @@ const FORCES_BAR_CLASS: Record<ForcesStanding, string> = {
 
 interface Props {
   slug: string
+  /** What the page draws beside the panel: the heading's link leads to the other one. */
+  view?: RouteView
   lookup: DungeonLookup
   route: Route
   actions: RouteActions
@@ -147,6 +151,7 @@ function errorText(err: unknown, t: I18n['t'], locale: Locale): string {
 
 export default function RoutePanel({
   slug,
+  view = 'map',
   lookup,
   route,
   actions,
@@ -608,6 +613,14 @@ export default function RoutePanel({
           <h3 className="text-[10px] font-bold tracking-widest text-ink-400">
             {t('route.pulls', { n: route.pulls.length })}
           </h3>
+          <span className="flex-1" />
+          {/* A link and not a button: the briefing and the map are addresses, as the tabs are. */}
+          <Link
+            to={view === 'briefing' ? `/d/${slug}/route` : `/d/${slug}/route/briefing`}
+            className="rounded border border-ink-700 px-2 py-1 text-[10px] text-ink-400 transition hover:border-gold-500 hover:text-gold-400"
+          >
+            {t(view === 'briefing' ? 'view.map' : 'view.briefing')}
+          </Link>
           <button
             type="button"
             aria-pressed={selecting}

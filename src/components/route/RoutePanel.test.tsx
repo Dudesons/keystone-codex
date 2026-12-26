@@ -2,8 +2,9 @@
 // ABOUTME: Passes a recorder in place of the actions and asserts a click reaches the document.
 
 // @vitest-environment jsdom
-import { useState } from 'react'
-import { cleanup, createEvent, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { useState, type ReactElement } from 'react'
+import { cleanup, createEvent, fireEvent, screen, waitFor, within, type RenderOptions } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadDungeon } from '../../lib/codex'
 import { dungeonList, getLookup, getNpcLabel, registerDungeon } from '../../lib/data'
@@ -17,13 +18,20 @@ import type { Peer } from '../../lib/collab/presence'
 import type { CollabState, ImportResult, RouteActions, RouteList, RouteListActions } from '../../lib/mdt/useRouteDoc'
 import { keyAt } from '../../test/keystone'
 import { listedTwice } from '../../test/listedTwice'
-import { renderEn, renderFr } from '../../test/render'
+import { renderEn as renderEnBare, renderFr as renderFrBare } from '../../test/render'
 import { DEFAULT_KEY_LEVEL, pullHealth } from '../../lib/health'
 import { formatHealth } from '../../lib/i18n/format'
 import { KeyLevelProvider } from '../../lib/keyLevel'
 import RoutePanel, { LINK_LIMIT, routeLink, sessionLink } from './RoutePanel'
 
 afterEach(cleanup)
+
+// The pull list's heading links to the route's briefing, and a `Link` needs a router: every render
+// in this file gets one.
+const renderEn = (ui: ReactElement, options?: RenderOptions) =>
+  renderEnBare(ui, { ...options, wrapper: MemoryRouter })
+const renderFr = (ui: ReactElement, options?: RenderOptions) =>
+  renderFrBare(ui, { ...options, wrapper: MemoryRouter })
 
 const SLUG = 'altar-of-fangs'
 // Awaited here rather than in a beforeAll: the lookup below is read while the file is collected.
@@ -1442,6 +1450,36 @@ describe('Copying a link to the route', () => {
     expect(await screen.findByText(/too long for a Discord message/)).toBeDefined()
     // The length is in the sentence: "too long" without a number is not actionable.
     expect(screen.getByText(new RegExp(String(link.length)))).toBeDefined()
+  })
+})
+
+describe('The way to the briefing', () => {
+  it('links the pull list’s heading to the route’s briefing, beside Select several', () => {
+    mount()
+    expect(screen.getByRole('link', { name: 'Briefing' }).getAttribute('href')).toBe('/d/altar-of-fangs/route/briefing')
+    expect(screen.getByRole('button', { name: 'Select several' })).toBeDefined()
+  })
+
+  it('links back to the map from the briefing', () => {
+    mount({ view: 'briefing' })
+    expect(screen.getByRole('link', { name: 'Map' }).getAttribute('href')).toBe('/d/altar-of-fangs/route')
+    expect(screen.queryByRole('link', { name: 'Briefing' })).toBeNull()
+  })
+
+  it('names both in French', () => {
+    mount({}, renderFr)
+    expect(screen.getByRole('link', { name: 'Briefing' })).toBeDefined()
+    cleanup()
+    mount({ view: 'briefing' }, renderFr)
+    expect(screen.getByRole('link', { name: 'Carte' })).toBeDefined()
+  })
+
+  it('leaves each pull its own briefing to unfold, in either view', () => {
+    mount()
+    expect(screen.getAllByText('▸ Briefing')).toHaveLength(2)
+    cleanup()
+    mount({ view: 'briefing' })
+    expect(screen.getAllByText('▸ Briefing')).toHaveLength(2)
   })
 })
 
