@@ -260,6 +260,8 @@ export const en = {
   'route.selectSeveral': 'Select several',
   'route.emptyPull': 'empty — click a pack on the map',
   'route.briefing': '▸ Briefing',
+  'briefing.toMap': 'Back to the map',
+  'briefing.noPulls': 'This route holds no mob yet. Add packs to a pull on the map, and its briefing shows here.',
   'route.hide': '▾ Hide',
   'route.moveUp': 'Move up',
   'route.moveDown': 'Move down',

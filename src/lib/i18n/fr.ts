@@ -256,6 +256,8 @@ export const fr: Dictionary = {
   'route.selectSeveral': 'Sélectionner plusieurs',
   'route.emptyPull': 'vide — clique un pack sur la carte',
   'route.briefing': '▸ Briefing',
+  'briefing.toMap': 'Retour à la carte',
+  'briefing.noPulls': 'Cette route ne contient encore aucun mob. Ajoute des packs à un pull sur la carte, et son briefing s’affiche ici.',
   'route.hide': '▾ Masquer',
   'route.moveUp': 'Monter',
   'route.moveDown': 'Descendre',
