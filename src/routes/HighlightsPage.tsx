@@ -1,5 +1,5 @@
-// ABOUTME: A dungeon's briefing page: the shared header, the dungeon's written summary if it
-// ABOUTME: has one, its mobs table, its trap list, and its boss cards.
+// ABOUTME: A dungeon's briefing page: the shared header, the dungeon's written summary if it has one,
+// ABOUTME: the reader's pick of spell tags, its mobs table, its trap list, and its boss cards.
 
 import { use } from 'react'
 import { useParams } from 'react-router-dom'
@@ -10,6 +10,7 @@ import MobTable from '../components/highlights/MobTable'
 import TrapList from '../components/highlights/TrapList'
 import TipList from '../components/highlights/TipList'
 import BossStrip from '../components/highlights/BossStrip'
+import TagFilter from '../components/highlights/TagFilter'
 import SiteFooter from '../components/SiteFooter'
 import { loadDungeon } from '../lib/codex'
 import { getLookup, isDungeon } from '../lib/data'
@@ -32,6 +33,8 @@ export default function HighlightsPage() {
   const givesDamage =
     [...highlights.mobs, ...highlights.bosses].some((mob) => quotesDamage(mob.trapHtml)) ||
     highlights.traps.some((trap) => quotesDamage(trap.html))
+  // One pick governs the mob table and the boss cards, so the row offers the tags of both.
+  const chips = [...highlights.mobs, ...highlights.bosses].flatMap((mob) => mob.spells)
 
   return (
     <div className="flex h-full flex-col">
@@ -45,6 +48,7 @@ export default function HighlightsPage() {
             </p>
           )}
           <NoMobsYet dungeon={lookup.dungeon} />
+          <TagFilter spells={chips} className="mb-4" />
           {givesDamage && (
             <p className="mb-3 text-[11px] text-ink-400">{t('mob.damageLevel', { n: level })}</p>
           )}
