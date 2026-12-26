@@ -157,7 +157,8 @@ also rated `medium` or above — or is a miniboss, marked `MINIBOSS` on its row.
 does not appear, which is the price of the shortlist: writing its `threat` is what brings it
 back. Tips are the exception and are listed for every mob that carries one, rated or not.
 
-Above the table, *Put forward* holds a button per spell tag the page shows. Press `DISPEL` and every
+Above the table, *Put forward* holds a button for each tag the page's spells carry — `IGNORE` aside,
+since a spell to ignore is nobody's — and for any tag you pressed on another page. Press `DISPEL` and every
 spell that is not a dispel dims, in the table and on the boss cards; press it again and the page
 reads as before. Nothing is removed: a dimmed spell keeps its place and its link. Several tags can be
 pressed at once. A spell counts as a dispel whenever it names a dispel type, whatever tag its card
@@ -252,9 +253,9 @@ A dungeon's **Route** tab lets you:
   reloading the briefing asks to join again, as reloading the map does. It lists the pulls in route order, each with
   its forces, the share of the dungeon reached with it and its health, and under each pull every mob
   it holds, bosses first and then by threat: how many units, its `prio: 1` spells with their tags
-  and dispel types, and its trap sentence, open. *Put forward*, under the route's name, dims the
-  spells outside the tags you press, as on the Overview. A `low` or unrated mob has its row too: the
-  Overview is a shortlist, a pull is a census. Clicking a pull in the list scrolls the briefing to
+  and dispel types, and its trap sentence, open. A `low` or unrated mob has its row too: the
+  Overview is a shortlist, a pull is a census. *Put forward*, under the route's name, dims the
+  spells outside the tags you press, as on the Overview. Clicking a pull in the list scrolls the briefing to
   it. The page reads the route that is open, so it follows your edits and a session's as they happen.
   There the link button reads *Copy a link to this briefing*: whoever opens that link is offered the
   route, as with a route's link, and stays on the briefing once it is loaded;
