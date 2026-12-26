@@ -2,8 +2,9 @@
 // ABOUTME: Passes a recorder in place of the actions and asserts a click reaches the document.
 
 // @vitest-environment jsdom
-import { useState } from 'react'
-import { cleanup, createEvent, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { useState, type ReactElement } from 'react'
+import { cleanup, createEvent, fireEvent, screen, waitFor, within, type RenderOptions } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadDungeon } from '../../lib/codex'
 import { dungeonList, getLookup, getNpcLabel, registerDungeon } from '../../lib/data'
@@ -17,13 +18,28 @@ import type { Peer } from '../../lib/collab/presence'
 import type { CollabState, ImportResult, RouteActions, RouteList, RouteListActions } from '../../lib/mdt/useRouteDoc'
 import { keyAt } from '../../test/keystone'
 import { listedTwice } from '../../test/listedTwice'
-import { renderEn, renderFr } from '../../test/render'
+import { renderEn as renderEnBare, renderFr as renderFrBare } from '../../test/render'
 import { DEFAULT_KEY_LEVEL, pullHealth } from '../../lib/health'
 import { formatHealth } from '../../lib/i18n/format'
 import { KeyLevelProvider } from '../../lib/keyLevel'
-import RoutePanel, { LINK_LIMIT, routeLink, sessionLink } from './RoutePanel'
+import RoutePanel, { LINK_LIMIT, briefingLink, routeLink, sessionLink } from './RoutePanel'
 
 afterEach(cleanup)
+
+// The pull list's heading links to the route's briefing, and a `Link` needs a router: every render
+// in this file gets one.
+const renderEn = (ui: ReactElement, options?: RenderOptions) =>
+  renderEnBare(ui, { ...options, wrapper: MemoryRouter })
+const renderFr = (ui: ReactElement, options?: RenderOptions) =>
+  renderFrBare(ui, { ...options, wrapper: MemoryRouter })
+/** The panel at an address of the page: the heading's link keeps the room that address carries. */
+const renderAt =
+  (address: string): typeof renderEn =>
+  (ui, options) =>
+    renderEnBare(ui, {
+      ...options,
+      wrapper: ({ children }) => <MemoryRouter initialEntries={[address]}>{children}</MemoryRouter>,
+    })
 
 const SLUG = 'altar-of-fangs'
 // Awaited here rather than in a beforeAll: the lookup below is read while the file is collected.
@@ -1442,6 +1458,110 @@ describe('Copying a link to the route', () => {
     expect(await screen.findByText(/too long for a Discord message/)).toBeDefined()
     // The length is in the sentence: "too long" without a number is not actionable.
     expect(screen.getByText(new RegExp(String(link.length)))).toBeDefined()
+  })
+})
+
+describe('briefingLink', () => {
+  it('is the route’s link but for its path', () => {
+    const payload = 'a+b/c=d&e?f'
+    expect(briefingLink('altar-of-fangs', payload)).toBe(
+      routeLink('altar-of-fangs', payload).replace('/route?route=', '/route/briefing?route='),
+    )
+  })
+
+  it('round-trips a real MDT export unchanged', () => {
+    const real = encodeMdtString(routeToLua(routeWith(3)))
+    const link = briefingLink('altar-of-fangs', real)
+    expect(link).toContain('#/d/altar-of-fangs/route/briefing?route=')
+    expect(new URLSearchParams(link.split('?')[1]).get('route')).toBe(real)
+  })
+})
+
+describe('The way to the briefing', () => {
+  it('links the pull list’s heading to the route’s briefing, beside Select several', () => {
+    mount()
+    expect(screen.getByRole('link', { name: 'Briefing' }).getAttribute('href')).toBe('/d/altar-of-fangs/route/briefing')
+    expect(screen.getByRole('button', { name: 'Select several' })).toBeDefined()
+  })
+
+  it('links back to the map from the briefing', () => {
+    mount({ view: 'briefing' })
+    expect(screen.getByRole('link', { name: 'Map' }).getAttribute('href')).toBe('/d/altar-of-fangs/route')
+    expect(screen.queryByRole('link', { name: 'Briefing' })).toBeNull()
+  })
+
+  it('keeps the room the address carries, on the way to the briefing and back', () => {
+    mount({}, renderAt('/d/altar-of-fangs/route?room=ABC123'))
+    expect(screen.getByRole('link', { name: 'Briefing' }).getAttribute('href')).toBe(
+      '/d/altar-of-fangs/route/briefing?room=ABC123',
+    )
+    cleanup()
+    mount({ view: 'briefing' }, renderAt('/d/altar-of-fangs/route/briefing?room=ABC123'))
+    expect(screen.getByRole('link', { name: 'Map' }).getAttribute('href')).toBe('/d/altar-of-fangs/route?room=ABC123')
+  })
+
+  it('carries nothing else of the query: a route to import and a tip to focus belong to the arrival', () => {
+    mount({}, renderAt('/d/altar-of-fangs/route?room=ABC123&route=!abc&focus=1'))
+    expect(screen.getByRole('link', { name: 'Briefing' }).getAttribute('href')).toBe(
+      '/d/altar-of-fangs/route/briefing?room=ABC123',
+    )
+    cleanup()
+    mount({}, renderAt('/d/altar-of-fangs/route?route=!abc'))
+    expect(screen.getByRole('link', { name: 'Briefing' }).getAttribute('href')).toBe('/d/altar-of-fangs/route/briefing')
+  })
+
+  it('names both in French', () => {
+    mount({}, renderFr)
+    expect(screen.getByRole('link', { name: 'Briefing' })).toBeDefined()
+    cleanup()
+    mount({ view: 'briefing' }, renderFr)
+    expect(screen.getByRole('link', { name: 'Carte' })).toBeDefined()
+  })
+
+  it('leaves each pull its own briefing to unfold, in either view', () => {
+    mount()
+    expect(screen.getAllByText('▸ Briefing')).toHaveLength(2)
+    cleanup()
+    mount({ view: 'briefing' })
+    expect(screen.getAllByText('▸ Briefing')).toHaveLength(2)
+  })
+})
+
+describe('Copying a link to the briefing', () => {
+  it('names the route on the map, and the briefing on the briefing', () => {
+    mount()
+    expect(screen.getByText('Copy a link to this route')).toBeDefined()
+    expect(screen.queryByText('Copy a link to this briefing')).toBeNull()
+    cleanup()
+    mount({ view: 'briefing' })
+    expect(screen.getByText('Copy a link to this briefing')).toBeDefined()
+    expect(screen.queryByText('Copy a link to this route')).toBeNull()
+  })
+
+  it('copies the briefing’s address, carrying the route under the uid the document gives it', async () => {
+    const written = clipboard()
+    mount({ view: 'briefing', route: routeWith(3) })
+    fireEvent.click(screen.getByText('Copy a link to this briefing'))
+    await screen.findByText('Link copied.')
+    expect(written).toHaveLength(1)
+    expect(written[0]).toContain('#/d/altar-of-fangs/route/briefing?route=')
+    const payload = new URLSearchParams(written[0].split('?')[1]).get('route')!
+    expect(uidOf(payload)).toBe(GIVEN_UID)
+    expect(luaToRoute(decodeMdtString(payload).table).pulls).toHaveLength(3)
+  })
+
+  it('still copies an over-long link, and says how long it is', async () => {
+    const written = clipboard()
+    mount({ view: 'briefing', route: drawnRoute(30) })
+    fireEvent.click(screen.getByText('Copy a link to this briefing'))
+    expect(written[0].length).toBeGreaterThan(LINK_LIMIT)
+    expect(await screen.findByText(/too long for a Discord message/)).toBeDefined()
+    expect(screen.getByText(new RegExp(String(written[0].length)))).toBeDefined()
+  })
+
+  it('names the briefing in French', () => {
+    mount({ view: 'briefing' }, renderFr)
+    expect(screen.getByText('Copier un lien vers ce briefing')).toBeDefined()
   })
 })
 

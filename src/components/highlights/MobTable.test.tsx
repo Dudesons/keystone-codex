@@ -2,13 +2,20 @@
 // ABOUTME: Runs against the real Altar of Fangs derivation, not a hand-built list.
 
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, fireEvent, screen } from '@testing-library/react'
+import fs from 'node:fs'
+import path from 'node:path'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import MobTable from './MobTable'
 import { loadDungeon } from '../../lib/codex'
+import { getLookup, registerDungeon } from '../../lib/data'
 import { getHighlights } from '../../lib/highlights'
 import { KeyLevelProvider } from '../../lib/keyLevel'
+import { luaToRoute, nextColor } from '../../lib/mdt/route'
+import { decodeMdtString } from '../../lib/mdt/string'
+import { routeBriefing } from '../../lib/routeBriefing'
+import { listedTwice } from '../../test/listedTwice'
 import { renderEn, renderFr } from '../../test/render'
 
 afterEach(cleanup)
@@ -144,5 +151,82 @@ describe('MobTable', () => {
     expect(twinfang.textContent).toContain('À surveiller')
     // tag.dodge is DODGE in English and ESQUIVE in French — the chips go through i18n too.
     expect(container.textContent).toContain('ESQUIVE')
+  })
+})
+
+/**
+ * The rows a route's briefing gives the table: the pulls of the route MDT exported in
+ * `real-export.txt`. Pull 1 holds five mobs, pull 6 Bloodletters with no `prio: 1` spell, pull 9 a boss.
+ */
+describe('MobTable, given the mobs of a pull', () => {
+  const exported = fs
+    .readFileSync(path.join(__dirname, '..', '..', 'lib', 'mdt', '__fixtures__', 'real-export.txt'), 'utf8')
+    .trim()
+  const route = luaToRoute(decodeMdtString(exported).table)
+  const pulls = routeBriefing(route, SLUG, getLookup(SLUG)!, 'en')
+
+  const mountPull = (index: number, trapsOpen?: boolean) =>
+    renderEn(<MobTable slug={SLUG} mobs={pulls[index].mobs} trapsOpen={trapsOpen} />, { wrapper: MemoryRouter })
+
+  it('shows how many units the pull holds, before the mob’s name', () => {
+    const { container } = mountPull(0)
+    const descendant = container.querySelector('[data-mob="261553"]')!
+    expect(descendant.querySelector('[data-count]')!.textContent).toBe('9×')
+    expect(descendant.textContent).toMatch(/^9×Ravenous Descendant/)
+  })
+
+  it('shows no count on the Overview, whose rows carry none', () => {
+    const { container } = mount()
+    expect(container.querySelector('[data-count]')).toBeNull()
+  })
+
+  it('marks a boss, on its own row alone', () => {
+    const { container } = mountPull(8)
+    const coil = container.querySelector<HTMLElement>('[data-mob="259446"]')!
+    expect(within(coil).getByText('BOSS')).toBeDefined()
+    expect(screen.getAllByText('BOSS')).toHaveLength(1)
+  })
+
+  it('marks no boss on the Overview, whose table holds none', () => {
+    mount()
+    expect(screen.queryByText('BOSS')).toBeNull()
+  })
+
+  it('gives a mob with no prio-1 spell a row with no chip', () => {
+    const { container } = mountPull(5)
+    const bloodletter = container.querySelector('[data-mob="261552"]')!
+    expect(bloodletter.textContent).toContain('Bloodletter')
+    expect(bloodletter.querySelector('a[href*="#spell-"]')).toBeNull()
+  })
+
+  it('opens every trap sentence when asked to', () => {
+    const { container } = mountPull(0, true)
+    const traps = [...container.querySelectorAll<HTMLDetailsElement>('details[data-trap]')]
+    expect(traps.length).toBeGreaterThan(0)
+    expect(traps.every((trap) => trap.open)).toBe(true)
+  })
+
+  it('still folds the trap sentences of a pull when not asked to open them', () => {
+    const { container } = mountPull(0)
+    const traps = [...container.querySelectorAll<HTMLDetailsElement>('details[data-trap]')]
+    expect(traps.some((trap) => trap.open)).toBe(false)
+  })
+
+  it('gives each entry of an npc id MDT lists twice a row of its own', () => {
+    const { dungeon, first, second } = listedTwice(getLookup(SLUG)!.dungeon)
+    registerDungeon({ ...dungeon, slug: 'listed-twice' })
+    const clones = [first, second].map((e) => ({ enemyIdx: e.mdtIdx, cloneIdx: e.clones[0].mdtIdx }))
+    const [pull] = routeBriefing(
+      { ...route, pulls: [{ color: nextColor(0), clones }] },
+      SLUG,
+      getLookup('listed-twice')!,
+      'en',
+    )
+    // React reports two rows under one key on the console.
+    const complaints = vi.spyOn(console, 'error')
+    const { container } = renderEn(<MobTable slug={SLUG} mobs={pull.mobs} />, { wrapper: MemoryRouter })
+    expect(container.querySelectorAll(`[data-mob="${first.id}"]`)).toHaveLength(2)
+    expect(complaints).not.toHaveBeenCalled()
+    complaints.mockRestore()
   })
 })

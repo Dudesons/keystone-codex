@@ -94,6 +94,7 @@ export const fr: Dictionary = {
   'tab.route': 'Route',
   'view.label': 'Afficher',
   'view.map': 'Carte',
+  'view.briefing': 'Briefing',
   'view.tools': 'Fiche & outils',
 
   // Highlights page
@@ -256,6 +257,8 @@ export const fr: Dictionary = {
   'route.selectSeveral': 'Sélectionner plusieurs',
   'route.emptyPull': 'vide — clique un pack sur la carte',
   'route.briefing': '▸ Briefing',
+  'briefing.toMap': 'Retour à la carte',
+  'briefing.noPulls': 'Cette route ne contient encore aucun mob. Ajoute des packs à un pull sur la carte, et son briefing s’affiche ici.',
   'route.hide': '▾ Masquer',
   'route.moveUp': 'Monter',
   'route.moveDown': 'Descendre',
@@ -281,6 +284,7 @@ export const fr: Dictionary = {
   'route.codeCopied': 'Code de session copié.',
   'route.linkCopied': 'Lien de session copié.',
   'route.copyRouteLink': 'Copier un lien vers cette route',
+  'route.copyBriefingLink': 'Copier un lien vers ce briefing',
   'route.routeLinkCopied': 'Lien copié.',
   'route.routeLinkLong':
     'Lien copié, mais il fait {n} caractères — trop long pour un message Discord. Pour partager une route de cette taille, ouvrez plutôt une session.',

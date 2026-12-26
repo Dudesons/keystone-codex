@@ -93,6 +93,7 @@ export const en = {
   // The bar that brings a view to the front on a screen too narrow to dock the side panels.
   'view.label': 'Show',
   'view.map': 'Map',
+  'view.briefing': 'Briefing',
   'view.tools': 'Mob & tools',
 
   // Highlights page
@@ -260,6 +261,8 @@ export const en = {
   'route.selectSeveral': 'Select several',
   'route.emptyPull': 'empty — click a pack on the map',
   'route.briefing': '▸ Briefing',
+  'briefing.toMap': 'Back to the map',
+  'briefing.noPulls': 'This route holds no mob yet. Add packs to a pull on the map, and its briefing shows here.',
   'route.hide': '▾ Hide',
   'route.moveUp': 'Move up',
   'route.moveDown': 'Move down',
@@ -285,6 +288,7 @@ export const en = {
   'route.codeCopied': 'Session code copied.',
   'route.linkCopied': 'Session link copied.',
   'route.copyRouteLink': 'Copy a link to this route',
+  'route.copyBriefingLink': 'Copy a link to this briefing',
   'route.routeLinkCopied': 'Link copied.',
   'route.routeLinkLong':
     'Link copied, but it is {n} characters — too long for a Discord message. To share a route this size, open a session instead.',

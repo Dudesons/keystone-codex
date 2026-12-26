@@ -106,9 +106,9 @@ await Promise.all([
 const lookup = getLookup(SLUG)!
 
 /** The page in one of its two modes, waiting for its dungeon as it waits behind `App`'s loading line. */
-const page = (mode: 'codex' | 'route') => (
+const page = (mode: 'codex' | 'route', view?: 'map' | 'briefing') => (
   <Suspense fallback={null}>
-    <DungeonPage mode={mode} />
+    <DungeonPage mode={mode} view={view} />
   </Suspense>
 )
 
@@ -127,6 +127,7 @@ const at = (path: string) => (
         <Route path="/d/:slug/codex" element={page('codex')} />
         <Route path="/d/:slug/codex/mob/:npcId" element={page('codex')} />
         <Route path="/d/:slug/route" element={page('route')} />
+        <Route path="/d/:slug/route/briefing" element={page('route', 'briefing')} />
         <Route path="/" element={<p>home</p>} />
       </Routes>
     </SearchProvider>
@@ -1717,6 +1718,56 @@ describe('Arriving with a route link', () => {
     expect(screen.getByText('PULLS · 1')).toBeDefined()
   })
 
+  it('offers the route on the briefing’s address, with no redirect to the map', async () => {
+    const { container } = await openEn(withRoute(`/d/${SLUG}/route/briefing`))
+    expect(await screen.findByRole('button', { name: 'Load this route' })).toBeDefined()
+    expect(container.querySelector('[data-testid="route-briefing"]')).not.toBeNull()
+    expect(container.querySelector('.map-surface')).toBeNull()
+  })
+
+  it('stays on the briefing once the offer is accepted, and shows the route it carried', async () => {
+    const { container } = await openEn(withRoute(`/d/${SLUG}/route/briefing`))
+    const accept = await screen.findByRole('button', { name: 'Load this route' })
+
+    const scrolled: Element[] = []
+    const original = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = function () {
+      scrolled.push(this as Element)
+    }
+    try {
+      fireEvent.click(accept)
+      expect(screen.getByText('PULLS · 3')).toBeDefined()
+      expect(container.querySelectorAll('[data-pull-block]')).toHaveLength(3)
+      expect(screen.getByRole('heading', { level: 2, name: 'Shared route' })).toBeDefined()
+      expect(container.querySelector('.map-surface')).toBeNull()
+      // The parameter went with the import: nothing is offered a second time.
+      expect(container.textContent).not.toContain('This link carries a route')
+    } finally {
+      Element.prototype.scrollIntoView = original
+    }
+    // The route it carried is another one than the page showed until then: it is read from its
+    // top, whichever of its pulls is current.
+    expect(scrolled.filter((element) => element.matches('[data-pull-block]'))).toEqual([])
+  })
+
+  it('brings the briefing to the front on a phone once the offer is accepted', async () => {
+    layOutAt(375)
+    await openEn(withRoute(`/d/${SLUG}/route/briefing`))
+    const group = await viewSwitch()
+    // The offer is read in the route panel, which is what a phone opens on.
+    expect(pressed(group, 'Route')).toBe('true')
+    fireEvent.click(await screen.findByRole('button', { name: 'Load this route' }))
+    expect(pressed(group, 'Briefing')).toBe('true')
+  })
+
+  it('shows the briefing of the route that is open when the offer is declined', async () => {
+    const { container } = await openEn(withRoute(`/d/${SLUG}/route/briefing`))
+    fireEvent.click(await screen.findByRole('button', { name: 'Not now' }))
+    expect(screen.getByText('PULLS · 1')).toBeDefined()
+    expect(screen.getByText(/This route holds no mob yet/)).toBeDefined()
+    expect(container.querySelector('[data-pull-block]')).toBeNull()
+  })
+
   it('shows only the room invitation when the link carries both', async () => {
     // Two cards at once is a choice nobody asked for, and joining is what the link is for.
     const { container } = await openEn(withRoute(`/d/${SLUG}/route?room=ABC123`))
@@ -2689,5 +2740,213 @@ describe('A route exported again', () => {
     await waitFor(() => expect(written).toHaveLength(3))
     const linked = new URLSearchParams(written[2].split('?')[1]).get('route')!
     expect([uidOf(written[1]), uidOf(linked)]).toEqual([uid, uid])
+  })
+})
+
+describe('A route’s briefing', () => {
+  const briefing = (container: HTMLElement) => container.querySelector('[data-testid="route-briefing"]')
+  const blocks = (container: HTMLElement) => [...container.querySelectorAll('[data-pull-block]')]
+
+  /** The route page with three pulls of one pack each, built on the map as a reader builds them. */
+  const withThreePulls = async () => {
+    const opened = await openEn(at(`/d/${SLUG}/route`))
+    await loaded()
+    for (const i of [0, 1, 2]) {
+      if (i > 0) fireEvent.click(screen.getByRole('button', { name: '+ Pull' }))
+      clickPack(opened.container, i)
+    }
+    return opened
+  }
+
+  it('takes the map’s place at its address, without the left column, beside the route panel', async () => {
+    const { container } = await openEn(at(`/d/${SLUG}/route/briefing`))
+    await loaded()
+    expect(briefing(container)).not.toBeNull()
+    expect(container.querySelector('.map-surface')).toBeNull()
+    expect(container.querySelector('[data-testid="mob-panel"]')).toBeNull()
+    expect(screen.getByText('PULLS · 1')).toBeDefined()
+  })
+
+  it('is one link away from the map, and back, with the route kept', async () => {
+    const { container } = await withThreePulls()
+    expect(briefing(container)).toBeNull()
+
+    fireEvent.click(screen.getByRole('link', { name: 'Briefing' }))
+    expect(blocks(container)).toHaveLength(3)
+    expect(container.querySelector('.map-surface')).toBeNull()
+
+    fireEvent.click(screen.getByRole('link', { name: 'Map' }))
+    expect(briefing(container)).toBeNull()
+    expect(container.querySelector('.map-surface')).not.toBeNull()
+    expect(rows(container)).toHaveLength(3)
+  })
+
+  it('follows an edit made in the route panel', async () => {
+    const { container } = await withThreePulls()
+    fireEvent.click(screen.getByRole('link', { name: 'Briefing' }))
+    fireEvent.click(screen.getByRole('button', { name: '+ Pull' }))
+    expect(blocks(container)).toHaveLength(4)
+    expect(blocks(container)[3].textContent).toContain('empty — click a pack on the map')
+  })
+
+  it('scrolls to the block of a pull chosen in the list', async () => {
+    const { container } = await withThreePulls()
+    fireEvent.click(screen.getByRole('link', { name: 'Briefing' }))
+
+    const scrolled: Element[] = []
+    const original = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = function () {
+      scrolled.push(this as Element)
+    }
+    try {
+      // The last pull built is the current one.
+      fireEvent.click(row(container, 0))
+    } finally {
+      Element.prototype.scrollIntoView = original
+    }
+    expect(scrolled).toEqual([blocks(container)[0]])
+  })
+
+  it('copies a link to itself from the route panel', async () => {
+    await withThreePulls()
+    expect(screen.getByText('Copy a link to this route')).toBeDefined()
+    fireEvent.click(screen.getByRole('link', { name: 'Briefing' }))
+    expect(screen.getByText('Copy a link to this briefing')).toBeDefined()
+    expect(screen.queryByText('Copy a link to this route')).toBeNull()
+  })
+
+  it('keeps the room in the address on the way to the briefing and back, so a reload still offers it', async () => {
+    await openEn(at(`/d/${SLUG}/route?room=ABC123`))
+    await screen.findByRole('dialog')
+
+    fireEvent.click(screen.getByRole('link', { name: 'Briefing' }))
+    // Each link reads the room from the address it stands on: the next one shows the last one kept it.
+    expect(screen.getByRole('link', { name: 'Map' }).getAttribute('href')).toBe(`/d/${SLUG}/route?room=ABC123`)
+    expect(screen.getByRole('link', { name: 'Back to the map' }).getAttribute('href')).toBe(
+      `/d/${SLUG}/route?room=ABC123`,
+    )
+
+    // Awaited for the reason given in 'drops the drawing tool on the way'.
+    await act(async () => fireEvent.click(screen.getByRole('link', { name: 'Back to the map' })))
+    expect(screen.getByRole('link', { name: 'Briefing' }).getAttribute('href')).toBe(
+      `/d/${SLUG}/route/briefing?room=ABC123`,
+    )
+  })
+
+  it('drops the drawing tool on the way', async () => {
+    await openEn(at(`/d/${SLUG}/route`))
+    await loaded()
+    fireEvent.click(screen.getByRole('button', { name: 'Note' }))
+    expect(screen.getByRole('button', { name: 'Note' }).dataset.active).toBe('true')
+
+    fireEvent.click(screen.getByRole('link', { name: 'Briefing' }))
+    // Awaited, unlike the other clicks on this link, though nothing suspends: `act` takes work left after a
+    // render that called `use()`, as `DungeonPage` does each time, for a suspension, and warns when it was
+    // not awaited. The work left is a second render of the map's layers, for the `setDragging(null)` their
+    // mount effect queues (`useObjectDrag`) and the map's first fit skips; with no tool to drop, the
+    // briefing's `setTool(null)` is still queued on the page, and React takes both in the fit's render.
+    await act(async () => fireEvent.click(screen.getByRole('link', { name: 'Map' })))
+    expect(screen.getByRole('button', { name: 'Note' }).dataset.active).toBeUndefined()
+  })
+
+  it('leaves Delete nothing to remove from the map it has replaced', async () => {
+    const { container } = await openEn(at(`/d/${SLUG}/route`))
+    await loaded()
+    fireEvent.click(screen.getByRole('button', { name: 'Note' }))
+    const surface = container.querySelector('[data-testid="draw-surface"]')!
+    fireEvent.pointerDown(surface, { clientX: 40, clientY: 60, pointerId: 1 })
+    fireEvent.pointerUp(surface, { clientX: 40, clientY: 60, pointerId: 1 })
+    // Placing a note selects it: its editor is up, and Delete would remove it.
+    expect(screen.getByLabelText('Note text')).toBeDefined()
+
+    fireEvent.click(screen.getByRole('link', { name: 'Briefing' }))
+    fireEvent.keyDown(document, { key: 'Delete' })
+    // Awaited for the reason given in the test above.
+    await act(async () => fireEvent.click(screen.getByRole('link', { name: 'Map' })))
+    expect(container.querySelector('[data-testid="note-pin-0"]')).not.toBeNull()
+  })
+
+  it('says that the relay is not answering, and lets the reader leave the session from there', async () => {
+    const { container } = await openEn(at(`/d/${SLUG}/route/briefing?room=STALL1`))
+    const dialog = await screen.findByRole('dialog')
+
+    // Fake timers once the page is up and before the session opens, as in 'does not cry outage when
+    // the session paused itself': the notice's grace has to arm on the clock this test advances.
+    vi.useFakeTimers()
+    try {
+      fireEvent.change(within(dialog).getByLabelText(/your name/i), { target: { value: 'Rwl' } })
+      fireEvent.click(screen.getByRole('button', { name: /join room stall1/i }))
+      expect(screen.queryByText(/not answering/i)).toBeNull()
+
+      // SilentSocket never opens, so the session is unsynced: this is the outage.
+      act(() => void vi.advanceTimersByTime(5000))
+      const notice = screen.getByText(/not answering/i).closest<HTMLElement>('[role="status"]')!
+      // Over the briefing and not inside it: the briefing's own root is what scrolls, and a notice
+      // in it would leave the screen with the first pull.
+      expect(briefing(container)!.contains(notice)).toBe(false)
+      expect(briefing(container)!.parentElement!.contains(notice)).toBe(true)
+
+      fireEvent.click(within(notice).getByRole('button', { name: 'Leave' }))
+      expect(screen.queryByText(/not answering/i)).toBeNull()
+      expect(screen.getByRole('button', { name: /open a session/i })).toBeDefined()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('takes the reader’s cursor off a peer’s map when the address changes under the pointer', async () => {
+    const { container, peer } = await joinPeer('BRFCUR', 2)
+    // jsdom lays the map out at zero, and a point reported from it would be `NaN`, which a peer
+    // reads as no cursor at all: the size and the fit 'is withdrawn from a peer when Escape drops
+    // the tool mid-drag' gives the map.
+    const map = container.querySelector('.map-surface')!
+    Object.defineProperty(map, 'clientWidth', { configurable: true, value: 2000 })
+    Object.defineProperty(map, 'clientHeight', { configurable: true, value: 1000 })
+    fireEvent.click(screen.getByTitle('Fit'))
+    fireEvent.pointerMove(map, { clientX: 120, clientY: 80, pointerId: 1 })
+    const cursorsSeen = () => peer.result.current.collab.peers.filter((p) => !p.isSelf && p.cursor)
+    await waitFor(() => expect(cursorsSeen()).toHaveLength(1))
+
+    // No `pointerleave` comes before the map goes: that is Back or Forward under a pointer resting
+    // on the map, and a click dispatched here fires none either.
+    fireEvent.click(screen.getByRole('link', { name: 'Briefing' }))
+    expect(briefing(container)).not.toBeNull()
+    await waitFor(() => expect(cursorsSeen()).toHaveLength(0))
+    peer.unmount()
+  })
+
+  describe('on a phone', () => {
+    beforeEach(() => layOutAt(375))
+
+    it('offers the briefing and the route panel, and no mob column', async () => {
+      await openEn(at(`/d/${SLUG}/route/briefing`))
+      const group = await viewSwitch()
+      expect(labelsOf(group)).toEqual(['Briefing', 'Route'])
+      expect(pressed(group, 'Route')).toBe('true')
+    })
+
+    it('comes to the front when the panel’s link is followed, and so does the map on the way back', async () => {
+      const { container } = await openEn(at(`/d/${SLUG}/route`))
+      const group = await viewSwitch()
+      expect(pressed(group, 'Route')).toBe('true')
+
+      fireEvent.click(screen.getByRole('link', { name: 'Briefing' }))
+      expect(labelsOf(group)).toEqual(['Briefing', 'Route'])
+      expect(pressed(group, 'Briefing')).toBe('true')
+      expect(briefing(container)).not.toBeNull()
+
+      // The panel is folded away, and the briefing carries its own way back.
+      fireEvent.click(screen.getByRole('link', { name: 'Back to the map' }))
+      expect(labelsOf(group)).toEqual(['Mob & tools', 'Map', 'Route'])
+      expect(pressed(group, 'Map')).toBe('true')
+    })
+
+    it('opens the Codex tab on its panel when the briefing is left for it', async () => {
+      await openEn(at(`/d/${SLUG}/route/briefing`))
+      const group = await viewSwitch()
+      fireEvent.click(within(group).getByRole('button', { name: 'Briefing' }))
+      fireEvent.click(screen.getByRole('link', { name: 'Codex' }))
+      expect(pressed(await viewSwitch(), 'Codex')).toBe('true')
+    })
   })
 })

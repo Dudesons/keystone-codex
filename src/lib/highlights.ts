@@ -47,8 +47,7 @@ export interface HighlightMob {
   role?: string
   /** Boss or miniboss, as the card declares it. `MobTable` marks a miniboss in place. */
   rank?: Rank
-  /** The `trap:` sentence as inline HTML. Filled for bosses and shortlisted mobs, whose card
-   *  or row shows it. */
+  /** The `trap:` sentence as inline HTML, absent when the card holds none. */
   trapHtml?: string
   spells: HighlightSpell[]
 }
@@ -115,6 +114,15 @@ function earnsARow(threat?: Threat, rank?: Rank): boolean {
   return threat === 'lethal' || threat === 'high' || threat === 'medium' || rank !== undefined
 }
 const rankOf = (threat?: Threat) => (threat ? THREAT_RANK[threat] : 4)
+
+/**
+ * The order of the briefing's rows: most dangerous first, then by name as `locale` sorts it. Shared
+ * by the Overview's table and a route's briefing, so a mob sits in the same place on both.
+ */
+export const byThreatThenName =
+  (locale: Locale) =>
+  (a: Pick<HighlightMob, 'threat' | 'name'>, b: Pick<HighlightMob, 'threat' | 'name'>): number =>
+    rankOf(a.threat) - rankOf(b.threat) || a.name.localeCompare(b.name, locale)
 
 /**
  * A mob's `prio: 1` spells, one chip per resolved name.
@@ -184,6 +192,32 @@ export function orderBosses(bosses: HighlightMob[], byIdx: number[], declared?: 
   return [...bosses].sort((a, b) => (position.get(a.npcId) ?? 0) - (position.get(b.npcId) ?? 0))
 }
 
+/**
+ * What the cards say about one MDT enemy entry, as a row shows it: its name in the reader's
+ * language, its threat, role and rank, its trap sentence and its `prio: 1` chips.
+ *
+ * Whether the mob earns a row is not decided here: `getHighlights` keeps a shortlist, and a route's
+ * briefing lists every mob of a pull. A mob with no card still gives a row, with its MDT name, the
+ * rank MDT flags and no chip.
+ */
+export function highlightMob(slug: string, enemy: Enemy, locale: Locale): HighlightMob {
+  const content = getMobContent(slug, enemy.id, locale)
+  return {
+    npcId: enemy.id,
+    // Wowhead localizes creature names; MDT only has English. Every other view goes through
+    // getNpcLabel, so a briefing naming its mobs in English beside a French codex would be the
+    // one place the two disagree. The alphabetical tie-break sorts on this name, which is why
+    // it is resolved here rather than in the components.
+    name: getNpcLabel(enemy, locale).name,
+    displayId: enemy.displayId,
+    threat: content?.threat,
+    role: content?.role,
+    rank: getIndicators(slug, enemy, locale).rank,
+    trapHtml: inlineMarkdown(content?.trap) || undefined,
+    spells: chipsOf(slug, enemy, locale),
+  }
+}
+
 const EMPTY: DungeonHighlights = { mobs: [], traps: [], bosses: [], tips: [] }
 
 // Keyed by locale, like `indicators.ts`: the chip names, and therefore the alphabetical
@@ -214,13 +248,8 @@ export function getHighlights(slug: string, locale: Locale = DEFAULT_LOCALE): Du
   // `dungeon.enemies`, and the codex writes it one card, not one per entry.
   for (const enemy of lookup.enemyById.values()) {
     const content = getMobContent(slug, enemy.id, locale)
-    const spells = chipsOf(slug, enemy, locale)
-    // Wowhead localizes creature names; MDT only has English. Every other view goes through
-    // getNpcLabel, so a briefing naming its mobs in English beside a French codex would be the
-    // one place the two disagree. The alphabetical tie-break below sorts on this name, which is
-    // why it is resolved here rather than in the components.
-    const { name } = getNpcLabel(enemy, locale)
-    const { rank } = getIndicators(slug, enemy, locale)
+    const mob = highlightMob(slug, enemy, locale)
+    const { name, rank, spells } = mob
 
     if (content?.tips?.length) {
       tips.push({
@@ -234,33 +263,13 @@ export function getHighlights(slug: string, locale: Locale = DEFAULT_LOCALE): Du
 
     if (rank === 'boss') {
       bossOrder.push(enemy.id)
-      bosses.push({
-        npcId: enemy.id,
-        name,
-        displayId: enemy.displayId,
-        threat: content?.threat,
-        role: content?.role,
-        rank,
-        trapHtml: inlineMarkdown(content?.trap) || undefined,
-        spells,
-      })
+      bosses.push(mob)
       continue
     }
 
     const hasRow = spells.length > 0 && earnsARow(content?.threat, rank)
 
-    if (hasRow) {
-      mobs.push({
-        npcId: enemy.id,
-        name,
-        displayId: enemy.displayId,
-        threat: content?.threat,
-        role: content?.role,
-        rank,
-        trapHtml: inlineMarkdown(content?.trap) || undefined,
-        spells,
-      })
-    }
+    if (hasRow) mobs.push(mob)
 
     if (content?.trap && !hasRow) {
       traps.push({
@@ -272,7 +281,7 @@ export function getHighlights(slug: string, locale: Locale = DEFAULT_LOCALE): Du
     }
   }
 
-  mobs.sort((a, b) => rankOf(a.threat) - rankOf(b.threat) || a.name.localeCompare(b.name, locale))
+  mobs.sort(byThreatThenName(locale))
   traps.sort(
     (a, b) => rankOf(a.threat) - rankOf(b.threat) || a.mobName.localeCompare(b.mobName, locale),
   )

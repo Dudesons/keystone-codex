@@ -2,7 +2,7 @@
 // ABOUTME: Landmarks are chosen from what the codex actually contains, not from invented mobs.
 
 import { beforeAll, describe, expect, it } from 'vitest'
-import { chipsOf, getHighlights, orderBosses, type HighlightMob } from './highlights'
+import { byThreatThenName, chipsOf, getHighlights, highlightMob, orderBosses, type HighlightMob } from './highlights'
 import { loadDungeon } from './codex'
 import { getLookup } from './data'
 import { getIndicators } from './indicators'
@@ -337,5 +337,58 @@ describe('A card that demotes its mob', () => {
   it('carries the rank onto its row, which is what marks it in place', () => {
     const row = getHighlights('den-of-nalorakk').mobs.find((m) => m.npcId === 247_301)
     expect(row?.rank).toBe('miniboss')
+  })
+})
+
+describe('highlightMob', () => {
+  const enemy = (slug: string, npcId: number) => getLookup(slug)!.enemyById.get(npcId)!
+
+  it('is the row getHighlights gives a shortlisted mob', () => {
+    const row = getHighlights(ALTAR).mobs.find((m) => m.npcId === TWINFANG)!
+    expect(highlightMob(ALTAR, enemy(ALTAR, TWINFANG), 'en')).toEqual(row)
+  })
+
+  it('is the card getHighlights gives a boss', () => {
+    const bosses = getHighlights(ALTAR).bosses
+    expect(bosses.length).toBeGreaterThan(0)
+    for (const boss of bosses) expect(highlightMob(ALTAR, enemy(ALTAR, boss.npcId), 'en')).toEqual(boss)
+  })
+
+  it('gives a row to a mob the shortlist leaves out, with its trap', () => {
+    // Unleashed Imp is `threat: low`: the Overview gives it no row and lists its trap apart.
+    expect(getHighlights(MURDER_ROW).mobs.some((m) => m.npcId === UNLEASHED_IMP)).toBe(false)
+    const row = highlightMob(MURDER_ROW, enemy(MURDER_ROW, UNLEASHED_IMP), 'en')
+    expect(row.threat).toBe('low')
+    expect(row.trapHtml).toBe(getHighlights(MURDER_ROW).traps.find((t) => t.npcId === UNLEASHED_IMP)!.html)
+  })
+
+  it('names the mob in the reader’s language', () => {
+    expect(highlightMob(ALTAR, enemy(ALTAR, TWINFANG), 'fr').name).toBe('Persécuteur crochet-double')
+  })
+
+  it('takes the rank from the card, not from MDT’s flag', () => {
+    // MDT flags Echo of Nalorakk a boss; its card ranks it a miniboss.
+    const echo = enemy('den-of-nalorakk', 247301)
+    expect(echo.isBoss).toBe(true)
+    expect(highlightMob('den-of-nalorakk', echo, 'en').rank).toBe('miniboss')
+  })
+})
+
+describe('byThreatThenName', () => {
+  it('is the order of the Overview’s table, in each language', () => {
+    for (const locale of ['en', 'fr'] as const) {
+      const rows = getHighlights(ALTAR, locale).mobs
+      expect([...rows].reverse().sort(byThreatThenName(locale))).toEqual(rows)
+    }
+  })
+
+  it('puts a mob no card rates after a harmless one', () => {
+    // Venom Leech is `threat: low`; Ritual Snake's card leaves its threat empty.
+    const leech = highlightMob(ALTAR, getLookup(ALTAR)!.enemyById.get(261550)!, 'en')
+    const snake = highlightMob(ALTAR, getLookup(ALTAR)!.enemyById.get(268358)!, 'en')
+    expect(leech.threat).toBe('low')
+    expect(snake.threat).toBeFalsy()
+    expect(byThreatThenName('en')(leech, snake)).toBeLessThan(0)
+    expect(byThreatThenName('en')(snake, leech)).toBeGreaterThan(0)
   })
 })

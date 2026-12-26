@@ -2,8 +2,10 @@
 // ABOUTME: Owns no route state — every change goes through the actions of useRouteDoc.
 
 import { useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import type { DungeonLookup } from '../../lib/data'
-import { cloneKey, dungeonName, getNpcLabel } from '../../lib/data'
+import { dungeonName, getNpcLabel } from '../../lib/data'
+import type { RouteView } from '../../lib/docking'
 import { getMobContent, inlineMarkdown } from '../../lib/content'
 import { writtenAtLevel } from '../../lib/damage'
 import { pullHealth } from '../../lib/health'
@@ -14,6 +16,8 @@ import { MdtUserError } from '../../lib/mdt/errors'
 import { decodeRoutes, encodeRoutes, type IncomingRoutes } from '../../lib/mdt/routeBatch'
 import { findStoredMatch, shareableRoutes, withStoredUid, type ImportOutcome, type ImportPick } from '../../lib/mdt/routeStore'
 import { clickPull, currentOf, openMenuOn, pullAfterDelete, pullAfterMerge } from '../../lib/pullSelection'
+import { routeViewPath } from '../../lib/routeAddress'
+import { pullMobs } from '../../lib/routeBriefing'
 import { seasonOf } from '../../lib/seasons'
 import {
   forcesStanding,
@@ -61,6 +65,8 @@ const FORCES_BAR_CLASS: Record<ForcesStanding, string> = {
 
 interface Props {
   slug: string
+  /** What the page draws beside the panel: the heading's link leads to the other one, and the link button copies this one's address. */
+  view?: RouteView
   lookup: DungeonLookup
   route: Route
   actions: RouteActions
@@ -103,15 +109,31 @@ export function sessionLink(slug: string, room: string): string {
 }
 
 /**
+ * A link that carries the route to one of the dungeon's pages: `path` is what follows the slug.
+ *
+ * The payload is encoded in this one place, so no caller can forget — an MDT string is base64-ish,
+ * and `+`, `/` and `=` all mean something else inside a query.
+ */
+function linkCarryingRoute(slug: string, path: 'route' | 'route/briefing', mdtString: string): string {
+  return `${location.origin}${location.pathname}#/d/${slug}/${path}?route=${encodeURIComponent(mdtString)}`
+}
+
+/**
  * A link that carries the route itself.
  *
  * Built from `location` for the same reason `sessionLink` is: that is what puts the deployed
- * sub-path in front of the hash, without anything about the deployment being repeated here. The
- * payload is encoded in this one place, so no caller can forget — an MDT string is base64-ish,
- * and `+`, `/` and `=` all mean something else inside a query.
+ * sub-path in front of the hash, without anything about the deployment being repeated here.
  */
 export function routeLink(slug: string, mdtString: string): string {
-  return `${location.origin}${location.pathname}#/d/${slug}/route?route=${encodeURIComponent(mdtString)}`
+  return linkCarryingRoute(slug, 'route', mdtString)
+}
+
+/**
+ * A link that carries the route and leads to its briefing: `routeLink` but for its path. The route
+ * is offered for import on arrival the same way, and the reader then stays on the briefing.
+ */
+export function briefingLink(slug: string, mdtString: string): string {
+  return linkCarryingRoute(slug, 'route/briefing', mdtString)
 }
 
 /**
@@ -146,6 +168,7 @@ function errorText(err: unknown, t: I18n['t'], locale: Locale): string {
 
 export default function RoutePanel({
   slug,
+  view = 'map',
   lookup,
   route,
   actions,
@@ -170,6 +193,8 @@ export default function RoutePanel({
 }: Props) {
   const { t, plural, formatPercent, formatHealth, locale } = useI18n()
   const keystone = useKeystone()
+  // Read for the room alone, which the heading's link keeps.
+  const [searchParams] = useSearchParams()
   const [importText, setImportText] = useState('')
   /** The panel's one channel for what the reader must read: a sentence, or what an import did. */
   const [message, setMessage] = useState<
@@ -282,19 +307,7 @@ export default function RoutePanel({
   const awaitingRoom = collab.status !== 'paused' && collab.mode === 'guest' && !collab.synced && !hasRoute
 
   /** Distinct mobs in a pull, with their unit count. */
-  const pullMobs = useMemo(() => {
-    return route.pulls.map((pull) => {
-      const counts = new Map<Enemy, { enemy: Enemy; n: number }>()
-      for (const ref of pull.clones) {
-        const entry = lookup.cloneByKey.get(cloneKey(ref.enemyIdx, ref.cloneIdx))
-        if (!entry) continue
-        const hit = counts.get(entry.enemy)
-        if (hit) hit.n++
-        else counts.set(entry.enemy, { enemy: entry.enemy, n: 1 })
-      }
-      return [...counts.values()].sort((a, b) => b.enemy.count * b.n - a.enemy.count * a.n)
-    })
-  }, [route.pulls, lookup])
+  const mobsByPull = useMemo(() => route.pulls.map((pull) => pullMobs(pull, lookup)), [route.pulls, lookup])
 
   /**
    * The rows the import list shows for a string, or null when it imports at once: a single route of
@@ -438,7 +451,7 @@ export default function RoutePanel({
 
   const handleCopyRouteLink = async () => {
     try {
-      const link = routeLink(slug, exported())
+      const link = view === 'briefing' ? briefingLink(slug, exported()) : routeLink(slug, exported())
       await navigator.clipboard.writeText(link)
       // The over-length case is reported as an error, not because copying failed — it did not —
       // but because this panel has one channel for something the reader must actually read, and
@@ -590,7 +603,7 @@ export default function RoutePanel({
             onClick={handleCopyRouteLink}
             className="flex-1 rounded border border-ink-700 px-2 py-1.5 text-xs text-ink-300 hover:border-gold-500 hover:text-gold-400"
           >
-            {t('route.copyRouteLink')}
+            {t(view === 'briefing' ? 'route.copyBriefingLink' : 'route.copyRouteLink')}
           </button>
           <button
             onClick={() => {
@@ -619,6 +632,14 @@ export default function RoutePanel({
           <h3 className="text-[10px] font-bold tracking-widest text-ink-400">
             {t('route.pulls', { n: route.pulls.length })}
           </h3>
+          <span className="flex-1" />
+          {/* A link and not a button: the briefing and the map are addresses, as the tabs are. */}
+          <Link
+            to={routeViewPath(slug, view === 'briefing' ? 'map' : 'briefing', searchParams.get('room'))}
+            className="rounded border border-ink-700 px-2 py-1 text-[10px] text-ink-400 transition hover:border-gold-500 hover:text-gold-400"
+          >
+            {t(view === 'briefing' ? 'view.map' : 'view.briefing')}
+          </Link>
           <button
             type="button"
             aria-pressed={selecting}
@@ -637,7 +658,7 @@ export default function RoutePanel({
             const active = i === current
             const selected = selection.includes(i)
             const forces = stats.cumulative[i] - (i > 0 ? stats.cumulative[i - 1] : 0)
-            const mobs = pullMobs[i]
+            const mobs = mobsByPull[i]
             const isOpen = expanded === i
             const isDropTarget = dragFrom != null && dragFrom !== i && dropOver === i
 

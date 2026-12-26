@@ -1,4 +1,4 @@
-// ABOUTME: A dungeon's page: the map beside, or under, either the codex panel or the route panel.
+// ABOUTME: A dungeon's page: the map, or a route's briefing in its place, beside or under the codex panel or the route panel.
 // ABOUTME: Holds the selection and hover state that ties them together, and which of them is in front.
 
 import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -11,6 +11,7 @@ import DungeonMap, { type MapFocus, type PullMark, type PullShape } from '../com
 import RelayNotice from '../components/map/RelayNotice'
 import CodexPanel, { type PullRef } from '../components/codex/CodexPanel'
 import RoutePanel from '../components/route/RoutePanel'
+import RouteBriefing from '../components/route/RouteBriefing'
 import MobPanel from '../components/route/MobPanel'
 import ObjectToolbar, { type Tool } from '../components/route/ObjectToolbar'
 import ObjectEditor from '../components/route/ObjectEditor'
@@ -18,7 +19,7 @@ import { DEFAULT_COLOUR, DEFAULT_SIZE } from '../components/route/BrushControls'
 import { DEFAULT_MARKER } from '../components/route/MarkerPalette'
 import { loadDungeon } from '../lib/codex'
 import { cloneKey, getLookup, isDungeon } from '../lib/data'
-import { inFront, switchViews, useDocked, type PageMode, type View } from '../lib/docking'
+import { inFront, switchViews, useDocked, type PageMode, type RouteView, type View } from '../lib/docking'
 import { keyLevel } from '../lib/health'
 import { KeyLevelProvider, useWeeklyAffix } from '../lib/keyLevel'
 import type { RaidMarker } from '../lib/mdt/markers'
@@ -46,7 +47,7 @@ const DRAWER = {
   right: 'absolute inset-y-0 right-0 z-10 w-full sm:w-[400px]',
 }
 
-export default function DungeonPage({ mode }: { mode: PageMode }) {
+export default function DungeonPage({ mode, view = 'map' }: { mode: PageMode; view?: RouteView }) {
   const { slug = '', npcId } = useParams()
   const { locale } = useI18n()
 
@@ -55,10 +56,21 @@ export default function DungeonPage({ mode }: { mode: PageMode }) {
 
   // The key forces a full remount when the dungeon changes: the route document and the
   // selections start from scratch, with no state left over from one dungeon to the next.
-  return <DungeonView key={slug} slug={slug} npcId={npcId} mode={mode} />
+  return <DungeonView key={slug} slug={slug} npcId={npcId} mode={mode} view={view} />
 }
 
-function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode: PageMode }) {
+function DungeonView({
+  slug,
+  npcId,
+  mode,
+  view,
+}: {
+  slug: string
+  npcId?: string
+  mode: PageMode
+  /** What the route page draws between its panels. The codex page has the map alone. */
+  view: RouteView
+}) {
   const navigate = useNavigate()
   const { t } = useI18n()
   const lookup = getLookup(slug)!
@@ -107,10 +119,18 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
    * from `?room=`. A room stays in the URL so a reload offers it again, and rejoining is
    * harmless. A route is not: outside a session, accepting the same import again would add a
    * second copy of it to the list, and in a session it would replace the shared route.
+   *
+   * The view is kept: a briefing link leads to the briefing of the route it carried. On a screen
+   * too narrow to dock the route panel, where the offer was read, the briefing comes to the front.
    */
   const routeLoaded = useCallback(() => {
+    if (view === 'briefing') {
+      navigate(`/d/${slug}/route/briefing`, { replace: true })
+      setChosen('map')
+      return
+    }
     navigate(`/d/${slug}/route`, { replace: true })
-  }, [navigate, slug])
+  }, [navigate, slug, view])
 
   const declineRoute = useCallback(() => setDeclinedRoute(routeParam), [routeParam])
 
@@ -286,10 +306,19 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
   // Leaving Route mode drops the active tool too, not merely the panel that shows it: `mode`
   // is a URL param, not a remount, so `tool` would otherwise survive the switch and keep
   // handing `drawing` to the map — landing a full-surface hit target over the codex tab's
-  // blips, with nothing in that tab wired to give it a gesture.
+  // blips, with nothing in that tab wired to give it a gesture. The briefing drops it for another
+  // reason: with the tool goes the object it selected, which Delete would otherwise remove from a
+  // map nobody is looking at.
   useEffect(() => {
-    if (mode !== 'route') setTool(null)
-  }, [mode])
+    if (mode !== 'route' || view === 'briefing') setTool(null)
+  }, [mode, view])
+
+  // The map takes the reader's cursor off the peers' maps when the pointer leaves it, and hears of
+  // no pointer once it is no longer drawn: an address that changes under a pointer resting on the
+  // map, as Back and Forward change it, would leave the arrow where the reader no longer is.
+  useEffect(() => {
+    if (view === 'briefing') setCursor(null)
+  }, [view, setCursor])
 
   // Escape drops the active tool and the current selection, Delete removes the selected object,
   // and Ctrl/Cmd+Z undoes or redoes the last one. Only listens in Route mode: the codex tab
@@ -413,7 +442,17 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
    * right panel to begin with: on a phone, reading the codex or the route comes before the map.
    */
   const [chosen, setChosen] = useState<View>('panel')
-  const front = inFront(chosen, mode, docked)
+  const front = inFront(chosen, mode, docked, view)
+
+  // The map and the briefing are two addresses of one page, and the link between them sits in the
+  // route panel: on a screen too narrow to dock it, following that link has to show what it leads
+  // to, not leave the panel over it. Checked before the tab's rule below, which wins when both
+  // change at once: leaving the briefing for the Codex tab is an arrival on a tab.
+  const [viewSeen, setViewSeen] = useState(view)
+  if (view !== viewSeen) {
+    setViewSeen(view)
+    setChosen('map')
+  }
 
   // A tab is an arrival: `DungeonView` is keyed by the dungeon alone, so the Codex and Route tabs
   // change `mode` without a remount, and the choice made on the other tab would otherwise follow
@@ -592,6 +631,18 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
 
   const panelEnemy = panelIdx != null ? (lookup.enemyByIdx.get(panelIdx) ?? null) : null
 
+  /** Said over whatever stands between the panels: a relay that stops answering is as silent on a
+      route's briefing as on the map, and the briefing follows the session's edits too. */
+  const relayNotice =
+    collab.status === 'off' ? undefined : (
+      <RelayNotice
+        // A pause is a decision, not a failure: "the relay is not answering" would be
+        // a lie, and the panel already says what happened.
+        stalled={collab.status !== 'paused' && !collab.synced}
+        onLeave={handleLeaveRoom}
+      />
+    )
+
   return (
     <KeyLevelProvider level={level} affix={affix}>
       <div className="flex h-full flex-col">
@@ -609,10 +660,16 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
           )}
         </DungeonHeader>
 
-        <ViewSwitch mode={mode} views={switchViews(mode, docked)} front={front} onChoose={setChosen} />
+        <ViewSwitch
+          mode={mode}
+          view={view}
+          views={switchViews(mode, docked, view)}
+          front={front}
+          onChoose={setChosen}
+        />
 
         <div className="relative flex min-h-0 flex-1">
-          {mode === 'route' && (
+          {mode === 'route' && view === 'map' && (
             <aside
               data-testid="mob-panel"
               hidden={!docked.tools && front !== 'tools'}
@@ -667,68 +724,69 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
               )}
             </aside>
           )}
-          <div className="min-w-0 flex-1">
-            <DungeonMap
-              slug={slug}
-              lookup={lookup}
-              highlighted={highlighted}
-              pullMarks={pullMarks}
-              pullShapes={pullShapes}
-              objects={mode === 'route' ? route.objects : undefined}
-              markers={mode === 'route' ? route.markers : undefined}
-              hoveredPull={hoveredPull}
-              selectedPack={mode === 'codex' ? selectedPack : null}
-              onCloneClick={handleCloneClick}
-              // Route mode only: in the codex tab nothing reads `cursorIdx`/`panelIdx`, so
-              // wiring this unconditionally would re-render `DungeonView` — and with it an
-              // unmemoised `CodexPanel` full of `MobCard`s — on every blip enter and leave for no
-              // reader at all.
-              onHoverClone={mode === 'route' ? handleHoverClone : undefined}
-              onCloneContextMenu={mode === 'route' ? handleCloneContextMenu : undefined}
-              // Hidden whenever nothing is frozen (the column already follows the hover), and
-              // also while the cursor sits on the very mob just frozen by a right-click — that
-              // gesture leaves the map's own `hoverClone` pointed at that mob, and a tooltip
-              // would repeat exactly what the column now pins. Compared by enemy, not clone
-              // key: hovering a *different clone of the same frozen enemy* hides the tooltip too,
-              // on purpose — the column already shows that enemy's numbers, so repeating them in
-              // a tooltip would be the same redundancy this suppression exists to prevent.
-              suppressCloneTooltip={mode === 'route' && (frozenIdx == null || cursorIdx === frozenIdx)}
-              selectedObjectId={tool === 'select' ? selectedObject : null}
-              onSelectObject={tool === 'select' || tool === 'erase' ? handleObjectClick : undefined}
-              onMoveObject={tool === 'select' ? actions.moveObject : undefined}
-              drawing={drawing}
-              previewStroke={
-                progress.length > 1
-                  ? {
-                      kind: 'stroke',
-                      points: progress,
-                      sublevel: 1,
-                      color: colour,
-                      isArrow: tool === 'arrow',
-                      ...(tool === 'arrow' ? MDT_ARROW_DEFAULTS : MDT_STROKE_DEFAULTS),
-                      size,
-                    }
-                  : null
-              }
-              onPullClick={(i) => setSelection([i])}
-              // With a tool picked, a press on the map is the tool's, as in MDT.
-              onMergePull={mode === 'route' && tool === null ? mergePullInto : undefined}
-              focus={focus}
-              showPackOutlines
-              cursors={collab.status === 'off' ? undefined : collab.peers}
-              onCursorMove={collab.status === 'off' ? undefined : setCursor}
-              notice={
-                collab.status === 'off' ? undefined : (
-                  <RelayNotice
-                    // A pause is a decision, not a failure: "the relay is not answering" would be
-                    // a lie, and the panel already says what happened.
-                    stalled={collab.status !== 'paused' && !collab.synced}
-                    onLeave={handleLeaveRoom}
-                  />
-                )
-              }
-            />
-          </div>
+          {mode === 'route' && view === 'briefing' ? (
+            // The briefing scrolls inside itself, and the relay's notice must not scroll away with
+            // it: this box takes the briefing's place in the row, stretches it to its own height as
+            // the row did, and is what the notice is laid over.
+            <div className="relative flex min-w-0 flex-1">
+              <RouteBriefing slug={slug} lookup={lookup} route={route} current={currentPull} />
+              {relayNotice}
+            </div>
+          ) : (
+            <div className="min-w-0 flex-1">
+              <DungeonMap
+                slug={slug}
+                lookup={lookup}
+                highlighted={highlighted}
+                pullMarks={pullMarks}
+                pullShapes={pullShapes}
+                objects={mode === 'route' ? route.objects : undefined}
+                markers={mode === 'route' ? route.markers : undefined}
+                hoveredPull={hoveredPull}
+                selectedPack={mode === 'codex' ? selectedPack : null}
+                onCloneClick={handleCloneClick}
+                // Route mode only: in the codex tab nothing reads `cursorIdx`/`panelIdx`, so
+                // wiring this unconditionally would re-render `DungeonView` — and with it an
+                // unmemoised `CodexPanel` full of `MobCard`s — on every blip enter and leave for no
+                // reader at all.
+                onHoverClone={mode === 'route' ? handleHoverClone : undefined}
+                onCloneContextMenu={mode === 'route' ? handleCloneContextMenu : undefined}
+                // Hidden whenever nothing is frozen (the column already follows the hover), and
+                // also while the cursor sits on the very mob just frozen by a right-click — that
+                // gesture leaves the map's own `hoverClone` pointed at that mob, and a tooltip
+                // would repeat exactly what the column now pins. Compared by enemy, not clone
+                // key: hovering a *different clone of the same frozen enemy* hides the tooltip too,
+                // on purpose — the column already shows that enemy's numbers, so repeating them in
+                // a tooltip would be the same redundancy this suppression exists to prevent.
+                suppressCloneTooltip={mode === 'route' && (frozenIdx == null || cursorIdx === frozenIdx)}
+                selectedObjectId={tool === 'select' ? selectedObject : null}
+                onSelectObject={tool === 'select' || tool === 'erase' ? handleObjectClick : undefined}
+                onMoveObject={tool === 'select' ? actions.moveObject : undefined}
+                drawing={drawing}
+                previewStroke={
+                  progress.length > 1
+                    ? {
+                        kind: 'stroke',
+                        points: progress,
+                        sublevel: 1,
+                        color: colour,
+                        isArrow: tool === 'arrow',
+                        ...(tool === 'arrow' ? MDT_ARROW_DEFAULTS : MDT_STROKE_DEFAULTS),
+                        size,
+                      }
+                    : null
+                }
+                onPullClick={(i) => setSelection([i])}
+                // With a tool picked, a press on the map is the tool's, as in MDT.
+                onMergePull={mode === 'route' && tool === null ? mergePullInto : undefined}
+                focus={focus}
+                showPackOutlines
+                cursors={collab.status === 'off' ? undefined : collab.peers}
+                onCursorMove={collab.status === 'off' ? undefined : setCursor}
+                notice={relayNotice}
+              />
+            </div>
+          )}
 
           <aside
             hidden={!docked.panel && front !== 'panel'}
@@ -758,6 +816,7 @@ function DungeonView({ slug, npcId, mode }: { slug: string; npcId?: string; mode
             ) : (
               <RoutePanel
                 slug={slug}
+                view={view}
                 lookup={lookup}
                 route={route}
                 actions={actions}
