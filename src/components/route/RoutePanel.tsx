@@ -3,7 +3,7 @@
 
 import { useMemo, useState } from 'react'
 import type { DungeonLookup } from '../../lib/data'
-import { cloneKey, dungeonName, getNpcLabel } from '../../lib/data'
+import { dungeonName, getNpcLabel } from '../../lib/data'
 import { getMobContent, inlineMarkdown } from '../../lib/content'
 import { writtenAtLevel } from '../../lib/damage'
 import { pullHealth } from '../../lib/health'
@@ -14,6 +14,7 @@ import { MdtUserError } from '../../lib/mdt/errors'
 import { decodeRoutes, encodeRoutes, type IncomingRoutes } from '../../lib/mdt/routeBatch'
 import { findStoredMatch, shareableRoutes, withStoredUid, type ImportOutcome, type ImportPick } from '../../lib/mdt/routeStore'
 import { clickPull, currentOf, openMenuOn, pullAfterDelete, pullAfterMerge } from '../../lib/pullSelection'
+import { pullMobs } from '../../lib/routeBriefing'
 import { seasonOf } from '../../lib/seasons'
 import {
   forcesStanding,
@@ -282,19 +283,7 @@ export default function RoutePanel({
   const awaitingRoom = collab.status !== 'paused' && collab.mode === 'guest' && !collab.synced && !hasRoute
 
   /** Distinct mobs in a pull, with their unit count. */
-  const pullMobs = useMemo(() => {
-    return route.pulls.map((pull) => {
-      const counts = new Map<Enemy, { enemy: Enemy; n: number }>()
-      for (const ref of pull.clones) {
-        const entry = lookup.cloneByKey.get(cloneKey(ref.enemyIdx, ref.cloneIdx))
-        if (!entry) continue
-        const hit = counts.get(entry.enemy)
-        if (hit) hit.n++
-        else counts.set(entry.enemy, { enemy: entry.enemy, n: 1 })
-      }
-      return [...counts.values()].sort((a, b) => b.enemy.count * b.n - a.enemy.count * a.n)
-    })
-  }, [route.pulls, lookup])
+  const mobsByPull = useMemo(() => route.pulls.map((pull) => pullMobs(pull, lookup)), [route.pulls, lookup])
 
   /**
    * The rows the import list shows for a string, or null when it imports at once: a single route of
@@ -637,7 +626,7 @@ export default function RoutePanel({
             const active = i === current
             const selected = selection.includes(i)
             const forces = stats.cumulative[i] - (i > 0 ? stats.cumulative[i - 1] : 0)
-            const mobs = pullMobs[i]
+            const mobs = mobsByPull[i]
             const isOpen = expanded === i
             const isDropTarget = dragFrom != null && dragFrom !== i && dropOver === i
 
