@@ -85,9 +85,11 @@ describe('useTagPick', () => {
       throw new DOMException('denied', 'SecurityError')
     }
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(refuse)
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(refuse)
+    const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(refuse)
     mount()
+    expect(shown()).toBe('none')
     press('tank')
+    expect(write).toHaveBeenCalled()
     expect(shown()).toBe('tank')
   })
 

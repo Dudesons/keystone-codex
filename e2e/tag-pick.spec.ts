@@ -34,6 +34,10 @@ test('a tag picked on the Overview dims the other chips, outlasts a reload and f
     'href',
     `#/d/${SLUG}/codex/mob/261554#spell-1294567`,
   )
+  // A boss card draws its chips its own way. Rav'i: Hydrastrike is `tag: tank`, Ssscavenging `tag: dodge`.
+  const ravi = page.locator('[data-boss="259445"]')
+  await expect(chip(ravi, 'Hydrastrike')).toHaveCSS('opacity', '1')
+  await expect(chip(ravi, 'Ssscavenging')).toHaveCSS('opacity', '0.4')
 
   // The browser kept it.
   await page.reload()

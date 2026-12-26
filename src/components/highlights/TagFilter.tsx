@@ -1,6 +1,7 @@
 // ABOUTME: The row of buttons a reader picks spell tags with, above a page's spell chips.
 // ABOUTME: One button per tag the page shows or the pick holds; the chips outside the pick dim themselves.
 
+import { useId } from 'react'
 import { useI18n } from '../../lib/i18n/context'
 import { tagsToOffer, type Chip } from '../../lib/tagFilter'
 import { useTagPick } from '../../lib/tagPick'
@@ -15,15 +16,18 @@ export default function TagFilter({ spells, className = '' }: { spells: Chip[]; 
   const { t } = useI18n()
   const { pick, toggle } = useTagPick()
   const tags = tagsToOffer(spells, pick)
+  const labelId = useId()
   if (!tags.length) return null
 
   return (
     <div
       role="group"
-      aria-label={t('tagFilter.label')}
+      aria-labelledby={labelId}
       className={`flex flex-wrap items-center gap-1.5 ${className}`}
     >
-      <span className="text-[11px] text-ink-400">{t('tagFilter.label')}</span>
+      <span id={labelId} className="text-[11px] text-ink-400">
+        {t('tagFilter.label')}
+      </span>
       {tags.map((tag) => {
         const pressed = pick.has(tag)
         return (

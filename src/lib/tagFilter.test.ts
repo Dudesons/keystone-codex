@@ -21,6 +21,10 @@ describe('countsAs', () => {
     expect(countsAs(chip(['dodge'], { dispel: ['magic'] }))).toEqual(['dispel', 'dodge'])
   })
 
+  it('counts an ignored spell MDT types as a dispel, since its chip prints the type', () => {
+    expect(countsAs(chip(['ignore'], { dispel: ['magic'] }))).toEqual(['dispel'])
+  })
+
   it('counts an untagged spell MDT flags interruptible as a kick', () => {
     expect(countsAs(chip([], { interruptible: true }))).toEqual(['kick'])
   })
@@ -55,6 +59,11 @@ describe('isDimmed', () => {
 
   it('dims an ignored spell as soon as anything is picked', () => {
     expect(isDimmed(chip(['ignore']), pickOf('dodge'))).toBe(true)
+  })
+
+  it('leaves an ignored spell lit for a reader who picked dispel, when MDT types it', () => {
+    expect(isDimmed(chip(['ignore'], { dispel: ['magic'] }), pickOf('dispel'))).toBe(false)
+    expect(isDimmed(chip(['ignore'], { dispel: ['magic'] }), pickOf('tank'))).toBe(true)
   })
 })
 

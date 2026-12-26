@@ -191,6 +191,8 @@ describe('A reader’s pick of tags', () => {
     const { container } = await openEn(at(`/d/${SLUG}`))
     const group = await screen.findByRole('group', { name: 'Put forward' })
     expect(within(group).getByRole('button', { name: 'TANK' }).getAttribute('aria-pressed')).toBe('false')
+    // Zul'jan's Ritual of the Fang, on a boss card: no mob of the table carries `soak`.
+    expect(within(group).getByRole('button', { name: 'SOAK' })).toBeDefined()
     // No `prio: 1` spell is a frontal, and an ignored spell is nobody's to pick.
     expect(within(group).queryByRole('button', { name: 'FRONTAL' })).toBeNull()
     expect(within(group).queryByRole('button', { name: 'IGNORE' })).toBeNull()

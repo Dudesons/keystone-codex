@@ -269,6 +269,7 @@ describe('A reader’s pick of tags', () => {
     const { container } = mount()
     const twinfang = container.querySelector('[data-mob="261554"]')!
     const shots = chipOf(twinfang, 'Paralyzing Shots')
+    expect(shots.hasAttribute('data-dimmed')).toBe(true)
     expect(shots.querySelector(`a[href="/d/${SLUG}/codex/mob/261554#spell-1294567"]`)).not.toBeNull()
   })
 })
