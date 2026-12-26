@@ -1,4 +1,4 @@
-// ABOUTME: The route table: home, a dungeon's briefing, its codex (with a mob focused or not), and its route.
+// ABOUTME: The route table: home, a dungeon's briefing, its codex (with a mob focused or not), its route and that route's briefing.
 // ABOUTME: Wrapped in the search palette, a loading line, and a boundary that offers a reload when a page will not load.
 
 import { lazy, Suspense } from 'react'
@@ -28,6 +28,7 @@ export default function App() {
             <Route path="/d/:slug/codex" element={<DungeonPage mode="codex" />} />
             <Route path="/d/:slug/codex/mob/:npcId" element={<DungeonPage mode="codex" />} />
             <Route path="/d/:slug/route" element={<DungeonPage mode="route" />} />
+            <Route path="/d/:slug/route/briefing" element={<DungeonPage mode="route" view="briefing" />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>

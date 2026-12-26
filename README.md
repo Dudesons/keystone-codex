@@ -189,7 +189,9 @@ the map opens its pack and scrolls the panel to its card.
 On a screen narrower than 1024 px, the codex and the route panel fold into a drawer over the map,
 and a bar above the map says which is in front; the route page's left column folds the same way
 under 1280 px. On a phone a drawer covers the whole map, and the side panel, not the map, is what opens first,
-again whenever you switch between the Codex and Route tabs. Clicking a mob on the map brings the
+again whenever you switch between the Codex and Route tabs. A route's briefing has no left column: the bar
+offers the briefing and the route there, and *Briefing* or *Map* brings forward what it leads to. Clicking a
+mob on the map brings the
 codex back at its entry, and a link to a pull brings the map. On the route page, placing a note or
 long-pressing a mob brings "Mob & tools" forward; near a pull's number, where a held finger picks up
 the number, it does so once the finger lifts without having moved. The map's *Legend* opens by itself
@@ -238,6 +240,13 @@ A dungeon's **Route** tab lets you:
   briefing page has no route, and gives its traps' damage at +10;
 - unfold a pull's **briefing**: its mobs, what to interrupt there, and their traps. It stays on that
   pull when somebody else in the session edits the list, and closes if they delete it;
+- read the route's **briefing**, at `/d/<slug>/route/briefing`: *Briefing*, above the pull list, puts
+  it in the map's place, and *Map* brings the map back. It lists the pulls in route order, each with
+  its forces, the share of the dungeon reached with it and its health, and under each pull every mob
+  it holds, bosses first and then by threat: how many units, its `prio: 1` spells with their tags
+  and dispel types, and its trap sentence, open. A `low` or unrated mob has its row too: the
+  Overview is a shortlist, a pull is a census. Clicking a pull in the list scrolls the briefing to
+  it. The page reads the route that is open, so it follows your edits and a session's as they happen;
 - hover a mob on the map to read its entry and its worth in a column beside the map, without
   leaving the tab; right-click a mob to hold that entry in place while you compare another;
 - **draw on the map**, and read back what an imported route drew;
