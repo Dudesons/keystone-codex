@@ -17,7 +17,7 @@ export const getHomeCard = (slug: string, locale: Locale): HomeCard | undefined 
 
 /**
  * A chunk that would not load. After a deploy, the old content-hashed files are gone; offline,
- * nothing comes. The page offers a reload for this error, and for no other.
+ * nothing comes. `LoadBoundary` stops this error, and no other.
  */
 export class CodexLoadError extends Error {
   constructor(what: string, options?: ErrorOptions) {
