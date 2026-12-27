@@ -3,10 +3,9 @@
 
 import { mdtRelease } from '../lib/data'
 import { useI18n } from '../lib/i18n/context'
+import { guideUrl, REPO } from '../lib/repository'
 import { currentSeason, seasonList } from '../lib/seasons'
 import type { Season } from '../lib/types'
-
-const REPO = 'https://github.com/Dudesons/keystone-codex'
 
 export const SOURCE_LINKS = {
   mdt: 'https://github.com/Nnoggie/MythicDungeonTools',
@@ -41,7 +40,6 @@ export default function SiteFooter({
   seasons?: Season[]
 }) {
   const { t, locale } = useI18n()
-  const guide = locale === 'en' ? 'CONTRIBUTING.md' : `CONTRIBUTING.${locale}.md`
   const current = currentSeason(seasons)
   const preview = seasons.find((s) => s.status === 'preview')
   const credit =
@@ -91,7 +89,7 @@ export default function SiteFooter({
         </a>
         <a
           className="hover:text-gold-400"
-          href={`${REPO}/blob/main/${guide}`}
+          href={guideUrl(locale)}
           target="_blank"
           rel="noreferrer"
         >

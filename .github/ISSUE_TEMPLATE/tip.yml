@@ -1,0 +1,44 @@
+name: I have a tip or a correction for a card
+description: Say what you know about a mob or a pull, or what a card gets wrong. There is no file to edit.
+title: "Tip: "
+labels: ["tip"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A sentence is enough, and you do not need to know how a card is written: a maintainer
+        carries what you say into the card. If you came here from a card on the site, the dungeon
+        and the mob are already filled in.
+
+        **Write in whichever language you prefer, French or English.**
+  - type: input
+    id: dungeon
+    attributes:
+      label: Dungeon
+      description: The name, or the slug from the URL (`/d/<slug>`).
+    validations:
+      required: true
+  - type: input
+    id: mob
+    attributes:
+      label: Mob
+      description: Its name, and its `npcId` if you have it — the id is in the URL of the mob's card.
+    validations:
+      required: true
+  - type: input
+    id: pull
+    attributes:
+      label: Pull
+      description: Which pull, or where on the map, when the tip is about one. Leave empty if it holds wherever the mob stands.
+  - type: textarea
+    id: tip
+    attributes:
+      label: What you know, or what the card gets wrong
+      description: What to do, what to avoid, what you saw in game. If the card says something that is not true, say what happens instead.
+    validations:
+      required: true
+  - type: textarea
+    id: media
+    attributes:
+      label: A video or a screenshot
+      description: Paste a link, or drop an image into this box.
