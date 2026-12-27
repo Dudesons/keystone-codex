@@ -130,9 +130,10 @@ test('a line drawn and moved in one browser reaches the other, and leaves in the
 
 test('Delete all drawings empties the map for the whole session and the string, and Ctrl+Z brings it back', async ({ page, browser }) => {
   await importString(page, DRAWN_SLUG, DRAWN)
+  // `importString` returns on the click and `count()` does not wait: the drawings have to be there first.
+  await expect(strokesOn(page), 'the export should carry strokes').not.toHaveCount(0)
   const strokes = await strokesOn(page).count()
   const pins = await pinsOn(page).count()
-  expect(strokes, 'the export should carry strokes').toBeGreaterThan(0)
   expect(pins, 'the export should carry notes').toBeGreaterThan(0)
 
   await openSession(page, DRAWN_SLUG, 'Cleaner')
