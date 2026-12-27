@@ -25,18 +25,13 @@ export default function CardFeedback({ slug, enemy, unwritten }: Props) {
   return (
     <p data-card-feedback className="border-t border-ink-700 px-3 py-2 text-xs text-ink-400">
       {unwritten && <>{t('mob.unwritten')} </>}
-      <a className="underline decoration-ink-600 hover:text-gold-400" href={form} target="_blank" rel="noreferrer">
+      <a className="underline hover:text-gold-400" href={form}target="_blank" rel="noreferrer">
         {t('mob.propose')}
       </a>
       {unwritten && (
         <>
           {' · '}
-          <a
-            className="underline decoration-ink-600 hover:text-gold-400"
-            href={guideUrl(locale)}
-            target="_blank"
-            rel="noreferrer"
-          >
+          <a className="underline hover:text-gold-400" href={guideUrl(locale)} target="_blank" rel="noreferrer">
             {t('mob.writeIt')}
           </a>
         </>

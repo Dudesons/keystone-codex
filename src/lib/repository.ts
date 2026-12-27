@@ -1,5 +1,5 @@
 // ABOUTME: The repository's addresses: its source, the contributor guide in a reader's language, and the tip form filled for a mob.
-// ABOUTME: The only file that names the repository; a fork that deploys changes it here.
+// ABOUTME: The only place the app names the repository; a fork that deploys changes it here.
 
 import type { Locale } from './i18n/locales'
 
@@ -16,7 +16,8 @@ export const TIP_FORM = 'tip.yml'
 
 /**
  * What the form is opened about. Each key is the `id` of a text input of the form: GitHub fills a
- * form's text fields from the address, by id, and says nothing when an id matches no field.
+ * form's text fields from the address, by id, and `repository.test.ts` checks each key against the
+ * real form.
  */
 export interface TipSubject {
   dungeon: string

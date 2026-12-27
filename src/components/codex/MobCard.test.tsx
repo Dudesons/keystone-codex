@@ -738,6 +738,7 @@ describe('Proposing a tip or a correction', () => {
     expect(guide.textContent).toBe(en['mob.writeIt'])
     expect(guide.getAttribute('href')).toBe(`${REPO}/blob/main/CONTRIBUTING.md`)
     expect(guide.getAttribute('target')).toBe('_blank')
+    expect(guide.getAttribute('rel')).toBe('noreferrer')
   })
 
   it('sends a French reader of an unwritten card to the French guide', () => {

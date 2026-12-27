@@ -1,5 +1,5 @@
 // ABOUTME: The repository's addresses, checked against the files they name: the tip form, its field ids, and each language's contributor guide.
-// ABOUTME: A renamed form, field or guide fails here instead of leaving a card's link that fills nothing.
+// ABOUTME: A renamed form, field or guide would break a card's link or its prefill, and fails here first.
 
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -53,7 +53,7 @@ describe('the form the address names', () => {
 
   it('has, as text inputs, every field the address fills', () => {
     // GitHub fills text fields only, by their id: a field renamed in the form, or turned into
-    // another kind, would leave the reader an empty form with no error anywhere.
+    // another kind, would break the link's prefill, and fails here first.
     const inputs = form()
       .body.filter((field) => field.type === 'input')
       .map((field) => field.id)

@@ -7,8 +7,8 @@ const SLUG = 'altar-of-fangs'
 /** Ritual Chieftain, a written card. */
 const CHIEFTAIN = 270306
 
-/** The link of the mob's full card: the compact card of the same mob, in a list, has none. */
-const proposal = (page: Page) => page.locator(`article[data-npc="${CHIEFTAIN}"] [data-card-feedback] a`).first()
+/** A written card holds this one link: a second one would fail the locator, which is strict. */
+const proposal = (page: Page) => page.locator(`article[data-npc="${CHIEFTAIN}"] [data-card-feedback] a`)
 
 const formOf = async (page: Page) => new URL((await proposal(page).getAttribute('href'))!)
 
