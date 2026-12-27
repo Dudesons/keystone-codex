@@ -53,13 +53,13 @@ In place of the app, centred as the load failure is, inside `role="alert"`:
 5. Small, a line asking the reader to pass on what follows if it happens again, then the error's
    name and message. A thrown value that is not an `Error` is shown as its string.
 
-Strings, to be set in the register of the dictionaries around them:
+Strings, in the register of the dictionaries around them — the French one says *tu*:
 
 | Key | English | French |
 | --- | --- | --- |
 | `crash.failed` | Something broke while showing this page. That is a bug in the codex. | Quelque chose a cassé pendant l’affichage de cette page. C’est un bug du codex. |
-| `crash.route` | A route of yours is saved in this browser as you edit it. A session’s route stays with those still in it: reload to join them again. | Une route à vous est enregistrée dans ce navigateur au fil de vos modifications. Celle d’une session reste chez ceux qui y sont encore : rechargez pour les rejoindre. |
-| `crash.detail` | If it happens again, pass this on: | Si cela se reproduit, transmettez ceci : |
+| `crash.route` | A route of yours is saved in this browser as you edit it. A session’s route stays with those still in it: reload to join them again. | Une route à toi est enregistrée dans ce navigateur au fil de tes modifications. Celle d’une session reste chez ceux qui y sont encore : recharge pour les rejoindre. |
+| `crash.detail` | If it happens again, pass this on: | Si cela se reproduit, transmets ceci : |
 
 ## How it is built
 
@@ -98,12 +98,14 @@ silent, the boundary logs the error itself in `componentDidCatch`.
   `e2e/loading.spec.ts` serves a missing one. The scenario expects the screen, the error's words
   and the error in the console; then it restores the chunk, reloads, and finds the page.
 
-**The end-to-end trigger is unproven.** `loadBase` wraps the import itself in `asLoadError`
-(`src/lib/codex.ts:60`), so a chunk that fails to *import* is a load failure; a chunk that imports
-and holds the wrong shape should fail later, as a plain error. The plan's first task proves, in a
-real browser and without touching production code, that this reaches the crash screen. If it
-cannot, the work stops and goes back to the maintainer: this repository neither skips an
-end-to-end test nor puts a mock in one.
+**The trigger was measured before the plan was written.** `loadBase` wraps the import itself in
+`asLoadError` (`src/lib/codex.ts:60`), so a chunk that fails to *import* is a load failure; a
+chunk that imports and holds the wrong shape fails later, in `registerBundle`, as a plain error.
+A throwaway probe served `export default {}` for a dungeon's base chunk to Chromium on the
+production build: the Overview, the codex, the route and its briefing each went blank, with no
+alert and an uncaught `TypeError`, and came back on a reload once the chunk was restored. No
+production code has to change for the scenario to throw, and nothing in it is a mock: the browser,
+the build and the error are real, and only one answer of the network is wrong.
 
 ## Documentation
 
