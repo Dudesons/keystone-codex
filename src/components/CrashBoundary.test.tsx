@@ -51,7 +51,7 @@ describe('CrashBoundary', () => {
         inRouter,
       )
       expect(screen.getByRole('alert').textContent).toContain(
-        'A route of yours is saved in this browser as you edit it. A session’s route stays with those still in it: reload to join them again.',
+        'A route of yours is saved in this browser as you edit it. A session’s route stays with those still in it: reload, then join them again.',
       )
     })
   })
@@ -107,7 +107,7 @@ describe('CrashBoundary', () => {
       const alert = screen.getByRole('alert')
       expect(alert.textContent).toContain('Quelque chose a cassé pendant l’affichage de cette page. C’est un bug du codex.')
       expect(alert.textContent).toContain(
-        'Une route à toi est enregistrée dans ce navigateur au fil de tes modifications. Celle d’une session reste chez ceux qui y sont encore : recharge pour les rejoindre.',
+        'Une route à toi est enregistrée dans ce navigateur au fil de tes modifications. Celle d’une session reste chez ceux qui y sont encore : recharge, puis rejoins-les.',
       )
       expect(alert.textContent).toContain('Si cela se reproduit, transmets ceci :')
       expect(screen.getByRole('button', { name: 'Recharger' })).toBeTruthy()

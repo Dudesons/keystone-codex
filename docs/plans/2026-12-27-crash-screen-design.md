@@ -37,6 +37,9 @@ The issue says "nothing is lost". That is not always true, so the screen does no
   session; the relay stores nothing. A guest alone in a room has the only copy.
 - From above the page, the boundary knows the address and nothing else. It can tell a route page
   from another, and cannot tell a host from a guest.
+- A reload does not bring everyone back to their session. It offers the room only when the address
+  carries `?room=`, which a session link puts there; a host, and a guest who typed the code, join
+  without it. So the sentence says to reload, *then* to join again.
 
 So the sentence states the mechanism, the same for everyone on a route page: a route of yours is
 saved in this browser as you edit it; a session's route stays with those still in it.
@@ -58,7 +61,7 @@ Strings, in the register of the dictionaries around them — the French one says
 | Key | English | French |
 | --- | --- | --- |
 | `crash.failed` | Something broke while showing this page. That is a bug in the codex. | Quelque chose a cassé pendant l’affichage de cette page. C’est un bug du codex. |
-| `crash.route` | A route of yours is saved in this browser as you edit it. A session’s route stays with those still in it: reload to join them again. | Une route à toi est enregistrée dans ce navigateur au fil de tes modifications. Celle d’une session reste chez ceux qui y sont encore : recharge pour les rejoindre. |
+| `crash.route` | A route of yours is saved in this browser as you edit it. A session’s route stays with those still in it: reload, then join them again. | Une route à toi est enregistrée dans ce navigateur au fil de tes modifications. Celle d’une session reste chez ceux qui y sont encore : recharge, puis rejoins-les. |
 | `crash.detail` | If it happens again, pass this on: | Si cela se reproduit, transmets ceci : |
 
 ## How it is built

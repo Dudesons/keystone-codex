@@ -34,7 +34,7 @@ export const fr: Dictionary = {
   // A page that threw
   'crash.failed': 'Quelque chose a cassé pendant l’affichage de cette page. C’est un bug du codex.',
   'crash.route':
-    'Une route à toi est enregistrée dans ce navigateur au fil de tes modifications. Celle d’une session reste chez ceux qui y sont encore : recharge pour les rejoindre.',
+    'Une route à toi est enregistrée dans ce navigateur au fil de tes modifications. Celle d’une session reste chez ceux qui y sont encore : recharge, puis rejoins-les.',
   'crash.detail': 'Si cela se reproduit, transmets ceci :',
 
   // Language switcher

@@ -33,7 +33,7 @@ export const en = {
   // A page that threw
   'crash.failed': 'Something broke while showing this page. That is a bug in the codex.',
   'crash.route':
-    'A route of yours is saved in this browser as you edit it. A session’s route stays with those still in it: reload to join them again.',
+    'A route of yours is saved in this browser as you edit it. A session’s route stays with those still in it: reload, then join them again.',
   'crash.detail': 'If it happens again, pass this on:',
 
   // Language switcher
