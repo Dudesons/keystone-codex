@@ -1,4 +1,4 @@
-// ABOUTME: The address of a view of the route page: its map, or the briefing of the route that is open.
+// ABOUTME: The address of a view of the route page — its map, or the briefing of the route that is open — and whether an address is one.
 // ABOUTME: A link between the two keeps the room the address carries, and nothing else of its query.
 
 import type { RouteView } from './docking'
@@ -15,3 +15,9 @@ export function routeViewPath(slug: string, view: RouteView, room: string | null
   const path = view === 'briefing' ? `/d/${slug}/route/briefing` : `/d/${slug}/route`
   return room ? `${path}?room=${encodeURIComponent(room)}` : path
 }
+
+/**
+ * Whether `pathname` is a route page: a dungeon's route on its map, or that route's briefing.
+ * These are the pages where a reader may be in the middle of a route.
+ */
+export const isRoutePage = (pathname: string): boolean => /^\/d\/[^/]+\/route(\/briefing)?$/.test(pathname)
