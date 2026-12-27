@@ -122,6 +122,7 @@ what the test reads.
 
 - `CONTRIBUTING.md` and `CONTRIBUTING.fr.md`, in the same commit: the recipe for a tip says that
   each card links to the form, for a reader who would rather not edit a file.
+- `README.md`, where it says how the codex is edited: a reader can start from the card.
 - `.claude/skills/testing/SKILL.md` lists the new suite and the cases added to the others.
 
 ## Out of scope
