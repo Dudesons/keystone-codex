@@ -4,9 +4,10 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { Component, type ReactNode } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { CodexLoadError } from '../lib/codex'
 import { renderEn, renderFr } from '../test/render'
+import { reporting } from '../test/reporting'
 import LoadBoundary from './LoadBoundary'
 
 afterEach(cleanup)
@@ -23,21 +24,6 @@ class Above extends Component<{ children: ReactNode }, { caught?: Error }> {
   }
   render() {
     return this.state.caught ? <p>above: {this.state.caught.message}</p> : this.props.children
-  }
-}
-
-/**
- * Runs `body` with `console.error` silenced, and checks that React reported `error` there: it
- * logs every error a boundary catches, so that line is expected. Restored even when the body
- * fails, so a later test's errors are never hidden.
- */
-function reporting(error: Error, body: () => void) {
-  const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
-  try {
-    body()
-    expect(logged.mock.calls.flat()).toContain(error)
-  } finally {
-    logged.mockRestore()
   }
 }
 
