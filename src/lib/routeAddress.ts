@@ -19,5 +19,6 @@ export function routeViewPath(slug: string, view: RouteView, room: string | null
 /**
  * Whether `pathname` is a route page: a dungeon's route on its map, or that route's briefing.
  * These are the pages where a reader may be in the middle of a route.
+ * Like the router, it ignores letter case and a trailing slash.
  */
-export const isRoutePage = (pathname: string): boolean => /^\/d\/[^/]+\/route(\/briefing)?$/.test(pathname)
+export const isRoutePage = (pathname: string): boolean => /^\/d\/[^/]+\/route(\/briefing)?\/?$/i.test(pathname)
