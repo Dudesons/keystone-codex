@@ -49,7 +49,7 @@ describe('iconPng', () => {
     expect(metadata.height).toBe(ICON_SIZE)
   })
 
-  it('draws the mark, not a blank square: gold on the keystone, nothing outside the rounded corner', async () => {
+  it('draws the mark, not a blank square: gold on the keystone, its keyhole dark, nothing outside the rounded corner', async () => {
     const pixel = async (left: number, top: number) => [
       ...(await sharp(await iconPng(process.cwd()))
         .extract({ left, top, width: 1, height: 1 })
@@ -58,6 +58,8 @@ describe('iconPng', () => {
     ]
     // The keystone's upper band, above the keyhole: `#e0b552`.
     expect(await pixel(256, 120)).toEqual([224, 181, 82, 255])
+    // The keyhole's round head, at the centre of its circle: `#111520`.
+    expect(await pixel(256, 216)).toEqual([17, 21, 32, 255])
     // The corner the rounded square leaves out.
     expect((await pixel(0, 0))[3]).toBe(0)
   })

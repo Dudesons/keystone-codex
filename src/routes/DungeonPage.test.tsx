@@ -97,8 +97,8 @@ const SLUG = 'altar-of-fangs'
 // The dungeons these tests open, in the languages they open them, loaded once up front: a first
 // load can outlast a `findBy`'s one second while the whole suite runs at once. The page still
 // waits for each through its own `use()`. The one test that switches language does so on `SLUG`,
-// whose French is loaded here too, so none needs to meet a French load still on its way. Awaited here rather than in a beforeAll: the lookup below is
-// read while the file is collected.
+// whose French is loaded here too, so none needs to meet a French load still on its way. Awaited
+// here rather than in a beforeAll: the lookup below is read while the file is collected.
 await Promise.all([
   ...[SLUG, 'murder-row', 'the-blinding-vale', 'kings-rest'].map((slug) => loadDungeon(slug, 'en')),
   loadDungeon(SLUG, 'fr'),
