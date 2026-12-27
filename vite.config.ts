@@ -4,11 +4,12 @@ import tailwindcss from '@tailwindcss/vite'
 import { configDefaults } from 'vitest/config'
 import { codexData } from './src/build/codexData'
 import { mapCards } from './src/build/mapCards'
+import { siteHead } from './src/build/siteHead'
 
 export default defineConfig({
   // Relatif, pour que le build fonctionne aussi bien en local qu'en sous-chemin GitHub Pages.
   base: './',
-  plugins: [react(), tailwindcss(), codexData(), mapCards()],
+  plugins: [react(), tailwindcss(), codexData(), mapCards(), siteHead()],
   test: {
     projects: [
       {

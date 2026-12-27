@@ -39,7 +39,8 @@ export default defineConfig({
     },
     {
       // `VITE_COLLAB_URL` is substituted at build time, so the relay has to be chosen here. That
-      // one string is the only difference between this bundle and the deployed one.
+      // string and `SITE_URL` are the only differences between this bundle and the deployed one:
+      // a deploy is told the site's address by GitHub Pages, this build by the address it is served at.
       command: 'npm run build && npm run preview:e2e',
       url: APP,
       // Never reused: the build is inside this command. Reusing a server already on the port
@@ -48,7 +49,7 @@ export default defineConfig({
       // suite to see it fail.
       reuseExistingServer: false,
       timeout: 180_000,
-      env: { VITE_COLLAB_URL: 'ws://localhost:8787' },
+      env: { VITE_COLLAB_URL: 'ws://localhost:8787', SITE_URL: APP },
     },
   ],
 })
