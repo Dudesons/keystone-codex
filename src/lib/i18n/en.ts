@@ -30,6 +30,12 @@ export const en = {
   'load.failed': 'The codex could not load this page. A new version may have been published, or the connection dropped.',
   'load.reload': 'Reload',
 
+  // A page that threw
+  'crash.failed': 'Something broke while showing this page. That is a bug in the codex.',
+  'crash.route':
+    'A route of yours is saved in this browser as you edit it. A session’s route stays with those still in it: reload to join them again.',
+  'crash.detail': 'If it happens again, pass this on:',
+
   // Language switcher
   'locale.label': 'Language',
   'locale.en': 'EN',

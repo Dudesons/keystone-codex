@@ -31,6 +31,12 @@ export const fr: Dictionary = {
   'load.failed': 'Le codex n’a pas pu charger cette page. Une nouvelle version a peut-être été publiée, ou la connexion a été coupée.',
   'load.reload': 'Recharger',
 
+  // A page that threw
+  'crash.failed': 'Quelque chose a cassé pendant l’affichage de cette page. C’est un bug du codex.',
+  'crash.route':
+    'Une route à toi est enregistrée dans ce navigateur au fil de tes modifications. Celle d’une session reste chez ceux qui y sont encore : recharge pour les rejoindre.',
+  'crash.detail': 'Si cela se reproduit, transmets ceci :',
+
   // Language switcher
   'locale.label': 'Langue',
   'locale.en': 'EN',
