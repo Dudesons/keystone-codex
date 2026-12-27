@@ -399,7 +399,7 @@ function DungeonView({
   }, [leaveRoom, room, keepCurrentPull])
 
   const selectedMob = npcId ? Number(npcId) : null
-  // The tab and the history name the page as its header does; a mob's card names the mob first.
+  // The title names the dungeon and the view in the reader's language; a mob's card names the mob first.
   const titledMob = selectedMob == null ? undefined : lookup.dungeon.enemies.find((enemy) => enemy.id === selectedMob)
   usePageTitle({
     focus: titledMob && getNpcLabel(titledMob, locale).name,

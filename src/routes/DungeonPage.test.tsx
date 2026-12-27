@@ -96,8 +96,8 @@ const SLUG = 'altar-of-fangs'
 
 // The dungeons these tests open, in the languages they open them, loaded once up front: a first
 // load can outlast a `findBy`'s one second while the whole suite runs at once. The page still
-// waits for each through its own `use()`. No test here switches language, so none needs to meet
-// a French load still on its way. Awaited here rather than in a beforeAll: the lookup below is
+// waits for each through its own `use()`. The one test that switches language does so on `SLUG`,
+// whose French is loaded here too, so none needs to meet a French load still on its way. Awaited here rather than in a beforeAll: the lookup below is
 // read while the file is collected.
 await Promise.all([
   ...[SLUG, 'murder-row', 'the-blinding-vale', 'kings-rest'].map((slug) => loadDungeon(slug, 'en')),
@@ -2955,8 +2955,10 @@ describe('A route’s briefing', () => {
 describe('The title of a dungeon page', () => {
   /** Rav'i, the first boss of Altar of Fangs. */
   const RAVI = 259445
-  const mobName = (locale: 'en' | 'fr') =>
-    getNpcLabel(lookup.dungeon.enemies.find((enemy) => enemy.id === RAVI)!, locale).name
+  /** A mob of the same dungeon whose name, unlike Rav'i's, is not the same in French. */
+  const COIL = 259446
+  const mobName = (id: number, locale: 'en' | 'fr') =>
+    getNpcLabel(lookup.dungeon.enemies.find((enemy) => enemy.id === id)!, locale).name
 
   // jsdom keeps one document for the whole file: a title left by an earlier test would answer for this one.
   beforeEach(() => {
@@ -2971,15 +2973,42 @@ describe('The title of a dungeon page', () => {
   it('names the mob whose card is open, first', async () => {
     await openEn(at(`/d/${SLUG}/codex/mob/${RAVI}`))
     await waitFor(() =>
-      expect(document.title).toBe(`${mobName('en')} — ${dungeonName(SLUG, 'en')} · Codex — Keystone Codex`),
+      expect(document.title).toBe(`${mobName(RAVI, 'en')} — ${dungeonName(SLUG, 'en')} · Codex — Keystone Codex`),
     )
   })
 
   it('names the mob and the dungeon in the reader’s language', async () => {
-    await openFr(at(`/d/${SLUG}/codex/mob/${RAVI}`))
+    await openFr(at(`/d/${SLUG}/codex/mob/${COIL}`))
     await waitFor(() =>
       expect(document.title).toBe(
-        `${mobName('fr')} — ${dungeonName(SLUG, 'fr')} · ${fr['tab.codex']} — Keystone Codex`,
+        `${mobName(COIL, 'fr')} — ${dungeonName(SLUG, 'fr')} · ${fr['tab.codex']} — Keystone Codex`,
+      ),
+    )
+  })
+
+  it('retitles the page as a mob’s card opens on it', async () => {
+    await openEn(withLink(`/d/${SLUG}/codex`, `/d/${SLUG}/codex/mob/${RAVI}`))
+    await waitFor(() => expect(document.title).toBe(`${dungeonName(SLUG, 'en')} · Codex — Keystone Codex`))
+
+    fireEvent.click(screen.getByRole('button', { name: 'follow link' }))
+    await waitFor(() =>
+      expect(document.title).toBe(`${mobName(RAVI, 'en')} — ${dungeonName(SLUG, 'en')} · Codex — Keystone Codex`),
+    )
+  })
+
+  it('retitles the page as the reader switches language', async () => {
+    await openEn(at(`/d/${SLUG}/codex/mob/${COIL}`))
+    await waitFor(() =>
+      expect(document.title).toBe(`${mobName(COIL, 'en')} — ${dungeonName(SLUG, 'en')} · Codex — Keystone Codex`),
+    )
+
+    // Awaited: the page suspends on its French load before it shows again.
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'FR' }))
+    })
+    await waitFor(() =>
+      expect(document.title).toBe(
+        `${mobName(COIL, 'fr')} — ${dungeonName(SLUG, 'fr')} · ${fr['tab.codex']} — Keystone Codex`,
       ),
     )
   })
