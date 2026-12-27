@@ -55,6 +55,10 @@ The dev server reloads the page: saving a `.md` updates the card immediately.
 **Writing your first card?** [CONTRIBUTING.md](CONTRIBUTING.md) walks through it — in the
 browser or locally, with a recipe per task ([en français](CONTRIBUTING.fr.md)).
 
+A reader of the site does not have to go that far: every card shown in full ends with a link to
+an issue form, filled with its dungeon and its mob, where one sentence is enough.
+A card nobody has written says so, and links to the guide as well.
+
 `content/<dungeon>/_dungeon.md` carries the timer, the summary, the route plan, and — where
 MDT's own encounter order is not usable — a `bosses:` list of npc ids giving the boss cards
 their reading order (King's Rest needs one: its Council of Tribes was re-added with new ids,
