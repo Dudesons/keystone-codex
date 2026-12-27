@@ -418,6 +418,12 @@ including a commit CI has never seen — so it cannot inherit any guarantee. Wha
 minute of checking is now a browser run first and that minute after, in exchange for not being
 able to publish a broken build.
 
+The deployment also tells the build the address the site is published at, which it asks GitHub
+Pages for: a link pasted in a chat shows a preview image only when that image has an absolute
+address. No file in the repository names that address, so a fork that deploys gets its own. A
+build that is not told — `npm run build` on your machine, or CI — carries the description and
+the title, and no preview image.
+
 Every publication lays down a `vYYYY.MM.DD-<run number>` tag, so you can tell at a glance
 which commit is online. The name can be overridden at launch, and tagging can be turned off.
 Laying the tag is idempotent: an already-present tag does not interrupt the deployment.
