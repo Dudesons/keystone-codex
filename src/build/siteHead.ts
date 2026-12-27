@@ -54,8 +54,9 @@ export function headTags(siteUrl: string | undefined): HtmlTagDescriptor[] {
 }
 
 /**
- * `siteUrl` is the address the site is published at, read from `SITE_URL` in the build's
- * environment: the deploy workflow sets it, and nothing in the repository names it.
+ * `siteUrl` is the address the site is published at. No file gives the build that address: it reads
+ * it from `SITE_URL`, which the deploy workflow takes from GitHub Pages, so a fork that deploys
+ * gets its own preview address without editing the build.
  */
 export function siteHead(root: string = process.cwd(), siteUrl: string | undefined = process.env.SITE_URL): Plugin {
   return {

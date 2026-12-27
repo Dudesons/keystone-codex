@@ -420,16 +420,18 @@ able to publish a broken build.
 
 The deployment also tells the build the address the site is published at, which it asks GitHub
 Pages for: a link pasted in a chat shows a preview image only when that image has an absolute
-address. No file in the repository names that address, so a fork that deploys gets its own. A
-build that is not told — `npm run build` on your machine, or CI — carries the description and
-the title, and no preview image.
+address. No file gives the build that address: it reads it from `SITE_URL`, which the deploy
+workflow takes from GitHub Pages, so a fork that deploys gets its own preview address without
+editing the build. A build that is not told — `npm run build` on your machine, or CI — carries
+the description and the title, and no preview image.
 
 Every publication lays down a `vYYYY.MM.DD-<run number>` tag, so you can tell at a glance
 which commit is online. The name can be overridden at launch, and tagging can be turned off.
 Laying the tag is idempotent: an already-present tag does not interrupt the deployment.
 
 **To do once**, in the repository settings: *Settings → Pages → Source* → **GitHub Actions**.
-Without it, the workflow fails at the deployment step.
+Without it, the workflow fails: before the build when Pages is not enabled at all, at the
+deployment step otherwise.
 
 The workflow runs **no** extraction script: they need a WoW installation, which does not
 exist on the runner. Since the data and the assets are versioned, the build stands on its

@@ -59,8 +59,9 @@ jobs:
       - name: Tests
         run: npm test
 
-      # The site's own address, for the tags a chat's preview reads: nothing in the repository
-      # names it, so a fork that deploys gets its own.
+      # The site's own address, for the tags a chat's preview reads. No file gives it to the build:
+      # it reads it from SITE_URL, taken here from GitHub Pages, so a fork that deploys gets its
+      # own preview address without editing the build.
       - id: pages
         uses: actions/configure-pages@v6
 
