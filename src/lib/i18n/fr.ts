@@ -129,6 +129,9 @@ export const fr: Dictionary = {
   'mob.damageLevel': 'Dégâts en +{n}, avant armure et défensifs',
   'mob.unknownSpell': 'Sort {id}',
   'mob.untranslated': 'Pas encore traduit',
+  'mob.propose': 'Proposer une astuce ou une correction',
+  'mob.unwritten': 'Personne n’a encore écrit cette fiche.',
+  'mob.writeIt': 'Écris-la toi-même',
 
   // Astuces
   'tip.section': 'ASTUCES',

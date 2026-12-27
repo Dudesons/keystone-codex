@@ -128,6 +128,9 @@ export const en = {
   'mob.damageLevel': 'Damage at +{n}, before armour and defensives',
   'mob.unknownSpell': 'Spell {id}',
   'mob.untranslated': 'Not translated yet',
+  'mob.propose': 'Propose a tip or a correction',
+  'mob.unwritten': 'Nobody has written this card yet.',
+  'mob.writeIt': 'Write it yourself',
 
   // Tips
   'tip.section': 'TIPS',

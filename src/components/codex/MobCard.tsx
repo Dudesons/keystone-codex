@@ -1,4 +1,4 @@
-// ABOUTME: A mob's card: portrait, threat, forces, health, trap, applicable CC and its spell list.
+// ABOUTME: A mob's card: portrait, threat, forces, health, trap, applicable CC, its spell list, and a link to propose a tip.
 // ABOUTME: Spells are ordered by what needs an immediate reaction, then by declared priority.
 
 import { useState } from 'react'
@@ -11,6 +11,7 @@ import { getIndicators } from '../../lib/indicators'
 import { useI18n } from '../../lib/i18n/context'
 import { useKeystone } from '../../lib/keyLevel'
 import { BaseLanguageMark, CcBadges, DispelBadges, TagBadge, ThreatBadge, TipsJumpBadge } from './Badges'
+import CardFeedback from './CardFeedback'
 import MobTips from './MobTips'
 
 /**
@@ -213,6 +214,8 @@ export default function MobCard({
           flashToken={flashToken}
         />
       )}
+
+      {!compact && <CardFeedback slug={slug} enemy={enemy} unwritten={!content || content.isStub} />}
     </article>
   )
 }

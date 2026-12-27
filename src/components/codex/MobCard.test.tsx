@@ -15,8 +15,10 @@ import { getMobContent, inlineMarkdown } from '../../lib/content'
 import { tooltipAtLevel } from '../../lib/damage'
 import { dungeonList, getDungeon, getLookup, getSpell } from '../../lib/data'
 import { en } from '../../lib/i18n/en'
+import { fr } from '../../lib/i18n/fr'
 import { DEFAULT_LOCALE } from '../../lib/i18n/locales'
 import { KeyLevelProvider } from '../../lib/keyLevel'
+import { REPO, TIP_FORM } from '../../lib/repository'
 import { tipsSectionId } from '../../lib/tips'
 import { keyAt } from '../../test/keystone'
 import { loadEverything } from '../../test/load'
@@ -680,5 +682,84 @@ describe('Damage', () => {
     cleanup()
     renderEn(<MobCard slug={SLUG} enemy={chieftain} compact />)
     expect(screen.queryByText(/^Damage at/)).toBeNull()
+  })
+})
+
+/**
+ * The block every full card ends with. The written card is the real Ritual Chieftain; the
+ * unwritten one is its stub under `content/__fixtures__/`, a file the scaffold wrote and nobody
+ * filled; `unknown` is a mob with no file at all.
+ */
+describe('Proposing a tip or a correction', () => {
+  const FIXTURES = '__fixtures__'
+  const block = (container: HTMLElement) => container.querySelector('[data-card-feedback]')
+  const links = (container: HTMLElement) => [...block(container)!.querySelectorAll('a')]
+  const formOf = (link: HTMLAnchorElement) => new URL(link.getAttribute('href')!)
+
+  it('links a written card to the tip form, filled with its dungeon and its mob', () => {
+    const { container } = renderEn(<MobCard slug={SLUG} enemy={chieftain} />)
+    const [link] = links(container)
+    const url = formOf(link)
+    expect(link.textContent).toBe(en['mob.propose'])
+    expect(`${url.origin}${url.pathname}`).toBe(`${REPO}/issues/new`)
+    expect(url.searchParams.get('template')).toBe(TIP_FORM)
+    expect(url.searchParams.get('dungeon')).toBe('Altar of Fangs (altar-of-fangs)')
+    expect(url.searchParams.get('mob')).toBe('Ritual Chieftain (270306)')
+  })
+
+  it('opens the form in a tab of its own, as the footer opens its links', () => {
+    const { container } = renderEn(<MobCard slug={SLUG} enemy={chieftain} />)
+    const [link] = links(container)
+    expect(link.getAttribute('target')).toBe('_blank')
+    expect(link.getAttribute('rel')).toBe('noreferrer')
+  })
+
+  it('does not call a written card unwritten', () => {
+    const { container } = renderEn(<MobCard slug={SLUG} enemy={chieftain} />)
+    expect(block(container)!.textContent).not.toContain(en['mob.unwritten'])
+    expect(links(container)).toHaveLength(1)
+  })
+
+  it('fills the form with the names a French reader sees', () => {
+    const { container } = renderFr(<MobCard slug={SLUG} enemy={chieftain} />)
+    const [link] = links(container)
+    const url = formOf(link)
+    expect(link.textContent).toBe(fr['mob.propose'])
+    expect(url.searchParams.get('dungeon')).toBe('Autel des crochets (altar-of-fangs)')
+    expect(url.searchParams.get('mob')).toBe('Chef du rituel (270306)')
+  })
+
+  it('says a card nobody filled is unwritten, and where to write it', () => {
+    const { container } = renderEn(<MobCard slug={FIXTURES} enemy={chieftain} />)
+    expect(block(container)!.textContent).toContain(en['mob.unwritten'])
+    const [form, guide] = links(container)
+    expect(form.textContent).toBe(en['mob.propose'])
+    expect(formOf(form).searchParams.get('mob')).toBe('Ritual Chieftain (270306)')
+    expect(guide.textContent).toBe(en['mob.writeIt'])
+    expect(guide.getAttribute('href')).toBe(`${REPO}/blob/main/CONTRIBUTING.md`)
+    expect(guide.getAttribute('target')).toBe('_blank')
+  })
+
+  it('sends a French reader of an unwritten card to the French guide', () => {
+    const { container } = renderFr(<MobCard slug={FIXTURES} enemy={chieftain} />)
+    expect(block(container)!.textContent).toContain(fr['mob.unwritten'])
+    const [, guide] = links(container)
+    expect(guide.textContent).toBe(fr['mob.writeIt'])
+    expect(guide.getAttribute('href')).toBe(`${REPO}/blob/main/CONTRIBUTING.fr.md`)
+  })
+
+  it('says the same of a mob with no file at all', () => {
+    const { container } = renderEn(<MobCard slug={SLUG} enemy={unknown} />)
+    expect(block(container)!.textContent).toContain(en['mob.unwritten'])
+    const [form] = links(container)
+    expect(formOf(form).searchParams.get('mob')).toBe(`${unknown.name} (${unknown.id})`)
+  })
+
+  it('is left out of a compact card, written or not', () => {
+    const written = renderEn(<MobCard slug={SLUG} enemy={chieftain} compact />)
+    expect(block(written.container)).toBeNull()
+    cleanup()
+    const unwritten = renderEn(<MobCard slug={FIXTURES} enemy={chieftain} compact />)
+    expect(block(unwritten.container)).toBeNull()
   })
 })
