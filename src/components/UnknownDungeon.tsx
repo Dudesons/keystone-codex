@@ -3,9 +3,11 @@
 
 import { Link } from 'react-router-dom'
 import { useI18n } from '../lib/i18n/context'
+import { usePageTitle } from '../lib/usePageTitle'
 
 export default function UnknownDungeon() {
   const { t } = useI18n()
+  usePageTitle()
 
   return (
     <div className="p-8">

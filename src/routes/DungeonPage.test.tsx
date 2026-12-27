@@ -10,12 +10,13 @@ import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Awareness } from 'y-protocols/awareness'
 import { loadDungeon } from '../lib/codex'
-import { cloneKey, dungeonName, getDungeon, getLookup, registerDungeon } from '../lib/data'
+import { cloneKey, dungeonName, getDungeon, getLookup, getNpcLabel, registerDungeon } from '../lib/data'
 import { MAP_SCALE } from '../lib/geometry'
 import { enemyHealth } from '../lib/health'
 import type { WeeklyAffix } from '../lib/keyRules'
 import { keyAt } from '../test/keystone'
 import { formatHealth } from '../lib/i18n/format'
+import { fr } from '../lib/i18n/fr'
 import { useRouteDoc, type RouteActions } from '../lib/mdt/useRouteDoc'
 import { emptyRoute, nextColor, routeToLua } from '../lib/mdt/route'
 import { readRouteString, writeIndex, writeRouteString } from '../lib/mdt/routeStore'
@@ -2948,5 +2949,53 @@ describe('A route’s briefing', () => {
       fireEvent.click(screen.getByRole('link', { name: 'Codex' }))
       expect(pressed(await viewSwitch(), 'Codex')).toBe('true')
     })
+  })
+})
+
+describe('The title of a dungeon page', () => {
+  /** Rav'i, the first boss of Altar of Fangs. */
+  const RAVI = 259445
+  const mobName = (locale: 'en' | 'fr') =>
+    getNpcLabel(lookup.dungeon.enemies.find((enemy) => enemy.id === RAVI)!, locale).name
+
+  // jsdom keeps one document for the whole file: a title left by an earlier test would answer for this one.
+  beforeEach(() => {
+    document.title = 'a title from before'
+  })
+
+  it('names the dungeon and the codex', async () => {
+    await openEn(at(`/d/${SLUG}/codex`))
+    await waitFor(() => expect(document.title).toBe(`${dungeonName(SLUG, 'en')} · Codex — Keystone Codex`))
+  })
+
+  it('names the mob whose card is open, first', async () => {
+    await openEn(at(`/d/${SLUG}/codex/mob/${RAVI}`))
+    await waitFor(() =>
+      expect(document.title).toBe(`${mobName('en')} — ${dungeonName(SLUG, 'en')} · Codex — Keystone Codex`),
+    )
+  })
+
+  it('names the mob and the dungeon in the reader’s language', async () => {
+    await openFr(at(`/d/${SLUG}/codex/mob/${RAVI}`))
+    await waitFor(() =>
+      expect(document.title).toBe(
+        `${mobName('fr')} — ${dungeonName(SLUG, 'fr')} · ${fr['tab.codex']} — Keystone Codex`,
+      ),
+    )
+  })
+
+  it('names the codex alone for a mob the dungeon does not hold', async () => {
+    await openEn(at(`/d/${SLUG}/codex/mob/1`))
+    await waitFor(() => expect(document.title).toBe(`${dungeonName(SLUG, 'en')} · Codex — Keystone Codex`))
+  })
+
+  it('names the route', async () => {
+    await openEn(at(`/d/${SLUG}/route`))
+    await waitFor(() => expect(document.title).toBe(`${dungeonName(SLUG, 'en')} · Route — Keystone Codex`))
+  })
+
+  it('names a route’s briefing', async () => {
+    await openEn(at(`/d/${SLUG}/route/briefing`))
+    await waitFor(() => expect(document.title).toBe(`${dungeonName(SLUG, 'en')} · Briefing — Keystone Codex`))
   })
 })

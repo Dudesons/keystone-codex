@@ -18,7 +18,7 @@ import ObjectEditor from '../components/route/ObjectEditor'
 import { DEFAULT_COLOUR, DEFAULT_SIZE } from '../components/route/BrushControls'
 import { DEFAULT_MARKER } from '../components/route/MarkerPalette'
 import { loadDungeon } from '../lib/codex'
-import { cloneKey, getLookup, isDungeon } from '../lib/data'
+import { cloneKey, dungeonName, getLookup, getNpcLabel, isDungeon } from '../lib/data'
 import { inFront, switchViews, useDocked, type PageMode, type RouteView, type View } from '../lib/docking'
 import { keyLevel } from '../lib/health'
 import { KeyLevelProvider, useWeeklyAffix } from '../lib/keyLevel'
@@ -28,6 +28,7 @@ import { toCssColor } from '../lib/mdt/route'
 import { useRouteDoc } from '../lib/mdt/useRouteDoc'
 import { PULL_OUTLINE_PADDING, convexHull, expandPolygon, toPixels, type Point } from '../lib/geometry'
 import { useI18n } from '../lib/i18n/context'
+import { usePageTitle } from '../lib/usePageTitle'
 import { parseFocus } from '../lib/tips'
 import { currentOf, pullAfterMerge } from '../lib/pullSelection'
 import type { CloneRef } from '../lib/types'
@@ -72,7 +73,7 @@ function DungeonView({
   view: RouteView
 }) {
   const navigate = useNavigate()
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const lookup = getLookup(slug)!
 
   // The room a join link carries. `?room=` stays in the URL after arrival, so a reload offers
@@ -398,6 +399,15 @@ function DungeonView({
   }, [leaveRoom, room, keepCurrentPull])
 
   const selectedMob = npcId ? Number(npcId) : null
+  // The tab and the history name the page as its header does; a mob's card names the mob first.
+  const titledMob = selectedMob == null ? undefined : lookup.dungeon.enemies.find((enemy) => enemy.id === selectedMob)
+  usePageTitle({
+    focus: titledMob && getNpcLabel(titledMob, locale).name,
+    page: [
+      dungeonName(slug, locale),
+      mode === 'codex' ? t('tab.codex') : view === 'briefing' ? t('view.briefing') : t('tab.route'),
+    ],
+  })
   const hasRoute = route.pulls.some((p) => p.clones.length > 0)
   /** The level every health on the page is shown at: the route's, or +10 until one is picked. */
   const level = keyLevel(route.difficulty)

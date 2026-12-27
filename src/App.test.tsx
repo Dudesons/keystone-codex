@@ -1,20 +1,22 @@
 // @vitest-environment jsdom
-// ABOUTME: The app shell: that search is reachable from every page, by keyboard.
-// ABOUTME: App was pure wiring until it mounted the palette; this is the test that follows.
+// ABOUTME: The app shell: that search is reachable from every page, by keyboard, and that the
+// ABOUTME: pages that need no map give the tab their title. A dungeon page's is tested with it.
 
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import App from './App'
 import { loadDungeon } from './lib/codex'
 import { dungeonList, dungeonName } from './lib/data'
-import { openEn } from './test/render'
+import { fr } from './lib/i18n/fr'
+import { FIRST_LOAD, openEn, openFr } from './test/render'
 
 afterEach(cleanup)
 
 // The one dungeon these tests open, loaded up front: a first load can outlast a `findBy`'s one
 // second while the whole suite runs at once. The briefing still waits for it through its own `use()`.
-beforeAll(() => loadDungeon(dungeonList[0].slug, 'en'))
+// In French too, for the one test that reads a title in that language.
+beforeAll(() => Promise.all([loadDungeon(dungeonList[0].slug, 'en'), loadDungeon(dungeonList[0].slug, 'fr')]))
 
 /** A dungeon's briefing waits for its dungeon, so every mount is awaited; the home page loads nothing. */
 const mountAt = (path: string) =>
@@ -85,5 +87,60 @@ describe('Reaching search from the keyboard', () => {
     await home()
     press('k')
     expect(screen.queryByRole('combobox', { name: 'Search mobs and spells' })).toBeNull()
+  })
+})
+
+describe('The title of each page', () => {
+  const SLUG = dungeonList[0].slug
+
+  // jsdom keeps one document for the whole file: a title left by an earlier test would answer for this one.
+  beforeEach(() => {
+    document.title = 'a title from before'
+  })
+
+  it('is the site’s name on the home page', async () => {
+    await home()
+    expect(document.title).toBe('Keystone Codex')
+  })
+
+  it('names the tips', async () => {
+    await mountAt('/tips')
+    // The tips wait for every dungeon of the season: a first load, on purpose.
+    await waitFor(() => expect(document.title).toBe('Tips — Keystone Codex'), FIRST_LOAD)
+  })
+
+  it('names a dungeon and its Overview', async () => {
+    await mountAt(`/d/${SLUG}`)
+    await waitFor(() => expect(document.title).toBe(`${dungeonName(SLUG, 'en')} · Overview — Keystone Codex`))
+  })
+
+  it('names them in the reader’s language', async () => {
+    await openFr(
+      <MemoryRouter initialEntries={[`/d/${SLUG}`]}>
+        <App />
+      </MemoryRouter>,
+    )
+    await waitFor(() =>
+      expect(document.title).toBe(`${dungeonName(SLUG, 'fr')} · ${fr['tab.overview']} — Keystone Codex`),
+    )
+  })
+
+  it('falls back to the site’s name for a dungeon that does not exist', async () => {
+    await mountAt('/d/no-such-dungeon')
+    await waitFor(() => expect(document.title).toBe('Keystone Codex'))
+  })
+
+  it('falls back to the site’s name for an address the route table sends home', async () => {
+    await mountAt('/nowhere')
+    await screen.findByRole('heading', { level: 1 })
+    expect(document.title).toBe('Keystone Codex')
+  })
+
+  it('follows the reader from a dungeon back to the home page', async () => {
+    await mountAt(`/d/${SLUG}`)
+    await waitFor(() => expect(document.title).toBe(`${dungeonName(SLUG, 'en')} · Overview — Keystone Codex`))
+    // The header's arrow leads home, to the dungeon's own season, as a reader would go.
+    fireEvent.click(screen.getByRole('link', { name: '←' }))
+    await waitFor(() => expect(document.title).toBe('Keystone Codex'))
   })
 })

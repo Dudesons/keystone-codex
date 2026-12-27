@@ -13,17 +13,20 @@ import BossStrip from '../components/highlights/BossStrip'
 import TagFilter from '../components/highlights/TagFilter'
 import SiteFooter from '../components/SiteFooter'
 import { loadDungeon } from '../lib/codex'
-import { getLookup, isDungeon } from '../lib/data'
+import { dungeonName, getLookup, isDungeon } from '../lib/data'
 import { getDungeonContent } from '../lib/content'
 import { quotesDamage } from '../lib/damage'
 import { getHighlights } from '../lib/highlights'
 import { useI18n } from '../lib/i18n/context'
 import { useKeystone } from '../lib/keyLevel'
+import { usePageTitle } from '../lib/usePageTitle'
 
 export default function HighlightsPage() {
   const { slug = '' } = useParams()
   const { t, locale } = useI18n()
   const { level } = useKeystone()
+  // Before the early return: a hook runs on every render. An unknown dungeon has the site's name alone.
+  usePageTitle(isDungeon(slug) ? { page: [dungeonName(slug, locale), t('tab.overview')] } : undefined)
   if (!isDungeon(slug)) return <UnknownDungeon />
   use(loadDungeon(slug, locale))
   const lookup = getLookup(slug)!

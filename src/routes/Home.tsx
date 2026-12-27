@@ -5,6 +5,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { seasonFromParam, seasonList, seasonSearch } from '../lib/seasons'
 import type { Season } from '../lib/types'
 import { useI18n } from '../lib/i18n/context'
+import { usePageTitle } from '../lib/usePageTitle'
 import DungeonGrid from '../components/DungeonGrid'
 import LocaleSwitcher from '../components/LocaleSwitcher'
 import SeasonNote from '../components/SeasonNote'
@@ -18,6 +19,7 @@ export default function Home({ seasons = seasonList }: { seasons?: Season[] }) {
   const { open: openSearch } = useSearch()
   const [params] = useSearchParams()
   const season = seasonFromParam(params.get('season'), seasons)
+  usePageTitle()
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-10">
