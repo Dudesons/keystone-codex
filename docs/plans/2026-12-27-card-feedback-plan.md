@@ -662,6 +662,17 @@ Report: the commits made, the three results above with the numbers you measured,
 
 ---
 
+## Where this plan was wrong
+
+The tasks above are kept as they were written. The implementation departed from them on these points, and the code is right:
+
+- **"Every card on the site ends with a link" is false.** The plan wrote it for both guides. A compact card, in a list, carries no link: the guides say "every card shown in full", as the README's paragraph already did.
+- **The plan left the tip recipe out.** The design asked for the mention there; the plan put it under "Where to ask" only. Both guides now say it in the recipe too, with a pointer to that section.
+- **`repository.ts` stated what nobody established.** Its comment said GitHub "says nothing when an id matches no field". No documentation read for the design says so and nobody tried it; the comment now says what the test checks. It also called the module "the only file that names the repository", which a search disproves — `SiteFooter.test.tsx` and `e2e/card-feedback.spec.ts` type the address on purpose. It is the only place the app names it.
+- **The underline the plan gave the links could not be seen.** `decoration-ink-600` on the card's ground has a contrast of 1.84:1, computed by the implementing session, and on an unwritten card the underline is all that tells a link from the sentence beside it. The links take the text's own colour for their underline.
+- **The scenario's `.first()` hid what it should catch.** A written card holds one link; without `.first()` the locator is strict, and a second link fails it.
+- **Nothing read the guide link's `rel`.** The test of the unwritten card does now.
+
 ## For the session that wrote this plan, after it has verified the branch
 
 Not for the implementing session.
