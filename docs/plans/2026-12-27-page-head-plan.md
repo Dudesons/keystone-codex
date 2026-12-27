@@ -850,6 +850,15 @@ Report: the commits made, the three results above with the numbers you measured,
 
 ---
 
+## Where this plan was wrong
+
+The tasks above are kept as they were written. The implementation departed from them on these points, and the code is right:
+
+- **"Nothing in the repository names the site's address" is false.** The plan said so in the README paragraph, in the comment of `deploy.yml` and in the doc comment of `siteHead`, without a search. `relay/src/index.js` lists the deployed origin in its allowlist, its test uses it, and documents under `docs/plans/` cite the address. What holds is narrower: no file gives the *build* that address, which it reads from `SITE_URL`. The three sentences say that.
+- **The French title test could not fail.** It read Rav'i's name, which is the same in both languages. The test uses a mob whose French name differs.
+- **Nothing proved a title follows a change.** Two tests were added: a mob's card opening on a page already shown, and the reader switching language on it.
+- **The title finds its mob through `lookup.enemyById`**, the lookup the rest of the page uses, not a `find` over the enemies.
+
 ## For the session that wrote this plan, after it has verified the branch
 
 Not for the implementing session.

@@ -213,7 +213,7 @@ exports Mythic Dungeon Tools (MDT) strings — collaboratively, over Y.js throug
 | `scripts/*.mjs` | Extraction chain (`npm run data`): reads the local WoW install, writes the versioned files. | By hand |
 | `src/lib/mdt/` | MDT string codec (CBOR + raw deflate) and the route's Y.js document. | By hand |
 | `src/lib/i18n/` | Interface strings, language detection, formatting. | By hand |
-| `src/build/` | The `codexData` Vite plugin: serves each dungeon's data as lazily loaded modules, and computes the home cards and the search index at build time. The `mapCards` plugin: a card-sized image of each committed map, encoded with `sharp`, and the list of dungeons that have a map. | By hand |
+| `src/build/` | The `codexData` Vite plugin: serves each dungeon's data as lazily loaded modules, and computes the home cards and the search index at build time. The `mapCards` plugin: a card-sized image of each committed map, encoded with `sharp`, and the list of dungeons that have a map. The `siteHead` plugin: the site's mark (`public/favicon.svg`) rendered to `icon.png`, and the head tags that point at it — the preview image's only when the build is given `SITE_URL`. | By hand |
 | `src/components/`, `src/routes/` | React UI. | By hand |
 | `relay/` | The Cloudflare Worker a session meets on: one durable object per room, storing nothing. | By hand |
 
