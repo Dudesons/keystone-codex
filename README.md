@@ -56,7 +56,7 @@ The dev server reloads the page: saving a `.md` updates the card immediately.
 browser or locally, with a recipe per task ([en français](CONTRIBUTING.fr.md)).
 
 A reader of the site does not have to go that far: every card shown in full ends with a link to
-an issue form, filled with its dungeon and its mob, where a tip or a correction is one sentence.
+an issue form, filled with its dungeon and its mob, where one sentence is enough.
 A card nobody has written says so, and links to the guide as well.
 
 `content/<dungeon>/_dungeon.md` carries the timer, the summary, the route plan, and — where

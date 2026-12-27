@@ -201,6 +201,9 @@ A tip is what a card cannot say in a sentence: a positioning trick, fifteen seco
 a screenshot of where the beams land. It sits at the bottom of the card, in the codex and in the
 Route tab's mob column alike.
 
+If you would rather not edit a file, every card shown in full on the site ends with a link to a
+form where the tip is all you have to write: see [Where to ask](#where-to-ask).
+
 Three kinds. The key names the kind, so an entry carries exactly one of `text:`, `video:` or
 `image:`:
 
@@ -361,9 +364,9 @@ both are somebody's separate pull request.
 mob is as good a reason as a bug — if a card is unclear enough to ask about, it is unclear enough
 to fix.
 
-A tip or a correction does not have to be a pull request. Every card on the site ends with a
-link, *Propose a tip or a correction*, which opens an issue form with the dungeon and the mob
-already filled in: write what you know, and a maintainer carries it into the card.
+A tip or a correction does not have to be a pull request. Every card shown in full on the site
+ends with a link, *Propose a tip or a correction*, which opens an issue form with the dungeon and
+the mob already filled in: write what you know, and a maintainer carries it into the card.
 
 If what you found is a card that gets script to run rather than a card that is wrong, read
 [`.github/SECURITY.md`](.github/SECURITY.md) first — it says what to include and what to leave

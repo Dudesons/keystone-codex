@@ -209,6 +209,10 @@ Une astuce, c'est ce qu'une fiche ne peut pas dire en une phrase : un placement,
 de vidéo, ou une capture montrant où tombent les rayons. Elle s'affiche en bas de la fiche, dans
 le codex comme dans la colonne des mobs de l'onglet Route.
 
+Si vous préférez ne pas modifier de fichier, chaque fiche affichée en entier sur le site se
+termine par un lien vers un formulaire où il ne vous reste que l'astuce à écrire : voir
+[Où poser une question](#où-poser-une-question).
+
 Trois types. C'est la clé qui nomme le type, donc une entrée porte exactement un `text:`, un
 `video:` ou un `image:` :
 
@@ -376,9 +380,10 @@ modification des scripts, et les deux sont la pull request de quelqu'un d'autre.
 un mob est une aussi bonne raison qu'un bug : si une fiche est assez floue pour qu'on pose la
 question, elle l'est assez pour être corrigée.
 
-Une astuce ou une correction n'a pas à être une pull request. Chaque fiche du site se termine par
-un lien, *Proposer une astuce ou une correction*, qui ouvre un formulaire d'issue où le donjon et
-le mob sont déjà remplis : écrivez ce que vous savez, et un mainteneur le reporte dans la fiche.
+Une astuce ou une correction n'a pas à être une pull request. Chaque fiche affichée en entier sur
+le site se termine par un lien, *Proposer une astuce ou une correction*, qui ouvre un formulaire
+d'issue où le donjon et le mob sont déjà remplis : écrivez ce que vous savez, et un mainteneur le
+reporte dans la fiche.
 
 Si ce que vous avez trouvé est une fiche qui arrive à faire exécuter du script, et non une fiche
 qui se trompe, lisez d'abord [`.github/SECURITY.md`](.github/SECURITY.md) : il dit quoi mettre
