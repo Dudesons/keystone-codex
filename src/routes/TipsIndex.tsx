@@ -8,6 +8,7 @@ import { getSeasonTips, type DungeonTips } from '../lib/tipIndex'
 import { seasonFromParam, seasonList, seasonSearch } from '../lib/seasons'
 import type { Season } from '../lib/types'
 import { useI18n } from '../lib/i18n/context'
+import { usePageTitle } from '../lib/usePageTitle'
 import LocaleSwitcher from '../components/LocaleSwitcher'
 import SeasonNote from '../components/SeasonNote'
 import SeasonPicker from '../components/SeasonPicker'
@@ -19,6 +20,7 @@ export default function TipsIndex({ seasons = seasonList }: { seasons?: Season[]
   const { t, locale } = useI18n()
   const [params] = useSearchParams()
   const season = seasonFromParam(params.get('season'), seasons)
+  usePageTitle({ page: [t('tipsIndex.title')] })
   use(loadDungeons(season.dungeons, locale))
   const groups = getSeasonTips(locale, season)
 

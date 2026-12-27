@@ -5,6 +5,22 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Keystone Codex</title>
+    <!-- Read by a search engine, and by a chat's preview when it finds no Open Graph text. English: the default language, and the only one a static page can carry. -->
+    <meta
+      name="description"
+      content="Mythic+ dungeon codex for World of Warcraft: every pack on the map, what each mob does, and a route editor that imports and exports Mythic Dungeon Tools routes."
+    />
+    <!-- A chat's crawler runs no code and never sees what follows the hash: these tags are the one preview every link to the site gets. The image's tags need the site's address, and are added by the siteHead plugin. -->
+    <meta property="og:site_name" content="Keystone Codex" />
+    <meta property="og:title" content="Mythic+ dungeons: maps, mobs and routes" />
+    <meta
+      property="og:description"
+      content="Mythic+ dungeon codex for World of Warcraft: every pack on the map, what each mob does, and a route editor that imports and exports Mythic Dungeon Tools routes."
+    />
+    <meta property="og:type" content="website" />
+    <!-- --color-gold-400: the accent of the preview's card, and a phone browser's bar may take it. -->
+    <meta name="theme-color" content="#e0b552" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   </head>
   <body>
     <div id="root"></div>
