@@ -376,6 +376,10 @@ modification des scripts, et les deux sont la pull request de quelqu'un d'autre.
 un mob est une aussi bonne raison qu'un bug : si une fiche est assez floue pour qu'on pose la
 question, elle l'est assez pour être corrigée.
 
+Une astuce ou une correction n'a pas à être une pull request. Chaque fiche du site se termine par
+un lien, *Proposer une astuce ou une correction*, qui ouvre un formulaire d'issue où le donjon et
+le mob sont déjà remplis : écrivez ce que vous savez, et un mainteneur le reporte dans la fiche.
+
 Si ce que vous avez trouvé est une fiche qui arrive à faire exécuter du script, et non une fiche
 qui se trompe, lisez d'abord [`.github/SECURITY.md`](.github/SECURITY.md) : il dit quoi mettre
 dans le rapport, et quoi en laisser dehors.

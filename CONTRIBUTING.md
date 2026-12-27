@@ -361,6 +361,10 @@ both are somebody's separate pull request.
 mob is as good a reason as a bug — if a card is unclear enough to ask about, it is unclear enough
 to fix.
 
+A tip or a correction does not have to be a pull request. Every card on the site ends with a
+link, *Propose a tip or a correction*, which opens an issue form with the dungeon and the mob
+already filled in: write what you know, and a maintainer carries it into the card.
+
 If what you found is a card that gets script to run rather than a card that is wrong, read
 [`.github/SECURITY.md`](.github/SECURITY.md) first — it says what to include and what to leave
 out.
